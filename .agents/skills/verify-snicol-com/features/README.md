@@ -1,0 +1,17 @@
+# snicol.com feature map
+
+The browser surface is the local proxy. It routes the home page at `/` to the home app. It routes `/portfolio` and its descendants to the portfolio app without stripping the prefix.
+
+| Feature | Route | Proof |
+| --- | --- | --- |
+| [Home](home.md) | `/` | The landing content renders and `Explore the work` reaches the portfolio. |
+| [Portfolio](portfolio.md) | `/portfolio` | Selected work, its image, and cross-app navigation render. |
+| [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The selected project opens as a case study and links back to all projects. |
+
+For a release-level routing check, run `pnpm check:routes` against the active proxy:
+
+```sh
+ROUTING_ORIGIN="http://127.0.0.1:${SNICOL_PROXY_PORT:-43102}" pnpm check:routes
+```
+
+The command uses port `43102` when `SNICOL_PROXY_PORT` is unset.

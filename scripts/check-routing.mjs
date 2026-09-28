@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+
+const base = process.env.ROUTING_ORIGIN ?? "http://localhost:3002";
+
+async function check(path, status, text, contentType) {
+  const response = await fetch(new URL(path, base));
+  assert.equal(response.status, status, `${path} returned ${response.status}`);
+  if (contentType) assert.match(response.headers.get("content-type") ?? "", contentType, path);
+  if (text) assert.match(await response.text(), text, path);
+  console.log(`${response.status} ${path}`);
+}
+
+await check("/", 200, /Snicol/, /text\/html/);
+await check("/portfolio", 200, /Useful things, made with care/, /text\/html/);
+await check("/portfolio/projects/example", 200, /Field Notes/, /text\/html/);
+await check("/portfolio/seed-mark.svg", 200, /<svg/, /image\/svg/);
+await check("/portfolio/not-found", 404, null, /text\/html/);
+await check("/not-found", 404, null, /text\/html/);
+await check("/portfolio-not-a-route", 404, null, /text\/html/);
+
+const home = await (await fetch(new URL("/", base))).text();
+const portfolio = await (await fetch(new URL("/portfolio", base))).text();
+assert.match(home, /href="\/portfolio"/);
+assert.match(portfolio, /href="\/"/);
+assert.match(portfolio, /href="\/portfolio\/projects\/example"/);
+assert.match(portfolio, /<img[^>]+src="\/portfolio\/seed-mark\.svg"/);
+for (const [html, prefix] of [[home, "/"], [portfolio, "/portfolio/"]]) {
+  const asset = html.match(/href="(\/(?:portfolio\/)?_next\/static\/[^"]+\.css)"/)?.[1];
+  assert.ok(asset?.startsWith(prefix), `CSS asset must use ${prefix}`);
+  await check(asset, 200, null, /text\/css/);
+}
+console.log("Cross-app anchors, project link, and next/image asset path verified");

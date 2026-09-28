@@ -1,0 +1,34 @@
+# Snicol local routing slice
+
+This pnpm workspace has two independent Next.js apps. Home owns `/`. Portfolio owns `/portfolio` and every path below it, including `/portfolio/projects/example`. The local gateway on port 3002 applies that rule without changing the request path. Next.js returns 404 for paths neither app defines.
+
+## Run locally
+
+Requires Node.js 20.9 or later and pnpm 10.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:3002. Home and portfolio also run independently on ports 3000 and 3001. Navigate between apps using ordinary anchors so each app loads its own document and assets. Portfolio uses `basePath: "/portfolio"`; its public image lives at `/portfolio/seed-mark.svg`.
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm check:routes
+```
+
+Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, and explicit 404 results.
+
+## Planned production gateway
+
+The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the portfolio rules before the home catch-all. Once both apps have deployment origins, generate `vercel.json` with:
+
+```sh
+HOME_ORIGIN=https://actual-home-host PORTFOLIO_ORIGIN=https://actual-portfolio-host pnpm config:vercel
+```
+
+`scripts/routes.mjs` defines route order, prefix, local port, and required deployment origin names. The generator retains `/portfolio` in forwarded paths, matching the app's base path. It fails if origins are missing. `vercel.json` is ignored because no production projects or origins have been provisioned; do not deploy the gateway until its real origins are known. The local gateway proxies HTTP and WebSocket requests, but it does not emulate Vercel's edge runtime, deployment domain, or production image optimization.

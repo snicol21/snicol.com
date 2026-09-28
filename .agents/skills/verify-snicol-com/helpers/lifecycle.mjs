@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+
+import assert from "node:assert/strict";
+import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const runId = process.env.SNICOL_VERIFY_RUN_ID ?? "manual";
+assert.match(runId, /^[a-zA-Z0-9._-]+$/, "SNICOL_VERIFY_RUN_ID contains unsupported characters");
+
+const runtimeDir = resolve(root, ".verify-snicol", "runtime", runId);
+const statePath = resolve(runtimeDir, "state.json");
+const ports = {
+  home: readPort("SNICOL_HOME_PORT", 43100),
+  portfolio: readPort("SNICOL_PORTFOLIO_PORT", 43101),
+  proxy: readPort("SNICOL_PROXY_PORT", 43102),
+};
+
+function readPort(name, fallback) {
+  const value = Number(process.env[name] ?? fallback);
+  assert(Number.isInteger(value) && value > 0 && value <= 65535, `${name} must be an integer from 1 to 65535`);
+  return value;
+}
+
+function readState() {
+  return JSON.parse(readFileSync(statePath, "utf8"));
+}
+
+function alive(pid) {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForExit(pid, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (alive(pid) && Date.now() < deadline) {
+    await new Promise((resolveWait) => setTimeout(resolveWait, 100));
+  }
+  return !alive(pid);
+}
+
+async function stopProcesses(processes) {
+  for (const processInfo of [...processes].reverse()) {
+    if (alive(processInfo.pid)) {
+      process.kill(-processInfo.pid, "SIGTERM");
+    }
+  }
+  for (const processInfo of [...processes].reverse()) {
+    if (alive(processInfo.pid) && !(await waitForExit(processInfo.pid, 5000))) {
+      process.kill(-processInfo.pid, "SIGKILL");
+    }
+  }
+}
+
+function start(name, command, args, env = {}) {
+  const logPath = resolve(runtimeDir, `${name}.log`);
+  const log = openSync(logPath, "a");
+  const child = spawn(command, args, {
+    cwd: root,
+    detached: true,
+    env: { ...process.env, ...env },
+    stdio: ["ignore", log, log],
+  });
+  closeSync(log);
+  child.unref();
+  assert(child.pid, `Failed to start ${name}`);
+  return { name, pid: child.pid, logPath };
+}
+
+async function fetchText(url) {
+  const response = await fetch(url);
+  assert.equal(response.status, 200, `${url} returned ${response.status}`);
+  return response.text();
+}
+
+async function inspect(state) {
+  for (const processInfo of state.processes) {
+    assert(alive(processInfo.pid), `${processInfo.name} process ${processInfo.pid} is not running`);
+  }
+  const home = await fetchText(`http://127.0.0.1:${state.ports.home}/`);
+  const portfolio = await fetchText(`http://127.0.0.1:${state.ports.portfolio}/portfolio`);
+  const gateway = await fetchText(`http://127.0.0.1:${state.ports.proxy}/`);
+  assert.match(home, /Ideas made clear, useful, and quietly memorable\./);
+  assert.match(portfolio, /Useful things, made with care\./);
+  assert.match(gateway, /Ideas made clear, useful, and quietly memorable\./);
+  return `healthy run=${state.runId} home=${state.ports.home} portfolio=${state.ports.portfolio} proxy=${state.ports.proxy}`;
+}
+
+async function waitUntilHealthy(state) {
+  const deadline = Date.now() + 60000;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      return await inspect(state);
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolveWait) => setTimeout(resolveWait, 500));
+    }
+  }
+  throw new Error(`Instance did not become healthy: ${lastError?.message}`);
+}
+
+async function launch() {
+  if (readableStateExists()) {
+    const existing = readState();
+    if (existing.processes.some(({ pid }) => alive(pid))) {
+      throw new Error(`Run ${runId} is already active. Use another SNICOL_VERIFY_RUN_ID or clean it up.`);
+    }
+    rmSync(runtimeDir, { recursive: true, force: true });
+  }
+  mkdirSync(runtimeDir, { recursive: true });
+  const processes = [];
+  const state = { runId, ports, processes, launchedAt: new Date().toISOString() };
+  try {
+    processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", "dev", "-p", String(ports.home)]));
+    processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", "dev", "-p", String(ports.portfolio)]));
+    processes.push(start("proxy", "node", ["scripts/proxy.mjs"], {
+      HOME_PORT: String(ports.home),
+      PORTFOLIO_PORT: String(ports.portfolio),
+      PROXY_PORT: String(ports.proxy),
+    }));
+    writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`);
+    console.log(await waitUntilHealthy(state));
+  } catch (error) {
+    await stopProcesses(processes);
+    rmSync(runtimeDir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function readableStateExists() {
+  try {
+    readFileSync(statePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function doctor() {
+  assert(readableStateExists(), `No runtime state for run ${runId}. Launch it first.`);
+  console.log(await inspect(readState()));
+}
+
+async function cleanup() {
+  if (!readableStateExists()) {
+    console.log(`no runtime state for run=${runId}`);
+    return;
+  }
+  const state = readState();
+  await stopProcesses(state.processes);
+  rmSync(runtimeDir, { recursive: true, force: true });
+  console.log(`cleaned run=${runId}`);
+}
+
+const command = process.argv[2];
+if (command === "launch") await launch();
+else if (command === "doctor") await doctor();
+else if (command === "cleanup") await cleanup();
+else throw new Error("Usage: lifecycle.mjs <launch|doctor|cleanup>");

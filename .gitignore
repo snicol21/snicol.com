@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.vercel/
+.env*
+*.tsbuildinfo
+.DS_Store
+coverage/
+.verify-snicol/
+vercel.json

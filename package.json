@@ -1,0 +1,19 @@
+{
+  "name": "snicol.com",
+  "private": true,
+  "packageManager": "pnpm@10.19.0",
+  "scripts": {
+    "dev": "concurrently --kill-others -n home,portfolio,proxy \"pnpm --filter home exec next dev -p 3000\" \"pnpm --filter portfolio exec next dev -p 3001\" \"node scripts/proxy.mjs\"",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "test": "node --test scripts/*.test.mjs",
+    "check:routes": "node scripts/check-routing.mjs",
+    "config:vercel": "node scripts/generate-vercel.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "http-proxy": "^1.18.1",
+    "playwright": "^1.63.0"
+  }
+}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@snicol/ui/site-shell.css";
 
 @source "../../../../packages/ui/src/components";
 
@@ -17,34 +18,27 @@ a {
   color: inherit;
 }
 
+.site-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
 .portfolio-shell {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  width: 100%;
   max-width: 1120px;
-  min-height: 100vh;
   margin: 0 auto;
   padding: 28px 56px 36px;
 }
 
-.portfolio-nav,
 .footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.portfolio-nav {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 18px;
-}
-
-.wordmark {
-  font-family: var(--snicol-font-display);
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: var(--snicol-letter-spacing-tight);
-  text-decoration: none;
 }
 
 .text-link,
@@ -214,6 +208,11 @@ h1 {
 }
 
 .project-page .project-detail-copy {
+  margin-top: 22px;
+}
+
+.project-page .text-link {
+  display: inline-block;
   margin-top: 22px;
 }
 

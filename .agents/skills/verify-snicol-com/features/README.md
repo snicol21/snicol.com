@@ -5,8 +5,8 @@ The browser surface is the local proxy. It routes the home page at `/` to the ho
 | Feature | Route | Proof |
 | --- | --- | --- |
 | [Home](home.md) | `/` | The shared Home route is active with one primary navigation, Work and Design work, and the shared display preference persists across app routes. |
-| [Portfolio](portfolio.md) | `/portfolio` | The Field Notes disclosure, seed mark, metadata, and cross-app navigation work. |
-| [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The selected project opens from the native disclosure and links back to the prefixed portfolio index. |
+| [Portfolio](portfolio.md) | `/portfolio` | The shared Work route is active, Field Notes disclosure and seed mark work, and display preference persists across app routes. |
+| [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The shared Work route remains active, and the article's contextual link returns to `/portfolio`. |
 | [Design catalog](design.md) | `/design` | Tokens, type scale, component states, the typed catalog, and real page previews render; the theme toggle, Tabs, and nested catalog routes work. |
 | [Registry proof](design.md) | `/design/registry-proof` | The package Button and shadcn CLI copy match in behavior, style, focus, and disabled state. |
 

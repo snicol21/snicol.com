@@ -127,6 +127,7 @@ async function launch() {
     processes.push(start("proxy", "node", ["scripts/proxy.mjs"], {
       HOME_PORT: String(ports.home),
       PORTFOLIO_PORT: String(ports.portfolio),
+      DESIGN_PORT: String(ports.design),
       PROXY_PORT: String(ports.proxy),
     }));
     writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`);

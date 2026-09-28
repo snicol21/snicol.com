@@ -4,19 +4,18 @@ The `/design` app (`apps/design`) publishes `@snicol/ui`: token palette, type
 scale, component states, a typed catalog of every shadcn component, real home
 and portfolio previews, and accessibility notes.
 
-## Constraint: not proxied
+## Route ownership
 
-DS-4, not DS-2, owns public proxy routing for `/design`. This app is never
-reached through `scripts/proxy.mjs` or `apps/proxy/vercel.json` today. Verify
-it at its own standalone origin and basePath instead:
+The design app owns `/design` and every descendant through `scripts/routes.mjs`.
+Its base path remains present when the local or Vercel proxy forwards a request.
+It can also be verified at its standalone origin:
 
 ```
 http://127.0.0.1:<design-port>/design
 ```
 
 `helpers/lifecycle.mjs` starts it as an independent process on
-`SNICOL_DESIGN_PORT` (default `43103`) and health-checks
-`http://127.0.0.1:<design-port>/design` directly -- not through the gateway.
+`SNICOL_DESIGN_PORT` (default `43103`) and health-checks its standalone route.
 
 ## Sub-features
 

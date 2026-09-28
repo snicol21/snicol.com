@@ -13,6 +13,7 @@ function port(name, fallback) {
 const ports = {
   home: port("HOME_PORT", 3000),
   portfolio: port("PORTFOLIO_PORT", 3001),
+  design: port("DESIGN_PORT", 3003),
   proxy: port("PROXY_PORT", 3002),
 };
 

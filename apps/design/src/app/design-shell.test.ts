@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const layoutSource = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+const indexSource = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+const catalogDetailSource = readFileSync(new URL("./catalog/[slug]/page.tsx", import.meta.url), "utf8");
+const registryProofSource = readFileSync(new URL("./registry-proof/page.tsx", import.meta.url), "utf8");
+
+test("the root layout wraps every design route in the shared Design shell", () => {
+  assert.match(layoutSource, /import \{ SiteShell \} from "@snicol\/ui\/components\/site-shell"/);
+  assert.match(layoutSource, /<SiteShell activeSection="design">\s*<TooltipProvider/);
+  assert.doesNotMatch(layoutSource, /@snicol\/ui\/components"/);
+});
+
+test("design index keeps catalog content and only the shared display control remains", () => {
+  assert.match(indexSource, /@snicol\/ui \{catalog\.length\} components ready/);
+  assert.match(indexSource, /<TokenPalette \/>/);
+  assert.match(indexSource, /<TypeScale \/>/);
+  assert.match(indexSource, /<StaticShowcase \/>/);
+  assert.match(indexSource, /<InteractiveShowcase \/>/);
+  assert.match(indexSource, /<CatalogList entries=\{catalog\} \/>/);
+  assert.match(indexSource, /href="\/registry-proof"/);
+  assert.doesNotMatch(indexSource, /ThemeToggle/);
+  assert.doesNotMatch(indexSource, /Snicol \/ Design/);
+  assert.doesNotMatch(indexSource, /site-display|SiteDisplayControl/);
+});
+
+test("catalog detail and registry proof rely on the root Design shell", () => {
+  assert.match(catalogDetailSource, /className="back-link" href="\/"/);
+  assert.match(registryProofSource, /className="back-link" href="\/"/);
+  assert.doesNotMatch(catalogDetailSource, /SiteShell|ThemeToggle|Snicol \//);
+  assert.doesNotMatch(registryProofSource, /SiteShell|ThemeToggle|Snicol \//);
+});

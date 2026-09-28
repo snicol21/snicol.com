@@ -75,11 +75,11 @@ SNICOL_VERIFY_ORIGIN="https://snicol-com-proxy.vercel.app" \
   ./.agents/skills/verify-snicol-com/helpers/drive.mjs
 ```
 
-Set `SNICOL_VERIFY_FEATURE=design` to drive the design catalog instead. It defaults to this run's `design` port from runtime state. Set `SNICOL_VERIFY_ORIGIN` to the proxy or standalone design origin:
+Set `SNICOL_VERIFY_FEATURE=design` to drive the design catalog through the proxy. It defaults to this run's proxy port from runtime state. Set `SNICOL_VERIFY_ORIGIN` to an explicit proxy origin when needed:
 
 ```sh
 SNICOL_VERIFY_FEATURE=design \
-SNICOL_VERIFY_ORIGIN="http://127.0.0.1:${SNICOL_DESIGN_PORT:-43103}" \
+SNICOL_VERIFY_ORIGIN="http://127.0.0.1:${SNICOL_PROXY_PORT:-43102}" \
   ./.agents/skills/verify-snicol-com/helpers/drive.mjs
 ```
 
@@ -97,6 +97,8 @@ The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/
 - `portfolio-light.png`, `portfolio-home-light.png`, `portfolio-work-light-persisted.png`, `portfolio-design-dark.png`, and `portfolio-dark-cross-app.png` capture theme persistence from Work through Home and Design.
 - `portfolio-pointer-open.png`, `portfolio-keyboard-open.png`, `portfolio-detail.png`, and `portfolio-back.png` capture the project flow.
 - `portfolio-result.json` records interaction states, route, viewport, runtime errors, and focus after browser history navigation.
+- `design-desktop.png`, `design-mobile.png`, `design-light.png`, `design-dark.png`, `design-catalog-detail.png`, and `design-registry-proof.png` capture the Design instrument bar proof.
+- `design-result.json` records the cross-app Design route flow, shell geometry, theme state, mobile width, reduced-motion state, and runtime errors.
 - `action-trace.zip` records the browser action, DOM snapshots, and screenshots.
 - `result.json` records the action, resulting URL, visible state, failed requests, and side-effect expectation.
 

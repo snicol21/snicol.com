@@ -26,7 +26,8 @@ const state = configuredOrigin
   : JSON.parse(readFileSync(resolve(root, ".verify-snicol", "runtime", runId, "state.json"), "utf8"));
 const homeFeature = feature === "home" || feature === "home-portfolio";
 const portfolioFeature = feature === "portfolio";
-const proxyFeature = homeFeature || portfolioFeature;
+const designFeature = feature === "design" || feature === "registry-proof";
+const proxyFeature = homeFeature || portfolioFeature || designFeature;
 const defaultPort = proxyFeature ? state?.ports.proxy : state?.ports.design;
 const origin = new URL(configuredOrigin ?? `http://127.0.0.1:${defaultPort}`);
 assert.match(origin.protocol, /^https?:$/, "SNICOL_VERIFY_ORIGIN must use HTTP or HTTPS");
@@ -696,36 +697,190 @@ async function driveHomePortfolio() {
 }
 
 async function driveDesign() {
-  await page.goto(new URL("/design", origin).href, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
-  await page.screenshot({ path: resolve(evidenceDir, "01-design-overview.png"), fullPage: true });
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  await page.getByRole("heading", { name: "Ideas made clear, useful, and quietly memorable." }).waitFor();
+  const homeShell = await assertSharedShell("Home");
 
-  await page.getByRole("radio", { name: "Dark theme" }).click();
-  const themeAfterDark = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  assert.equal(themeAfterDark, "dark", "Theme toggle did not set data-theme=dark");
-  await page.screenshot({ path: resolve(evidenceDir, "02-design-theme-dark.png"), fullPage: true });
+  await page.locator(".site-shell-display").getByText("Light", { exact: true }).click();
+  await assertDisplayPreference("light");
+  await page.screenshot({ path: resolve(evidenceDir, "design-light.png"), fullPage: true });
+
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Work", exact: true }).click();
+  await page.waitForURL(new URL("/portfolio", origin).href);
+  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  const workShell = await assertSharedShell("Work", homeShell);
+  await assertDisplayPreference("light");
+
+  const disclosure = page.locator("summary").filter({ hasText: "Field Notes" });
+  await disclosure.click();
+  await page.getByRole("link", { name: "Open the case study" }).click();
+  await page.waitForURL(new URL("/portfolio/projects/example", origin).href);
+  await page.getByRole("heading", { name: "Field Notes", level: 1 }).waitFor();
+  const detailShell = await assertSharedShell("Work", homeShell);
+  await assertDisplayPreference("light");
+
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Design", exact: true }).click();
+  await page.waitForURL(new URL("/design", origin).href);
+  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  const designShell = await assertSharedShell("Design", homeShell);
+  await assertDisplayPreference("light");
+  await page.screenshot({ path: resolve(evidenceDir, "design-desktop.png"), fullPage: true });
+
+  const designText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+  for (const text of [
+    "@snicol/ui 7 components ready",
+    "Token palette",
+    "Type scale",
+    "Component states",
+    "Catalog",
+    "Registry proof",
+    "Real page previews",
+    "Accessibility notes",
+  ]) {
+    assert(designText.includes(text), `Design catalog is missing preserved content: ${text}`);
+  }
 
   await page.getByRole("tab", { name: "Density" }).click();
   await page.getByRole("tabpanel", { name: "Density" }).waitFor();
-  await page.screenshot({ path: resolve(evidenceDir, "03-design-tabs-density.png") });
+  await page.screenshot({ path: resolve(evidenceDir, "design-tabs-density.png") });
 
-  await page.goto(new URL("/design/catalog/tooltip", origin).href, { waitUntil: "networkidle" });
+  await page.locator(".site-shell-display").getByText("Dark", { exact: true }).click();
+  const darkState = await assertDisplayPreference("dark");
+  await page.screenshot({ path: resolve(evidenceDir, "design-dark.png"), fullPage: true });
+
+  await page.getByRole("link", { name: "Tooltip" }).click();
+  await page.waitForURL(new URL("/design/catalog/tooltip", origin).href);
   await page.getByRole("heading", { name: "Tooltip", level: 1 }).waitFor();
-  await page.screenshot({ path: resolve(evidenceDir, "04-design-catalog-tooltip.png"), fullPage: true });
+  await assertSharedShell("Design", homeShell);
+  await assertDisplayPreference("dark");
+  assert.equal(await page.getByRole("link", { name: "Back to catalog" }).getAttribute("href"), "/design");
+  await page.screenshot({ path: resolve(evidenceDir, "design-catalog-detail.png"), fullPage: true });
+
+  await page.getByRole("link", { name: "Back to catalog" }).click();
+  await page.waitForURL(new URL("/design", origin).href);
+  await page.getByRole("link", { name: "Open the registry proof" }).click();
+  await page.waitForURL(new URL("/design/registry-proof", origin).href);
+  await page.getByRole("heading", { name: "Package import and local copy" }).waitFor();
+  await assertSharedShell("Design", homeShell);
+  await assertDisplayPreference("dark");
+  await page.screenshot({ path: resolve(evidenceDir, "design-registry-proof.png"), fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileWidth = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert(
+    mobileWidth.scrollWidth <= mobileWidth.clientWidth,
+    `Design overflows at 390px: ${JSON.stringify(mobileWidth)}`,
+  );
+  await assertSharedShell("Design");
+  await page.screenshot({ path: resolve(evidenceDir, "design-mobile.png"), fullPage: true });
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(new URL("/design", origin).href, { waitUntil: "networkidle" });
+  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  const animations = await page.evaluate(() =>
+    document.getAnimations().map((animation) => animation.animationName ?? "unnamed"),
+  );
+  assert.deepEqual(animations, [], "Reduced-motion Design route should not run animations");
+  await page.screenshot({ path: resolve(evidenceDir, "design-reduced-motion.png"), fullPage: true });
 
   assert.deepEqual(failedRequests, [], "Browser requests failed");
+  assert.deepEqual(consoleErrors, [], "Browser console errors occurred");
+  assert.deepEqual(pageErrors, [], "Uncaught page errors occurred");
+  assert.deepEqual(hydrationErrors, [], "Hydration errors occurred");
   writeFileSync(resolve(evidenceDir, "design-result.json"), `${JSON.stringify({
-    feature: "design-catalog",
+    feature: "design-instrument-bar",
     origin: origin.href,
-    action: "Loaded /design, switched the theme ToggleGroup to dark, switched Tabs to Density, then opened the /design/catalog/tooltip route",
+    action: "Navigated Home, Work, Work detail, Design, catalog detail, and registry proof through the proxy while checking the shared shell and display preference.",
     resultingUrl: page.url(),
-    themeAfterDark,
-    sideEffects: "The theme preference is written to localStorage on this origin only; no server-side or cross-app state changes.",
+    shell: {
+      home: homeShell,
+      work: workShell,
+      portfolioDetail: detailShell,
+      design: designShell,
+    },
+    darkState,
+    mobileWidth,
+    animations,
+    sideEffects: "The shared display preference is stored in localStorage under snicol-design-theme and changes only document theme rendering.",
     failedRequests,
+    consoleErrors,
+    developmentTransportErrors,
+    pageErrors,
+    hydrationErrors,
+    screenshots: [
+      "design-desktop.png",
+      "design-mobile.png",
+      "design-light.png",
+      "design-dark.png",
+      "design-catalog-detail.png",
+      "design-registry-proof.png",
+    ],
     capturedAt: new Date().toISOString(),
   }, null, 2)}\n`);
 
-  console.log(`verified design-catalog evidence=${evidenceDir}`);
+  console.log(`verified design-instrument-bar evidence=${evidenceDir}`);
+}
+
+async function assertSharedShell(activeLabel, expectedGeometry = null) {
+  const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
+  const labels = await primaryNavigation.getByRole("link").evaluateAll((links) =>
+    links.map((link) => link.textContent.trim()),
+  );
+  assert.deepEqual(labels, ["Home", "Work", "Design"], "Route labels or order changed");
+  assert.equal(await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"), "/");
+
+  const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
+  assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
+  assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
+
+  const displayControl = page.locator(".site-shell-display");
+  assert.equal(await displayControl.count(), 1, "Expected one shared display control");
+  assert.equal(await displayControl.getByRole("radio").count(), 3, "Display control should expose three choices");
+  assert.equal(await page.getByRole("radiogroup", { name: "Site display" }).count(), 1);
+
+  const geometry = await page.locator(".site-shell-bar").evaluate((bar) => {
+    const rect = bar.getBoundingClientRect();
+    const style = getComputedStyle(bar);
+    const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
+    const navigation = bar.querySelector(".site-shell-nav").getBoundingClientRect();
+    const display = bar.querySelector(".site-shell-display").getBoundingClientRect();
+    return {
+      height: Math.round(rect.height),
+      width: Math.round(rect.width),
+      borderBottomWidth: style.borderBottomWidth,
+      wordmarkText: bar.querySelector(".site-shell-wordmark").textContent.trim(),
+      navTop: Math.round(navigation.top - rect.top),
+      displayTop: Math.round(display.top - rect.top),
+      wordmarkTop: Math.round(wordmark.top - rect.top),
+    };
+  });
+
+  assert.equal(geometry.wordmarkText, "Snicol");
+  if (expectedGeometry && geometry.width === expectedGeometry.width) {
+    assert.equal(geometry.height, expectedGeometry.height, "Shell bar height changed across routes");
+    assert.equal(geometry.borderBottomWidth, expectedGeometry.borderBottomWidth, "Shell border changed across routes");
+    assert.equal(geometry.wordmarkTop, expectedGeometry.wordmarkTop, "Shell wordmark geometry changed across routes");
+    assert.equal(geometry.navTop, expectedGeometry.navTop, "Shell navigation geometry changed across routes");
+    assert.equal(geometry.displayTop, expectedGeometry.displayTop, "Shell display geometry changed across routes");
+  }
+  return geometry;
+}
+
+async function assertDisplayPreference(preference) {
+  const label = preference === "dark" ? "Dark theme" : preference === "light" ? "Light theme" : "Match system theme";
+  const selected = page.getByRole("radio", { name: label });
+  const state = await page.evaluate(() => ({
+    dataTheme: document.documentElement.getAttribute("data-theme"),
+    storedPreference: window.localStorage.getItem("snicol-design-theme"),
+  }));
+  assert.equal(await selected.isChecked(), true, `${preference} should be checked`);
+  assert.equal(state.storedPreference, preference);
+  assert.equal(state.dataTheme, preference === "system" ? null : preference);
+  return state;
 }
 
 async function driveRegistryProof() {

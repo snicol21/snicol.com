@@ -1,0 +1,6 @@
+.agents/
+.verify-snicol/
+coverage/
+node_modules/
+**/.next/
+**/*.tsbuildinfo

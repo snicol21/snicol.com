@@ -1,22 +1,14 @@
 @import "tailwindcss";
 
-:root {
-  --ink: #18231e;
-  --muted: #68756d;
-  --paper: #f5f5ef;
-  --line: #d8ded8;
-  --accent: #c8e66d;
-}
-
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--snicol-font-text);
 }
 
 a {
@@ -49,7 +41,7 @@ a {
 .text-link,
 .footer,
 .section-heading {
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .text-link,
@@ -68,7 +60,7 @@ a {
 
 .eyebrow {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -89,13 +81,13 @@ h1 {
 
 .lede {
   max-width: 500px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 1.15rem;
   line-height: 1.6;
 }
 
 .projects {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 
 .section-heading {
@@ -106,25 +98,25 @@ h1 {
 
 .section-heading h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 1.5rem;
   font-weight: 500;
   text-transform: none;
 }
 
 .project-list {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 
 .project-card {
   align-items: flex-start;
   gap: 24px;
   padding: 28px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 
 .project-number {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.8rem;
 }
 
@@ -141,7 +133,7 @@ h1 {
 .project-card p {
   max-width: 480px;
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   line-height: 1.55;
 }
 
@@ -154,10 +146,10 @@ h1 {
 }
 
 .project-card li {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 6px 10px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.75rem;
 }
 
@@ -168,13 +160,14 @@ h1 {
   place-items: center;
   border-radius: 50%;
   background: var(--accent);
+  color: var(--accent-foreground);
   font-size: 1.5rem;
   text-decoration: none;
 }
 
 .footer {
   margin-top: 28vh;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding-top: 18px;
   font-size: 0.8rem;
 }

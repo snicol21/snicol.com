@@ -1,0 +1,86 @@
+.site-shell-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "wordmark nav display";
+  align-items: center;
+  gap: var(--snicol-space-4);
+  padding: var(--snicol-space-3) var(--snicol-space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+
+.site-shell-wordmark {
+  grid-area: wordmark;
+  color: var(--foreground);
+  font-family: var(--snicol-font-display);
+  font-size: var(--snicol-text-lg);
+  font-weight: var(--snicol-font-weight-semibold);
+  letter-spacing: var(--snicol-letter-spacing-tight);
+  text-decoration: none;
+}
+
+.site-shell-nav {
+  display: flex;
+  grid-area: nav;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--snicol-space-1);
+}
+
+.site-shell-route {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--snicol-space-2);
+  padding: var(--snicol-space-2) var(--snicol-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--snicol-radius-sm);
+  color: var(--muted-foreground);
+  font-size: var(--snicol-text-sm);
+  font-weight: var(--snicol-font-weight-medium);
+  line-height: var(--snicol-line-height-normal);
+  text-decoration: none;
+}
+
+.site-shell-route:hover {
+  color: var(--foreground);
+}
+
+.site-shell-route-lamp {
+  width: var(--snicol-space-2);
+  height: var(--snicol-space-2);
+  flex: 0 0 auto;
+  border-radius: var(--snicol-radius-pill);
+  background: transparent;
+}
+
+.site-shell-route[data-active="true"] {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: var(--snicol-font-weight-semibold);
+}
+
+.site-shell-route[data-active="true"] .site-shell-route-lamp {
+  background: var(--status-positive);
+}
+
+.site-shell-display {
+  grid-area: display;
+  flex: 0 0 auto;
+  justify-self: end;
+}
+
+@media (max-width: 700px) {
+  .site-shell-bar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "wordmark display"
+      "nav nav";
+    row-gap: var(--snicol-space-3);
+  }
+
+  .site-shell-nav {
+    justify-content: space-between;
+  }
+}

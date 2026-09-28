@@ -18,14 +18,27 @@
       "types": "./src/components/ui/*.tsx",
       "default": "./src/components/ui/*.tsx"
     },
+    "./components/site-shell": {
+      "types": "./src/components/site-shell.tsx",
+      "default": "./src/components/site-shell.tsx"
+    },
+    "./components/site-display-control": {
+      "types": "./src/components/site-display-control.tsx",
+      "default": "./src/components/site-display-control.tsx"
+    },
+    "./site-routes": {
+      "types": "./src/site-routes.ts",
+      "default": "./src/site-routes.ts"
+    },
     "./theme": {
       "types": "./src/theme.ts",
       "default": "./src/theme.ts"
     },
-    "./fonts.css": "./src/styles/fonts.css"
+    "./fonts.css": "./src/styles/fonts.css",
+    "./site-shell.css": "./src/styles/site-shell.css"
   },
   "scripts": {
-    "test": "node --test src/tokens.test.mjs src/theme.test.mjs && node --import tsx --test src/components/ui/components.test.tsx",
+    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs && node --import tsx --test src/components/ui/components.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

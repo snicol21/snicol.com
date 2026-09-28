@@ -8,6 +8,7 @@ The browser surface is the local proxy. It routes the home page at `/` to the ho
 | [Portfolio](portfolio.md) | `/portfolio` | Selected work, its image, and cross-app navigation render. |
 | [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The selected project opens as a case study and links back to all projects. |
 | [Design catalog](design.md) | `/design` (standalone, not proxied) | Tokens, type scale, component states, the typed catalog, and real page previews render; the theme toggle, Tabs, and nested catalog routes work. |
+| [Registry proof](design.md) | `/design/registry-proof` (standalone, not proxied) | The package Button and shadcn CLI copy match in behavior, style, focus, and disabled state. |
 
 The design catalog is **not** part of the proxy above. DS-4, not DS-2, owns
 its public routing. Verify it at its own standalone base-path URL instead:

@@ -2,6 +2,12 @@
 
 This pnpm workspace has two independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Portfolio owns `/portfolio` and every path below it, including `/portfolio/projects/example`. The local gateway on port 3002 applies that rule without changing the request path. Next.js returns 404 for paths neither app defines.
 
+## Shared UI components
+
+Import components from `@snicol/ui` by default, for example `@snicol/ui/components/ui/button`. `packages/ui/src/components` is the canonical source.
+
+Copy a component only when an app accepts ownership of a local fork and will maintain its changes. The registry metadata points at the canonical source. Run `pnpm registry:proof` to validate and build the registry, preview the copy, and refresh the fixture at `apps/design/src/registry-proof`.
+
 ## Run locally
 
 Requires Node.js 20.9 or later and pnpm 10.

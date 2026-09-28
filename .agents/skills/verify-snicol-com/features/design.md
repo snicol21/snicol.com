@@ -35,6 +35,8 @@ http://127.0.0.1:<design-port>/design
   `apps/design/src/content/catalog.ts`.
 - Real page previews: condensed, real copy from `apps/home` and
   `apps/portfolio` (not placeholder content).
+- Registry proof: the packaged Button and the shadcn CLI copy render together
+  at `/design/registry-proof`.
 
 ## How to get to it (user POV)
 
@@ -61,6 +63,10 @@ the interactive showcase's `Tabs` to its second panel, then opens the typed
 `design-result.json` and `design-action-trace.zip` alongside the existing
 home/portfolio evidence files in the same evidence directory, and fails on
 any failed browser request.
+
+Set `SNICOL_VERIFY_FEATURE=registry-proof` to activate both Button versions,
+check disabled behavior and computed-style parity, compare their focus rings,
+then navigate away and back.
 
 ## Gotchas
 

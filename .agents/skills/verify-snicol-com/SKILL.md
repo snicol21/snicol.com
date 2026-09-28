@@ -51,6 +51,13 @@ The managed Chromium driver verifies the home page call to action through the lo
 
 It opens `/`, locates the `Explore the work` link by accessible role and name, clicks it, waits for `/portfolio`, and verifies the portfolio heading and `Field Notes` project. Read `features/README.md` before choosing another path. Keep selectors tied to the accessible names in the mapped feature file.
 
+To verify a deployed proxy without starting local processes, set its origin:
+
+```sh
+SNICOL_VERIFY_ORIGIN="https://snicol-com-proxy.vercel.app" \
+  ./.agents/skills/verify-snicol-com/helpers/drive.mjs
+```
+
 ## Evidence
 
 The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/`:

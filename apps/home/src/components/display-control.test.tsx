@@ -50,6 +50,14 @@ test("DisplayControl changes the visible theme and persists pointer choices", as
   render(<DisplayControl />);
 
   assert.equal(
+    screen.getByRole("heading", { name: "Site display", level: 2 }).textContent,
+    "Site display",
+  );
+  assert.equal(
+    screen.getByRole("radiogroup", { name: "Site display" }).getAttribute("aria-label"),
+    "Site display",
+  );
+  assert.equal(
     screen.getByText("Display follows your system theme.").textContent,
     "Display follows your system theme.",
   );

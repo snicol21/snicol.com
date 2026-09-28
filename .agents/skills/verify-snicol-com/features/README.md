@@ -4,7 +4,7 @@ The browser surface is the local proxy. It routes the home page at `/` to the ho
 
 | Feature | Route | Proof |
 | --- | --- | --- |
-| [Home](home.md) | `/` | The landing content renders and `Explore the work` reaches the portfolio. |
+| [Home](home.md) | `/` | The landing content renders, the site display preference persists, and `Explore the work` reaches the portfolio with that preference applied. |
 | [Portfolio](portfolio.md) | `/portfolio` | The Field Notes disclosure, seed mark, metadata, and cross-app navigation work. |
 | [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The selected project opens from the native disclosure and links back to the prefixed portfolio index. |
 | [Design catalog](design.md) | `/design` | Tokens, type scale, component states, the typed catalog, and real page previews render; the theme toggle, Tabs, and nested catalog routes work. |

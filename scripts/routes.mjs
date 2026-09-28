@@ -1,4 +1,5 @@
 export const routes = [
+  { name: "design", prefix: "/design", port: 3003, originEnv: "DESIGN_ORIGIN" },
   { name: "portfolio", prefix: "/portfolio", port: 3001, originEnv: "PORTFOLIO_ORIGIN" },
   { name: "home", prefix: "/", port: 3000, originEnv: "HOME_ORIGIN" },
 ];

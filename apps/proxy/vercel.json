@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/design",
+      "destination": "https://snicol-com-design.vercel.app/design"
+    },
+    {
+      "source": "/design/:path*",
+      "destination": "https://snicol-com-design.vercel.app/design/:path*"
+    },
+    {
       "source": "/portfolio",
       "destination": "https://snicol-com-portfolio.vercel.app/portfolio"
     },

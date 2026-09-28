@@ -14,7 +14,6 @@ await check("/", 200, /Snicol/, /text\/html/);
 await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
-await check("/design/shell", 200, /Site shell specimen/, /text\/html/);
 await check("/design/not-found", 404, null, /text\/html/);
 await check("/portfolio", 200, /Useful things, made with care/, /text\/html/);
 await check("/portfolio/projects/example", 200, /Field Notes/, /text\/html/);

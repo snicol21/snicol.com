@@ -7,8 +7,8 @@ The browser surface is the local proxy. It routes the home page at `/` to the ho
 | [Home](home.md) | `/` | The shared Home route is active with one primary navigation, Work and Design work, and the shared display preference persists across app routes. |
 | [Portfolio](portfolio.md) | `/portfolio` | The shared Work route is active, Field Notes disclosure and seed mark work, and display preference persists across app routes. |
 | [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The shared Work route remains active, and the article's contextual link returns to `/portfolio`. |
-| [Design catalog](design.md) | `/design` | Tokens, type scale, component states, the typed catalog, and real page previews render; the theme toggle, Tabs, and nested catalog routes work. |
-| [Registry proof](design.md) | `/design/registry-proof` | The package Button and shadcn CLI copy match in behavior, style, focus, and disabled state. |
+| [Design catalog](design.md) | `/design` | The shared Design route is active while tokens, type scale, component states, the typed catalog, registry proof link, and real page previews render. |
+| [Registry proof](design.md) | `/design/registry-proof` | The shared Design route remains active, and the package Button and shadcn CLI copy match in behavior, style, focus, and disabled state. |
 
 For a release-level routing check, run `pnpm check:routes` against the active proxy:
 

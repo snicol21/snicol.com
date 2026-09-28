@@ -9,7 +9,7 @@
     "start": "next start -p 3003",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/content/*.test.ts"
+    "test": "node --import tsx --test src/content/*.test.ts src/app/*.test.ts"
   },
   "dependencies": {
     "@snicol/ui": "workspace:*",

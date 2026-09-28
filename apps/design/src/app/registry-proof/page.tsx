@@ -12,14 +12,9 @@ export default function RegistryProofPage() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <header className="topbar">
-          <Link className="wordmark" href="/">
-            Snicol / Button proof
-          </Link>
-          <Link className="back-link" href="/">
-            Back to design catalog
-          </Link>
-        </header>
+        <Link className="back-link" href="/">
+          Back to design catalog
+        </Link>
 
         <section className="hero" aria-labelledby="proof-title">
           <h1 id="proof-title">Package import and local copy</h1>

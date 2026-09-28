@@ -7,7 +7,6 @@ import { HomePreview } from "@/components/home-preview";
 import { InteractiveShowcase } from "@/components/interactive-showcase";
 import { PortfolioPreview } from "@/components/portfolio-preview";
 import { StaticShowcase } from "@/components/static-showcase";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { TokenPalette } from "@/components/token-palette";
 import { TypeScale } from "@/components/type-scale";
 
@@ -17,20 +16,11 @@ export default function DesignCatalog() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <div className="topbar">
-          <Link className="wordmark" href="/">
-            Snicol / Design
-          </Link>
-          <div className="nav-links">
-            <Badge variant="outline">
-              <span className="status-dot" aria-hidden="true" />
-              @snicol/ui {catalog.length} components ready
-            </Badge>
-            <ThemeToggle />
-          </div>
-        </div>
-
         <section className="hero" aria-labelledby="catalog-title">
+          <Badge variant="outline" className="mb-4">
+            <span className="status-dot" aria-hidden="true" />
+            @snicol/ui {catalog.length} components ready
+          </Badge>
           <h1 id="catalog-title">The design catalog for @snicol/ui</h1>
           <p>
             Tokens, type scale, component states, and the real home and portfolio pages that consume them. Verify a
@@ -70,6 +60,16 @@ export default function DesignCatalog() {
             <p>Every entry links to its own examples and accessibility notes.</p>
           </div>
           <CatalogList entries={catalog} />
+        </section>
+
+        <section className="section" aria-labelledby="registry-title">
+          <div className="section-heading">
+            <h2 id="registry-title">Registry proof</h2>
+            <p>Compare the packaged Button with the local shadcn CLI copy before changing registry output.</p>
+          </div>
+          <Link className="text-link" href="/registry-proof">
+            Open the registry proof
+          </Link>
         </section>
 
         <section className="section" aria-labelledby="previews-title">

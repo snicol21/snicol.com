@@ -23,12 +23,14 @@ pnpm check:routes
 
 Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, and explicit 404 results.
 
-## Planned production gateway
+## Production gateway
 
-The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the portfolio rules before the home catch-all. Once both apps have deployment origins, generate `vercel.json` with:
+The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the portfolio rules before the home catch-all. Generate `apps/proxy/vercel.json` after either application origin changes:
 
 ```sh
-HOME_ORIGIN=https://actual-home-host PORTFOLIO_ORIGIN=https://actual-portfolio-host pnpm config:vercel
+HOME_ORIGIN=https://snicol-com-home.vercel.app \
+PORTFOLIO_ORIGIN=https://snicol-com-portfolio.vercel.app \
+pnpm config:vercel
 ```
 
-`scripts/routes.mjs` defines route order, prefix, local port, and required deployment origin names. The generator retains `/portfolio` in forwarded paths, matching the app's base path. It fails if origins are missing. `vercel.json` is ignored because no production projects or origins have been provisioned; do not deploy the gateway until its real origins are known. The local gateway proxies HTTP and WebSocket requests, but it does not emulate Vercel's edge runtime, deployment domain, or production image optimization.
+`scripts/routes.mjs` defines route order, prefix, local port, and required deployment origin names. The generator retains `/portfolio` in forwarded paths, matching the app's base path. It fails if origins are missing. The `snicol-com-proxy` Vercel project deploys only `apps/proxy`. The local gateway proxies HTTP and WebSocket requests, but it does not emulate Vercel's edge runtime, deployment domain, or production image optimization.

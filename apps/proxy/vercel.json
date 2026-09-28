@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/portfolio",
+      "destination": "https://snicol-com-portfolio.vercel.app/portfolio"
+    },
+    {
+      "source": "/portfolio/:path*",
+      "destination": "https://snicol-com-portfolio.vercel.app/portfolio/:path*"
+    },
+    {
+      "source": "/",
+      "destination": "https://snicol-com-home.vercel.app/"
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://snicol-com-home.vercel.app/:path*"
+    }
+  ]
+}

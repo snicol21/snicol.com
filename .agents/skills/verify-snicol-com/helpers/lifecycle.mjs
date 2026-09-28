@@ -18,6 +18,11 @@ const ports = {
   proxy: readPort("SNICOL_PROXY_PORT", 43102),
   design: readPort("SNICOL_DESIGN_PORT", 43103),
 };
+const portfolioMode = process.env.SNICOL_PORTFOLIO_MODE ?? "development";
+assert(
+  portfolioMode === "development" || portfolioMode === "production",
+  'SNICOL_PORTFOLIO_MODE must be "development" or "production"',
+);
 
 function readPort(name, fallback) {
   const value = Number(process.env[name] ?? fallback);
@@ -119,10 +124,17 @@ async function launch() {
   }
   mkdirSync(runtimeDir, { recursive: true });
   const processes = [];
-  const state = { runId, ports, processes, launchedAt: new Date().toISOString() };
+  const state = {
+    runId,
+    ports,
+    portfolioMode,
+    processes,
+    launchedAt: new Date().toISOString(),
+  };
   try {
     processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", "dev", "-p", String(ports.home)]));
-    processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", "dev", "-p", String(ports.portfolio)]));
+    const portfolioCommand = portfolioMode === "production" ? "start" : "dev";
+    processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", portfolioCommand, "-p", String(ports.portfolio)]));
     processes.push(start("design", "pnpm", ["--filter", "design", "exec", "next", "dev", "-p", String(ports.design)]));
     processes.push(start("proxy", "node", ["scripts/proxy.mjs"], {
       HOME_PORT: String(ports.home),

@@ -25,6 +25,14 @@ Start the home app, portfolio app, design app, and local proxy. The helper retur
 
 The default URLs are `http://127.0.0.1:43100/`, `http://127.0.0.1:43101/portfolio`, `http://127.0.0.1:43102/`, and `http://127.0.0.1:43103/design`. Use the proxy URL for release-level browser checks against all public routes. Use the design origin for app-isolated checks.
 
+For a portfolio browser run without development HMR, build first and start its production server:
+
+```sh
+pnpm build
+SNICOL_VERIFY_RUN_ID="$SNICOL_VERIFY_RUN_ID" SNICOL_PORTFOLIO_MODE=production \
+  ./.agents/skills/verify-snicol-com/helpers/lifecycle.mjs launch
+```
+
 Teardown uses the same run ID:
 
 ```sh
@@ -51,6 +59,13 @@ The managed Chromium driver verifies the home design-system entry point through 
 
 It checks preserved content, reading-order focus, pointer and keyboard home-display behavior, theme persistence, reduced motion, mobile width, light and dark readability, cross-app navigation, and runtime errors. Read `features/README.md` before choosing another path. Keep selectors tied to the accessible names in the mapped feature file.
 
+Set `SNICOL_VERIFY_FEATURE=portfolio` to drive the portfolio through the local proxy. It checks the native project disclosure, prefixed case-study route, responsive and theme states, and runtime errors:
+
+```sh
+SNICOL_VERIFY_FEATURE=portfolio \
+  ./.agents/skills/verify-snicol-com/helpers/drive.mjs
+```
+
 To verify a deployed proxy without starting local processes, set its origin:
 
 ```sh
@@ -75,6 +90,9 @@ The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/
 - `home-desktop.png`, `home-mobile.png`, `home-light.png`, and `home-dark.png` show the responsive theme states.
 - `home-keyboard.png`, `home-interaction-pointer.png`, and `home-interaction-keyboard.png` show focus and equivalent interaction states.
 - `home-reduced-motion.png`, `home-cross-app.png`, and `home-clean-runtime.png` record the remaining browser checks.
+- `portfolio-desktop.png`, `portfolio-mobile.png`, `portfolio-dark.png`, and `portfolio-reduced-motion.png` capture the portfolio states.
+- `portfolio-pointer-open.png`, `portfolio-keyboard-open.png`, `portfolio-detail.png`, and `portfolio-back.png` capture the project flow.
+- `portfolio-result.json` records interaction states, route, viewport, runtime errors, and focus after browser history navigation.
 - `action-trace.zip` records the browser action, DOM snapshots, and screenshots.
 - `result.json` records the action, resulting URL, visible state, failed requests, and side-effect expectation.
 

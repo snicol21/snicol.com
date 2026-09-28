@@ -740,6 +740,10 @@ async function driveDesign() {
     assert(designText.includes(text), `Design catalog is missing preserved content: ${text}`);
   }
 
+  await page.getByRole("tab", { name: "Density" }).click();
+  await page.getByRole("tabpanel", { name: "Density" }).waitFor();
+  await page.screenshot({ path: resolve(evidenceDir, "design-tabs-density.png") });
+
   await page.locator(".site-shell-display").getByText("Dark", { exact: true }).click();
   const darkState = await assertDisplayPreference("dark");
   await page.screenshot({ path: resolve(evidenceDir, "design-dark.png"), fullPage: true });

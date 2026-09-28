@@ -467,6 +467,7 @@ async function driveHomePortfolio() {
   try {
     const noJavaScriptPage = await noJavaScriptContext.newPage();
     noJavaScriptPage.on("requestfailed", (request) => {
+      if (request.resourceType() === "script") return;
       if (request.url().includes("_browser_dev_hmr-client_")) return;
       failedRequests.push(
         `${request.method()} ${request.url()} (${request.failure()?.errorText ?? "unknown error"})`,

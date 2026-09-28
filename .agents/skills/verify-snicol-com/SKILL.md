@@ -43,13 +43,13 @@ It reads this run's PID and port metadata, checks that each recorded process is 
 
 ## Drive
 
-The managed Chromium driver verifies the home page call to action through the local proxy:
+The managed Chromium driver verifies the home design-system entry point through the local proxy:
 
 ```sh
 ./.agents/skills/verify-snicol-com/helpers/drive.mjs
 ```
 
-It opens `/`, locates the `Explore the work` link by accessible role and name, clicks it, waits for `/portfolio`, and verifies the portfolio heading and `Field Notes` project. Read `features/README.md` before choosing another path. Keep selectors tied to the accessible names in the mapped feature file.
+It checks preserved content, reading-order focus, pointer and keyboard home-display behavior, theme persistence, reduced motion, mobile width, light and dark readability, cross-app navigation, and runtime errors. Read `features/README.md` before choosing another path. Keep selectors tied to the accessible names in the mapped feature file.
 
 To verify a deployed proxy without starting local processes, set its origin:
 
@@ -72,6 +72,9 @@ The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/
 
 - `01-home-before-action.png` shows the actionable home state.
 - `02-portfolio-after-action.png` shows the resulting portfolio state.
+- `home-desktop.png`, `home-mobile.png`, `home-light.png`, and `home-dark.png` show the responsive theme states.
+- `home-keyboard.png`, `home-interaction-pointer.png`, and `home-interaction-keyboard.png` show focus and equivalent interaction states.
+- `home-reduced-motion.png`, `home-cross-app.png`, and `home-clean-runtime.png` record the remaining browser checks.
 - `action-trace.zip` records the browser action, DOM snapshots, and screenshots.
 - `result.json` records the action, resulting URL, visible state, failed requests, and side-effect expectation.
 

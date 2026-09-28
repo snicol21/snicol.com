@@ -15,9 +15,9 @@ Open the proxy root at `/`. From the portfolio, use `Home` or `Return home`.
 
 ## Driving it with Playwright
 
-Open `/` through the proxy. Locate the level-one heading by its full accessible name. Capture the page before the action. Click the link named `Explore the work`. Wait for `/portfolio`, then assert the `Useful things, made with care.` heading and the `Field Notes` project are visible.
+Open `/` through the proxy. Verify the preserved copy and metadata, then traverse the controls in reading order. Select the dark home display by pointer and keyboard and compare the visible, selected, stored, and computed states. Reload to verify persistence. Select light mode and capture both themes. Check reduced motion and a 390-pixel viewport. Click `Explore the work`, verify the portfolio, then use `Home` to return.
 
-The observable end state is a portfolio URL and document loaded through the proxy. `helpers/drive.mjs` implements this proof.
+The observable end state is the home URL after a complete cross-app round trip. `helpers/drive.mjs` implements this proof and records console, hydration, page, and request failures.
 
 ## Gotchas
 

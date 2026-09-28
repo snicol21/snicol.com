@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { SiteShell } from "@snicol/ui/components/site-shell";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import "./globals.css";
 
@@ -14,7 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <SiteShell activeSection="home">{children}</SiteShell>
+      </body>
     </html>
   );
 }

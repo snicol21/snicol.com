@@ -51,13 +51,15 @@ It reads this run's PID and port metadata, checks that each recorded process is 
 
 ## Drive
 
-The managed Chromium driver verifies the home design-system entry point through the local proxy:
+The managed Chromium driver verifies the Home instrument bar through the local proxy:
 
 ```sh
 ./.agents/skills/verify-snicol-com/helpers/drive.mjs
 ```
 
-It checks preserved content, reading-order focus, pointer and keyboard home-display behavior, theme persistence, reduced motion, mobile width, light and dark readability, cross-app navigation, and runtime errors. Read `features/README.md` before choosing another path. Keep selectors tied to the accessible names in the mapped feature file.
+It checks preserved content and metadata, the shared Home shell and active route, Work and Design navigation with and without JavaScript, pointer and keyboard theme persistence through the shared display control, reduced motion, mobile layout, and runtime errors. Read `features/README.md` before choosing another path. Keep selectors tied to the accessible names in the mapped feature file.
+
+For Home, the driver ignores failed requests to Next's development-only HMR client bundle. Other failed requests still fail the proof.
 
 Set `SNICOL_VERIFY_FEATURE=portfolio` to drive the portfolio through the local proxy. It checks the native project disclosure, prefixed case-study route, responsive and theme states, and runtime errors:
 
@@ -89,7 +91,8 @@ The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/
 - `02-portfolio-after-action.png` shows the resulting portfolio state.
 - `home-desktop.png`, `home-mobile.png`, `home-light.png`, and `home-dark.png` show the responsive theme states.
 - `home-keyboard.png`, `home-interaction-pointer.png`, and `home-interaction-keyboard.png` show focus and equivalent interaction states.
-- `home-reduced-motion.png`, `home-cross-app.png`, and `home-clean-runtime.png` record the remaining browser checks.
+- `home-no-javascript.png` captures the shared Home navigation without JavaScript.
+- `home-reduced-motion.png`, `home-design.png`, `home-cross-app.png`, and `home-clean-runtime.png` record the remaining browser checks.
 - `portfolio-desktop.png`, `portfolio-mobile.png`, `portfolio-dark.png`, and `portfolio-reduced-motion.png` capture the portfolio states.
 - `portfolio-pointer-open.png`, `portfolio-keyboard-open.png`, `portfolio-detail.png`, and `portfolio-back.png` capture the project flow.
 - `portfolio-result.json` records interaction states, route, viewport, runtime errors, and focus after browser history navigation.

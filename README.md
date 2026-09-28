@@ -1,6 +1,6 @@
 # Snicol local routing slice
 
-This pnpm workspace has two independent Next.js apps. Home owns `/`. Portfolio owns `/portfolio` and every path below it, including `/portfolio/projects/example`. The local gateway on port 3002 applies that rule without changing the request path. Next.js returns 404 for paths neither app defines.
+This pnpm workspace has two independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Portfolio owns `/portfolio` and every path below it, including `/portfolio/projects/example`. The local gateway on port 3002 applies that rule without changing the request path. Next.js returns 404 for paths neither app defines.
 
 ## Run locally
 

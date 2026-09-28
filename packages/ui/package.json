@@ -18,10 +18,14 @@
       "types": "./src/components/ui/*.tsx",
       "default": "./src/components/ui/*.tsx"
     },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "default": "./src/theme.ts"
+    },
     "./fonts.css": "./src/styles/fonts.css"
   },
   "scripts": {
-    "test": "node --test src/tokens.test.mjs && node --import tsx --test src/components/ui/components.test.tsx",
+    "test": "node --test src/tokens.test.mjs src/theme.test.mjs && node --import tsx --test src/components/ui/components.test.tsx",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

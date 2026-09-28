@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { themeBootstrapScript } from "@/theme-bootstrap";
+import { themeBootstrapScript } from "@snicol/ui/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {

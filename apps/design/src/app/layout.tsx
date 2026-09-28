@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@snicol/ui/components/ui/tooltip";
-import { themeBootstrapScript } from "@/components/theme-toggle";
+import { themeBootstrapScript } from "@snicol/ui/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {

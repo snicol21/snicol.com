@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { themeStorageKey } from "@snicol/ui/theme";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -8,7 +9,6 @@ import {
 
 type ThemePreference = "system" | "light" | "dark";
 
-const STORAGE_KEY = "snicol-design-theme";
 const THEME_EVENT = "snicol-design-theme-change";
 
 const themeStatus = {
@@ -36,7 +36,7 @@ function applyTheme(preference: ThemePreference) {
 }
 
 function readPreference(): ThemePreference {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  const stored = window.localStorage.getItem(themeStorageKey);
   return isThemePreference(stored) ? stored : "system";
 }
 
@@ -58,7 +58,7 @@ function subscribe(onStoreChange: () => void) {
 }
 
 function setPreference(preference: ThemePreference) {
-  window.localStorage.setItem(STORAGE_KEY, preference);
+  window.localStorage.setItem(themeStorageKey, preference);
   applyTheme(preference);
   window.dispatchEvent(new Event(THEME_EVENT));
 }
@@ -75,7 +75,7 @@ export function DisplayControl() {
       <div className="display-readout" aria-live="polite">
         <span className="status-dot" aria-hidden="true" />
         <div>
-          <h2 id="display-title">Home display</h2>
+          <h2 id="display-title">Site display</h2>
           <p>{themeStatus[preference]}</p>
         </div>
       </div>
@@ -86,7 +86,7 @@ export function DisplayControl() {
         onValueChange={(value) => {
           if (isThemePreference(value)) setPreference(value);
         }}
-        aria-label="Home display"
+        aria-label="Site display"
         variant="outline"
       >
         {preferenceOptions.map(([value, label]) => (

@@ -275,7 +275,7 @@ async function driveHomePortfolio() {
     "Ideas made clear, useful, and quietly memorable.",
     "Snicol is a small digital home for experiments, selected work, and the details that make products feel considered.",
     "Explore the work",
-    "Home display",
+    "Site display",
     "Display follows your system theme.",
     "Follow system",
     "Use light",
@@ -396,6 +396,11 @@ async function driveHomePortfolio() {
   await page.waitForURL(new URL("/portfolio", origin).href);
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
   await page.getByRole("heading", { name: "Field Notes" }).waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "light",
+    "Site display preference did not apply on portfolio",
+  );
   await page.screenshot({ path: resolve(evidenceDir, "02-portfolio-after-action.png"), fullPage: true });
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
@@ -403,7 +408,7 @@ async function driveHomePortfolio() {
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     "light",
-    "Home display preference did not apply after returning from portfolio",
+    "Site display preference did not apply after returning from portfolio",
   );
   await page.screenshot({ path: resolve(evidenceDir, "home-cross-app.png"), fullPage: true });
 

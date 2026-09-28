@@ -1,8 +1,8 @@
 # Design catalog
 
 The `/design` app (`apps/design`) publishes `@snicol/ui`: token palette, type
-scale, component states, a typed catalog of every shadcn component, real home
-and portfolio previews, and accessibility notes.
+scale, component states, a typed catalog of the seven currently adopted shadcn
+components, real home and portfolio previews, and accessibility notes.
 
 ## Route ownership
 
@@ -79,5 +79,6 @@ then navigate away and back.
 - The home and portfolio previews are hand-copied excerpts, not imports --
   `apps/home` and `apps/portfolio` are independent deployments with no
   shared component export surface beyond `@snicol/ui` itself.
-- The theme preference is a `localStorage`-only, client-side side effect;
-  there is no server or cross-app state to verify.
+- The theme preference is stored in `localStorage`. Home, portfolio, and design
+  read the same key and apply explicit light or dark choices before hydration.
+  Verify it through cross-app navigation, not as isolated app state.

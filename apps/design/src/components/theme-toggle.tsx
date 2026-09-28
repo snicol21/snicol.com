@@ -2,10 +2,10 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@snicol/ui/components/ui/toggle-group";
+import { themeStorageKey } from "@snicol/ui/theme";
 
 type ThemePreference = "light" | "dark" | "system";
 
-const STORAGE_KEY = "snicol-design-theme";
 const THEME_EVENT = "snicol-design-theme-change";
 
 function isThemePreference(value: string | null): value is ThemePreference {
@@ -22,7 +22,7 @@ function applyTheme(preference: ThemePreference) {
 }
 
 function readPreference(): ThemePreference {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  const stored = window.localStorage.getItem(themeStorageKey);
   return isThemePreference(stored) ? stored : "system";
 }
 
@@ -40,7 +40,7 @@ function subscribe(onStoreChange: () => void) {
 }
 
 function setPreference(value: ThemePreference) {
-  window.localStorage.setItem(STORAGE_KEY, value);
+  window.localStorage.setItem(themeStorageKey, value);
   applyTheme(value);
   window.dispatchEvent(new Event(THEME_EVENT));
 }
@@ -75,7 +75,3 @@ export function ThemeToggle() {
     </ToggleGroup>
   );
 }
-
-export const themeBootstrapScript = `(function(){try{var stored=window.localStorage.getItem(${JSON.stringify(
-  STORAGE_KEY,
-)});if(stored==="light"||stored==="dark"){document.documentElement.setAttribute("data-theme",stored);}}catch(e){console.warn("snicol-design theme bootstrap failed",e);}})();`;

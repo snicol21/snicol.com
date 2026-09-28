@@ -5,8 +5,8 @@ The browser surface is the local proxy. It routes the home page at `/` to the ho
 | Feature | Route | Proof |
 | --- | --- | --- |
 | [Home](home.md) | `/` | The landing content renders and `Explore the work` reaches the portfolio. |
-| [Portfolio](portfolio.md) | `/portfolio` | Selected work, its image, and cross-app navigation render. |
-| [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The selected project opens as a case study and links back to all projects. |
+| [Portfolio](portfolio.md) | `/portfolio` | The Field Notes disclosure, seed mark, metadata, and cross-app navigation work. |
+| [Field Notes case study](field-notes.md) | `/portfolio/projects/example` | The selected project opens from the native disclosure and links back to the prefixed portfolio index. |
 | [Design catalog](design.md) | `/design` | Tokens, type scale, component states, the typed catalog, and real page previews render; the theme toggle, Tabs, and nested catalog routes work. |
 | [Registry proof](design.md) | `/design/registry-proof` | The package Button and shadcn CLI copy match in behavior, style, focus, and disabled state. |
 

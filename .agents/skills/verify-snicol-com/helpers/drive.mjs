@@ -14,9 +14,10 @@ const feature = process.env.SNICOL_VERIFY_FEATURE ?? "home";
 assert(
   feature === "home" ||
     feature === "home-portfolio" ||
+    feature === "portfolio" ||
     feature === "design" ||
     feature === "registry-proof",
-  `Unknown SNICOL_VERIFY_FEATURE "${feature}". Use "home", "design", or "registry-proof".`,
+  `Unknown SNICOL_VERIFY_FEATURE "${feature}". Use "home", "portfolio", "design", or "registry-proof".`,
 );
 
 const configuredOrigin = process.env.SNICOL_VERIFY_ORIGIN;
@@ -24,7 +25,9 @@ const state = configuredOrigin
   ? null
   : JSON.parse(readFileSync(resolve(root, ".verify-snicol", "runtime", runId, "state.json"), "utf8"));
 const homeFeature = feature === "home" || feature === "home-portfolio";
-const defaultPort = homeFeature ? state?.ports.proxy : state?.ports.design;
+const portfolioFeature = feature === "portfolio";
+const proxyFeature = homeFeature || portfolioFeature;
+const defaultPort = proxyFeature ? state?.ports.proxy : state?.ports.design;
 const origin = new URL(configuredOrigin ?? `http://127.0.0.1:${defaultPort}`);
 assert.match(origin.protocol, /^https?:$/, "SNICOL_VERIFY_ORIGIN must use HTTP or HTTPS");
 const evidenceDir = resolve(root, ".verify-snicol", "evidence", runId);
@@ -37,6 +40,7 @@ const failedRequests = [];
 const consoleErrors = [];
 const developmentTransportErrors = [];
 const pageErrors = [];
+const hydrationErrors = [];
 page.on("requestfailed", (request) => failedRequests.push(`${request.method()} ${request.url()}`));
 page.on("console", (message) => {
   if (message.type() !== "error") return;
@@ -45,6 +49,9 @@ page.on("console", (message) => {
     return;
   }
   consoleErrors.push(message.text());
+  if (/hydration|did not match|server rendered html/i.test(message.text())) {
+    hydrationErrors.push(message.text());
+  }
 });
 page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -54,13 +61,204 @@ try {
     await driveDesign();
   } else if (feature === "registry-proof") {
     await driveRegistryProof();
+  } else if (portfolioFeature) {
+    await drivePortfolio();
   } else {
     await driveHomePortfolio();
   }
 } finally {
-  const traceName = homeFeature ? "action-trace.zip" : `${feature}-action-trace.zip`;
+  const traceName = homeFeature
+    ? "action-trace.zip"
+    : `${feature}-action-trace.zip`;
   await context.tracing.stop({ path: resolve(evidenceDir, traceName) });
   await browser.close();
+}
+
+async function drivePortfolio() {
+  const indexUrl = new URL("/portfolio", origin);
+  const detailUrl = new URL("/portfolio/projects/example", origin);
+  await page.goto(indexUrl.href, { waitUntil: "networkidle" });
+  await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
+
+  const expectedText = [
+    "Snicol / Work",
+    "Home",
+    "Selected portfolio",
+    "Useful things, made with care.",
+    "A small selection of digital products and systems shaped around people, not process.",
+    "Projects",
+    "Selected piece",
+    "Field Notes",
+    "A calmer way to collect observations, references, and next steps.",
+    "Product",
+    "Interface",
+    "Open to thoughtful collaborations.",
+    "Return home",
+  ];
+  const pageText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+  for (const text of expectedText) {
+    assert(pageText.includes(text), `Portfolio is missing preserved copy: ${text}`);
+  }
+  assert.equal(await page.title(), "Portfolio | Snicol");
+  assert.equal(
+    await page.locator('meta[name="description"]').getAttribute("content"),
+    "Selected digital products and systems by Snicol.",
+  );
+  assert.equal(await page.getByRole("link", { name: "Snicol / Work" }).getAttribute("href"), "/portfolio");
+  assert.equal(await page.getByRole("link", { name: "Home", exact: true }).getAttribute("href"), "/");
+
+  const seedMark = page.locator('img[src*="seed-mark.svg"]');
+  assert.equal(await seedMark.count(), 1, "Portfolio seed mark is missing");
+  assert.equal(
+    await seedMark.evaluate((image) => image.complete && image.naturalWidth > 0),
+    true,
+    "Portfolio seed mark did not load",
+  );
+  const disclosure = page.locator("summary").filter({ hasText: "Field Notes" });
+  const details = page.locator("details.project-entry");
+  const hiddenDetail = page.getByText("This small concept gives loose thoughts enough structure to become useful.");
+  assert.equal(await details.count(), 1);
+  assert.equal(await details.evaluate((element) => element.open), false);
+  assert.match((await disclosure.innerText()).replace(/\s+/g, " ").trim(), /Field Notes.*A calmer way.*Product.*Interface/);
+  const hiddenAction = page.getByRole("link", { name: "Open the case study" });
+  assert.equal(await hiddenAction.isVisible(), false);
+  assert.equal(await hiddenDetail.isVisible(), false);
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-desktop.png"), fullPage: true });
+
+  await disclosure.click();
+  const pointerState = await readDisclosureState();
+  assert.equal(pointerState.open, true);
+  assert.equal(pointerState.status, "Project details open");
+  assert.equal(pointerState.detail, "This small concept gives loose thoughts enough structure to become useful.");
+  assert.equal(pointerState.destination, "/portfolio/projects/example");
+  assert.equal(pointerState.statusDotVisible, true);
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-pointer-open.png"), fullPage: true });
+
+  await disclosure.click();
+  assert.equal(await details.evaluate((element) => element.open), false);
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("details.project-entry")?.open === true);
+  const keyboardState = await readDisclosureState();
+  assert.deepEqual(keyboardState, pointerState, "Pointer and keyboard disclosure states differ");
+  assert.equal(
+    await disclosure.evaluate((element) => document.activeElement === element),
+    true,
+    "Keyboard activation moved focus away from the summary",
+  );
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-keyboard-open.png"), fullPage: true });
+
+  const lightColors = await readPageColors();
+  await disclosure.evaluate((element) => element.blur());
+  await page.emulateMedia({ colorScheme: "dark" });
+  const darkColors = await readPageColors();
+  assert.notEqual(darkColors.background, lightColors.background, "Dark mode did not change the page background");
+  assert.notEqual(darkColors.foreground, lightColors.foreground, "Dark mode did not change the page text");
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark.png"), fullPage: true });
+  await page.emulateMedia({ colorScheme: "light" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileWidth = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert(
+    mobileWidth.scrollWidth <= mobileWidth.clientWidth,
+    `Portfolio overflows at 390px: ${JSON.stringify(mobileWidth)}`,
+  );
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-mobile.png"), fullPage: true });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reducedMotion = await page.evaluate(() => ({
+    preference: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    transitionDuration: getComputedStyle(document.querySelector("summary")).transitionDuration,
+    animationName: getComputedStyle(document.querySelector("summary")).animationName,
+  }));
+  assert.equal(reducedMotion.preference, true);
+  assert.equal(reducedMotion.transitionDuration, "0s");
+  assert.equal(reducedMotion.animationName, "none");
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-reduced-motion.png"), fullPage: true });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.getByRole("link", { name: "Open the case study" }).click();
+  await page.waitForURL(detailUrl.href);
+  await page.getByRole("heading", { name: "Field Notes", level: 1 }).waitFor();
+  const detailText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+  assert(detailText.includes("Case study"));
+  assert(detailText.includes("A calmer way to collect observations, references, and next steps."));
+  assert(detailText.includes("This small concept gives loose thoughts enough structure to become useful."));
+  assert.equal(await page.getByRole("link", { name: "All projects" }).getAttribute("href"), "/portfolio");
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-detail.png"), fullPage: true });
+
+  await page.getByRole("link", { name: "All projects" }).click();
+  await page.waitForURL(indexUrl.href);
+  await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
+  await page.goBack({ waitUntil: "networkidle" });
+  await page.waitForURL(detailUrl.href);
+  await page.goBack({ waitUntil: "networkidle" });
+  await page.waitForURL(indexUrl.href);
+  const focusAfterBack = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      tagName: active?.tagName ?? "",
+      href: active?.getAttribute("href"),
+      label: active?.getAttribute("aria-label"),
+    };
+  });
+  if (focusAfterBack.tagName === "A") {
+    assert.equal(focusAfterBack.href, "/portfolio/projects/example");
+  } else if (focusAfterBack.tagName === "SUMMARY") {
+    assert.match(focusAfterBack.label ?? "", /Field Notes/);
+  } else {
+    assert.equal(focusAfterBack.tagName, "BODY");
+  }
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-back.png"), fullPage: true });
+
+  assert.deepEqual(failedRequests, [], "Browser requests failed");
+  assert.deepEqual(consoleErrors, [], "Browser console errors were reported");
+  assert.deepEqual(hydrationErrors, [], "Browser hydration errors were reported");
+  assert.deepEqual(pageErrors, [], "Browser page errors were reported");
+  assert.deepEqual(developmentTransportErrors, [], "Browser development transport errors were reported");
+  writeFileSync(resolve(evidenceDir, "portfolio-result.json"), `${JSON.stringify({
+    feature: "portfolio",
+    origin: origin.href,
+    action: "Checked preserved content and metadata, opened the project disclosure with pointer and keyboard, checked dark mode and reduced motion, opened the case study, returned to the portfolio, then traversed browser history",
+    resultingUrl: page.url(),
+    pointerState,
+    keyboardState,
+    lightColors,
+    darkColors,
+    mobileWidth,
+    reducedMotion,
+    focusAfterBack,
+    failedRequests,
+    consoleErrors,
+    hydrationErrors,
+    pageErrors,
+    developmentTransportErrors,
+    capturedAt: new Date().toISOString(),
+  }, null, 2)}\n`);
+
+  console.log(`verified portfolio-field-log evidence=${evidenceDir}`);
+
+  async function readDisclosureState() {
+    return {
+      open: await details.evaluate((element) => element.open),
+      label: (await disclosure.innerText()).replace(/\s+/g, " ").trim(),
+      status: await page.getByText("Project details open").textContent(),
+      detail: await page.getByText("This small concept gives loose thoughts enough structure to become useful.").textContent(),
+      destination: await page.getByRole("link", { name: "Open the case study" }).getAttribute("href"),
+      statusDotVisible: await page.locator(".status-dot").isVisible(),
+    };
+  }
+
+  async function readPageColors() {
+    return page.locator("body").evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, foreground: style.color };
+    });
+  }
 }
 
 async function driveHomePortfolio() {

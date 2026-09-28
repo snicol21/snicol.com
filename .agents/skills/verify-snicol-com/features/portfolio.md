@@ -1,13 +1,16 @@
 # Portfolio
 
-The portfolio lists selected work and links each project to its case study.
+The portfolio presents selected work as a field log. Each project opens in a native disclosure before the visitor follows its case-study link.
 
 ## Sub-features
 
 - The `Snicol / Work` wordmark and `Home` navigation.
 - The decorative seed mark served from `/portfolio/seed-mark.svg`.
 - The `Useful things, made with care.` introduction.
-- The `Field Notes` project card, tags, and `Read about Field Notes` link.
+- The `Projects` heading and `Selected piece` note.
+- The `Field Notes` row, summary, and `Product` and `Interface` tags.
+- A native Field Notes disclosure whose accessible content includes the title, summary, and tags.
+- The detail sentence and `Open the case study` link inside the expanded row.
 - The `Return home` footer link.
 
 ## How to get to it (user POV)
@@ -16,10 +19,10 @@ Open `/portfolio`. From the home page, use `View portfolio` or `Explore the work
 
 ## Driving it with Playwright
 
-Open `/portfolio` through the proxy. Assert the level-one heading is visible. Assert the image request succeeds. Locate `Read about Field Notes` by role and accessible name, click it, and wait for `/portfolio/projects/example`.
+Open `/portfolio` through the proxy. Check the preserved copy, metadata, seed mark, tags, and footer. Open the Field Notes disclosure by pointer and keyboard, then compare the visible status, detail sentence, and `Open the case study` destination. Verify desktop, 390-pixel mobile, dark mode, reduced motion, and no request, console, or hydration errors. Open the case study, check its content and `/portfolio/projects/example` URL, then follow `All projects` and confirm the `/portfolio` prefix remains.
 
-The observable end state is the `Field Notes` case-study heading at the nested portfolio URL.
+The observable states are the collapsed project row, its expanded details, and the case-study page with a working path back to the portfolio.
 
 ## Gotchas
 
-The portfolio app has `basePath: "/portfolio"`. Drive the prefixed path through the proxy. Do not open the portfolio app at `/`. Its Next.js assets and seed mark must retain the prefix.
+The portfolio app has `basePath: "/portfolio"`. Drive the prefixed path through the proxy. Do not open the portfolio app at `/`. Next.js links, assets, and the case-study route must retain the prefix.

@@ -7,7 +7,7 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
-    "test": "pnpm --filter @snicol/ui test && pnpm --filter home test && pnpm --filter design test && node --test scripts/*.test.mjs",
+    "test": "pnpm --filter @snicol/ui test && pnpm --filter home test && pnpm --filter portfolio test && pnpm --filter design test && node --test scripts/*.test.mjs",
     "check:routes": "node scripts/check-routing.mjs",
     "registry:proof": "node scripts/design-registry.mjs proof",
     "config:vercel": "node scripts/generate-vercel.mjs",

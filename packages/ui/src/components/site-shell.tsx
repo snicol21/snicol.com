@@ -7,11 +7,6 @@ export type SiteShellProps = {
   children: ReactNode;
 };
 
-/**
- * The server-rendered instrument bar shared by every snicol.com app. Each
- * app passes its own `activeSection` from server-known layout data; the
- * shell never reads `window.location`, so it stays framework-agnostic.
- */
 export function SiteShell({ activeSection, children }: SiteShellProps) {
   return (
     <div className="site-shell">

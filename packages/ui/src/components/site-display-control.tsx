@@ -55,11 +55,6 @@ function setPreference(preference: DisplayPreference) {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
-/**
- * The shared display toggle rendered by `SiteShell`. Consolidates the
- * preference storage, cross-tab sync, and theme-attribute logic that Home
- * and Design each implemented separately.
- */
 export function SiteDisplayControl() {
   const preference = useSyncExternalStore(subscribe, readPreference, getServerPreference);
 

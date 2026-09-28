@@ -1,9 +1,3 @@
-/**
- * The single source of truth for the sections that make up snicol.com.
- * Every app renders the same three routes in the same order through
- * `SiteShell`; nothing here knows about Next.js, so plain apps can consume it
- * too.
- */
 export const siteRoutes = [
   { id: "home", label: "Home", path: "/" },
   { id: "work", label: "Work", path: "/portfolio" },

@@ -8,9 +8,8 @@ export default function ShellSpecimenPage() {
           <section className="hero" aria-labelledby="shell-title">
             <h1 id="shell-title">Site shell specimen</h1>
             <p>
-              This page renders the shared `SiteShell` from @snicol/ui in isolation, ahead of Home,
-              Work, and Design adopting it. Resize the window or change the display preference to
-              verify the instrument bar on its own.
+              A shared instrument bar keeps navigation and display preferences in one stable place.
+              Resize the window or change the display preference to inspect the responsive states.
             </p>
           </section>
         </div>

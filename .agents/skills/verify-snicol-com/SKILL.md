@@ -61,7 +61,7 @@ It checks preserved content and metadata, the shared Home shell and active route
 
 For Home, the driver ignores failed requests to Next's development-only HMR client bundle. Other failed requests still fail the proof.
 
-Set `SNICOL_VERIFY_FEATURE=portfolio` to drive the portfolio through the local proxy. It checks the native project disclosure, prefixed case-study route, responsive and theme states, and runtime errors:
+Set `SNICOL_VERIFY_FEATURE=portfolio` to drive the portfolio through the local proxy. It checks the shared Work route, native project disclosure, prefixed case-study route, contextual `All projects` link, responsive layout, cross-app theme persistence, and runtime errors:
 
 ```sh
 SNICOL_VERIFY_FEATURE=portfolio \
@@ -94,6 +94,7 @@ The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/
 - `home-no-javascript.png` captures the shared Home navigation without JavaScript.
 - `home-reduced-motion.png`, `home-design.png`, `home-cross-app.png`, and `home-clean-runtime.png` record the remaining browser checks.
 - `portfolio-desktop.png`, `portfolio-mobile.png`, `portfolio-dark.png`, and `portfolio-reduced-motion.png` capture the portfolio states.
+- `portfolio-light.png`, `portfolio-home-light.png`, `portfolio-work-light-persisted.png`, `portfolio-design-dark.png`, and `portfolio-dark-cross-app.png` capture theme persistence from Work through Home and Design.
 - `portfolio-pointer-open.png`, `portfolio-keyboard-open.png`, `portfolio-detail.png`, and `portfolio-back.png` capture the project flow.
 - `portfolio-result.json` records interaction states, route, viewport, runtime errors, and focus after browser history navigation.
 - `action-trace.zip` records the browser action, DOM snapshots, and screenshots.

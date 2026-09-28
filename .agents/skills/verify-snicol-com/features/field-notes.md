@@ -6,7 +6,8 @@ The case-study page explains the selected `Field Notes` concept.
 
 - The `Case study` label.
 - The `Field Notes` heading and project summary.
-- `Snicol / Work` and `All projects` navigation back to the portfolio index.
+- The shared site shell with Work current.
+- The contextual `All projects` link inside the article, pointing to `/portfolio`.
 - The detail sentence from the shared readonly project collection.
 
 ## How to get to it (user POV)
@@ -15,7 +16,7 @@ Open `/portfolio`, expand the Field Notes disclosure, then activate `Open the ca
 
 ## Driving it with Playwright
 
-Open `/portfolio` through the proxy. Activate the Field Notes summary and check its expanded status, preserved detail sentence, and `Open the case study` link. Follow that link and wait for `/portfolio/projects/example`. Assert the level-one `Field Notes` heading, summary, and detail sentence. Click `All projects` and assert the portfolio heading returns at `/portfolio`.
+Open `/portfolio` through the proxy. Confirm Work is current in the shared navigation. Activate the Field Notes summary and check its expanded status, preserved detail sentence, and `Open the case study` link. Follow that link and wait for `/portfolio/projects/example`. Assert the shared shell still marks Work current, then check the level-one `Field Notes` heading, summary, and detail sentence. Confirm `All projects` is inside the article, points to `/portfolio`, and returns to the portfolio index.
 
 The observable end state is the case-study document at its nested route, followed by a working return path to the portfolio index.
 

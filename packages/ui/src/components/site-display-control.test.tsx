@@ -47,8 +47,8 @@ test("defaults to system with no stored preference and exposes all three choices
   render(<SiteDisplayControl />);
   const group = screen.getByRole("radiogroup", { name: "Site display" });
   assert.equal(group.getAttribute("aria-label"), "Site display");
-  const system = screen.getByRole("radio", { name: "Match system theme" });
-  assert.equal(system.getAttribute("aria-checked"), "true");
+  const system = screen.getByRole<HTMLInputElement>("radio", { name: "Match system theme" });
+  assert.equal(system.checked, true);
   screen.getByRole("radio", { name: "Light theme" });
   screen.getByRole("radio", { name: "Dark theme" });
 });
@@ -76,5 +76,5 @@ test("selecting dark then system writes the key each time and clears the attribu
 test("reads an already-stored preference back as the checked choice", () => {
   window.localStorage.setItem(themeStorageKey, "dark");
   render(<SiteDisplayControl />);
-  assert.equal(screen.getByRole("radio", { name: "Dark theme" }).getAttribute("aria-checked"), "true");
+  assert.equal(screen.getByRole<HTMLInputElement>("radio", { name: "Dark theme" }).checked, true);
 });

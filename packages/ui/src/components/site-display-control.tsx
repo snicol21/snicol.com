@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import { themeStorageKey } from "../theme";
-import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 export type DisplayPreference = "system" | "light" | "dark";
 
@@ -59,21 +58,25 @@ export function SiteDisplayControl() {
   const preference = useSyncExternalStore(subscribe, readPreference, getServerPreference);
 
   return (
-    <ToggleGroup
+    <div
+      role="radiogroup"
       className="site-shell-display"
-      type="single"
-      value={preference}
-      onValueChange={(value) => {
-        if (isDisplayPreference(value)) setPreference(value);
-      }}
       aria-label="Site display"
-      variant="outline"
     >
       {preferenceOptions.map(([value, label, ariaLabel]) => (
-        <ToggleGroupItem key={value} value={value} aria-label={ariaLabel}>
-          {label}
-        </ToggleGroupItem>
+        <label key={value} className="site-shell-display-option">
+          <input
+            aria-label={ariaLabel}
+            className="site-shell-display-input"
+            checked={preference === value}
+            name="site-display"
+            onChange={() => setPreference(value)}
+            type="radio"
+            value={value}
+          />
+          <span className="site-shell-display-label">{label}</span>
+        </label>
       ))}
-    </ToggleGroup>
+    </div>
   );
 }

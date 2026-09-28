@@ -43,7 +43,9 @@ const pageErrors = [];
 const hydrationErrors = [];
 page.on("requestfailed", (request) => {
   if (homeFeature && request.url().includes("_browser_dev_hmr-client_")) return;
-  failedRequests.push(`${request.method()} ${request.url()}`);
+  failedRequests.push(
+    `${request.method()} ${request.url()} (${request.failure()?.errorText ?? "unknown error"})`,
+  );
 });
 page.on("console", (message) => {
   if (message.type() !== "error") return;
@@ -84,8 +86,13 @@ async function drivePortfolio() {
   await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
 
   const expectedText = [
-    "Snicol / Work",
+    "Snicol",
     "Home",
+    "Work",
+    "Design",
+    "System",
+    "Light",
+    "Dark",
     "Selected portfolio",
     "Useful things, made with care.",
     "A small selection of digital products and systems shaped around people, not process.",
@@ -107,8 +114,26 @@ async function drivePortfolio() {
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Selected digital products and systems by Snicol.",
   );
-  assert.equal(await page.getByRole("link", { name: "Snicol / Work" }).getAttribute("href"), "/portfolio");
-  assert.equal(await page.getByRole("link", { name: "Home", exact: true }).getAttribute("href"), "/");
+  const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
+  assert.equal(await page.getByRole("navigation").count(), 1, "Portfolio rendered duplicate navigation");
+  assert.equal(await primaryNavigation.getByRole("link").count(), 3);
+  for (const [label, path] of [
+    ["Home", "/"],
+    ["Work", "/portfolio"],
+    ["Design", "/design"],
+  ]) {
+    assert.equal(
+      await primaryNavigation.getByRole("link", { name: label, exact: true }).getAttribute("href"),
+      path,
+    );
+  }
+  const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
+  assert.equal(await currentRoutes.count(), 1, "Work must be the only current route");
+  assert.equal((await currentRoutes.textContent())?.trim(), "Work");
+  assert.equal(await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"), "/");
+  const displayControl = page.locator(".site-shell-display");
+  assert.equal(await displayControl.getAttribute("aria-label"), "Site display");
+  assert.equal(await displayControl.getByRole("radio").count(), 3);
 
   const seedMark = page.locator('img[src*="seed-mark.svg"]');
   assert.equal(await seedMark.count(), 1, "Portfolio seed mark is missing");
@@ -169,6 +194,18 @@ async function drivePortfolio() {
     mobileWidth.scrollWidth <= mobileWidth.clientWidth,
     `Portfolio overflows at 390px: ${JSON.stringify(mobileWidth)}`,
   );
+  const mobileShellRows = await page.locator(".site-shell-bar").evaluate((bar) => {
+    const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
+    const navigation = bar.querySelector(".site-shell-nav").getBoundingClientRect();
+    const display = bar.querySelector(".site-shell-display").getBoundingClientRect();
+    return {
+      navigationBelowWordmark: navigation.top >= wordmark.bottom,
+      displayAlignedWithWordmark:
+        Math.abs(wordmark.top + wordmark.height / 2 - display.top - display.height / 2) < 1,
+    };
+  });
+  assert.equal(mobileShellRows.navigationBelowWordmark, true);
+  assert.equal(mobileShellRows.displayAlignedWithWordmark, true);
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-mobile.png"), fullPage: true });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -184,18 +221,115 @@ async function drivePortfolio() {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 1000 });
 
-  await page.getByRole("link", { name: "Open the case study" }).click();
+  const crossAppTheme = { light: [], dark: [] };
+  await displayControl.getByText("Light", { exact: true }).click();
+  const lightPreference = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute("data-theme"),
+    stored: window.localStorage.getItem("snicol-design-theme"),
+  }));
+  assert.deepEqual(lightPreference, { theme: "light", stored: "light" });
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-light.png"), fullPage: true });
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await currentRoutes.count(), 1);
+  assert.equal((await currentRoutes.textContent())?.trim(), "Work");
+  assert.equal(
+    await displayControl.getByRole("radio", { name: "Light theme" }).isChecked(),
+    true,
+  );
+  await primaryNavigation.getByRole("link", { name: "Home", exact: true }).click();
+  await page.waitForURL(new URL("/", origin).href);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("heading", { name: "Ideas made clear, useful, and quietly memorable." }).waitFor();
+  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Home");
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "light",
+  );
+  assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "light");
+  assert.equal(
+    await displayControl.getByRole("radio", { name: "Light theme" }).isChecked(),
+    true,
+  );
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-home-light.png"), fullPage: true });
+  crossAppTheme.light.push({ route: "/", activeRoute: "Home", preference: "light" });
+  await primaryNavigation.getByRole("link", { name: "Work", exact: true }).click();
+  await page.waitForURL(indexUrl.href);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Work");
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "light",
+  );
+  assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "light");
+  assert.equal(
+    await displayControl.getByRole("radio", { name: "Light theme" }).isChecked(),
+    true,
+  );
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-work-light-persisted.png"), fullPage: true });
+  crossAppTheme.light.push({ route: "/portfolio", activeRoute: "Work", preference: "light" });
+
+  await displayControl.getByText("Dark", { exact: true }).click();
+  const darkPreference = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute("data-theme"),
+    stored: window.localStorage.getItem("snicol-design-theme"),
+  }));
+  assert.deepEqual(darkPreference, { theme: "dark", stored: "dark" });
+  await primaryNavigation.getByRole("link", { name: "Design", exact: true }).click();
+  await page.waitForURL(new URL("/design", origin).href);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  assert.equal(page.url(), new URL("/design", origin).href);
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "dark",
+  );
+  assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "dark");
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-design-dark.png"), fullPage: true });
+  crossAppTheme.dark.push({ route: "/design", activeRoute: null, preference: "dark" });
+  await page.goBack({ waitUntil: "networkidle" });
+  await page.waitForURL(indexUrl.href);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Work");
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "dark",
+  );
+  assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "dark");
+  assert.equal(
+    await displayControl.getByRole("radio", { name: "Dark theme" }).isChecked(),
+    true,
+  );
+  crossAppTheme.dark.push({ route: "/portfolio", activeRoute: "Work", preference: "dark" });
+  await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark-cross-app.png"), fullPage: true });
+
+  assert.equal(await details.evaluate((element) => element.open), false);
+  await disclosure.click();
+  await hiddenAction.waitFor({ state: "visible" });
+  await hiddenAction.click();
   await page.waitForURL(detailUrl.href);
+  await page.waitForLoadState("networkidle");
   await page.getByRole("heading", { name: "Field Notes", level: 1 }).waitFor();
+  const detailNavigation = page.getByRole("navigation", { name: "Primary" });
+  assert.equal(await page.getByRole("navigation").count(), 1, "Case study rendered duplicate navigation");
+  assert.equal(await detailNavigation.locator('[aria-current="page"]').count(), 1);
+  assert.equal(
+    (await detailNavigation.locator('[aria-current="page"]').textContent())?.trim(),
+    "Work",
+  );
   const detailText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
   assert(detailText.includes("Case study"));
   assert(detailText.includes("A calmer way to collect observations, references, and next steps."));
   assert(detailText.includes("This small concept gives loose thoughts enough structure to become useful."));
-  assert.equal(await page.getByRole("link", { name: "All projects" }).getAttribute("href"), "/portfolio");
+  const article = page.getByRole("article");
+  const allProjects = article.getByRole("link", { name: "All projects" });
+  assert.equal(await allProjects.getAttribute("href"), "/portfolio");
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-detail.png"), fullPage: true });
 
-  await page.getByRole("link", { name: "All projects" }).click();
+  await allProjects.click();
   await page.waitForURL(indexUrl.href);
+  await page.waitForLoadState("networkidle");
   await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
   await page.goBack({ waitUntil: "networkidle" });
   await page.waitForURL(detailUrl.href);
@@ -226,14 +360,16 @@ async function drivePortfolio() {
   writeFileSync(resolve(evidenceDir, "portfolio-result.json"), `${JSON.stringify({
     feature: "portfolio",
     origin: origin.href,
-    action: "Checked preserved content and metadata, opened the project disclosure with pointer and keyboard, checked dark mode and reduced motion, opened the case study, returned to the portfolio, then traversed browser history",
+    action: "Checked shared Work navigation, preserved content, pointer and keyboard disclosure states, mobile layout, reduced motion, Light and Dark preference across Home, Work, and Design, and the nested case-study return link",
     resultingUrl: page.url(),
     pointerState,
     keyboardState,
     lightColors,
     darkColors,
     mobileWidth,
+    mobileShellRows,
     reducedMotion,
+    crossAppTheme,
     focusAfterBack,
     failedRequests,
     consoleErrors,
@@ -332,7 +468,9 @@ async function driveHomePortfolio() {
     const noJavaScriptPage = await noJavaScriptContext.newPage();
     noJavaScriptPage.on("requestfailed", (request) => {
       if (request.url().includes("_browser_dev_hmr-client_")) return;
-      failedRequests.push(`${request.method()} ${request.url()}`);
+      failedRequests.push(
+        `${request.method()} ${request.url()} (${request.failure()?.errorText ?? "unknown error"})`,
+      );
     });
     await noJavaScriptPage.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
     await noJavaScriptPage.screenshot({
@@ -385,16 +523,16 @@ async function driveHomePortfolio() {
     null,
     "System preference must not force a data-theme value",
   );
-  await displayControl.getByRole("radio", { name: "Dark theme" }).click();
+  await displayControl.getByText("Dark", { exact: true }).click();
   const pointerState = await readDisplayState("dark");
   assert.equal(pointerState.dataTheme, "dark");
-  assert.equal(pointerState.checked, "true");
+  assert.equal(pointerState.checked, true);
   assert.equal(pointerState.storedPreference, "dark");
   await page.waitForTimeout(250);
   await page.screenshot({ path: resolve(evidenceDir, "home-interaction-pointer.png"), fullPage: true });
   await page.screenshot({ path: resolve(evidenceDir, "home-dark.png"), fullPage: true });
 
-  await displayControl.getByRole("radio", { name: "Match system theme" }).click();
+  await displayControl.getByText("System", { exact: true }).click();
   const systemControl = displayControl.getByRole("radio", { name: "Match system theme" });
   await systemControl.focus();
   await page.keyboard.press("ArrowLeft");
@@ -410,10 +548,10 @@ async function driveHomePortfolio() {
   const persistedState = await readDisplayState("dark");
   assert.deepEqual(persistedState, pointerState, "Dark preference did not survive reload");
 
-  await displayControl.getByRole("radio", { name: "Light theme" }).click();
+  await displayControl.getByText("Light", { exact: true }).click();
   const lightState = await readDisplayState("light");
   assert.equal(lightState.dataTheme, "light");
-  assert.equal(lightState.checked, "true");
+  assert.equal(lightState.checked, true);
   assert.equal(lightState.storedPreference, "light");
   assert.notEqual(
     lightState.background,
@@ -432,7 +570,7 @@ async function driveHomePortfolio() {
   await page.screenshot({ path: resolve(evidenceDir, "home-reduced-motion.png"), fullPage: true });
   assert.equal(
     await page
-      .locator('[data-slot="toggle-group-item"]')
+      .locator(".site-shell-display-label")
       .first()
       .evaluate((element) => getComputedStyle(element).transitionDuration),
     "0s",
@@ -546,7 +684,7 @@ async function driveHomePortfolio() {
       dataTheme: await page.evaluate(() =>
         document.documentElement.getAttribute("data-theme"),
       ),
-      checked: await selected.getAttribute("aria-checked"),
+      checked: await selected.isChecked(),
       preference,
       storedPreference: await page.evaluate(() =>
         window.localStorage.getItem("snicol-design-theme"),

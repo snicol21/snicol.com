@@ -8,15 +8,6 @@ import { ProjectDisclosure } from "../components/project-disclosure";
 export default function Portfolio() {
   return (
     <main className="portfolio-shell">
-      <nav className="portfolio-nav" aria-label="Primary navigation">
-        <Link className="wordmark" href="/">
-          Snicol / Work
-        </Link>
-        <a className="text-link" href="/">
-          Home
-        </a>
-      </nav>
-
       <header className="portfolio-header">
         <div className="portfolio-mark">
           <Image

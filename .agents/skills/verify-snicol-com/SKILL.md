@@ -13,17 +13,19 @@ Set one run ID for the full session:
 export SNICOL_VERIFY_RUN_ID="verify-$(date +%Y%m%d-%H%M%S)"
 ```
 
-Two runs can coexist when they use different IDs and ports. Override the defaults with `SNICOL_HOME_PORT`, `SNICOL_PORTFOLIO_PORT`, and `SNICOL_PROXY_PORT`.
+Two runs can coexist when they use different IDs and ports. Override the defaults with `SNICOL_HOME_PORT`, `SNICOL_PORTFOLIO_PORT`, `SNICOL_PROXY_PORT`, and `SNICOL_DESIGN_PORT`.
 
 ## Launch
 
-Start the home app, portfolio app, and local proxy. The helper returns only after all three HTTP checks pass.
+Start the home app, portfolio app, design app, and local proxy. The helper returns only after all four HTTP checks pass.
 
 ```sh
 ./.agents/skills/verify-snicol-com/helpers/lifecycle.mjs launch
 ```
 
-The default URLs are `http://127.0.0.1:43100/`, `http://127.0.0.1:43101/portfolio`, and `http://127.0.0.1:43102/`. Use the proxy URL for browser checks.
+The default URLs are `http://127.0.0.1:43100/`, `http://127.0.0.1:43101/portfolio`, `http://127.0.0.1:43102/`, and `http://127.0.0.1:43103/design`. Use the proxy URL for browser checks against home/portfolio.
+
+**The design app is not routed through the proxy.** DS-4, not DS-2, owns its public routing; the local proxy (`scripts/proxy.mjs`) and `apps/proxy/vercel.json` are untouched by it. Always verify `/design` at its own standalone base-path URL, `http://127.0.0.1:<design-port>/design`, never through the proxy origin. See [features/design.md](features/design.md).
 
 Teardown uses the same run ID:
 
@@ -58,6 +60,14 @@ SNICOL_VERIFY_ORIGIN="https://snicol-com-proxy.vercel.app" \
   ./.agents/skills/verify-snicol-com/helpers/drive.mjs
 ```
 
+Set `SNICOL_VERIFY_FEATURE=design` to drive the design catalog instead. It defaults to this run's `design` port from runtime state, or use `SNICOL_VERIFY_ORIGIN` to target any standalone design-app origin directly (the driver appends `/design` itself):
+
+```sh
+SNICOL_VERIFY_FEATURE=design \
+SNICOL_VERIFY_ORIGIN="http://127.0.0.1:${SNICOL_DESIGN_PORT:-43103}" \
+  ./.agents/skills/verify-snicol-com/helpers/drive.mjs
+```
+
 ## Evidence
 
 The driver writes these files to `.verify-snicol/evidence/$SNICOL_VERIFY_RUN_ID/`:
@@ -81,6 +91,12 @@ Run the existing HTTP live check against the same proxy:
 
 ```sh
 ROUTING_ORIGIN="http://127.0.0.1:${SNICOL_PROXY_PORT:-43102}" pnpm check:routes
+```
+
+Run the equivalent live check for the standalone design app -- base path, a nested catalog route, a static asset, and an expected 404 -- against its own origin, never the proxy:
+
+```sh
+DESIGN_ORIGIN="http://127.0.0.1:${SNICOL_DESIGN_PORT:-43103}" pnpm check:design-routes
 ```
 
 ## Cleanup

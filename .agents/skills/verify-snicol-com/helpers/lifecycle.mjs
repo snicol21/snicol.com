@@ -16,6 +16,7 @@ const ports = {
   home: readPort("SNICOL_HOME_PORT", 43100),
   portfolio: readPort("SNICOL_PORTFOLIO_PORT", 43101),
   proxy: readPort("SNICOL_PROXY_PORT", 43102),
+  design: readPort("SNICOL_DESIGN_PORT", 43103),
 };
 
 function readPort(name, fallback) {
@@ -86,10 +87,12 @@ async function inspect(state) {
   const home = await fetchText(`http://127.0.0.1:${state.ports.home}/`);
   const portfolio = await fetchText(`http://127.0.0.1:${state.ports.portfolio}/portfolio`);
   const gateway = await fetchText(`http://127.0.0.1:${state.ports.proxy}/`);
+  const design = await fetchText(`http://127.0.0.1:${state.ports.design}/design`);
   assert.match(home, /Ideas made clear, useful, and quietly memorable\./);
   assert.match(portfolio, /Useful things, made with care\./);
   assert.match(gateway, /Ideas made clear, useful, and quietly memorable\./);
-  return `healthy run=${state.runId} home=${state.ports.home} portfolio=${state.ports.portfolio} proxy=${state.ports.proxy}`;
+  assert.match(design, /The design catalog for @snicol\/ui/);
+  return `healthy run=${state.runId} home=${state.ports.home} portfolio=${state.ports.portfolio} proxy=${state.ports.proxy} design=${state.ports.design}`;
 }
 
 async function waitUntilHealthy(state) {
@@ -120,6 +123,7 @@ async function launch() {
   try {
     processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", "dev", "-p", String(ports.home)]));
     processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", "dev", "-p", String(ports.portfolio)]));
+    processes.push(start("design", "pnpm", ["--filter", "design", "exec", "next", "dev", "-p", String(ports.design)]));
     processes.push(start("proxy", "node", ["scripts/proxy.mjs"], {
       HOME_PORT: String(ports.home),
       PORTFOLIO_PORT: String(ports.portfolio),

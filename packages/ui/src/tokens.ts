@@ -53,8 +53,8 @@ export const snicolTheme = {
   },
   typography: {
     families: {
-      text: "Arial, Helvetica, sans-serif",
-      display: 'Georgia, "Times New Roman", serif',
+      text: '"IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+      display: '"Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif',
     },
     sizes: {
       xs: "0.75rem",

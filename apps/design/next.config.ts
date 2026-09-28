@@ -1,0 +1,10 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
+  basePath: "/design",
+  reactCompiler: true,
+  transpilePackages: ["@snicol/ui"],
+};
+
+export default nextConfig;

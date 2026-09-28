@@ -31,7 +31,7 @@ Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested pat
 
 ## Production gateway
 
-The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the portfolio rules before the home catch-all. Generate `apps/proxy/vercel.json` after either application origin changes:
+The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the design and portfolio rules before the home catch-all. Generate `apps/proxy/vercel.json` after any application origin changes:
 
 ```sh
 HOME_ORIGIN=https://snicol-com-home.vercel.app \

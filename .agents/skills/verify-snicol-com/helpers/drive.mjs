@@ -41,7 +41,10 @@ const consoleErrors = [];
 const developmentTransportErrors = [];
 const pageErrors = [];
 const hydrationErrors = [];
-page.on("requestfailed", (request) => failedRequests.push(`${request.method()} ${request.url()}`));
+page.on("requestfailed", (request) => {
+  if (homeFeature && request.url().includes("_browser_dev_hmr-client_")) return;
+  failedRequests.push(`${request.method()} ${request.url()}`);
+});
 page.on("console", (message) => {
   if (message.type() !== "error") return;
   if (/WebSocket connection.*\/_next\/hmr/.test(message.text())) {
@@ -270,16 +273,16 @@ async function driveHomePortfolio() {
 
   const expectedText = [
     "Snicol",
-    "View portfolio",
+    "Home",
+    "Work",
+    "Design",
     "Independent maker",
     "Ideas made clear, useful, and quietly memorable.",
     "Snicol is a small digital home for experiments, selected work, and the details that make products feel considered.",
     "Explore the work",
-    "Site display",
-    "Display follows your system theme.",
-    "Follow system",
-    "Use light",
-    "Use dark",
+    "System",
+    "Light",
+    "Dark",
     "A few things I care about",
     "Thoughtful interfaces",
     "Small, useful tools",
@@ -291,13 +294,69 @@ async function driveHomePortfolio() {
   for (const text of expectedText) {
     assert(pageText.includes(text), `Home page is missing preserved copy: ${text}`);
   }
+  const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
+  assert.equal(await page.getByRole("navigation").count(), 1, "Home rendered a duplicate navigation");
+  assert.equal(await primaryNavigation.getByRole("link").count(), 3);
+  for (const [label, path] of [
+    ["Home", "/"],
+    ["Work", "/portfolio"],
+    ["Design", "/design"],
+  ]) {
+    assert.equal(
+      await primaryNavigation.getByRole("link", { name: label, exact: true }).getAttribute("href"),
+      path,
+    );
+  }
+  const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
+  assert.equal(await currentRoutes.count(), 1, "Home must have exactly one current route");
+  assert.equal(await currentRoutes.textContent(), "Home");
+  assert.equal(
+    await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"),
+    "/",
+  );
+  const displayControl = page.locator(".site-shell-display");
+  assert.equal(await displayControl.getAttribute("aria-label"), "Site display");
+  assert.equal(await displayControl.getByRole("radio").count(), 3);
   assert.equal(await page.title(), "Snicol | Independent maker");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
     "A small digital home for experiments and selected work.",
   );
-  assert.equal(await page.getByRole("link", { name: "View portfolio" }).getAttribute("href"), "/portfolio");
   assert.equal(await page.getByRole("link", { name: "Explore the work" }).getAttribute("href"), "/portfolio");
+
+  const noJavaScriptContext = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 1440, height: 1000 },
+  });
+  try {
+    const noJavaScriptPage = await noJavaScriptContext.newPage();
+    noJavaScriptPage.on("requestfailed", (request) => {
+      if (request.url().includes("_browser_dev_hmr-client_")) return;
+      failedRequests.push(`${request.method()} ${request.url()}`);
+    });
+    await noJavaScriptPage.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+    await noJavaScriptPage.screenshot({
+      path: resolve(evidenceDir, "home-no-javascript.png"),
+      fullPage: true,
+    });
+    await noJavaScriptPage.getByRole("link", { name: "Snicol", exact: true }).click();
+    await noJavaScriptPage.waitForURL(new URL("/", origin).href);
+    const noJavaScriptNavigation = noJavaScriptPage.getByRole("navigation", { name: "Primary" });
+    await noJavaScriptNavigation.getByRole("link", { name: "Work", exact: true }).click();
+    await noJavaScriptPage.waitForURL(new URL("/portfolio", origin).href);
+    await noJavaScriptPage.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+    await noJavaScriptPage.getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Home", exact: true }).click();
+    await noJavaScriptPage.waitForURL(new URL("/", origin).href);
+    await noJavaScriptPage.getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Design", exact: true }).click();
+    await noJavaScriptPage.waitForURL(new URL("/design", origin).href);
+    await noJavaScriptPage.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+    await noJavaScriptPage.goBack({ waitUntil: "networkidle" });
+    await noJavaScriptPage.waitForURL(new URL("/", origin).href);
+  } finally {
+    await noJavaScriptContext.close();
+  }
 
   await page.screenshot({ path: resolve(evidenceDir, "home-desktop.png"), fullPage: true });
   await page.screenshot({ path: resolve(evidenceDir, "01-home-before-action.png"), fullPage: true });
@@ -315,9 +374,9 @@ async function driveHomePortfolio() {
   }
   assert.deepEqual(focusOrder, [
     "Snicol",
-    "View portfolio",
-    "Explore the work",
-    "Follow system",
+    "Home",
+    "Work",
+    "Design",
   ]);
   await page.screenshot({ path: resolve(evidenceDir, "home-keyboard.png"), fullPage: true });
 
@@ -326,8 +385,8 @@ async function driveHomePortfolio() {
     null,
     "System preference must not force a data-theme value",
   );
-  await page.getByRole("radio", { name: "Use dark" }).click();
-  const pointerState = await readDisplayState("Dark theme is on.");
+  await displayControl.getByRole("radio", { name: "Dark theme" }).click();
+  const pointerState = await readDisplayState("dark");
   assert.equal(pointerState.dataTheme, "dark");
   assert.equal(pointerState.checked, "true");
   assert.equal(pointerState.storedPreference, "dark");
@@ -335,36 +394,36 @@ async function driveHomePortfolio() {
   await page.screenshot({ path: resolve(evidenceDir, "home-interaction-pointer.png"), fullPage: true });
   await page.screenshot({ path: resolve(evidenceDir, "home-dark.png"), fullPage: true });
 
-  await page.getByRole("radio", { name: "Follow system" }).click();
-  const systemControl = page.getByRole("radio", { name: "Follow system" });
+  await displayControl.getByRole("radio", { name: "Match system theme" }).click();
+  const systemControl = displayControl.getByRole("radio", { name: "Match system theme" });
   await systemControl.focus();
   await page.keyboard.press("ArrowLeft");
   await page.waitForFunction(
-    () => document.activeElement?.textContent?.trim() === "Use dark",
+    () => document.activeElement?.getAttribute("aria-label") === "Dark theme",
   );
   await page.keyboard.press("Space");
-  const keyboardState = await readDisplayState("Dark theme is on.");
+  const keyboardState = await readDisplayState("dark");
   assert.deepEqual(keyboardState, pointerState, "Pointer and keyboard display states differ");
   await page.screenshot({ path: resolve(evidenceDir, "home-interaction-keyboard.png"), fullPage: true });
 
   await page.reload({ waitUntil: "networkidle" });
-  const persistedState = await readDisplayState("Dark theme is on.");
+  const persistedState = await readDisplayState("dark");
   assert.deepEqual(persistedState, pointerState, "Dark preference did not survive reload");
 
-  await page.getByRole("radio", { name: "Use light" }).click();
-  const lightState = await readDisplayState("Light theme is on.");
+  await displayControl.getByRole("radio", { name: "Light theme" }).click();
+  const lightState = await readDisplayState("light");
   assert.equal(lightState.dataTheme, "light");
   assert.equal(lightState.checked, "true");
   assert.equal(lightState.storedPreference, "light");
   assert.notEqual(
     lightState.background,
     pointerState.background,
-    "Light and dark frame backgrounds must differ",
+    "Light and dark page backgrounds must differ",
   );
   assert.notEqual(
     lightState.foreground,
     pointerState.foreground,
-    "Light and dark frame text colors must differ",
+    "Light and dark page text colors must differ",
   );
   await page.waitForTimeout(250);
   await page.screenshot({ path: resolve(evidenceDir, "home-light.png"), fullPage: true });
@@ -388,11 +447,23 @@ async function driveHomePortfolio() {
     mobileWidth.scrollWidth <= mobileWidth.clientWidth,
     `Home overflows at 390px: ${JSON.stringify(mobileWidth)}`,
   );
+  const mobileShellRows = await page.locator(".site-shell-bar").evaluate((bar) => {
+    const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
+    const navigation = bar.querySelector(".site-shell-nav").getBoundingClientRect();
+    const display = bar.querySelector(".site-shell-display").getBoundingClientRect();
+    return {
+      navigationBelowWordmark: navigation.top >= wordmark.bottom,
+      displayAlignedWithWordmark:
+        Math.abs(wordmark.top + wordmark.height / 2 - display.top - display.height / 2) < 1,
+    };
+  });
+  assert.equal(mobileShellRows.navigationBelowWordmark, true);
+  assert.equal(mobileShellRows.displayAlignedWithWordmark, true);
   await page.screenshot({ path: resolve(evidenceDir, "home-mobile.png"), fullPage: true });
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.getByRole("link", { name: "Explore the work" }).click();
+  await primaryNavigation.getByRole("link", { name: "Work", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
   await page.getByRole("heading", { name: "Field Notes" }).waitFor();
@@ -410,6 +481,24 @@ async function driveHomePortfolio() {
     "light",
     "Site display preference did not apply after returning from portfolio",
   );
+  const homeNavigation = page.getByRole("navigation", { name: "Primary" });
+  await homeNavigation.getByRole("link", { name: "Design", exact: true }).click();
+  await page.waitForURL(new URL("/design", origin).href);
+  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "light",
+    "Site display preference did not apply on Design",
+  );
+  await page.screenshot({ path: resolve(evidenceDir, "home-design.png"), fullPage: true });
+  await page.goBack({ waitUntil: "networkidle" });
+  await page.waitForURL(new URL("/", origin).href);
+  await heading.waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "light",
+    "Site display preference did not apply after returning from Design",
+  );
   await page.screenshot({ path: resolve(evidenceDir, "home-cross-app.png"), fullPage: true });
 
   const hydrationErrors = consoleErrors.filter((message) => /hydrat/i.test(message));
@@ -420,9 +509,9 @@ async function driveHomePortfolio() {
   assert.deepEqual(hydrationErrors, [], "Hydration errors occurred");
   await page.screenshot({ path: resolve(evidenceDir, "home-clean-runtime.png"), fullPage: true });
   writeFileSync(resolve(evidenceDir, "result.json"), `${JSON.stringify({
-    feature: "home-design-system",
+    feature: "home-instrument-bar",
     origin: origin.href,
-    action: "Verified home content and focus order, selected dark mode with pointer and keyboard, checked persisted dark and explicit light states, reduced motion, mobile width, then navigated to portfolio and home",
+    action: "Verified the shared home shell and preserved content, navigated to Work and Design with and without JavaScript, selected dark and light modes through the shared display control, checked persistence, reduced motion, and mobile layout",
     resultingUrl: page.url(),
     resultingHeading: await page.getByRole("heading", { level: 1 }).textContent(),
     focusOrder,
@@ -431,7 +520,7 @@ async function driveHomePortfolio() {
     persistedState,
     lightState,
     mobileWidth,
-    sideEffects: "The display preference is stored in localStorage under snicol-design-theme and changes only document theme rendering.",
+    sideEffects: "The shared display preference is stored in localStorage under snicol-design-theme and changes only document theme rendering.",
     failedRequests,
     consoleErrors,
     developmentTransportErrors,
@@ -440,13 +529,13 @@ async function driveHomePortfolio() {
     capturedAt: new Date().toISOString(),
   }, null, 2)}\n`);
 
-  console.log(`verified home-design-system evidence=${evidenceDir}`);
+  console.log(`verified home-instrument-bar evidence=${evidenceDir}`);
 
-  async function readDisplayState(status) {
+  async function readDisplayState(preference) {
     const selected = page.getByRole("radio", {
-      name: status.startsWith("Dark") ? "Use dark" : "Use light",
+      name: preference === "dark" ? "Dark theme" : "Light theme",
     });
-    const colors = await page.locator(".console-frame").evaluate((element) => {
+    const colors = await page.locator("body").evaluate((element) => {
       const style = getComputedStyle(element);
       return {
         background: style.backgroundColor,
@@ -458,7 +547,7 @@ async function driveHomePortfolio() {
         document.documentElement.getAttribute("data-theme"),
       ),
       checked: await selected.getAttribute("aria-checked"),
-      status: await page.getByText(status).textContent(),
+      preference,
       storedPreference: await page.evaluate(() =>
         window.localStorage.getItem("snicol-design-theme"),
       ),

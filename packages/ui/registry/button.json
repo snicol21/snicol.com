@@ -1,0 +1,17 @@
+{
+  "name": "button",
+  "type": "registry:ui",
+  "title": "Button",
+  "description": "Button variants from the canonical @snicol/ui source.",
+  "dependencies": [
+    "class-variance-authority",
+    "cn",
+    "radix-ui"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/button.tsx",
+      "type": "registry:ui"
+    }
+  ]
+}

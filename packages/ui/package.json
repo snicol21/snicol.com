@@ -30,6 +30,10 @@
       "types": "./src/site-routes.ts",
       "default": "./src/site-routes.ts"
     },
+    "./site-icons": {
+      "types": "./src/site-icons.ts",
+      "default": "./src/site-icons.ts"
+    },
     "./theme": {
       "types": "./src/theme.ts",
       "default": "./src/theme.ts"

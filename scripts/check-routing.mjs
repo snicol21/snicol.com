@@ -10,6 +10,21 @@ async function check(path, status, text, contentType) {
   console.log(`${response.status} ${path}`);
 }
 
+async function checkRedirect(path, status, location) {
+  const response = await fetch(new URL(path, base), { redirect: "manual" });
+  assert.equal(response.status, status, `${path} returned ${response.status}`);
+  assert.equal(response.headers.get("location"), location, path);
+  console.log(`${response.status} ${path} -> ${location}`);
+}
+
+await checkRedirect("/work", 307, "/portfolio");
+await checkRedirect("/work?from=alias", 307, "/portfolio?from=alias");
+const followed = await fetch(new URL("/work", base));
+assert.equal(followed.status, 200, `/work followed to ${followed.status}`);
+assert.equal(new URL(followed.url).pathname, "/portfolio");
+assert.match(await followed.text(), /Useful things, made with care/);
+console.log(`200 /work followed to ${new URL(followed.url).pathname}`);
+
 await check("/", 200, /Snicol/, /text\/html/);
 await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
@@ -19,6 +34,7 @@ await check("/portfolio", 200, /Useful things, made with care/, /text\/html/);
 await check("/portfolio/projects/example", 200, /Field Notes/, /text\/html/);
 await check("/portfolio/seed-mark.svg", 200, /<svg/, /image\/svg/);
 await check("/portfolio/not-found", 404, null, /text\/html/);
+await check("/work/projects/example", 404, null, /text\/html/);
 await check("/not-found", 404, null, /text\/html/);
 await check("/portfolio-not-a-route", 404, null, /text\/html/);
 await check("/design-not-a-route", 404, null, /text\/html/);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { owner, rewrites } from "./routes.mjs";
+import { owner, redirectResponse, redirects, rewrites } from "./routes.mjs";
 
 test("design and portfolio own their base paths and descendants; home owns everything else", () => {
   assert.equal(owner("/").name, "home");
@@ -13,6 +14,21 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/portfolio/seed-mark.svg").name, "portfolio");
   assert.equal(owner("/portfolio-not-a-route").name, "home");
   assert.equal(owner("/missing").name, "home");
+  assert.equal(owner("/work").name, "home");
+  assert.equal(owner("/work/projects/example").name, "home");
+});
+
+test("only the exact /work path redirects temporarily to /portfolio", () => {
+  assert.deepEqual(redirects, [{ source: "/work", destination: "/portfolio", permanent: false }]);
+  assert.deepEqual(redirectResponse("/work"), { status: 307, location: "/portfolio" });
+  assert.deepEqual(redirectResponse("/work", "?from=alias"), {
+    status: 307,
+    location: "/portfolio?from=alias",
+  });
+  assert.equal(redirectResponse("/work/"), null);
+  assert.equal(redirectResponse("/work/projects/example"), null);
+  assert.equal(redirectResponse("/workspace"), null);
+  assert.equal(redirectResponse("/portfolio"), null);
 });
 
 test("Vercel forwards exact and nested paths to each app without stripping basePath", () => {
@@ -28,6 +44,19 @@ test("Vercel forwards exact and nested paths to each app without stripping baseP
     { source: "/", destination: "https://home.example.org/" },
     { source: "/:path*", destination: "https://home.example.org/:path*" },
   ]);
+});
+
+test("committed proxy config is the generated redirect plus the production rewrites", async () => {
+  const committed = JSON.parse(await readFile(new URL("../apps/proxy/vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(committed, {
+    $schema: "https://openapi.vercel.sh/vercel.json",
+    redirects,
+    rewrites: rewrites({
+      DESIGN_ORIGIN: "https://snicol-com-design.vercel.app",
+      PORTFOLIO_ORIGIN: "https://snicol-com-portfolio.vercel.app",
+      HOME_ORIGIN: "https://snicol-com-home.vercel.app",
+    }),
+  });
 });
 
 test("generation rejects missing or path-bearing origins", () => {

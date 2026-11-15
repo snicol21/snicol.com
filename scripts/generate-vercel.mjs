@@ -1,7 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { rewrites } from "./routes.mjs";
+import { redirects, rewrites } from "./routes.mjs";
 
-const config = { $schema: "https://openapi.vercel.sh/vercel.json", rewrites: rewrites(process.env) };
+const config = {
+  $schema: "https://openapi.vercel.sh/vercel.json",
+  redirects,
+  rewrites: rewrites(process.env),
+};
 const output = new URL("../apps/proxy/vercel.json", import.meta.url);
 mkdirSync(new URL(".", output), { recursive: true });
 writeFileSync(output, `${JSON.stringify(config, null, 2)}\n`);

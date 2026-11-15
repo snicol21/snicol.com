@@ -2,6 +2,21 @@ import assert from "node:assert/strict";
 
 const base = process.env.ROUTING_ORIGIN ?? "http://localhost:3002";
 
+function assertIconLink(html, page, { rel, href, attr }) {
+  const links = html.match(/<link\b[^>]*>/g) ?? [];
+  const hits = links.filter((tag) => {
+    const relValue = tag.match(/\brel="([^"]*)"/)?.[1];
+    const hrefValue = tag.match(/\bhref="([^"]*)"/)?.[1];
+    if (relValue !== rel || hrefValue !== href) return false;
+    return attr ? tag.includes(attr) : true;
+  });
+  assert.equal(hits.length, 1, `${page} ${rel} ${href} found ${hits.length}: ${hits.join(" | ")}`);
+  const prefixed = links.filter((tag) =>
+    /href="\/(?:portfolio|design)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-512)/.test(tag),
+  );
+  assert.equal(prefixed.length, 0, `${page} prefixed an icon href: ${prefixed.join(" | ")}`);
+}
+
 async function check(path, status, text, contentType) {
   const response = await fetch(new URL(path, base));
   assert.equal(response.status, status, `${path} returned ${response.status}`);
@@ -45,9 +60,36 @@ assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robot
 assert.equal(await robots.text(), "User-Agent: *\nAllow: /\n");
 console.log("200 /robots.txt");
 
+await check("/favicon.ico", 200, null, /^image\/(?:x-icon|vnd\.microsoft\.icon)\b/);
+await check("/favicon.svg", 200, /prefers-color-scheme:\s*dark/, /^image\/svg\+xml\b/);
+await check("/favicon-32.png", 200, null, /^image\/png\b/);
+await check("/apple-touch-icon.png", 200, null, /^image\/png\b/);
+await check("/icon-512.png", 200, null, /^image\/png\b/);
+const manifest = await fetch(new URL("/site.webmanifest", base));
+assert.equal(manifest.status, 200, `/site.webmanifest returned ${manifest.status}`);
+assert.match(manifest.headers.get("content-type") ?? "", /^application\/(?:manifest\+json|json)\b/, "/site.webmanifest");
+const manifestBody = await manifest.json();
+assert.deepEqual(
+  manifestBody.icons?.map((icon) => icon.src),
+  ["/icon-512.png", "/apple-touch-icon.png"],
+  "/site.webmanifest icons",
+);
+console.log("200 /site.webmanifest");
+
 const home = await (await fetch(new URL("/", base))).text();
 const design = await (await fetch(new URL("/design", base))).text();
 const portfolio = await (await fetch(new URL("/portfolio", base))).text();
+for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", design]]) {
+  const iconTags = (html.match(/<link\b[^>]*>/g) ?? []).filter((tag) =>
+    /\brel="(?:shortcut icon|icon|apple-touch-icon|manifest)"/.test(tag),
+  );
+  assert.equal(iconTags.length, 4, `${page} icon links:\n${iconTags.join("\n")}`);
+  assertIconLink(html, page, { rel: "icon", href: "/favicon.ico", attr: 'sizes="any"' });
+  assertIconLink(html, page, { rel: "icon", href: "/favicon.svg", attr: 'type="image/svg+xml"' });
+  assertIconLink(html, page, { rel: "apple-touch-icon", href: "/apple-touch-icon.png" });
+  assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
+}
+console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
 assert.match(portfolio, /href="\/"/);
 assert.match(portfolio, /href="\/portfolio\/projects\/example"/);

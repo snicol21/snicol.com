@@ -39,6 +39,12 @@ await check("/not-found", 404, null, /text\/html/);
 await check("/portfolio-not-a-route", 404, null, /text\/html/);
 await check("/design-not-a-route", 404, null, /text\/html/);
 
+const robots = await fetch(new URL("/robots.txt", base));
+assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);
+assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robots.txt");
+assert.equal(await robots.text(), "User-Agent: *\nAllow: /\n");
+console.log("200 /robots.txt");
+
 const home = await (await fetch(new URL("/", base))).text();
 const design = await (await fetch(new URL("/design", base))).text();
 const portfolio = await (await fetch(new URL("/portfolio", base))).text();

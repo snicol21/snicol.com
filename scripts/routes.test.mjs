@@ -14,6 +14,7 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/portfolio/seed-mark.svg").name, "portfolio");
   assert.equal(owner("/portfolio-not-a-route").name, "home");
   assert.equal(owner("/missing").name, "home");
+  assert.equal(owner("/robots.txt").name, "home");
   assert.equal(owner("/work").name, "home");
   assert.equal(owner("/work/projects/example").name, "home");
 });

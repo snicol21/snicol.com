@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
 
 export const metadata: Metadata = {
@@ -35,12 +36,6 @@ function AboutPlaceholder({
 const education = [
   "Full-Stack Web Development, DevMountain, 2017",
   "Bachelor's degree in Finance, University of Utah, 2009 to 2011",
-] as const;
-
-const contacts = [
-  { label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
-  { label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },
-  { label: "github.com/snicol21", href: "https://github.com/snicol21" },
 ] as const;
 
 const pageLinks = [
@@ -153,8 +148,8 @@ export default function AboutPage() {
           <Card className="now-card">
             <h2>Contact</h2>
             <p className="resume-contacts">
-              {contacts.map((contact, index) => (
-                <span key={contact.href}>
+              {siteContacts.map((contact, index) => (
+                <span key={contact.id}>
                   {index > 0 ? " · " : null}
                   <a className="snicol-link" href={contact.href}>
                     {contact.label}

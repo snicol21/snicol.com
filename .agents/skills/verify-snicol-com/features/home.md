@@ -9,7 +9,7 @@ The home page introduces Spencer and links into Portfolio, Design, Now, and Abou
 - The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.
 - Four portal cards. Each card is one link: Portfolio `/portfolio`, Design `/design`, Now `/now`, and About `/about`.
-- The footer link `What I'm building` to `/now`.
+- The shared footer, with Home, Portfolio, Design, About, Now, and Resume, plus the published contact links and `© 2026 Spencer Nicol`.
 - The shared theme button. System is the default until the visitor switches to light or dark.
 
 ## How to get to it (user POV)

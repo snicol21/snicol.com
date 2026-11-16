@@ -116,11 +116,6 @@ export default function DesignCatalog() {
             ))}
           </ul>
         </section>
-
-        <footer className="footer">
-          <span>@snicol/ui design catalog</span>
-          <span>Independent application at /design</span>
-        </footer>
       </div>
     </main>
   );

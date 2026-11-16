@@ -84,7 +84,9 @@ function contrastRatio(first: string, second: string) {
 }
 
 function routeLamp(label: string) {
-  const link = screen.getByRole("link", { name: label });
+  const nav = screen.getByRole("navigation", { name: "Primary" });
+  const link = [...nav.querySelectorAll("a")].find((node) => node.textContent === label);
+  assert.ok(link instanceof HTMLElement, `${label} is missing from the primary nav`);
   const lamp = link.querySelector(".site-shell-route-lamp");
   assert.ok(lamp instanceof HTMLElement, `${label} is missing its lamp`);
   return { link, lamp };
@@ -113,7 +115,8 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
   );
   const nav = screen.getByRole("navigation", { name: "Primary" });
   for (const route of siteRoutes) {
-    const link = screen.getByRole("link", { name: route.label });
+    const link = [...nav.querySelectorAll("a")].find((node) => node.textContent === route.label);
+    assert.ok(link instanceof HTMLElement, route.label);
     assert.equal(link.getAttribute("href"), route.path);
     assert.ok(nav.contains(link));
   }
@@ -130,12 +133,9 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
     assert.equal(link.classList.contains("snicol-bar"), true);
     assert.equal(link.hasAttribute("data-booped"), false);
     assert.equal(lamp.getAttribute("aria-hidden"), "true");
-    assert.ok(lamp.classList.contains("snicol-boop"), `${route.label} lamp should wiggle`);
-    assert.equal(lamp.getAttribute("data-booped"), "false");
-    assert.equal(lamp.style.getPropertyValue("--snicol-boop-x"), "0px");
-    assert.equal(lamp.style.getPropertyValue("--snicol-boop-y"), "-2px");
-    assert.equal(lamp.style.getPropertyValue("--snicol-boop-rotation"), "8deg");
-    assert.equal(lamp.style.getPropertyValue("--snicol-boop-scale"), "1.1");
+    assert.equal(lamp.classList.contains("snicol-boop"), false, `${route.label} lamp should stay still`);
+    assert.equal(lamp.hasAttribute("data-booped"), false);
+    assert.equal(lamp.getAttribute("style"), null);
   }
   cleanup();
 });
@@ -148,12 +148,17 @@ test("wordmark uses the display face, semibold weight, and tight tracking", () =
   assert.doesNotMatch(wordmark, /#[0-9a-fA-F]{3,8}|Newsreader|Bricolage|font-family:\s*"/);
 });
 
-test("exactly one route carries aria-current for each valid activeSection", () => {
+test("exactly one primary route carries aria-current for each valid activeSection", () => {
   for (const activeRoute of siteRoutes) {
     render(<SiteShell activeSection={activeRoute.id}>{null}</SiteShell>);
-    const current = screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
+    const primary = screen.getByRole("navigation", { name: "Primary" });
+    const current = [...primary.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
     assert.equal(current.length, 1, `expected exactly one aria-current link for ${activeRoute.id}`);
-    assert.equal(current[0].textContent, activeRoute.label);
+    assert.equal(current[0]?.textContent, activeRoute.label);
+    const footer = screen.getByRole("navigation", { name: "Footer" });
+    const footerCurrent = [...footer.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
+    assert.equal(footerCurrent.length, 1, activeRoute.id);
+    assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
     cleanup();
   }
 
@@ -216,32 +221,94 @@ test("omitting activeSection marks no route as current", () => {
   cleanup();
 });
 
-test("hover wiggles the lamp without moving the pill, and reduced motion stays at rest", async () => {
+test("the route lamp fades in place and does not transform", async () => {
   const user = userEvent.setup();
-  const moving = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: no-preference)"));
-  assert.match(moving, /\.site-shell-route-lamp\[data-booped="true"\]/);
-  assert.doesNotMatch(
-    motionCss.slice(0, motionCss.indexOf("@media (prefers-reduced-motion: no-preference)")),
-    /\.site-shell-route-lamp\[data-booped="true"\]/,
+  assert.doesNotMatch(shellCss, /\.site-shell-route-lamp[^{]*\{[^}]*(?:translate|scale|rotate)/);
+  assert.doesNotMatch(motionCss, /\.site-shell-route-lamp[^{]*\{[^}]*(?:translate|scale|rotate)/);
+  assert.doesNotMatch(motionCss, /site-shell-route-lamp\[data-booped/);
+
+  const hover = shellCss.slice(shellCss.indexOf("@media (hover: hover) and (pointer: fine)"));
+  assert.match(hover, /hover:\s*hover/);
+  assert.match(hover, /pointer:\s*fine/);
+  assert.match(
+    hover,
+    /\.site-shell-route:not\(\[data-active="true"\]\):hover \.site-shell-route-lamp\s*\{[^}]*opacity:\s*1;/,
+  );
+  assert.match(shellCss, /\.site-shell-route-lamp\s*\{[^}]*background:\s*var\(--muted-foreground\);/);
+  assert.match(shellCss, /\.site-shell-route-lamp\s*\{[^}]*opacity:\s*0;/);
+  assert.match(
+    shellCss,
+    /\.site-shell-route\[data-active="true"\] \.site-shell-route-lamp\s*\{[^}]*opacity:\s*1;/,
   );
 
+  const moving = motionCss.slice(
+    motionCss.indexOf("@media (prefers-reduced-motion: no-preference)"),
+    motionCss.indexOf("@media (prefers-reduced-motion: reduce)"),
+  );
+  assert.match(moving, /\.site-shell-route-lamp\s*\{[^}]*transition-property:\s*opacity;/);
+  assert.match(moving, /\.site-shell-route-lamp\s*\{[^}]*var\(--snicol-duration-color-exit\)/);
+  assert.match(moving, /\.site-shell-route-lamp\s*\{[^}]*var\(--snicol-ease-out\)/);
+  assert.match(
+    moving,
+    /\.site-shell-route:not\(\[data-active="true"\]\):hover \.site-shell-route-lamp\s*\{[^}]*var\(--snicol-duration-color-enter\)/,
+  );
+  assert.match(moving, /\.site-shell-route\.snicol-bar:active\s*\{[^}]*transform:\s*none;/);
+
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-route-lamp\s*\{[^}]*transition:\s*none;/);
+  assert.match(reduced, /\.site-shell-route-lamp\s*\{[^}]*transform:\s*none;/);
+
   render(<SiteShell activeSection="home">{null}</SiteShell>);
-  const { link, lamp } = routeLamp("Home");
-  await user.hover(link);
-  assert.equal(link.hasAttribute("data-booped"), false);
-  assert.equal(lamp.getAttribute("data-booped"), "true");
-  assert.equal(lamp.style.getPropertyValue("--snicol-boop-rotation"), "8deg");
+  const home = routeLamp("Home");
+  await user.hover(home.link);
+  assert.equal(home.lamp.classList.contains("snicol-boop"), false);
+  assert.equal(home.lamp.hasAttribute("data-booped"), false);
+  assert.equal(home.lamp.getAttribute("style"), null);
+  assert.equal(home.link.style.transform, "");
   cleanup();
 
   setReducedMotion(true);
   render(<SiteShell activeSection="work">{null}</SiteShell>);
   const work = routeLamp("Work");
   await user.hover(work.link);
-  assert.equal(work.link.hasAttribute("data-booped"), false);
-  assert.equal(work.lamp.getAttribute("data-booped"), "false");
   work.link.focus();
-  assert.equal(work.link.hasAttribute("data-booped"), false);
-  assert.equal(work.lamp.getAttribute("data-booped"), "false");
+  assert.equal(work.lamp.hasAttribute("data-booped"), false);
+  assert.equal(work.lamp.getAttribute("style"), null);
+  cleanup();
+});
+
+test("the footer lists the site routes, published contacts, and copyright inside the shared frame", () => {
+  render(<SiteShell activeSection="home" pathname="/">{null}</SiteShell>);
+  assert.equal(document.querySelectorAll(".site-frame").length, 3);
+  assert.match(shellCss, /\.site-frame\s*\{[^}]*width:\s*min\(100%,\s*70rem\);/);
+  assert.match(shellCss, /\.site-frame\s*\{[^}]*margin-inline:\s*auto;/);
+  const footer = screen.getByRole("contentinfo");
+  const nav = screen.getByRole("navigation", { name: "Footer" });
+  assert.ok(footer.contains(nav));
+  assert.deepEqual(
+    [...nav.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]),
+    [
+      ["Home", "/"],
+      ["Portfolio", "/portfolio"],
+      ["Design", "/design"],
+      ["About", "/about"],
+      ["Now", "/now"],
+      ["Resume", "/resume"],
+    ],
+  );
+  assert.equal(nav.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
+  assert.deepEqual(
+    [...footer.querySelectorAll(".site-footer-contact a")].map((link) => [link.textContent, link.getAttribute("href")]),
+    [
+      ["spencer.nicol@gmail.com", "mailto:spencer.nicol@gmail.com"],
+      ["linkedin.com/in/snicol21", "https://www.linkedin.com/in/snicol21"],
+      ["github.com/snicol21", "https://github.com/snicol21"],
+    ],
+  );
+  assert.equal(footer.textContent?.includes("x.com") || footer.textContent?.includes("SpenceNicol"), false);
+  assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
+  assert.match(shellCss, /\.site-footer\s*\{[^}]*border-top:\s*1px solid var\(--border\);/);
+  assert.match(shellCss, /\.site-footer\s*\{[^}]*color:\s*var\(--muted-foreground\);/);
   cleanup();
 });
 
@@ -337,7 +404,9 @@ test("Escape closes the menu and returns focus, and outside click or route chang
   assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
 
   await user.click(screen.getByRole("button", { name: "Open menu" }));
-  const now = screen.getByRole("link", { name: "Now" });
+  const openMenu = screen.getByRole("navigation", { name: "Site menu" });
+  const now = [...openMenu.querySelectorAll("a")].find((link) => link.textContent === "Now");
+  assert.ok(now instanceof HTMLElement);
   now.addEventListener("click", (event) => event.preventDefault());
   await user.click(now);
   assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);

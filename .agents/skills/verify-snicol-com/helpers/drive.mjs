@@ -151,8 +151,9 @@ async function drivePortfolio() {
     "Six pieces",
     "Automated Insights",
     "A research app that turns plain-language requests into patient cohorts.",
-    "Open to thoughtful collaborations.",
-    "Return home",
+    "Portfolio",
+    "Resume",
+    "© 2026 Spencer Nicol",
   ];
   const pageText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
   for (const text of expectedText) {
@@ -164,7 +165,7 @@ async function drivePortfolio() {
     "Selected digital products and systems by Snicol.",
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
-  assert.equal(await page.getByRole("navigation").count(), 1, "Portfolio rendered duplicate navigation");
+  assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
   assert.equal(await primaryNavigation.getByRole("link").count(), 3);
   for (const [label, path] of [
     ["Home", "/"],
@@ -322,7 +323,7 @@ async function drivePortfolio() {
   await page.waitForLoadState("networkidle");
   await page.getByRole("heading", { name: "Automated Insights", level: 1 }).waitFor();
   const detailNavigation = page.getByRole("navigation", { name: "Primary" });
-  assert.equal(await page.getByRole("navigation").count(), 1, "Case study rendered duplicate navigation");
+  assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
   assert.equal(await detailNavigation.locator('[aria-current="page"]').count(), 1);
   assert.equal(
     (await detailNavigation.locator('[aria-current="page"]').textContent())?.trim(),
@@ -421,9 +422,9 @@ async function driveHomePortfolio() {
     "A short list of what has my attention right now.",
     "About",
     "Work, education, volunteering, and how to reach me.",
-    "Salt Lake City, Utah",
-    "What I'm building",
+    "Resume",
     "© 2026 Spencer Nicol",
+    "github.com/snicol21",
   ];
   const pageText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
   for (const text of expectedText) {
@@ -459,7 +460,7 @@ async function driveHomePortfolio() {
     `Section label tracking is ${homeType.labelTrackingRatio}, expected 0.14em`,
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
-  assert.equal(await page.getByRole("navigation").count(), 1, "Home rendered a duplicate navigation");
+  assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
   assert.equal(await primaryNavigation.getByRole("link").count(), 3);
   for (const [label, path] of [
     ["Home", "/"],

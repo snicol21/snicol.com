@@ -11,7 +11,7 @@ The portfolio presents selected work as a field log. Each project opens in a nat
 - The `Field Notes` row, summary, and `Product` and `Interface` tags.
 - A native Field Notes disclosure whose accessible content includes the title, summary, and tags.
 - The detail sentence and `Open the case study` link inside the expanded row.
-- The `Return home` footer link.
+- The shared footer, including Home, Portfolio, and `© 2026 Spencer Nicol`.
 - The shared display control and preference applied before hydration.
 
 ## How to get to it (user POV)

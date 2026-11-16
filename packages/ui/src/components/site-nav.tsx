@@ -1,15 +1,4 @@
-"use client";
-
 import { siteRoutes, type SiteSection } from "../site-routes";
-import { useBoop } from "../use-boop";
-
-const lampWiggle = {
-  x: 0,
-  y: -2,
-  rotation: 8,
-  scale: 1.1,
-  timing: 160,
-} as const;
 
 function SiteNavLink({
   href,
@@ -20,23 +9,14 @@ function SiteNavLink({
   label: string;
   active: boolean;
 }) {
-  const wiggle = useBoop(lampWiggle);
-
   return (
     <a
       href={href}
       className="site-shell-route snicol-bar"
       data-active={active ? "true" : undefined}
       aria-current={active ? "page" : undefined}
-      onMouseEnter={wiggle.onMouseEnter}
-      onFocus={wiggle.onFocus}
     >
-      <span
-        className={`site-shell-route-lamp ${wiggle.className}`}
-        style={wiggle.style}
-        data-booped={wiggle.dataBooped}
-        aria-hidden="true"
-      />
+      <span className="site-shell-route-lamp" aria-hidden="true" />
       {label}
     </a>
   );

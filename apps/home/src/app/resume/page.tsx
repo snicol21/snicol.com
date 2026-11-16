@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
+import { Card } from "@snicol/ui/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Resume | Spencer Nicol",
@@ -22,12 +24,6 @@ type ResumePublication = {
 };
 
 const tagline = "Principal Platform Engineer, Salt Lake City, Utah";
-
-const contacts = [
-  { label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
-  { label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },
-  { label: "github.com/snicol21", href: "https://github.com/snicol21" },
-] as const;
 
 const summary =
   "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.";
@@ -162,82 +158,91 @@ function RoleBlock({ role }: { role: ResumeRole }) {
 export default function ResumePage() {
   return (
     <main className="resume">
-      <div className="resume-column">
-        <header className="resume-header">
-          <div className="resume-name">
-            <p className="section-label">Resume</p>
-            <h1>Spencer Nicol</h1>
-          </div>
-          <p className="resume-tagline">{tagline}</p>
-          <p className="resume-contacts">
-            {contacts.map((contact, index) => (
-              <span key={contact.href}>
-                {index > 0 ? " · " : null}<a className="snicol-link" href={contact.href}>{contact.label}</a>
-              </span>
-            ))}
-          </p>
-          <Button asChild className="resume-download">
-            <a href="/resume.pdf" download="resume.pdf">
-              Download PDF
-            </a>
-          </Button>
-        </header>
+      <header className="resume-header">
+        <div className="resume-name">
+          <p className="section-label">Resume</p>
+          <h1>Spencer Nicol</h1>
+        </div>
+        <p className="resume-tagline">{tagline}</p>
+        <Button asChild className="resume-download">
+          <a href="/resume.pdf" download="resume.pdf">
+            Download PDF
+          </a>
+        </Button>
+      </header>
 
-        <section className="resume-section" aria-labelledby="resume-summary">
-          <h2 id="resume-summary">Summary</h2>
-          <p className="resume-summary">{summary}</p>
-        </section>
+      <div className="resume-layout">
+        <aside className="resume-sidebar">
+          <Card className="now-card">
+            <h2 id="resume-contact">Contact</h2>
+            <ul className="resume-contacts">
+              {siteContacts.map((contact) => (
+                <li key={contact.id}>
+                  <a className="snicol-link" href={contact.href}>
+                    {contact.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card className="now-card">
+            <h2 id="resume-skills">Skills</h2>
+            <p className="resume-skills">{skills}</p>
+          </Card>
+        </aside>
 
-        <section className="resume-section" aria-labelledby="resume-experience">
-          <h2 id="resume-experience">Experience</h2>
-          <div className="resume-roles">
-            {experience.map((role) => (
-              <RoleBlock key={`${role.title}-${role.meta}`} role={role} />
-            ))}
-          </div>
-        </section>
+        <div className="resume-main">
+          <Card className="now-card">
+            <h2 id="resume-summary">Summary</h2>
+            <p className="resume-summary">{summary}</p>
+          </Card>
 
-        <section className="resume-section" aria-labelledby="resume-education">
-          <h2 id="resume-education">Education</h2>
-          <div className="resume-education">
-            {education.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
-        </section>
+          <Card className="now-card">
+            <h2 id="resume-experience">Experience</h2>
+            <div className="resume-roles">
+              {experience.map((role) => (
+                <RoleBlock key={`${role.title}-${role.meta}`} role={role} />
+              ))}
+            </div>
+          </Card>
 
-        <section className="resume-section" aria-labelledby="resume-skills">
-          <h2 id="resume-skills">Skills</h2>
-          <p className="resume-skills">{skills}</p>
-        </section>
+          <Card className="now-card">
+            <h2 id="resume-education">Education</h2>
+            <div className="resume-education">
+              {education.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </Card>
 
-        <section className="resume-section" aria-labelledby="resume-publications">
-          <h2 id="resume-publications">Publications</h2>
-          <div className="resume-roles">
-            {publications.map((publication) => (
-              <div className="resume-publication" key={publication.url}>
-                <p>
-                  <a className="snicol-link" href={publication.url}>{publication.title}</a>. {publication.venue}{" "}
-                  <span className="resume-print-url">{publication.url}</span>
-                </p>
-                <ul>
-                  {publication.bullets.map((bullet) => (
-                    <li key={bullet}>{bullet}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
+          <Card className="now-card">
+            <h2 id="resume-publications">Publications</h2>
+            <div className="resume-roles">
+              {publications.map((publication) => (
+                <div className="resume-publication" key={publication.url}>
+                  <p>
+                    <a className="snicol-link" href={publication.url}>{publication.title}</a>. {publication.venue}{" "}
+                    <span className="resume-print-url">{publication.url}</span>
+                  </p>
+                  <ul>
+                    {publication.bullets.map((bullet) => (
+                      <li key={bullet}>{bullet}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Card>
 
-        <section className="resume-section" aria-labelledby="resume-volunteering">
-          <h2 id="resume-volunteering">Volunteering</h2>
-          <div className="resume-roles">
-            {volunteering.map((role) => (
-              <RoleBlock key={`${role.title}-${role.meta}`} role={role} />
-            ))}
-          </div>
-        </section>
+          <Card className="now-card">
+            <h2 id="resume-volunteering">Volunteering</h2>
+            <div className="resume-roles">
+              {volunteering.map((role) => (
+                <RoleBlock key={`${role.title}-${role.meta}`} role={role} />
+              ))}
+            </div>
+          </Card>
+        </div>
       </div>
     </main>
   );

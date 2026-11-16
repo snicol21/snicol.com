@@ -19,36 +19,16 @@ body {
   }
 }
 
-.site-shell {
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-}
-
 .portfolio-shell {
   display: flex;
-  flex: 1;
-  flex-direction: column;
   width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 28px 56px 36px;
+  min-width: 0;
+  flex-direction: column;
+  padding-block: 28px 36px;
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.text-link,
-.footer {
+.text-link {
   color: var(--muted-foreground);
-}
-
-.text-link,
-.footer a {
   text-underline-offset: 4px;
 }
 
@@ -289,15 +269,9 @@ h1 {
   margin-top: 22px;
 }
 
-.footer {
-  margin-top: auto;
-  padding-top: clamp(72px, 12vw, 140px);
-  font-size: var(--snicol-text-sm);
-}
-
 @media (max-width: 640px) {
   .portfolio-shell {
-    padding: 22px 22px 28px;
+    padding-block: 22px 28px;
   }
 
   .portfolio-header {
@@ -314,11 +288,5 @@ h1 {
 
   .project-entry summary {
     padding: 20px 0 24px;
-  }
-
-  .footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
   }
 }

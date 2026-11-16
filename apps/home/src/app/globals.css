@@ -15,15 +15,9 @@ body {
 
 .home-content {
   display: flex;
-  width: min(100%, 1120px);
+  width: 100%;
+  min-width: 0;
   flex-direction: column;
-  margin-inline: auto;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
 .hero {
@@ -31,7 +25,7 @@ body {
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--snicol-space-8);
-  padding: var(--snicol-space-12) var(--snicol-space-8) var(--snicol-space-8);
+  padding-block: var(--snicol-space-12) var(--snicol-space-8);
 }
 
 .hero-copy {
@@ -112,15 +106,6 @@ body {
   color: var(--muted-foreground);
   font-size: var(--snicol-text-base);
   line-height: var(--snicol-line-height-relaxed);
-}
-
-.footer {
-  gap: var(--snicol-space-4);
-  margin-top: auto;
-  padding: var(--snicol-space-4) var(--snicol-space-8);
-  border-top: 1px solid var(--border);
-  color: var(--muted-foreground);
-  font-size: var(--snicol-text-xs);
 }
 
 .now-hero {
@@ -223,12 +208,6 @@ body {
 }
 
 @media (max-width: 640px) {
-  .hero,
-  .footer {
-    padding-right: var(--snicol-space-4);
-    padding-left: var(--snicol-space-4);
-  }
-
   .hero {
     padding-top: var(--snicol-space-8);
     padding-bottom: var(--snicol-space-8);
@@ -236,11 +215,6 @@ body {
 
   .hero h1 {
     font-size: var(--snicol-text-4xl);
-  }
-
-  .footer {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
 
@@ -251,16 +225,38 @@ body {
 }
 
 .resume {
-  width: min(100%, 1120px);
-  margin-inline: auto;
-  padding: var(--snicol-space-8);
+  width: 100%;
+  min-width: 0;
+  padding-block: var(--snicol-space-8);
 }
 
 .resume-column {
   display: grid;
-  /* 560px matches the home lede, the body text column. */
-  max-width: 560px;
+  /* Reading measure inside the shared 70rem frame, aligned to its start edge. */
+  max-width: 65ch;
   gap: var(--snicol-space-8);
+}
+
+.resume-layout {
+  display: grid;
+  gap: var(--snicol-space-6);
+  min-width: 0;
+}
+
+.resume-sidebar,
+.resume-main {
+  display: grid;
+  align-content: start;
+  gap: var(--snicol-space-4);
+  min-width: 0;
+}
+
+.resume-sidebar .resume-contacts {
+  display: grid;
+  gap: var(--snicol-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .resume-header {
@@ -352,14 +348,8 @@ body {
   gap: var(--snicol-space-2);
 }
 
-.resume h2 {
-  font-size: var(--snicol-text-3xl);
-  font-weight: var(--snicol-font-weight-medium);
-  line-height: var(--snicol-line-height-normal);
-}
-
-/* Card titles keep the /now card size. .resume h2 is the resume section size. */
-.about-page .now-card h2 {
+.resume h2,
+.now-card h2 {
   font-size: var(--snicol-text-xl);
   font-weight: var(--snicol-font-weight-medium);
   line-height: var(--snicol-line-height-tight);
@@ -400,12 +390,14 @@ body {
   margin-top: var(--snicol-space-2);
 }
 
-@media (max-width: 640px) {
-  .resume {
-    padding-right: var(--snicol-space-4);
-    padding-left: var(--snicol-space-4);
+@media (min-width: 64rem) {
+  .resume-layout {
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    align-items: start;
   }
+}
 
+@media (max-width: 640px) {
   .resume-header {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -426,8 +418,15 @@ body {
 
 @media print {
   .site-shell-bar,
+  .site-footer,
   .resume-download {
     display: none;
+  }
+
+  .site-frame {
+    width: auto;
+    max-width: none;
+    padding: 0;
   }
 
   .resume ul {
@@ -446,12 +445,20 @@ body {
   }
 
   .resume,
-  .resume-column {
+  .resume-column,
+  .resume-layout {
     width: auto;
     max-width: none;
     padding: 0;
     margin: 0;
     gap: 0.7rem;
+  }
+
+  .resume [data-slot="card"] {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
   }
 
   .resume h1 {

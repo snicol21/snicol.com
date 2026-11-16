@@ -21,14 +21,13 @@ body {
 
 .frame {
   position: relative;
-  min-height: 100vh;
-  border-inline: 1px solid var(--border);
+  min-width: 0;
 }
 
 .frame-inner {
-  margin: 0 auto;
-  max-width: 1160px;
-  padding: 28px 32px 72px;
+  margin: 0;
+  max-width: none;
+  padding: 28px 0 72px;
 }
 
 .text-link {
@@ -246,19 +245,9 @@ body {
   text-decoration: none;
 }
 
-.footer {
-  border-top: 1px solid var(--border);
-  padding-top: 20px;
-  margin-top: 40px;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
-  display: flex;
-  justify-content: space-between;
-}
-
 @media (max-width: 640px) {
   .frame-inner {
-    padding: 20px 18px 56px;
+    padding: 20px 0 56px;
   }
 
   .preview-pair {
@@ -286,11 +275,6 @@ body {
 
   .type-scale-token {
     width: auto;
-  }
-
-  .footer {
-    flex-direction: column;
-    gap: 8px;
   }
 }
 

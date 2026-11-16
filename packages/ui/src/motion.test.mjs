@@ -87,7 +87,7 @@ test("apps use the shared motion classes and do not redefine them", async () => 
   assert.match(catalog, /catalog-row snicol-lift snicol-card/);
   const resume = await read("apps/home/src/app/resume/page.tsx");
   assert.match(resume, /snicol-link/);
-  const portfolio = await read("apps/portfolio/src/app/page.tsx");
+  const portfolio = await read("apps/portfolio/src/app/[slug]/page.tsx");
   assert.match(portfolio, /snicol-link/);
   const home = await read("apps/home/src/app/page.tsx");
   assert.doesNotMatch(home, /snicol-lift|snicol-card/);

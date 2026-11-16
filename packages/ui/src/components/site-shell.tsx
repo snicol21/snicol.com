@@ -3,6 +3,7 @@
 import { type ReactNode } from "react";
 import type { SiteMenuEntry, SiteSection } from "../site-routes";
 import { SiteDisplayControl } from "./site-display-control";
+import { SiteFooter } from "./site-footer";
 import { SiteMenu } from "./site-menu";
 import { SiteNav } from "./site-nav";
 import { useSiteSession, type SiteSession } from "./site-session";
@@ -72,15 +73,20 @@ export function SiteShell({
   return (
     <div className="site-shell">
       <header className="site-shell-bar">
-        <SiteWordmark />
-        <SiteNav activeSection={activeSection} />
-        <div className="site-shell-tools">
-          <SiteDisplayControl />
-          {signedIn ? <AccountLink current={accountCurrent} enter={session.kind === "discover"} /> : null}
-          <SiteMenu activeSection={activeSection} menuItems={menuItems} signedIn={signedIn} />
+        <div className="site-frame">
+          <SiteWordmark />
+          <SiteNav activeSection={activeSection} />
+          <div className="site-shell-tools">
+            <SiteDisplayControl />
+            {signedIn ? <AccountLink current={accountCurrent} enter={session.kind === "discover"} /> : null}
+            <SiteMenu activeSection={activeSection} menuItems={menuItems} signedIn={signedIn} />
+          </div>
         </div>
       </header>
-      {children}
+      <div className="site-shell-main">
+        <div className="site-frame">{children}</div>
+      </div>
+      <SiteFooter activeSection={activeSection} pathname={pathname} />
     </div>
   );
 }

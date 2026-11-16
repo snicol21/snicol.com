@@ -41,8 +41,9 @@ h3 {
 .not-found {
   display: grid;
   gap: var(--snicol-space-4);
-  width: min(100% - var(--snicol-space-8), 40rem);
-  margin-inline: auto;
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: 0;
   padding-block: var(--snicol-space-16);
   background: var(--background);
   color: var(--foreground);

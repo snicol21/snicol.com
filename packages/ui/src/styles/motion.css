@@ -178,18 +178,33 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transform: scale(0.96);
   }
 
-  .site-shell-route-lamp,
+  .site-shell-route-lamp {
+    transition-property: opacity;
+    transition-duration: var(--snicol-duration-color-exit);
+    transition-timing-function: var(--snicol-ease-out);
+  }
+
+  .snicol-boop {
+    transition-property: transform;
+    transition-duration: var(--snicol-duration-spring);
+    transition-timing-function: var(--snicol-ease-spring);
+  }
+
+  .snicol-boop[data-booped="true"] {
+    transform: translate(var(--snicol-boop-x, 2px), var(--snicol-boop-y, -4px))
+      rotate(var(--snicol-boop-rotation, -8deg)) scale(var(--snicol-boop-scale, 1.05));
+  }
+
+  .site-shell-route.snicol-bar:active {
+    transform: none;
+  }
+
   .site-shell-theme-icon,
   .wasatch-celestial,
   .wasatch-skier {
     transition-property: transform, opacity;
     transition-duration: var(--snicol-duration-spring);
     transition-timing-function: var(--snicol-ease-spring);
-  }
-
-  .site-shell-route-lamp[data-booped="true"] {
-    transform: translate(var(--snicol-boop-x, 2px), var(--snicol-boop-y, -4px))
-      rotate(var(--snicol-boop-rotation, -8deg)) scale(var(--snicol-boop-scale, 1.05));
   }
 
   .site-shell-theme-icon[data-icon="sun"] {
@@ -305,6 +320,14 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transform: scale(0.94);
   }
 
+  .site-shell-route.snicol-bar:hover:active {
+    transform: none;
+  }
+
+  .site-shell-route:not([data-active="true"]):hover .site-shell-route-lamp {
+    transition-duration: var(--snicol-duration-color-enter);
+  }
+
   .site-shell-wordmark.snicol-bar:hover:active {
     transform: scale(0.96);
   }
@@ -321,6 +344,11 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .site-shell-route-lamp {
+    transform: none;
+    transition: none;
+  }
+
   .site-shell-theme-icon,
   .site-shell-theme-icon[data-icon="sun"],
   .site-shell-theme-icon[data-icon="moon"],

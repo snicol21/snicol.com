@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
+import { sitePageMetadata } from "@snicol/ui/site-title";
 
-export const metadata: Metadata = {
-  title: "Resume | Spencer Nicol",
+export const metadata = sitePageMetadata("Resume", {
   description:
     "Spencer Nicol's resume. Software engineer in Salt Lake City with more than a decade of experience building healthcare software.",
-};
+});
 
 type ResumeRole = {
   title: string;

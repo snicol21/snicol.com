@@ -159,7 +159,7 @@ async function drivePortfolio() {
   for (const text of expectedText) {
     assert(pageText.includes(text), `Portfolio is missing preserved copy: ${text}`);
   }
-  assert.equal(await page.title(), "Portfolio | Snicol");
+  assert.equal(await page.title(), "Portfolio | snicol.com");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Selected digital products and systems by Snicol.",
@@ -481,7 +481,7 @@ async function driveHomePortfolio() {
   );
   assert.equal(await themeToggle().count(), 1);
   assert.equal(await page.getByRole("radio").count(), 0);
-  assert.equal(await page.title(), "Spencer Nicol | Software engineer");
+  assert.equal(await page.title(), "Spencer Nicol | snicol.com");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",

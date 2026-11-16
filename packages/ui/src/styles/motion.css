@@ -81,6 +81,18 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   opacity: 1;
 }
 
+.snicol-row {
+  transition-property: background-color;
+  transition-duration: var(--snicol-duration-color-exit);
+  transition-timing-function: var(--snicol-ease-out);
+}
+
+.site-shell-route-lamp {
+  transition-property: opacity;
+  transition-duration: var(--snicol-duration-color-exit);
+  transition-timing-function: var(--snicol-ease-out);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .snicol-lift:hover,
   .snicol-press:hover,
@@ -106,6 +118,11 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
 
   .wasatch-scene:hover .wasatch-skier {
     opacity: 1;
+  }
+
+  .snicol-row:hover {
+    background-color: var(--muted);
+    transition-duration: var(--snicol-duration-color-enter);
   }
 }
 

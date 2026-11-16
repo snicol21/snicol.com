@@ -2,14 +2,19 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@snicol/ui/components/ui/tooltip";
 import { siteIcons } from "@snicol/ui/site-icons";
+import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import { DesignShell } from "./design-shell";
 import "./globals.css";
 
+const titles = siteTitleConfig("Design");
+
 export const metadata: Metadata = {
-  title: "Snicol | Design catalog",
+  title: titles,
   description:
     "The living catalog for @snicol/ui: tokens, type scale, component states, and accessibility notes.",
+  openGraph: { title: titles },
+  twitter: { title: titles },
   icons: siteIcons,
 };
 

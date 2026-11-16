@@ -312,6 +312,33 @@ test("the footer lists the site routes, published contacts, and copyright inside
   cleanup();
 });
 
+test("fine pointer hover fills the inactive lamp in the active slot", () => {
+  assert.match(shellCss, /\.site-shell-route-lamp\s*\{[^}]*background:\s*var\(--muted-foreground\);/);
+  assert.match(shellCss, /\.site-shell-route-lamp\s*\{[^}]*opacity:\s*0;/);
+  assert.match(
+    shellCss,
+    /\.site-shell-route\[data-active="true"\] \.site-shell-route-lamp\s*\{[^}]*background:\s*var\(--brand-pop\);[^}]*opacity:\s*1;/,
+  );
+
+  const hoverAt = shellCss.indexOf("@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  assert.ok(hoverAt > 0);
+  const hoverBlock = shellCss.slice(hoverAt);
+  const lampHover = hoverBlock.slice(hoverBlock.indexOf(".site-shell-route:not([data-active=\"true\"]):hover .site-shell-route-lamp"));
+  const lampRule = lampHover.slice(0, lampHover.indexOf("}"));
+  assert.match(lampRule, /opacity:\s*1;/);
+  assert.match(lampRule, /transition-duration:\s*var\(--snicol-duration-color-enter\);/);
+  assert.match(lampRule, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
+  assert.doesNotMatch(lampRule, /transform/);
+
+  const resting = motionCss.slice(motionCss.indexOf(".site-shell-route-lamp {"), motionCss.indexOf("@media (hover: hover)"));
+  assert.match(resting, /transition-duration:\s*var\(--snicol-duration-color-exit\);/);
+  assert.match(resting, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
+
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-route-lamp\s*\{[^}]*transition:\s*none;/);
+  assert.doesNotMatch(reduced, /scale\(0\.6\)/);
+});
+
 test("the bar is sticky and the inline links hide below 50rem", () => {
   const bar = shellCss.slice(shellCss.indexOf(".site-shell-bar"), shellCss.indexOf(".site-shell-wordmark"));
   assert.match(bar, /position:\s*sticky;/);

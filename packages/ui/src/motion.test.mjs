@@ -65,6 +65,21 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   const linkRules = motionCss.slice(motionCss.indexOf(".snicol-link {"), motionCss.indexOf(".snicol-card:focus-within"));
   assert.doesNotMatch(linkRules, /transform/);
   assert.match(linkRules, /var\(--snicol-duration-color-exit\)/);
+
+  const rowHover = motionCss.indexOf(".snicol-row:hover");
+  assert.ok(rowHover > 0);
+  const rowMedia = mediaBefore(motionCss, rowHover);
+  assert.match(rowMedia, /hover:\s*hover/);
+  assert.match(rowMedia, /pointer:\s*fine/);
+  assert.doesNotMatch(rowMedia, /prefers-reduced-motion/);
+  const rowRule = motionCss.slice(rowHover, motionCss.indexOf("}", rowHover));
+  assert.match(rowRule, /background-color:\s*var\(--muted\);/);
+  assert.match(rowRule, /var\(--snicol-duration-color-enter\)/);
+  assert.doesNotMatch(rowRule, /transform|box-shadow/);
+  const rowBase = motionCss.slice(motionCss.indexOf(".snicol-row {"), motionCss.indexOf("}", motionCss.indexOf(".snicol-row {")));
+  assert.match(rowBase, /var\(--snicol-duration-color-exit\)/);
+  assert.match(rowBase, /var\(--snicol-ease-out\)/);
+  assert.doesNotMatch(rowBase, /transform|box-shadow/);
 });
 
 async function sourceFiles(directory) {
@@ -84,7 +99,8 @@ test("apps use the shared motion classes and do not redefine them", async () => 
   const project = await read("apps/portfolio/src/app/page.tsx");
   assert.match(project, /work-card snicol-lift snicol-press/);
   const catalog = await read("apps/design/src/components/catalog-list.tsx");
-  assert.match(catalog, /catalog-row snicol-lift snicol-card/);
+  assert.match(catalog, /catalog-row snicol-row/);
+  assert.doesNotMatch(catalog, /snicol-lift|snicol-card/);
   const resume = await read("apps/home/src/app/resume/page.tsx");
   assert.match(resume, /snicol-link/);
   const portfolio = await read("apps/portfolio/src/app/[slug]/page.tsx");

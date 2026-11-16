@@ -42,6 +42,10 @@
       "types": "./src/site-routes.ts",
       "default": "./src/site-routes.ts"
     },
+    "./site-title": {
+      "types": "./src/site-title.ts",
+      "default": "./src/site-title.ts"
+    },
     "./site-icons": {
       "types": "./src/site-icons.ts",
       "default": "./src/site-icons.ts"

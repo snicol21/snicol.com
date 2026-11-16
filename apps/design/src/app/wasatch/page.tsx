@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { sitePageMetadata } from "@snicol/ui/site-title";
 
-export const metadata: Metadata = {
-  title: "Snicol | Wasatch",
+export const metadata = sitePageMetadata("Wasatch", {
   description: "The Wasatch hero drawing and MediaFrame from @snicol/ui.",
-};
+});
 
 export default function WasatchPage() {
   return (

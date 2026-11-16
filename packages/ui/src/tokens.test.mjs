@@ -296,6 +296,18 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
   }
 });
 
+test("the wordmark accent is copper", () => {
+  assert.match(tokenCss, /--snicol-brand-copper:\s*#b4461f;/);
+  assert.match(tokenCss, /--snicol-wordmark-accent:\s*var\(--snicol-brand-copper\);/);
+  assert.doesNotMatch(tokenCss, /--snicol-brand-pine|--snicol-brand-olive/);
+  assert.doesNotMatch(tokenCss, /--snicol-wordmark-accent:\s*var\(--brand-pop\)/);
+  const screenDark = tokenCss.indexOf("@media screen {");
+  const darkBlocks = tokenCss.slice(screenDark);
+  assert.match(darkBlocks, /:root\[data-theme="dark"\][\s\S]*--snicol-brand-copper:\s*#ff9a6b;/);
+  assert.match(darkBlocks, /:root:not\(\[data-theme="light"\]\)[\s\S]*--snicol-brand-copper:\s*#ff9a6b;/);
+  assert.doesNotMatch(tokenCss, /data-snicol-scheme|data-wordmark/);
+});
+
 test("print keeps the light color tokens", () => {
   const screenDark = tokenCss.indexOf("@media screen {");
   const schemeDark = tokenCss.indexOf("@media screen and (prefers-color-scheme: dark)");

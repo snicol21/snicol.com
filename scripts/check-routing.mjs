@@ -25,6 +25,36 @@ async function check(path, status, text, contentType) {
   console.log(`${response.status} ${path}`);
 }
 
+function decodeText(value) {
+  return value
+    .replaceAll("&amp;", "&")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&quot;", '"');
+}
+
+function documentTitle(html) {
+  const match = html.match(/<title>([^<]*)<\/title>/);
+  assert.ok(match, "missing document title");
+  return decodeText(match[1]);
+}
+
+function socialTitle(html, key) {
+  const tags = html.match(/<meta\b[^>]*>/g) ?? [];
+  const attr = key.startsWith("og:") ? "property" : "name";
+  const hits = tags.filter((tag) => tag.includes(`${attr}="${key}"`));
+  assert.equal(hits.length, 1, `${key} found ${hits.length}: ${hits.join(" | ")}`);
+  const content = hits[0].match(/\bcontent="([^"]*)"/)?.[1];
+  assert.ok(content, `${key} is missing content`);
+  return decodeText(content);
+}
+
+function assertDocumentTitle(html, title, path) {
+  assert.equal(documentTitle(html), title, path);
+  assert.equal(socialTitle(html, "og:title"), title, `${path} og:title`);
+  assert.equal(socialTitle(html, "twitter:title"), title, `${path} twitter:title`);
+}
+
 function requestTarget(location) {
   if (!location || location.startsWith("/")) return location;
   const url = new URL(location);
@@ -44,7 +74,7 @@ const about = await fetch(new URL("/about", base));
 assert.equal(about.status, 200, `/about returned ${about.status}`);
 assert.match(about.headers.get("content-type") ?? "", /text\/html/, "/about");
 const aboutHtml = await about.text();
-assert.match(aboutHtml, /<title>About \| Spencer Nicol<\/title>/);
+assertDocumentTitle(aboutHtml, "About | snicol.com", "/about");
 assert.match(aboutHtml, /Principal Platform Engineer/);
 assert.match(aboutHtml, /TODO\(spencer\)/);
 assert.match(aboutHtml, /href="mailto:spencer\.nicol@gmail\.com"/);
@@ -55,7 +85,7 @@ const resume = await fetch(new URL("/resume", base));
 assert.equal(resume.status, 200, `/resume returned ${resume.status}`);
 assert.match(resume.headers.get("content-type") ?? "", /text\/html/, "/resume");
 const resumeHtml = await resume.text();
-assert.match(resumeHtml, /<title>Resume \| Spencer Nicol<\/title>/);
+assertDocumentTitle(resumeHtml, "Resume | snicol.com", "/resume");
 assert.match(
   resumeHtml,
   /Software engineer in Salt Lake City with more than a decade of experience building healthcare software/,
@@ -104,6 +134,7 @@ async function checkNotFound(path) {
     && html.includes("That page isn't here. It may have moved, or the link has a typo.")
     && html.includes("Back to home");
   assert.ok(rendered || streamed, `${path} did not render the themed 404`);
+  assertDocumentTitle(html, "Not found | snicol.com", path);
   assert.doesNotMatch(html, /aria-current="page"/, `${path} marks a current nav item`);
   if (servedByHome(path)) {
     const asset = html.match(/href="(\/(?:(?:design|portfolio)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
@@ -225,3 +256,36 @@ for (const [html, prefix] of [[home, "/"], [design, "/design/"], [portfolio, "/p
   await check(asset, 200, null, /text\/css/);
 }
 console.log("Cross-app anchors, project link, and next/image asset path verified");
+
+const pageTitles = [
+  ["/", "Spencer Nicol | snicol.com"],
+  ["/about", "About | snicol.com"],
+  ["/now", "Now | snicol.com"],
+  ["/resume", "Resume | snicol.com"],
+  ["/login", "Login | snicol.com"],
+  ["/portfolio", "Portfolio | snicol.com"],
+  ["/portfolio/automated-insights", "Automated Insights | snicol.com"],
+  ["/portfolio/design-system", "Mayo Clinic Platform design system | snicol.com"],
+  ["/portfolio/admin-console", "Admin Console | snicol.com"],
+  ["/portfolio/clabsi", "Catching bloodstream infections sooner | snicol.com"],
+  ["/portfolio/hcposh", "HCPosh | snicol.com"],
+  ["/portfolio/snicol-com", "This site | snicol.com"],
+  ["/design", "Design | snicol.com"],
+  ["/design/motion", "Motion | snicol.com"],
+  ["/design/wasatch", "Wasatch | snicol.com"],
+  ["/design/registry-proof", "Registry proof | snicol.com"],
+  ["/design/catalog/button", "Button | snicol.com"],
+  ["/design/catalog/card", "Card | snicol.com"],
+  ["/design/catalog/badge", "Badge | snicol.com"],
+  ["/design/catalog/separator", "Separator | snicol.com"],
+  ["/design/catalog/tabs", "Tabs | snicol.com"],
+  ["/design/catalog/toggle-group", "Toggle Group | snicol.com"],
+  ["/design/catalog/tooltip", "Tooltip | snicol.com"],
+];
+
+for (const [path, title] of pageTitles) {
+  const response = await fetch(new URL(path, base), { redirect: "manual" });
+  assert.equal(response.status, 200, `${path} returned ${response.status}`);
+  assertDocumentTitle(await response.text(), title, path);
+  console.log(`title ${path}`);
+}

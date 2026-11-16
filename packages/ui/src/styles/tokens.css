@@ -89,7 +89,8 @@
   --snicol-duration-color-exit: 300ms;
   --snicol-duration-spring: 450ms;
   --snicol-ease-spring: linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1);
-  --snicol-wordmark-accent: var(--brand-pop);
+  --snicol-brand-copper: #b4461f;
+  --snicol-wordmark-accent: var(--snicol-brand-copper);
   /* Previous names. They still resolve. standard follows ease-out. */
   --snicol-motion-duration-instant: 0ms;
   --snicol-motion-duration-fast: 120ms;
@@ -125,6 +126,8 @@
   --ring: var(--brand);
   --brand-pop: #ff5c9f;
   --brand-pop-foreground: #12151c;
+  --snicol-brand-copper: #ff9a6b;
+  --snicol-wordmark-accent: var(--snicol-brand-copper);
   --brand-deep: #d9b8ff;
   --brand-sun: #ffcf5c;
   --snicol-illo-sky: color-mix(in srgb, var(--brand-deep) 14%, var(--background));
@@ -166,6 +169,8 @@
     --ring: var(--brand);
     --brand-pop: #ff5c9f;
     --brand-pop-foreground: #12151c;
+    --snicol-brand-copper: #ff9a6b;
+    --snicol-wordmark-accent: var(--snicol-brand-copper);
     --brand-deep: #d9b8ff;
     --brand-sun: #ffcf5c;
     --snicol-illo-sky: color-mix(in srgb, var(--brand-deep) 14%, var(--background));

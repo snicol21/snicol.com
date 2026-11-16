@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
 
@@ -77,4 +78,61 @@ test("reads an already-stored preference back as the checked choice", () => {
   window.localStorage.setItem(themeStorageKey, "dark");
   render(<SiteDisplayControl />);
   assert.equal(screen.getByRole<HTMLInputElement>("radio", { name: "Dark theme" }).checked, true);
+});
+
+function iconShown(name: "sun" | "moon"): string | null {
+  const icon = document.querySelector(`[data-icon="${name}"]`);
+  assert.ok(icon, `${name} icon is missing`);
+  assert.equal(icon.closest("[aria-hidden='true']") instanceof Element, true);
+  return icon.getAttribute("data-shown");
+}
+
+test("sun and moon swap with the selected theme and the radio labels stay", async () => {
+  const user = userEvent.setup();
+  render(<SiteDisplayControl />);
+  assert.equal(screen.getByRole("radio", { name: "Light theme" }).getAttribute("aria-label"), "Light theme");
+  assert.equal(screen.getByRole("radio", { name: "Dark theme" }).getAttribute("aria-label"), "Dark theme");
+  assert.equal(iconShown("sun"), "true");
+  assert.equal(iconShown("moon"), "false");
+
+  await user.click(screen.getByRole("radio", { name: "Dark theme" }));
+  assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
+  assert.equal(iconShown("sun"), "false");
+  assert.equal(iconShown("moon"), "true");
+
+  await user.click(screen.getByRole("radio", { name: "Light theme" }));
+  assert.equal(document.documentElement.getAttribute("data-theme"), "light");
+  assert.equal(iconShown("sun"), "true");
+  assert.equal(iconShown("moon"), "false");
+});
+
+test("keyboard selection still changes the theme and the icon", async () => {
+  const user = userEvent.setup();
+  render(<SiteDisplayControl />);
+  const dark = screen.getByRole<HTMLInputElement>("radio", { name: "Dark theme" });
+  dark.focus();
+  assert.equal(document.activeElement, dark);
+  await user.keyboard("[Space]");
+  assert.equal(dark.checked, true);
+  assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
+  assert.equal(iconShown("moon"), "true");
+  assert.equal(iconShown("sun"), "false");
+
+  const light = screen.getByRole<HTMLInputElement>("radio", { name: "Light theme" });
+  light.focus();
+  await user.keyboard("[Space]");
+  assert.equal(light.checked, true);
+  assert.equal(document.documentElement.getAttribute("data-theme"), "light");
+  assert.equal(iconShown("sun"), "true");
+  assert.equal(iconShown("moon"), "false");
+});
+
+test("reduced motion keeps the theme icons free of transform and animation", () => {
+  const css = readFileSync(new URL("../styles/motion.css", import.meta.url), "utf8");
+  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  const iconRule = reduced.slice(reduced.lastIndexOf(".site-shell-theme-icon"));
+  assert.match(iconRule, /transform:\s*none;/);
+  assert.match(iconRule, /transition:\s*none;/);
+  assert.match(iconRule, /animation:\s*none;/);
+  assert.doesNotMatch(iconRule, /@keyframes|animation-name:/);
 });

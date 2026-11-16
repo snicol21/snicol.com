@@ -25,6 +25,7 @@ const { render, screen, cleanup } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { Button } = await import("./button");
+const { Card } = await import("./card");
 const { ToggleGroup, ToggleGroupItem } = await import("./toggle-group");
 const { Tabs, TabsList, TabsTrigger, TabsContent } = await import("./tabs");
 
@@ -45,6 +46,29 @@ test("Button renders each variant with its data-variant marker and an accessible
     assert.equal(button.getAttribute("data-variant"), variant);
     unmount();
   }
+});
+
+test("Button carries lift and press, and the link variant stays a text link", () => {
+  const { unmount } = render(<Button>Send</Button>);
+  const button = screen.getByRole("button", { name: "Send" });
+  assert.ok(button.classList.contains("snicol-lift"));
+  assert.ok(button.classList.contains("snicol-press"));
+  assert.equal(button.classList.contains("snicol-link"), false);
+  unmount();
+
+  render(<Button variant="link">Docs</Button>);
+  const link = screen.getByRole("button", { name: "Docs" });
+  assert.ok(link.classList.contains("snicol-link"));
+  assert.equal(link.classList.contains("snicol-lift"), false);
+  assert.equal(link.classList.contains("snicol-press"), false);
+});
+
+test("Card carries the shared lift and card shadow class", () => {
+  render(<Card>Note</Card>);
+  const card = screen.getByText("Note");
+  assert.equal(card.getAttribute("data-slot"), "card");
+  assert.ok(card.classList.contains("snicol-lift"));
+  assert.ok(card.classList.contains("snicol-card"));
 });
 
 test("Button disabled state blocks activation and exposes the disabled attribute", async () => {

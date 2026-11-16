@@ -54,7 +54,7 @@ Pass `activeSection` as `"home"`, `"work"`, or `"design"`. For a page that needs
 
 ## Motion
 
-Animate only `transform` and `opacity`.
+Animate `transform` and `opacity`. Inline links are the exception: they transition color and underline, and they do not transform. Nothing loops or plays on its own.
 
 ### Tokens
 
@@ -70,11 +70,19 @@ Animate only `transform` and `opacity`.
 
 ### Classes
 
-`snicol-lift` moves the element up `4px` on hover and on `:focus-visible`.
+`snicol-lift` moves the element up `2px` on hover, on `:focus-visible`, and on `:focus-within`.
 
 `snicol-press` scales the element to `0.97` on `:active`.
 
-Both classes transition `transform` with `--snicol-duration-spring` and `--snicol-ease-spring`. Put one motion class on an element. Each class sets `transform`.
+Both classes transition `transform` with `--snicol-duration-spring` and `--snicol-ease-spring`. A button can carry both classes. While the pointer is down, `:active` replaces the lift with the press. `Button` in this package adds both classes. The `link` variant is an inline text link, so it gets `snicol-link` instead.
+
+`snicol-card` does not move on its own. On hover and on `:focus-within` it sets a brand-tinted shadow. The shadow uses the same offset and blur as `--snicol-shadow-raised`, colored with `color-mix` and `--brand`, because the shadow tokens are neutral. `box-shadow` is not in the transition, so the change does not move layout. `Card`, portfolio project entries, and design catalog rows carry `snicol-lift` and `snicol-card`.
+
+`snicol-link` transitions `color` and `text-decoration-color` for `--snicol-motion-duration-fast`. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
+
+`SiteNav` puts `useBoop` on each primary route. The boop is small (`x` 1, `y` -1, rotation -6, scale 1.02) and springs back after 160ms. The wordmark does not boop.
+
+`SiteDisplayControl` keeps the system, light, and dark radios and their labels. A sun icon and a moon icon sit beside that group. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme. The icons cross-fade with rotate and scale, using the spring duration and the spring ease.
 
 ### useBoop
 
@@ -128,4 +136,4 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, and `snicol-boop` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`.
+`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, `snicol-boop`, and `snicol-link` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`. The sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant.

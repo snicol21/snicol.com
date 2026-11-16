@@ -169,7 +169,7 @@ export default function ResumePage() {
           <p className="resume-contacts">
             {contacts.map((contact, index) => (
               <span key={contact.href}>
-                {index > 0 ? " · " : null}<a href={contact.href}>{contact.label}</a>
+                {index > 0 ? " · " : null}<a className="snicol-link" href={contact.href}>{contact.label}</a>
               </span>
             ))}
           </p>
@@ -214,7 +214,7 @@ export default function ResumePage() {
             {publications.map((publication) => (
               <div className="resume-publication" key={publication.url}>
                 <p>
-                  <a href={publication.url}>{publication.title}</a>. {publication.venue}{" "}
+                  <a className="snicol-link" href={publication.url}>{publication.title}</a>. {publication.venue}{" "}
                   <span className="resume-print-url">{publication.url}</span>
                 </p>
                 <ul>

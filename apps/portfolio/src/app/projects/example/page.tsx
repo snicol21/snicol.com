@@ -16,7 +16,7 @@ export default function ExampleProject() {
         <h1>{project.title}</h1>
         <p className="lede">{project.summary}</p>
         <p className="project-detail-copy">{project.detail}</p>
-        <Link className="text-link" href="/">
+        <Link className="text-link snicol-link" href="/">
           All projects
         </Link>
       </article>

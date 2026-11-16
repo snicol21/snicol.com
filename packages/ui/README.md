@@ -50,7 +50,33 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 Pass `activeSection` as `"home"`, `"work"`, or `"design"`. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
 
-The wordmark is the Home link. Its accessible name is `Snicol`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark.
+The wordmark is the Home link. Its accessible name is `Snicol`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The wordmark is the word only. The tile is the favicon, and the bar does not render it.
+
+## Brand files
+
+Home serves the mark from `apps/home/public`. The proxy sends these paths to home, because they sit outside `/portfolio` and `/design`:
+
+- `/favicon.svg`
+- `/favicon.ico`
+- `/favicon-32.png`
+- `/apple-touch-icon.png`
+- `/icon-512.png`
+- `/site.webmanifest`
+
+`favicon.svg` is the adaptive mark. In a light scheme the tile is `#3b3bf0`, the S is `#ffffff`, and the lamp is `#ffcf5c`. When `prefers-color-scheme` is dark, the tile is `#8fa3ff`, the S is `#12151c`, and the lamp is `#d1005c`. `favicon.ico` is the light mark at 16, 32, and 48 pixels. `favicon-32.png` is the 32 pixel light mark. `apple-touch-icon.png` is 180 pixels. `icon-512.png` is 512 pixels, with the mark inside a safe zone.
+
+`site.webmanifest` lists `/icon-512.png` twice, once with `"purpose": "any"` and once with `"purpose": "maskable"`. `theme_color` is `#3b3bf0`. `background_color` is `#fbfaf7`.
+
+Home, portfolio, and design import the same link list from `@snicol/ui/site-icons`. The document order is the SVG icon, the ICO fallback, the Apple touch icon, then the manifest. Every href is root-absolute, so a page under `/portfolio` or `/design` still requests the mark from the site root.
+
+```tsx
+import type { Metadata } from "next";
+import { siteIcons } from "@snicol/ui/site-icons";
+
+export const metadata: Metadata = {
+  icons: siteIcons,
+};
+```
 
 `themeStorageKey` is `snicol-design-theme`. The script reads that key from `localStorage`. Stored `light` or `dark` sets `data-theme` to the same value. A missing key, the stored value `system`, or any other value leaves `data-theme` unset. With the attribute unset, a dark `prefers-color-scheme` selects the dark tokens. `data-theme="light"` keeps the light tokens when the operating system is dark. `SiteDisplayControl` writes the same key and updates the attribute. The preference is shared across apps on the same origin.
 

@@ -88,9 +88,14 @@ const manifest = await fetch(new URL("/site.webmanifest", base));
 assert.equal(manifest.status, 200, `/site.webmanifest returned ${manifest.status}`);
 assert.match(manifest.headers.get("content-type") ?? "", /^application\/(?:manifest\+json|json)\b/, "/site.webmanifest");
 const manifestBody = await manifest.json();
+assert.equal(manifestBody.theme_color, "#3b3bf0", "/site.webmanifest theme_color");
 assert.deepEqual(
-  manifestBody.icons?.map((icon) => icon.src),
-  ["/icon-512.png", "/apple-touch-icon.png"],
+  manifestBody.icons,
+  [
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+  ],
   "/site.webmanifest icons",
 );
 console.log("200 /site.webmanifest");
@@ -103,8 +108,18 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
     /\brel="(?:shortcut icon|icon|apple-touch-icon|manifest)"/.test(tag),
   );
   assert.equal(iconTags.length, 4, `${page} icon links:\n${iconTags.join("\n")}`);
-  assertIconLink(html, page, { rel: "icon", href: "/favicon.ico", attr: 'sizes="any"' });
+  assert.deepEqual(
+    iconTags.map((tag) => `${tag.match(/\brel="([^"]*)"/)?.[1]} ${tag.match(/\bhref="([^"]*)"/)?.[1]}`),
+    [
+      "icon /favicon.svg",
+      "icon /favicon.ico",
+      "apple-touch-icon /apple-touch-icon.png",
+      "manifest /site.webmanifest",
+    ],
+    `${page} icon link order`,
+  );
   assertIconLink(html, page, { rel: "icon", href: "/favicon.svg", attr: 'type="image/svg+xml"' });
+  assertIconLink(html, page, { rel: "icon", href: "/favicon.ico", attr: 'sizes="any"' });
   assertIconLink(html, page, { rel: "apple-touch-icon", href: "/apple-touch-icon.png" });
   assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
 }

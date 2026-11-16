@@ -1,7 +1,13 @@
+const routeLabels = {
+  home: "Home",
+  work: "Portfolio",
+  design: "Design",
+} as const;
+
 export const siteRoutes = [
-  { id: "home", label: "Home", path: "/" },
-  { id: "work", label: "Portfolio", path: "/portfolio" },
-  { id: "design", label: "Design", path: "/design" },
+  { id: "home", label: routeLabels.home, path: "/" },
+  { id: "work", label: routeLabels.work, path: "/portfolio" },
+  { id: "design", label: routeLabels.design, path: "/design" },
 ] as const satisfies ReadonlyArray<{
   readonly id: string;
   readonly label: string;
@@ -24,9 +30,9 @@ export const signInRoute = { id: "sign-in", label: "Sign in", path: "/login" } a
 
 /** Published on the resume and about pages. There is no public X profile in the repo. */
 const siteFooterLabels = {
-  home: "Home",
-  work: "Portfolio",
-  design: "Design",
+  home: routeLabels.home,
+  work: routeLabels.work,
+  design: routeLabels.design,
   about: "About",
   now: "Now",
   resume: "Resume",
@@ -48,6 +54,11 @@ export const siteCopyright = "© 2026 Spencer Nicol";
 
 export type SiteRoute = (typeof siteRoutes)[number];
 export type SiteSection = SiteRoute["id"];
+
+export function siteRouteLabel(id: SiteSection): (typeof routeLabels)[SiteSection] {
+  return routeLabels[id];
+}
+
 export type SiteMenuEntry = {
   readonly href: string;
   readonly label: string;

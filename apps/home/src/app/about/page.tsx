@@ -85,7 +85,11 @@ export default function AboutPage() {
           <p>
             I&apos;ve spent more than a decade building software in healthcare, from
             data architecture to full-stack web apps. I like finding simple answers
-            to complex problems, and letting the computer do the work it should.
+            to complex problems, and letting the computer do the work it should. I
+            build design systems and front-end platforms at Mayo Clinic Platform.
+            Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
+            biggest fan on the soccer sideline. I still play indoor soccer too.
+            I&apos;m quick, just older and a little short on wind.
           </p>
           <p className="resume-contacts">
             {pageLinks.map((link, index) => (
@@ -96,12 +100,6 @@ export default function AboutPage() {
                 </a>
               </span>
             ))}
-          </p>
-          <p>
-            I&apos;m Spencer. I build design systems and front-end platforms at Mayo Clinic
-            Platform. Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my
-            son&apos;s biggest fan on the soccer sideline. I still play indoor soccer too.
-            I&apos;m quick, just older and a little short on wind.
           </p>
           {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
           {showPlaceholders ? (

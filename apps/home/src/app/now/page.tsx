@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { siteRouteLabel } from "@snicol/ui/site-routes";
 
 export const metadata: Metadata = {
   title: "What I'm building | Spencer Nicol",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 const entries = [
   {
     title: "This site",
-    body: "snicol.com and @snicol/ui, the design system behind it. Home, Work and Design share one theme, and any new site can pick it up by installing one package.",
+    body: `snicol.com and @snicol/ui, the design system behind it. ${siteRouteLabel("home")}, ${siteRouteLabel("work")} and ${siteRouteLabel("design")} share one theme, and any new site can pick it up by installing one package.`,
     href: "/design",
     link: "See the design system",
   },

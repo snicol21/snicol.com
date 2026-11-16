@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { Badge } from "@snicol/ui/components/ui/badge";
+import { siteRouteLabel } from "@snicol/ui/site-routes";
 import { workProject, workProjects } from "../../content/projects";
 
 export function generateStaticParams() {
@@ -16,7 +17,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const match = workProject(slug);
-  if (!match) return { title: "Work" };
+  if (!match) return { title: siteRouteLabel("work") };
   return {
     title: `${match.project.title} | Snicol`,
     description: match.project.summary,

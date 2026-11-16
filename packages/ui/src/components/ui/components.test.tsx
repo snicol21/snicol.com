@@ -18,7 +18,7 @@ const globals: Record<string, unknown> = {
 const restore = new Map<string, unknown>();
 for (const [key, value] of Object.entries(globals)) {
   restore.set(key, (globalThis as Record<string, unknown>)[key]);
-  (globalThis as Record<string, unknown>)[key] = value;
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
 const { render, screen, cleanup } = await import("@testing-library/react");

@@ -48,6 +48,15 @@ console.log(`200 /work followed to ${new URL(followed.url).pathname}`);
 
 await check("/", 200, /Snicol/, /text\/html/);
 await check("/now", 200, /What I(?:'|&#39;|&#x27;)m building/, /text\/html/);
+const about = await fetch(new URL("/about", base));
+assert.equal(about.status, 200, `/about returned ${about.status}`);
+assert.match(about.headers.get("content-type") ?? "", /text\/html/, "/about");
+const aboutHtml = await about.text();
+assert.match(aboutHtml, /<title>About \| Spencer Nicol<\/title>/);
+assert.match(aboutHtml, /Principal Platform Engineer/);
+assert.match(aboutHtml, /TODO\(spencer\)/);
+assert.match(aboutHtml, /href="mailto:spencer\.nicol@gmail\.com"/);
+console.log("200 /about");
 const resume = await fetch(new URL("/resume", base));
 assert.equal(resume.status, 200, `/resume returned ${resume.status}`);
 assert.match(resume.headers.get("content-type") ?? "", /text\/html/, "/resume");
@@ -162,6 +171,7 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
 }
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
+assert.match(home, /href="\/about"/);
 assert.match(home, /href="\/now"/);
 assert.doesNotMatch(home, /href="\/login"/);
 assert.doesNotMatch(home, /href="\/admin"/);

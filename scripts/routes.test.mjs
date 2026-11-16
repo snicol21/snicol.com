@@ -21,6 +21,7 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/apple-touch-icon.png").name, "home");
   assert.equal(owner("/icon-512.png").name, "home");
   assert.equal(owner("/site.webmanifest").name, "home");
+  assert.equal(owner("/about").name, "home");
   assert.equal(owner("/resume").name, "home");
   assert.equal(owner("/resume.pdf").name, "home");
   assert.equal(owner("/work").name, "home");

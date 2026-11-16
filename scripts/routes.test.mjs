@@ -59,6 +59,7 @@ test("committed proxy config is the generated redirect plus the production rewri
   const committed = JSON.parse(await readFile(new URL("../apps/proxy/vercel.json", import.meta.url), "utf8"));
   assert.deepEqual(committed, {
     $schema: "https://openapi.vercel.sh/vercel.json",
+    ignoreCommand: 'node "$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs" apps/proxy',
     redirects,
     rewrites: rewrites({
       DESIGN_ORIGIN: "https://snicol-com-design.vercel.app",

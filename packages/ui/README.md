@@ -52,7 +52,7 @@ Pass `activeSection` as `"home"`, `"work"`, or `"design"`. For a page that needs
 
 Print uses the light tokens. Both dark token blocks are inside `@media screen`, so a page set to dark still prints with the light palette.
 
-Unknown routes render `NotFound` from `@snicol/ui/components/not-found`. Each app re-exports that component from `app/not-found.tsx`. The page uses the background token, a display-face heading, one line of copy, and a link to `/`.
+Unknown routes render `NotFound` from `@snicol/ui/components/not-found`. Each app re-exports that component from `app/not-found.tsx`. The page uses the background token, a display-face heading, one line of copy, and the primary button linking to `/`. No navigation item is current on that page.
 
 The wordmark is the Home link. Its accessible name is `Snicol`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The wordmark is the word only. The tile is the favicon, and the bar does not render it.
 

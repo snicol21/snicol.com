@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SiteShell } from "@snicol/ui/components/site-shell";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { themeBootstrapScript } from "@snicol/ui/theme";
+import { PortfolioShell } from "./portfolio-shell";
 import "./globals.css";
 import "@snicol/ui/styles.css";
 
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body>
-        <SiteShell activeSection="work">{children}</SiteShell>
+        <PortfolioShell>{children}</PortfolioShell>
       </body>
     </html>
   );

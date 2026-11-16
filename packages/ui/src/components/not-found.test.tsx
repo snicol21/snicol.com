@@ -33,14 +33,19 @@ after(() => {
   dom.window.close();
 });
 
-test("NotFound uses the shared page, a display heading, one line, and a home link", () => {
+test("NotFound uses the shared page, a display heading, one line, and the primary home button", () => {
   render(<NotFound />);
 
   const page = screen.getByRole("main");
   assert.equal(page.className, "not-found");
   assert.equal(screen.getByRole("heading", { level: 1 }).textContent, "Page not found");
-  assert.equal(screen.getByText("This page is not on the site.").textContent, "This page is not on the site.");
-  const home = screen.getByRole("link", { name: "Home" });
+  assert.equal(
+    screen.getByText("That page isn't here. It may have moved, or the link has a typo.").textContent,
+    "That page isn't here. It may have moved, or the link has a typo.",
+  );
+  const home = screen.getByRole("link", { name: "Back to home" });
   assert.equal(home.getAttribute("href"), "/");
-  assert.equal(home.className, "snicol-link");
+  assert.match(home.className, /snicol-lift/);
+  assert.match(home.className, /snicol-press/);
+  assert.equal(home.getAttribute("data-slot"), "button");
 });

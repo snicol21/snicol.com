@@ -153,3 +153,237 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+.resume {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  padding: var(--snicol-space-8);
+}
+
+.resume-column {
+  display: grid;
+  /* 560px matches the home lede, the body text column. */
+  max-width: 560px;
+  gap: var(--snicol-space-8);
+}
+
+.resume-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--snicol-space-3) var(--snicol-space-4);
+  align-items: start;
+}
+
+.resume h1,
+.resume h2,
+.resume h3,
+.resume p {
+  margin: 0;
+}
+
+.resume h1 {
+  font-family: var(--snicol-font-display);
+  font-size: clamp(2.25rem, 5vw, 3.125rem);
+  font-weight: var(--snicol-font-weight-medium);
+  letter-spacing: var(--snicol-letter-spacing-tight);
+  line-height: var(--snicol-line-height-tight);
+  text-wrap: balance;
+}
+
+.resume-name {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.resume-download {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.resume-tagline,
+.resume-contacts {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.resume-tagline,
+.resume-summary,
+.resume-skills,
+.resume-education p,
+.resume-publication p,
+.resume li,
+.resume-role {
+  font-size: var(--snicol-text-base);
+  line-height: var(--snicol-line-height-relaxed);
+}
+
+.resume-contacts {
+  font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-relaxed);
+}
+
+.resume-contacts a,
+.resume-publication a {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.resume-contacts a:focus-visible,
+.resume-publication a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  outline-offset: 2px;
+}
+
+.resume-section,
+.resume-roles,
+.resume-role-block,
+.resume-publication,
+.resume-education {
+  display: grid;
+  min-width: 0;
+  gap: var(--snicol-space-4);
+}
+
+.resume-role-block,
+.resume-publication,
+.resume-education {
+  gap: var(--snicol-space-2);
+}
+
+.resume h2 {
+  font-family: var(--snicol-font-display);
+  font-size: var(--snicol-text-3xl);
+  font-weight: var(--snicol-font-weight-medium);
+  line-height: var(--snicol-line-height-normal);
+}
+
+.resume-role {
+  font-family: var(--snicol-font-text);
+  font-weight: var(--snicol-font-weight-regular);
+  line-height: var(--snicol-line-height-normal);
+}
+
+.resume-role-title {
+  font-weight: var(--snicol-font-weight-bold);
+}
+
+.resume-meta {
+  color: var(--muted-foreground);
+  font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-normal);
+}
+
+.resume ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.resume li + li {
+  margin-top: var(--snicol-space-2);
+}
+
+@media (max-width: 640px) {
+  .resume {
+    padding-right: var(--snicol-space-4);
+    padding-left: var(--snicol-space-4);
+  }
+
+  .resume-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resume-name,
+  .resume-tagline,
+  .resume-contacts,
+  .resume-download {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .resume-download {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
+@media print {
+  html,
+  body {
+    color-scheme: light;
+    background: var(--background);
+    color: var(--foreground);
+    print-color-adjust: exact;
+  }
+
+  .site-shell-bar,
+  .resume-download {
+    display: none;
+  }
+
+  .resume,
+  .resume-column {
+    width: auto;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    gap: 0.7rem;
+  }
+
+  .resume h1 {
+    font-size: 20pt;
+  }
+
+  .resume h2 {
+    font-size: 13pt;
+  }
+
+  .resume-header,
+  .resume-section,
+  .resume-roles,
+  .resume-role-block,
+  .resume-publication,
+  .resume-education {
+    gap: 0.25rem;
+  }
+
+  .resume-tagline,
+  .resume-summary,
+  .resume-skills,
+  .resume-education p,
+  .resume-publication p,
+  .resume li,
+  .resume-role,
+  .resume-contacts {
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+
+  .resume-meta {
+    font-size: 9.5pt;
+  }
+
+  .resume li + li {
+    margin-top: 0.12rem;
+  }
+
+  .resume h2,
+  .resume-role {
+    break-after: avoid;
+  }
+
+  .resume-role-block,
+  .resume-publication,
+  .resume li {
+    break-inside: avoid;
+  }
+}
+
+@page {
+  size: letter;
+  margin: 0.5in 0.6in;
+}

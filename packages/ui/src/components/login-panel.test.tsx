@@ -39,27 +39,35 @@ after(() => {
 
 const signIn = async () => {};
 
-test("the ready sign-in form names the password field and posts a sign-out form", () => {
-  render(<LoginPanel status="ready" nextPath="/admin" signIn={signIn} />);
+test("the ready sign-in form names the password field and hides sign-out", () => {
+  render(<LoginPanel status="ready" nextPath="/admin" signedIn={false} signIn={signIn} />);
   assert.equal(screen.getByRole("heading", { name: "Sign in", level: 1 }).textContent, "Sign in");
   assert.equal(screen.getByLabelText("Password").getAttribute("type"), "password");
   assert.equal(screen.getByRole("button", { name: "Sign in" }).getAttribute("type"), "submit");
-  const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
-  assert.equal(signOut?.getAttribute("action"), "/logout");
-  assert.equal(signOut?.getAttribute("method"), "post");
+  assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
   assert.equal(screen.queryByRole("alert"), null);
   assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
 });
 
+test("a valid session shows a sign-out form", () => {
+  render(<LoginPanel status="ready" nextPath="/admin" signedIn signIn={signIn} />);
+  const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
+  assert.equal(signOut?.getAttribute("action"), "/logout");
+  assert.equal(signOut?.getAttribute("method"), "post");
+});
+
 test("a rejected password shows an alert and an unconfigured sign-in has no password field", () => {
-  const { unmount } = render(<LoginPanel status="invalid" nextPath="/admin" signIn={signIn} />);
+  const { unmount } = render(
+    <LoginPanel status="invalid" nextPath="/admin" signedIn={false} signIn={signIn} />,
+  );
   assert.equal(screen.getByRole("alert").textContent, "That password is not right.");
   assert.equal(screen.getByLabelText("Password").getAttribute("aria-invalid"), "true");
+  assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
   unmount();
 
-  render(<LoginPanel status="unconfigured" signIn={signIn} />);
+  render(<LoginPanel status="unconfigured" signedIn={false} signIn={signIn} />);
   assert.equal(screen.getByText("Sign-in is not configured.").textContent, "Sign-in is not configured.");
   assert.equal(screen.queryByLabelText("Password"), null);
   assert.equal(screen.queryByRole("button", { name: "Sign in" }), null);
-  assert.equal(screen.getByRole("button", { name: "Sign out" }).closest("form")?.getAttribute("action"), "/logout");
+  assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
 });

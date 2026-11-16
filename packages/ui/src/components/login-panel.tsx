@@ -4,13 +4,14 @@ import { Card, CardContent, CardFooter } from "./ui/card";
 
 export type LoginPanelProps = {
   signIn: (formData: FormData) => void | Promise<void>;
+  signedIn: boolean;
 } & (
   | { readonly status: "unconfigured" }
   | { readonly status: "ready"; readonly nextPath: string }
   | { readonly status: "invalid"; readonly nextPath: string }
 );
 
-function LoginFrame({ children }: { children: ReactNode }) {
+function LoginFrame({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   return (
     <main className="mx-auto flex w-full max-w-[1120px] flex-col px-4 py-16 sm:px-8">
       <div className="grid w-full max-w-xl gap-6">
@@ -20,13 +21,15 @@ function LoginFrame({ children }: { children: ReactNode }) {
         </div>
         <Card>
           <CardContent className="grid gap-4">{children}</CardContent>
-          <CardFooter>
-            <form action="/logout" method="post">
-              <Button type="submit" variant="outline">
-                Sign out
-              </Button>
-            </form>
-          </CardFooter>
+          {signedIn ? (
+            <CardFooter>
+              <form action="/logout" method="post">
+                <Button type="submit" variant="outline">
+                  Sign out
+                </Button>
+              </form>
+            </CardFooter>
+          ) : null}
         </Card>
       </div>
     </main>
@@ -72,14 +75,14 @@ function LoginForm({
 export function LoginPanel(props: LoginPanelProps) {
   if (props.status === "unconfigured") {
     return (
-      <LoginFrame>
+      <LoginFrame signedIn={props.signedIn}>
         <p className="text-base text-foreground">Sign-in is not configured.</p>
       </LoginFrame>
     );
   }
 
   return (
-    <LoginFrame>
+    <LoginFrame signedIn={props.signedIn}>
       <LoginForm status={props.status} nextPath={props.nextPath} signIn={props.signIn} />
     </LoginFrame>
   );

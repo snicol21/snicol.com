@@ -1,5 +1,6 @@
 import type { LoginQuery } from "./login-view";
 import { loginView } from "./login-view";
+import { readCurrentSession } from "./require-session";
 import { LoginPanel } from "@snicol/ui/components/login-panel";
 
 export async function LoginPage({
@@ -10,5 +11,6 @@ export async function LoginPage({
   signIn: (formData: FormData) => void | Promise<void>;
 }) {
   const view = loginView(await searchParams);
-  return <LoginPanel {...view} signIn={signIn} />;
+  const signedIn = (await readCurrentSession()) !== undefined;
+  return <LoginPanel {...view} signedIn={signedIn} signIn={signIn} />;
 }

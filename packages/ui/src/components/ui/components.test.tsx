@@ -69,6 +69,7 @@ test("Card carries the shared lift and card shadow class", () => {
   assert.equal(card.getAttribute("data-slot"), "card");
   assert.ok(card.classList.contains("snicol-lift"));
   assert.ok(card.classList.contains("snicol-card"));
+  assert.ok(card.classList.contains("border-border"));
 });
 
 test("Button disabled state blocks activation and exposes the disabled attribute", async () => {

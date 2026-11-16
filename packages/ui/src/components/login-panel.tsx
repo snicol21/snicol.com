@@ -13,7 +13,7 @@ export type LoginPanelProps = {
 
 function LoginFrame({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-[1120px] flex-col px-4 py-16 sm:px-8">
+    <main className="flex w-full flex-col py-16">
       <div className="grid w-full max-w-xl gap-6">
         <div className="grid gap-3">
           <WordmarkLink />

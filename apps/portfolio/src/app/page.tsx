@@ -36,11 +36,6 @@ export default function Portfolio() {
           ))}
         </div>
       </section>
-
-      <footer className="footer">
-        <span>Open to thoughtful collaborations.</span>
-        <a className="snicol-link" href="/">Return home</a>
-      </footer>
     </main>
   );
 }

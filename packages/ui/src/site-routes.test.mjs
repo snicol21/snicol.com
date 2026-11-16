@@ -12,7 +12,7 @@ const compiled = transpileModule(source, {
     target: ScriptTarget.ES2022,
   },
 }).outputText;
-const { siteRoutes, siteMenuRoutes, signInRoute } = await import(
+const { siteRoutes, siteMenuRoutes, signInRoute, siteFooterRoutes, siteContacts, siteCopyright } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
 
@@ -21,7 +21,7 @@ test("siteRoutes registers exactly home, work, and design with their labels and 
     siteRoutes.map(({ id, label, path }) => ({ id, label, path })),
     [
       { id: "home", label: "Home", path: "/" },
-      { id: "work", label: "Work", path: "/portfolio" },
+      { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "design", label: "Design", path: "/design" },
     ],
   );
@@ -37,7 +37,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
     siteMenuRoutes.map(({ id, label, path }) => ({ id, label, path })),
     [
       { id: "home", label: "Home", path: "/" },
-      { id: "work", label: "Work", path: "/portfolio" },
+      { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "design", label: "Design", path: "/design" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },
@@ -46,4 +46,20 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
   );
   assert.deepEqual(signInRoute, { id: "sign-in", label: "Sign in", path: "/login" });
   assert.equal(siteMenuRoutes.some((route) => route.path === "/login" || route.path === "/admin"), false);
+});
+
+test("the footer uses the menu paths, names Portfolio for work, and only the published contacts", () => {
+  assert.deepEqual(
+    siteFooterRoutes.map(({ id, path }) => ({ id, path })),
+    siteMenuRoutes.map(({ id, path }) => ({ id, path })),
+  );
+  assert.equal(siteFooterRoutes.find((route) => route.id === "work")?.label, "Portfolio");
+  assert.deepEqual(siteContacts, [
+    { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
+    { id: "linkedin", label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },
+    { id: "github", label: "github.com/snicol21", href: "https://github.com/snicol21" },
+  ]);
+  assert.equal(siteCopyright, "© 2026 Spencer Nicol");
+  assert.equal(JSON.stringify(siteContacts).includes("x.com"), false);
+  assert.equal(JSON.stringify(siteContacts).includes("twitter"), false);
 });

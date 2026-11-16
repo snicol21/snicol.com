@@ -74,12 +74,6 @@ export default function Home() {
         </ul>
         <MediaFrame className="hero-media" />
       </section>
-
-      <footer className="footer">
-        <span>Salt Lake City, Utah</span>
-        <a className="snicol-link underline" href="/now">What I&apos;m building</a>
-        <span>© 2026 Spencer Nicol</span>
-      </footer>
     </main>
   );
 }

@@ -29,6 +29,8 @@ pnpm check:routes
 
 Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, `/login`, and the signed-out `/admin` redirect.
 
+Home, portfolio, and design share one frame from `@snicol/ui`. `.site-frame` is 70rem wide and centered, and the header, the page, and the footer all use it, so their edges line up. Prose inside that frame stays at 65ch, aligned to the same start edge.
+
 ## Sign-in
 
 Home serves `/login`, `/logout`, `/admin`, and `GET /api/session`. The password check, session cookie, and route gate live in `@snicol/auth`. Run `pnpm auth:hash` and `pnpm auth:secret`, then copy the values into `apps/home/.env.local`. The format and the Vercel variables are in `packages/auth/README.md`.

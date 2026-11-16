@@ -30,7 +30,7 @@ const { cleanup, render, screen } = await import("@testing-library/react");
 const { default: AboutPage } = await import("./about/page");
 
 const intro =
-  "I'm Spencer. I build design systems and front-end platforms at Mayo Clinic Platform. Off the clock, I'm a softball dad, a ballet chauffeur, and my son's biggest fan on the soccer sideline. I still play indoor soccer too. I'm quick, just older and a little short on wind.";
+  "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should. I build design systems and front-end platforms at Mayo Clinic Platform. Off the clock, I'm a softball dad, a ballet chauffeur, and my son's biggest fan on the soccer sideline. I still play indoor soccer too. I'm quick, just older and a little short on wind.";
 
 after(() => {
   cleanup();

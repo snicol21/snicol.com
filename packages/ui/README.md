@@ -109,7 +109,7 @@ Animate `transform` and `opacity`. Inline links are the exception: they transiti
 | `--snicol-duration-spring` | `450ms` | `--duration-spring` |
 | `--snicol-ease-spring` | `linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1)` | `--ease-spring` |
 
-`--snicol-ease-out-pop` is for hover entry only. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the route lamp, the theme icon, and the Wasatch scene.
+`--snicol-ease-out-pop` is for hover entry only. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the theme icon and the Wasatch scene. The route lamp uses the color enter and exit durations instead.
 
 These previous names still resolve:
 
@@ -133,19 +133,19 @@ At rest, transform transitions over `--snicol-duration-exit` with `--snicol-ease
 
 `snicol-press` scales to `0.96` while `:active`, then releases over `--snicol-duration-enter` with `--snicol-ease-out`. `CardLink` carries both classes, so the card follows the same press and lift.
 
-`snicol-bar` is the app bar control. Hover fills `--muted` on the control's own box. Press scales to `0.94`. The wordmark rests with `nicol` in `--foreground` and presses to `scale(0.96)` without a color change. Hover moves `.com` from `--muted-foreground` to `--foreground`. The `s` stays `--snicol-wordmark-accent`. Menu rows use the same timing and fill the width inside the menu padding. Nav pills do not translate or rotate. The lamp still wiggles on the spring.
+`snicol-bar` is the app bar control. Hover fills `--muted` on the control's own box. Press scales theme, account, and menu buttons to `0.94`. Route links do not scale, so the lamp stays put. The wordmark rests with `nicol` in `--foreground` and presses to `scale(0.96)` without a color change. Hover moves `.com` from `--muted-foreground` to `--foreground`. The `s` stays `--snicol-wordmark-accent`. Menu rows use the same timing and fill the width inside the menu padding.
+
+The route lamp does not move. The active lamp is `--brand-pop` at full opacity, with no transition of its own. An inactive lamp uses `--muted-foreground` at opacity 0. Under `@media (hover: hover) and (pointer: fine)`, hovering an inactive route fades that lamp to opacity 1 in place. The fade uses `--snicol-duration-color-exit` and `--snicol-ease-out` on the way out, and `--snicol-duration-color-enter` on the way in. `prefers-reduced-motion: reduce` sets the lamp `transition` to `none`. `SiteNav` does not call `useBoop`.
 
 `snicol-card` does not move on its own. On hover and on `:focus-within` it sets a brand-tinted shadow. The shadow uses the same offset and blur as `--snicol-shadow-raised`, colored with `color-mix` and `--brand`, because the shadow tokens are neutral. `box-shadow` is not in the transition, so the change does not move layout. `Card` and `CardLink` carry `snicol-lift` and `snicol-card`. `CardLink` is the anchor, and it also carries `snicol-press`. Portfolio project entries carry `snicol-lift` and `snicol-press`. Design catalog rows use `snicol-row`: a fine pointer hover fills the row with `--muted`, in over `--snicol-duration-color-enter` and out over `--snicol-duration-color-exit`, both with `--snicol-ease-out`. The row does not lift, shadow, or round on hover, so the dividers stay visible. Keyboard focus keeps the focus ring.
 
 `snicol-link` transitions `color` and `text-decoration-color` with the color enter and exit durations. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
 
-`SiteNav` puts `useBoop` on the route lamp only. The lamp moves by `x` 0, `y` -2, rotation 8, and scale 1.1, then springs back after 160ms. The pill does not boop. The wordmark does not boop.
-
-The route lamp is the only boop in the bar. It holds for 160ms. An inactive lamp keeps its slot clear until a fine pointer hovers that route. The hover dot uses `--muted-foreground` at the same size, fading in over `--snicol-duration-color-enter` and out over `--snicol-duration-color-exit`, both with `--snicol-ease-out`. The active lamp keeps `--brand-pop`. Under reduced motion the hover dot changes opacity only.
-
 `SiteDisplayControl` is one button. Its accessible name is the action: `Switch to dark theme` or `Switch to light theme`. A sun icon and a moon icon sit inside the button. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme until the visitor clicks. The icons cross-fade with rotate and scale, using the spring duration and the spring ease. Page colors do not transition. `html`, `body`, and `.site-shell-bar` swap background, text, and border color as soon as `data-theme` changes. `prefers-reduced-motion: reduce` sets the icon `transition` to `none`, so the sun and moon swap instantly.
 
-The bar is sticky. At `50rem` and wider, Home, Work, and Design stay inline beside the theme button and the menu button. Below `50rem`, the inline links hide. The menu button opens a navigation labelled `Site menu` with Home, Work, Design, About, Now, Resume, and Sign in. Sign in points at `/login`. The menu does not include `/admin` unless the app passes that link in `menuItems`.
+The bar is sticky. At `50rem` and wider, Home, Portfolio, and Design stay inline beside the theme button and the menu button. Below `50rem`, the inline links hide. The menu button opens a navigation labelled `Site menu` with Home, Portfolio, Design, About, Now, Resume, and Sign in. Sign in points at `/login`. The menu does not include `/admin` unless the app passes that link in `menuItems`.
+
+`SiteShell` also renders the shared footer and the shared frame. `.site-frame` is `70rem` wide, centered, with the same inline padding on the bar, the page, and the footer. The footer navigation lists Home, Portfolio, Design, About, Now, and Resume. Portfolio points at `/portfolio`. Contact links are the published email, LinkedIn, and GitHub entries from the resume. The copyright line is `© 2026 Spencer Nicol`.
 
 ### useBoop
 
@@ -199,7 +199,7 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the sun, the moon, and the Wasatch scene set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant and the skier stays hidden. `useBoop` leaves the lamp at rest while that query matches. See Hero illustration.
+Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the route lamp, the sun, the moon, and the Wasatch scene set `transform` to `none` and `transition` to `none`, so the lamp does not fade and the icon swap is instant. The skier stays hidden. See Hero illustration.
 
 ## Hero illustration
 

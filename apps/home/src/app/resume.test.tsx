@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { JSDOM } from "jsdom";
 
@@ -93,8 +94,34 @@ test("Resume renders the name and a Download PDF link without page-level shell c
     "https://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
   );
 
+  const sidebar = document.querySelector(".resume-sidebar");
+  const column = document.querySelector(".resume-main");
+  assert.ok(sidebar instanceof HTMLElement);
+  assert.ok(column instanceof HTMLElement);
+  assert.ok(sidebar.contains(screen.getByRole("heading", { name: "Contact", level: 2 })));
+  assert.ok(sidebar.contains(screen.getByRole("heading", { name: "Skills", level: 2 })));
+  assert.ok(column.contains(screen.getByRole("heading", { name: "Summary", level: 2 })));
+  assert.ok(column.contains(screen.getByRole("heading", { name: "Experience", level: 2 })));
+  assert.ok(column.contains(screen.getByRole("heading", { name: "Education", level: 2 })));
   assert.deepEqual(
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ["Summary", "Experience", "Education", "Skills", "Publications", "Volunteering"],
+    ["Contact", "Skills", "Summary", "Experience", "Education", "Publications", "Volunteering"],
   );
+});
+
+test("the resume page is rendered by the shared site shell", () => {
+  const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+  const shell = readFileSync(new URL("./home-shell.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./resume/page.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+  assert.match(layout, /<HomeShell/);
+  assert.match(shell, /from "@snicol\/ui\/components\/site-shell"/);
+  assert.match(shell, /<SiteShell/);
+  assert.doesNotMatch(page, /SiteNav|site-shell-bar|Home \/ Work \/ Design/);
+  assert.match(page, /resume-layout/);
+  assert.match(css, /\.resume-layout\s*\{[^}]*display:\s*grid;/);
+  assert.match(css, /\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-6\);/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);
+  assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-layout\s*\{[^}]*grid-template-columns:/);
+  assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*position:\s*sticky;/);
 });

@@ -1,4 +1,5 @@
 import type { ProjectMotifId } from "@snicol/ui/components/media-frame";
+import { siteRouteLabel } from "@snicol/ui/site-routes";
 
 const clabsiPapers = [
   {
@@ -73,7 +74,7 @@ export const workProjects = [
     title: "This site",
     label: "snicol.com, 2026",
     summary: "Three small apps and one shared design system.",
-    did: "Home, Work and Design share @snicol/ui for their colors, type, motion and top bar, so a new site can take on the whole look by installing one package.",
+    did: `${siteRouteLabel("home")}, ${siteRouteLabel("work")} and ${siteRouteLabel("design")} share @snicol/ui for their colors, type, motion and top bar, so a new site can take on the whole look by installing one package.`,
     link: { title: "Design catalog", href: "/design" },
   },
 ] as const satisfies readonly WorkProject[];

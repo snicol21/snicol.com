@@ -110,12 +110,7 @@ test("Home opens with Spencer's intro and portal cards, without page-level shell
     assert.equal(link.parentElement?.tagName, "LI");
   }
 
-  assert.equal(screen.getByText("Salt Lake City, Utah").textContent, "Salt Lake City, Utah");
-  const nowLink = screen.getByRole("link", { name: "What I'm building" });
-  assert.equal(nowLink.getAttribute("href"), "/now");
-  assert.match(nowLink.className, /snicol-link/);
-  assert.match(nowLink.className, /underline/);
-  assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
+  assert.equal(screen.queryByRole("contentinfo"), null);
 
   const scene = screen.getByRole("img", { name: "Wasatch mountains" });
   assert.equal(scene.getAttribute("data-media"), "illustration");

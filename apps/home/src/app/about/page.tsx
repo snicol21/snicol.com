@@ -32,12 +32,6 @@ function AboutPlaceholder({
   );
 }
 
-const focusItems = [
-  "Turning messy data into something useful",
-  "Automating the busywork",
-  "Software that helps patients own their health data",
-] as const;
-
 const education = [
   "Full-Stack Web Development, DevMountain, 2017",
   "Bachelor's degree in Finance, University of Utah, 2009 to 2011",
@@ -47,6 +41,12 @@ const contacts = [
   { label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
   { label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },
   { label: "github.com/snicol21", href: "https://github.com/snicol21" },
+] as const;
+
+const pageLinks = [
+  { label: "See my resume", href: "/resume" },
+  { label: "What I'm building", href: "/now" },
+  { label: "See my work", href: "/work" },
 ] as const;
 
 const currentRoleBullets = [
@@ -60,7 +60,7 @@ const volunteering = [
     title: "Ward Executive Secretary",
     company: "The Church of Jesus Christ of Latter-day Saints",
     meta: "Jul 2019 to Feb 2023 · West Jordan, Utah",
-    body: "Managed ward leaders' calendars with Calendly and started OurWardApp.com so members could book their own appointments.",
+    body: "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
   },
   {
     title: "Missionary",
@@ -70,7 +70,13 @@ const volunteering = [
   },
 ] as const;
 
+function showSpencerPlaceholders() {
+  return process.env.VERCEL_ENV !== "production";
+}
+
 export default function AboutPage() {
+  const showPlaceholders = showSpencerPlaceholders();
+
   return (
     <main className="resume about-page">
       <div className="resume-column">
@@ -86,18 +92,32 @@ export default function AboutPage() {
             data architecture to full-stack web apps. I like finding simple answers
             to complex problems, and letting the computer do the work it should.
           </p>
-          {/* TODO(spencer): a personal intro line, in Spencer's voice. */}
-          <AboutPlaceholder
-            note="Add one personal line in Spencer's voice. The text above is the professional bio already on Home and the resume."
-            title="Personal intro"
-            todo="intro"
-          />
-          {/* TODO(spencer): a photo. The site has no portrait. */}
-          <AboutPlaceholder
-            note="Add a photo of Spencer. The site has drawings and project motifs, and no portrait."
-            title="Photo"
-            todo="photo"
-          />
+          <p className="resume-contacts">
+            {pageLinks.map((link, index) => (
+              <span key={link.href}>
+                {index > 0 ? " · " : null}
+                <a className="snicol-link" href={link.href}>
+                  {link.label}
+                </a>
+              </span>
+            ))}
+          </p>
+          {/* TODO(spencer): a personal intro line, in Spencer's voice. Hidden when VERCEL_ENV is production. */}
+          {showPlaceholders ? (
+            <AboutPlaceholder
+              note="Add one personal line in Spencer's voice. The text above is the professional bio already on Home and the resume."
+              title="Personal intro"
+              todo="intro"
+            />
+          ) : null}
+          {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
+          {showPlaceholders ? (
+            <AboutPlaceholder
+              note="Add a photo of Spencer. The site has drawings and project motifs, and no portrait."
+              title="Photo"
+              todo="photo"
+            />
+          ) : null}
         </header>
 
         <div className="now-list">
@@ -108,34 +128,6 @@ export default function AboutPage() {
             <ul>
               {currentRoleBullets.map((bullet) => (
                 <li key={bullet}>{bullet}</li>
-              ))}
-            </ul>
-            <a className="snicol-link" href="/resume">
-              See my resume
-            </a>
-            <a className="snicol-link" href="/now">
-              What I&apos;m building
-            </a>
-            <a className="snicol-link" href="/work">
-              See my work
-            </a>
-          </Card>
-
-          <Card className="now-card">
-            <h2>This site</h2>
-            <p>
-              snicol.com and @snicol/ui, the design system behind it. Home, Work and Design share one theme, and any new site can pick it up by installing one package.
-            </p>
-            <a className="snicol-link" href="/design">
-              See the design system
-            </a>
-          </Card>
-
-          <Card className="now-card">
-            <h2>What I care about</h2>
-            <ul>
-              {focusItems.map((item) => (
-                <li key={item}>{item}</li>
               ))}
             </ul>
           </Card>
@@ -172,12 +164,14 @@ export default function AboutPage() {
                 </span>
               ))}
             </p>
-            {/* TODO(spencer): the contact method Spencer wants people to use. */}
-            <AboutPlaceholder
-              note="Name the contact method Spencer wants people to use. Email, LinkedIn, and GitHub are already public on the resume."
-              title="Preferred contact"
-              todo="contact"
-            />
+            {/* TODO(spencer): the contact method Spencer wants people to use. Hidden when VERCEL_ENV is production. */}
+            {showPlaceholders ? (
+              <AboutPlaceholder
+                note="Name the contact method Spencer wants people to use. Email, LinkedIn, and GitHub are already public on the resume."
+                title="Preferred contact"
+                todo="contact"
+              />
+            ) : null}
           </Card>
         </div>
       </div>

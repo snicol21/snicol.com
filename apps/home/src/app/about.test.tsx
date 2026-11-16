@@ -39,62 +39,113 @@ after(() => {
 });
 
 test("About uses the shared page frame and only marks missing personal content", () => {
-  const { container } = render(<AboutPage />);
+  const previousEnv = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
+  try {
+    const { container } = render(<AboutPage />);
 
-  assert.equal(screen.queryByRole("navigation"), null);
-  assert.equal(screen.queryByRole("radiogroup"), null);
-  assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
-  assert.equal(screen.getByText("About").className, "section-label");
-  assert.equal(
-    screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
-    "Spencer Nicol",
-  );
-  assert.equal(screen.getByText("From Salt Lake City.").className, "font-hand home-aside");
+    assert.equal(screen.queryByRole("navigation"), null);
+    assert.equal(screen.queryByRole("radiogroup"), null);
+    assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
+    assert.equal(screen.getByText("About").className, "section-label");
+    assert.equal(
+      screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
+      "Spencer Nicol",
+    );
+    assert.equal(screen.getByText("From Salt Lake City.").className, "font-hand home-aside");
 
-  assert.deepEqual(
-    screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    [
-      "Principal Platform Engineer",
-      "This site",
-      "What I care about",
-      "Education",
-      "Volunteering",
-      "Contact",
-    ],
-  );
+    assert.deepEqual(
+      screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+      ["Principal Platform Engineer", "Education", "Volunteering", "Contact"],
+    );
+    assert.equal(screen.queryByRole("heading", { name: "This site" }), null);
+    assert.equal(screen.queryByRole("heading", { name: "What I care about" }), null);
+    assert.equal(screen.queryByRole("link", { name: "See the design system" }), null);
+    assert.equal(screen.queryByText(/OurWardApp/), null);
 
-  assert.equal(
-    screen.getByRole("link", { name: "See my resume" }).getAttribute("href"),
-    "/resume",
-  );
-  assert.equal(
-    screen.getByRole("link", { name: "What I'm building" }).getAttribute("href"),
-    "/now",
-  );
-  assert.equal(screen.getByRole("link", { name: "See my work" }).getAttribute("href"), "/work");
-  assert.equal(
-    screen.getByRole("link", { name: "See the design system" }).getAttribute("href"),
-    "/design",
-  );
-  assert.equal(
-    screen.getByRole("link", { name: "spencer.nicol@gmail.com" }).getAttribute("href"),
-    "mailto:spencer.nicol@gmail.com",
-  );
-  assert.equal(
-    screen.getByRole("link", { name: "linkedin.com/in/snicol21" }).getAttribute("href"),
-    "https://www.linkedin.com/in/snicol21",
-  );
-  assert.equal(
-    screen.getByRole("link", { name: "github.com/snicol21" }).getAttribute("href"),
-    "https://github.com/snicol21",
-  );
+    const role = screen.getByRole("heading", { name: "Principal Platform Engineer", level: 2 });
+    const roleCard = role.closest("[data-slot='card']");
+    assert.equal(roleCard?.querySelector("a"), null);
+    assert.equal(roleCard?.querySelector("ul")?.nextElementSibling, null);
 
-  const placeholders = container.querySelectorAll("[data-todo='spencer']");
-  assert.deepEqual(
-    [...placeholders].map((node) => node.getAttribute("data-placeholder")),
-    ["intro", "photo", "contact"],
-  );
-  for (const placeholder of placeholders) {
-    assert.match(placeholder.textContent ?? "", /TODO\(spencer\)/);
+    const bio = screen.getByText(/I've spent more than a decade/);
+    const resumeLink = screen.getByRole("link", { name: "See my resume" });
+    assert.ok(
+      (bio.compareDocumentPosition(resumeLink) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      "the page links sit under the bio",
+    );
+    assert.ok(
+      (resumeLink.compareDocumentPosition(role) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      "the page links sit above the role card",
+    );
+    const linkRow = resumeLink.closest("p");
+    assert.match(linkRow?.className ?? "", /resume-contacts/);
+    assert.equal(
+      linkRow?.textContent,
+      "See my resume · What I'm building · See my work",
+    );
+    assert.equal(resumeLink.getAttribute("href"), "/resume");
+    assert.equal(
+      screen.getByRole("link", { name: "What I'm building" }).getAttribute("href"),
+      "/now",
+    );
+    assert.equal(screen.getByRole("link", { name: "See my work" }).getAttribute("href"), "/work");
+    assert.equal(
+      screen.getByRole("link", { name: "spencer.nicol@gmail.com" }).getAttribute("href"),
+      "mailto:spencer.nicol@gmail.com",
+    );
+    assert.equal(
+      screen.getByRole("link", { name: "linkedin.com/in/snicol21" }).getAttribute("href"),
+      "https://www.linkedin.com/in/snicol21",
+    );
+    assert.equal(
+      screen.getByRole("link", { name: "github.com/snicol21" }).getAttribute("href"),
+      "https://github.com/snicol21",
+    );
+    assert.equal(
+      screen.getByText(
+        "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
+      ).textContent,
+      "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
+    );
+
+    const placeholders = container.querySelectorAll("[data-todo='spencer']");
+    assert.deepEqual(
+      [...placeholders].map((node) => node.getAttribute("data-placeholder")),
+      ["intro", "photo", "contact"],
+    );
+    for (const placeholder of placeholders) {
+      assert.match(placeholder.textContent ?? "", /TODO\(spencer\)/);
+    }
+  } finally {
+    if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousEnv;
+    cleanup();
+  }
+});
+
+test("production hides the Spencer placeholders and keeps the public contact line", () => {
+  const previousEnv = process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV = "production";
+  try {
+    const { container } = render(<AboutPage />);
+    assert.equal(container.querySelectorAll("[data-todo='spencer']").length, 0);
+    assert.equal(screen.queryByText("TODO(spencer)"), null);
+    assert.equal(screen.queryByText("Personal intro"), null);
+    assert.equal(screen.queryByText("Photo"), null);
+    assert.equal(screen.queryByText("Preferred contact"), null);
+    const contact = screen.getByRole("heading", { name: "Contact", level: 2 }).closest("[data-slot='card']");
+    assert.equal(
+      contact?.querySelector("p")?.textContent,
+      "spencer.nicol@gmail.com · linkedin.com/in/snicol21 · github.com/snicol21",
+    );
+    assert.equal(
+      screen.getByRole("link", { name: "See my resume" }).getAttribute("href"),
+      "/resume",
+    );
+  } finally {
+    if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousEnv;
+    cleanup();
   }
 });

@@ -35,7 +35,7 @@ const svgMarkup = sceneSource.slice(sceneSource.indexOf("<svg"), sceneSource.ind
 after(() => {
   for (const [key, value] of restore) {
     if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
-    else (globalThis as Record<string, unknown>)[key] = value;
+    else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   dom.window.close();
 });

@@ -26,8 +26,8 @@ http://127.0.0.1:<design-port>/design
 - Component states: server-rendered Button/Badge/Card variants, plus a
   client-only Tabs/ToggleGroup/Tooltip/Separator showcase.
 - Shared instrument bar: the root Design layout wraps every route with the
-  shared `SiteShell`, marks Design current, and uses the same `Site display`
-  control as Home and Work.
+  shared `SiteShell`, marks Design current, and uses the same theme button
+  as Home and Work.
 - Catalog: links to a typed route per component (`/design/catalog/<slug>`)
   showing that entry's server example, client example, and accessibility
   notes, sourced from the `CatalogEntry` registry in

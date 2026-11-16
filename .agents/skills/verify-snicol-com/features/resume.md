@@ -11,7 +11,7 @@ The resume page lists Spencer Nicol's experience and links to a PDF of the same 
 
 ## How to get to it (user POV)
 
-Open `/resume` through the proxy. The shared bar still shows Home, Work, and Design.
+Open `/resume` through the proxy. At 1280 the shared bar still shows Home, Work, and Design. Resume is also an entry in the site menu.
 
 ## Driving it with Playwright
 
@@ -19,4 +19,4 @@ Open `/resume` through the proxy at 1280 and 375, in light and dark. At 1280 the
 
 ## Gotchas
 
-The page does not add a nav item. The shell, navigation, and download button are hidden in print. The PDF is generated from the built page with `pnpm resume:pdf` and committed at `apps/home/public/resume.pdf`.
+The resume page does not add its own nav item. Resume is one entry in the shared site menu. The shell, navigation, and download button are hidden in print. The PDF is generated from the built page with `pnpm resume:pdf` and committed at `apps/home/public/resume.pdf`.

@@ -26,7 +26,7 @@ for (const [key, value] of Object.entries(globals)) {
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const { render, screen, cleanup } = await import("@testing-library/react");
+const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes } = await import("../site-routes");
@@ -95,7 +95,7 @@ installMatchMedia();
 after(() => {
   for (const [key, value] of restore) {
     if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
-    else (globalThis as Record<string, unknown>)[key] = value;
+    else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   dom.window.close();
 });
@@ -213,5 +213,102 @@ test("hover wiggles the lamp without rotating the pill, and reduced motion stays
   work.link.focus();
   assert.equal(work.link.getAttribute("data-booped"), "false");
   assert.equal(work.lamp.getAttribute("data-booped"), "false");
+  cleanup();
+});
+
+test("the bar is sticky and the inline links hide below 50rem", () => {
+  const bar = shellCss.slice(shellCss.indexOf(".site-shell-bar"), shellCss.indexOf(".site-shell-wordmark"));
+  assert.match(bar, /position:\s*sticky;/);
+  assert.match(bar, /top:\s*0;/);
+  assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
+});
+
+test("the menu lists public routes, keeps Sign in last, and hides private links", async () => {
+  const user = userEvent.setup();
+  render(<SiteShell activeSection="home">{null}</SiteShell>);
+  const button = screen.getByRole("button", { name: "Open menu" });
+  assert.equal(button.getAttribute("aria-expanded"), "false");
+  const menuId = button.getAttribute("aria-controls");
+  assert.ok(menuId);
+  assert.equal(document.getElementById(menuId)?.getAttribute("aria-label"), "Site menu");
+  assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
+
+  await user.click(button);
+  const menu = screen.getByRole("navigation", { name: "Site menu" });
+  assert.equal(button.getAttribute("aria-expanded"), "true");
+  assert.equal(menu.id, menuId);
+  assert.equal(document.activeElement, menu.querySelector("a"));
+  const hrefs = [...menu.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+  assert.deepEqual(hrefs, ["/", "/portfolio", "/design", "/about", "/now", "/resume", "/login"]);
+  assert.equal(hrefs.includes("/admin"), false);
+  assert.equal(menu.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
+  assert.equal(screen.queryByRole("link", { name: "Admin" }), null);
+  cleanup();
+
+  render(
+    <SiteShell menuItems={[{ href: "/admin", label: "Admin" }]}>
+      {null}
+    </SiteShell>,
+  );
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  const withExtra = screen.getByRole("navigation", { name: "Site menu" });
+  assert.deepEqual(
+    [...withExtra.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+    ["/", "/portfolio", "/design", "/about", "/now", "/resume", "/admin", "/login"],
+  );
+  cleanup();
+});
+
+test("Escape closes the menu and returns focus, and outside click or route change closes it", async () => {
+  const user = userEvent.setup();
+  render(
+    <SiteShell activeSection="work">
+      <button type="button">Outside</button>
+    </SiteShell>,
+  );
+  const button = screen.getByRole("button", { name: "Open menu" });
+  await user.click(button);
+  const menu = screen.getByRole("navigation", { name: "Site menu" });
+  const links = [...menu.querySelectorAll("a")];
+  const first = links[0];
+  const second = links[1];
+  const last = links[links.length - 1];
+  assert.ok(first instanceof HTMLElement && second instanceof HTMLElement && last instanceof HTMLElement);
+  assert.equal(document.activeElement, first);
+
+  function pressTab(shiftKey = false) {
+    document.activeElement?.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true, shiftKey }),
+    );
+  }
+
+  second.focus();
+  pressTab();
+  assert.equal(document.activeElement, second);
+  last.focus();
+  pressTab();
+  assert.equal(document.activeElement, first);
+  pressTab(true);
+  assert.equal(document.activeElement, last);
+
+  await user.keyboard("{Escape}");
+  assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
+  assert.equal(document.activeElement, screen.getByRole("button", { name: "Open menu" }));
+
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  await user.click(screen.getByRole("button", { name: "Outside" }));
+  assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
+
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  act(() => {
+    window.dispatchEvent(new window.Event("popstate"));
+  });
+  assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
+
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  const now = screen.getByRole("link", { name: "Now" });
+  now.addEventListener("click", (event) => event.preventDefault());
+  await user.click(now);
+  assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
   cleanup();
 });

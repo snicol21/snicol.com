@@ -56,6 +56,7 @@ test("motion utilities share one reduced-motion block and animate transform", ()
   assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
   assert.match(reduced, /transition:\s*none;/);
   assert.match(reduced, /animation:\s*none;/);
+  assert.doesNotMatch(motionCss, /html,\s*body,\s*\.site-shell-bar\s*\{[^}]*transition-property:/s);
 });
 
 async function sourceFiles(directory) {

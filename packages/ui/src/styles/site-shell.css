@@ -62,7 +62,7 @@
 }
 
 .site-shell-route[data-active="true"] .site-shell-route-lamp {
-  background: var(--status-positive);
+  background: var(--brand-pop);
 }
 
 .site-shell-display {

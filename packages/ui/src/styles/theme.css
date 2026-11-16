@@ -5,6 +5,15 @@
   outline-offset: 3px;
 }
 
+html {
+  background: var(--background);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -29,6 +38,12 @@
   --color-status-caution: var(--status-caution);
   --color-status-negative: var(--status-negative);
   --color-page-light: var(--page-light);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-pop: var(--brand-pop);
+  --color-brand-pop-foreground: var(--brand-pop-foreground);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-sun: var(--brand-sun);
 
   --font-sans: var(--snicol-font-text);
   --font-display: var(--snicol-font-display);

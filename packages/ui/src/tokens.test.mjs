@@ -40,6 +40,12 @@ const expectedKeys = {
       "border",
       "input",
       "ring",
+      "brand",
+      "brandForeground",
+      "brandPop",
+      "brandPopForeground",
+      "brandDeep",
+      "brandSun",
       "statusPositive",
       "statusCaution",
       "statusNegative",
@@ -65,6 +71,12 @@ const expectedKeys = {
       "border",
       "input",
       "ring",
+      "brand",
+      "brandForeground",
+      "brandPop",
+      "brandPopForeground",
+      "brandDeep",
+      "brandSun",
       "statusPositive",
       "statusCaution",
       "statusNegative",
@@ -128,30 +140,71 @@ test("snicolTheme exposes the complete semantic key contract", () => {
   }
 });
 
-test("text and focus colors meet WCAG AA contrast thresholds", () => {
+const textOnSurface = [
+  ["foreground", "background"],
+  ["mutedForeground", "background"],
+  ["brand", "background"],
+  ["brandPop", "background"],
+  ["brandDeep", "background"],
+  ["brandSun", "background"],
+  ["cardForeground", "card"],
+  ["popoverForeground", "popover"],
+  ["secondaryForeground", "secondary"],
+  ["accentForeground", "accent"],
+  ["statusPositive", "background"],
+  ["statusCaution", "background"],
+  ["statusNegative", "background"],
+];
+
+const textOnBrand = [
+  ["brandForeground", "brand"],
+  ["primaryForeground", "primary"],
+  ["brandPopForeground", "brandPop"],
+  ["destructiveForeground", "destructive"],
+];
+
+const cssAliases = {
+  primary: "brand",
+  primaryForeground: "brandForeground",
+  ring: "brand",
+};
+
+test("text and focus colors meet WCAG AA contrast thresholds", (t) => {
   for (const scheme of ["light", "dark"]) {
     const colors = snicolTheme.colors[scheme];
-    for (const role of ["foreground", "mutedForeground", "statusPositive", "statusCaution", "statusNegative"]) {
-      assert.ok(
-        contrastRatio(colors[role], colors.background) >= 4.5,
-        `${scheme}.${role} must reach 4.5:1 against the background`,
-      );
+    assert.equal(colors.primary, colors.brand, `${scheme}.primary must match brand`);
+    assert.equal(colors.primaryForeground, colors.brandForeground, `${scheme}.primaryForeground must match brand foreground`);
+    assert.equal(colors.ring, colors.brand, `${scheme}.ring must match brand`);
+
+    for (const [text, surface] of [...textOnSurface, ...textOnBrand]) {
+      const ratio = contrastRatio(colors[text], colors[surface]);
+      t.diagnostic(`${scheme} ${text} on ${surface} ${ratio.toFixed(2)}:1`);
+      assert.ok(ratio >= 4.5, `${scheme} ${text} on ${surface} is ${ratio.toFixed(2)}:1`);
     }
-    assert.ok(contrastRatio(colors.primaryForeground, colors.primary) >= 4.5);
-    assert.ok(contrastRatio(colors.accentForeground, colors.accent) >= 4.5);
-    assert.ok(contrastRatio(colors.ring, colors.background) >= 3);
+
+    const ringRatio = contrastRatio(colors.ring, colors.background);
+    t.diagnostic(`${scheme} ring on background ${ringRatio.toFixed(2)}:1`);
+    assert.ok(ringRatio >= 3, `${scheme} ring on background is ${ringRatio.toFixed(2)}:1`);
   }
 });
 
 test("semantic values match CSS variables and Tailwind v4 theme aliases", () => {
   assert.match(themeCss, /@theme inline\s*\{/);
   assert.match(themeCss, /:focus-visible\s*\{\s*outline:\s*2px solid var\(--ring\);/);
+  assert.match(themeCss, /html\s*\{\s*background:\s*var\(--background\);\s*\}/);
+  assert.match(themeCss, /body\s*\{\s*background:\s*var\(--background\);\s*color:\s*var\(--foreground\);\s*\}/);
   assert.match(themeCss, /@utility duration-\*\s*\{\s*transition-duration:\s*--value\(--duration-\*\);\s*\}/);
 
   for (const scheme of ["light", "dark"]) {
     for (const [role, value] of Object.entries(snicolTheme.colors[scheme])) {
       const property = `--${kebabCase(role)}`;
-      assertCssValue(tokenCss, property, value);
+      const alias = cssAliases[role];
+      if (alias) {
+        assert.equal(value, snicolTheme.colors[scheme][alias]);
+        assertCssValue(tokenCss, property, `var(--${kebabCase(alias)})`);
+      } else {
+        assertCssValue(tokenCss, property, value);
+      }
       if (scheme === "light") {
         assert.ok(
           themeCss.includes(`--color-${kebabCase(role)}: var(${property});`),
@@ -207,4 +260,40 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
     assertCssValue(tokenCss, `--snicol-letter-spacing-${tracking}`, value);
     assert.ok(themeCss.includes(`--tracking-${tracking}: var(--snicol-letter-spacing-${tracking});`));
   }
+});
+
+test("retired gray-green surfaces and the non-status teal are absent", () => {
+  const retired = [
+    "#f1f3f1",
+    "#f8faf9",
+    "#1f292b",
+    "#273438",
+    "#e4e9e7",
+    "#344147",
+    "#e9edeb",
+    "#58666b",
+    "#d1d8d6",
+    "#7358e8",
+    "#d9f6f5",
+    "#171c1e",
+    "#edf1ee",
+    "#20282b",
+    "#d7e2df",
+    "#1d2528",
+    "#303a3d",
+    "#e1e8e5",
+    "#293235",
+    "#b2bfbc",
+    "#394447",
+    "#b09aff",
+    "#1c383c",
+    "rgb(20 30 32",
+    "rgb(72 211 222",
+  ];
+  for (const value of retired) {
+    assert.equal(tokenCss.includes(value), false, `${value} remains in tokens.css`);
+    assert.equal(source.includes(value), false, `${value} remains in tokens.ts`);
+  }
+  assert.match(tokenCss, /--status-positive: #007781;/);
+  assert.match(tokenCss, /--status-positive: #7de2d1;/);
 });

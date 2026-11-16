@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "@snicol/ui/styles.css";
-@import "@snicol/ui/fonts.css";
 @import "@snicol/ui/site-shell.css";
 
 @source "../../../../packages/ui/src/components";
@@ -12,7 +11,6 @@
 body {
   min-width: 320px;
   margin: 0;
-  font-family: var(--snicol-font-text);
 }
 
 .home-content {
@@ -35,7 +33,6 @@ body {
   padding: clamp(4rem, 11vw, 8rem) var(--snicol-space-8);
 }
 
-.eyebrow,
 .hero h1,
 .lede,
 .focus h2,
@@ -43,21 +40,14 @@ body {
   margin: 0;
 }
 
-.eyebrow {
-  color: var(--muted-foreground);
-  font-size: var(--snicol-text-sm);
-  line-height: var(--snicol-line-height-normal);
-}
-
 .hero h1,
 .focus h2 {
-  font-family: var(--snicol-font-display);
   font-weight: var(--snicol-font-weight-medium);
 }
 
 .hero h1 {
   max-width: 800px;
-  font-size: clamp(3.125rem, 7.8125vw, 5rem);
+  font-size: var(--snicol-text-5xl);
   letter-spacing: var(--snicol-letter-spacing-tight);
   line-height: var(--snicol-line-height-tight);
   text-wrap: balance;
@@ -124,7 +114,7 @@ body {
   }
 
   .hero h1 {
-    font-size: clamp(2.25rem, 7.8125vw, 3.125rem);
+    font-size: var(--snicol-text-4xl);
   }
 
   .focus {
@@ -176,7 +166,6 @@ body {
 }
 
 .resume h1 {
-  font-family: var(--snicol-font-display);
   font-size: clamp(2.25rem, 5vw, 3.125rem);
   font-weight: var(--snicol-font-weight-medium);
   letter-spacing: var(--snicol-letter-spacing-tight);
@@ -250,7 +239,6 @@ body {
 }
 
 .resume h2 {
-  font-family: var(--snicol-font-display);
   font-size: var(--snicol-text-3xl);
   font-weight: var(--snicol-font-weight-medium);
   line-height: var(--snicol-line-height-normal);
@@ -333,7 +321,6 @@ body {
 
   html,
   body {
-    color-scheme: light;
     color: var(--foreground);
   }
 

@@ -44,6 +44,7 @@ test("Home keeps its landing content without adding page-level shell controls", 
   assert.equal(screen.queryByRole("navigation"), null);
   assert.equal(screen.queryByRole("radiogroup"), null);
   assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
+  assert.equal(screen.getByText("Spencer Nicol").className, "section-label");
 
   assert.equal(
     screen.getByRole("heading", {

@@ -21,8 +21,8 @@ http://127.0.0.1:<design-port>/design
 
 - Token palette: every semantic color, light value over dark value, read
   live from `packages/ui/src/tokens.ts`.
-- Type scale: every named size token rendered at its real weight and line
-  height.
+- Type scale: display, body, and hand faces, the section label, and every
+  named size token rendered at its real size.
 - Component states: server-rendered Button/Badge/Card variants, plus a
   client-only Tabs/ToggleGroup/Tooltip/Separator showcase.
 - Shared instrument bar: the root Design layout wraps every route with the

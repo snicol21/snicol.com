@@ -1,6 +1,6 @@
 # @snicol/ui
 
-Shared color tokens, light and dark theme, and site chrome for snicol.com.
+Shared color tokens, type, light and dark theme, and site chrome for snicol.com.
 
 ## Adopting the theme on a new site
 
@@ -12,7 +12,9 @@ Add the workspace dependency:
 "@snicol/ui": "workspace:*"
 ```
 
-Import the theme stylesheet. It defines the color tokens, maps `--primary`, `--primary-foreground`, and `--ring` to brand, and paints the page background and text.
+Import the theme stylesheet. It defines the color tokens, maps `--primary`, `--primary-foreground`, and `--ring` to brand, and paints the page background and text. The same import loads the self-hosted faces. Do not add a font import in the app.
+
+Body text uses IBM Plex Sans Variable (`--font-sans`). The wordmark, `h1`, and `h2` use Bricolage Grotesque Variable (`--font-display`). Caveat (`--font-hand`, class `font-hand`) is the aside face. A section label uses the `section-label` class: uppercase, `0.875rem`, `0.14em` tracking, and `var(--brand-pop)`.
 
 ```tsx
 import "@snicol/ui/styles.css";

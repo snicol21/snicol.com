@@ -84,8 +84,8 @@ const expectedKeys = {
     ],
   },
   typography: {
-    families: ["text", "display"],
-    sizes: ["xs", "sm", "base", "lg", "xl", "2xl", "3xl"],
+    families: ["text", "display", "hand"],
+    sizes: ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"],
     weights: ["regular", "medium", "semibold", "bold"],
     lineHeights: ["tight", "normal", "relaxed"],
     letterSpacing: ["tight", "normal", "wide"],
@@ -192,7 +192,21 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
   assert.match(themeCss, /@theme inline\s*\{/);
   assert.match(themeCss, /:focus-visible\s*\{\s*outline:\s*2px solid var\(--ring\);/);
   assert.match(themeCss, /html\s*\{\s*background:\s*var\(--background\);\s*\}/);
-  assert.match(themeCss, /body\s*\{\s*background:\s*var\(--background\);\s*color:\s*var\(--foreground\);\s*\}/);
+  assert.match(
+    themeCss,
+    /body\s*\{\s*background:\s*var\(--background\);\s*color:\s*var\(--foreground\);\s*font-family:\s*var\(--font-sans\);\s*\}/,
+  );
+  assert.match(themeCss, /h1,\s*h2\s*\{\s*font-family:\s*var\(--font-display\);\s*\}/);
+  assert.match(themeCss, /\.section-label\s*\{[^}]*color:\s*var\(--brand-pop\);/);
+  assert.match(themeCss, /\.section-label\s*\{[^}]*font-size:\s*var\(--snicol-text-sm\);/);
+  assert.match(themeCss, /\.section-label\s*\{[^}]*letter-spacing:\s*var\(--snicol-letter-spacing-wide\);/);
+  assert.match(themeCss, /\.section-label\s*\{[^}]*text-transform:\s*uppercase;/);
+  assert.match(themeCss, /\.font-hand\s*\{\s*font-family:\s*var\(--font-hand\);\s*\}/);
+  assert.match(tokenCss, /--font-sans:\s*var\(--snicol-font-text\);/);
+  assert.match(tokenCss, /--font-display:\s*var\(--snicol-font-display\);/);
+  assert.match(tokenCss, /--font-hand:\s*var\(--snicol-font-hand\);/);
+  assert.doesNotMatch(source, /Newsreader/);
+  assert.doesNotMatch(tokenCss, /Newsreader/);
   assert.match(themeCss, /@utility duration-\*\s*\{\s*transition-duration:\s*--value\(--duration-\*\);\s*\}/);
 
   for (const scheme of ["light", "dark"]) {

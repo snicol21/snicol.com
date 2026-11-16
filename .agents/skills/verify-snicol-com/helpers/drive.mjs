@@ -94,7 +94,7 @@ async function drivePortfolio() {
     "System",
     "Light",
     "Dark",
-    "Selected portfolio",
+    "SELECTED PORTFOLIO",
     "Useful things, made with care.",
     "A small selection of digital products and systems shaped around people, not process.",
     "Projects",
@@ -185,6 +185,16 @@ async function drivePortfolio() {
   assert.notEqual(darkColors.foreground, lightColors.foreground, "Dark mode did not change the page text");
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark.png"), fullPage: true });
   await page.emulateMedia({ colorScheme: "light" });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const phoneWidth = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert(
+    phoneWidth.scrollWidth <= phoneWidth.clientWidth,
+    `Portfolio overflows at 375px: ${JSON.stringify(phoneWidth)}`,
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileWidth = await page.evaluate(() => ({
@@ -320,7 +330,7 @@ async function drivePortfolio() {
     "Work",
   );
   const detailText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
-  assert(detailText.includes("Case study"));
+  assert(detailText.includes("CASE STUDY"));
   assert(detailText.includes("A calmer way to collect observations, references, and next steps."));
   assert(detailText.includes("This small concept gives loose thoughts enough structure to become useful."));
   const article = page.getByRole("article");
@@ -431,6 +441,28 @@ async function driveHomePortfolio() {
   for (const text of expectedText) {
     assert(pageText.includes(text), `Home page is missing preserved copy: ${text}`);
   }
+  const homeType = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const label = getComputedStyle(document.querySelector(".section-label"));
+    const fontSize = Number.parseFloat(label.fontSize);
+    return {
+      displayLoaded: document.fonts.check('16px "Bricolage Grotesque Variable"'),
+      bodyLoaded: document.fonts.check('16px "IBM Plex Sans Variable"'),
+      wordmark: getComputedStyle(document.querySelector(".site-shell-wordmark")).fontFamily,
+      hero: getComputedStyle(document.querySelector(".hero h1")).fontFamily,
+      labelTransform: label.textTransform,
+      labelTrackingRatio: Number.parseFloat(label.letterSpacing) / fontSize,
+    };
+  });
+  assert.equal(homeType.displayLoaded, true, "Bricolage Grotesque did not load on Home");
+  assert.equal(homeType.bodyLoaded, true, "IBM Plex Sans did not load on Home");
+  assert.match(homeType.wordmark, /Bricolage Grotesque Variable/);
+  assert.match(homeType.hero, /Bricolage Grotesque Variable/);
+  assert.equal(homeType.labelTransform, "uppercase");
+  assert.ok(
+    Math.abs(homeType.labelTrackingRatio - 0.14) < 0.01,
+    `Section label tracking is ${homeType.labelTrackingRatio}, expected 0.14em`,
+  );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 1, "Home rendered a duplicate navigation");
   assert.equal(await primaryNavigation.getByRole("link").count(), 3);
@@ -576,6 +608,24 @@ async function driveHomePortfolio() {
       .first()
       .evaluate((element) => getComputedStyle(element).transitionDuration),
     "0s",
+  );
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const phoneWidth = await page.evaluate(() => {
+    const hero = document.querySelector(".hero h1");
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      heroFontSize: hero ? Number.parseFloat(getComputedStyle(hero).fontSize) : 0,
+    };
+  });
+  assert(
+    phoneWidth.scrollWidth <= phoneWidth.clientWidth,
+    `Home overflows at 375px: ${JSON.stringify(phoneWidth)}`,
+  );
+  assert(
+    phoneWidth.heroFontSize <= 40,
+    `Home hero is ${phoneWidth.heroFontSize}px at 375px; the cap is 2.5rem`,
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -739,6 +789,36 @@ async function driveDesign() {
   ]) {
     assert(designText.includes(text), `Design catalog is missing preserved content: ${text}`);
   }
+  const typeFaces = await page.locator(".type-scale").evaluate(async (scale) => {
+    await document.fonts.ready;
+    const family = (utility) => getComputedStyle(scale.querySelector(`.${utility}`)).fontFamily;
+    return {
+      handLoaded: document.fonts.check('16px "Caveat Variable"'),
+      display: family("font-display"),
+      body: family("font-sans"),
+      hand: family("font-hand"),
+      has4xl: scale.innerText.includes("4xl"),
+      has5xl: scale.innerText.includes("5xl"),
+      label: getComputedStyle(scale.querySelector(".section-label")).textTransform,
+    };
+  });
+  assert.equal(typeFaces.handLoaded, true, "Caveat did not load on the design catalog");
+  assert.match(typeFaces.display, /Bricolage Grotesque Variable/);
+  assert.match(typeFaces.body, /IBM Plex Sans Variable/);
+  assert.match(typeFaces.hand, /Caveat Variable/);
+  assert.equal(typeFaces.has4xl, true);
+  assert.equal(typeFaces.has5xl, true);
+  assert.equal(typeFaces.label, "uppercase");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const typePhone = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert(
+    typePhone.scrollWidth <= typePhone.clientWidth,
+    `Design type page overflows at 375px: ${JSON.stringify(typePhone)}`,
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
 
   await page.getByRole("tab", { name: "Density" }).click();
   await page.getByRole("tabpanel", { name: "Density" }).waitFor();
@@ -764,6 +844,16 @@ async function driveDesign() {
   await assertSharedShell("Design", homeShell);
   await assertDisplayPreference("dark");
   await page.screenshot({ path: resolve(evidenceDir, "design-registry-proof.png"), fullPage: true });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const phoneWidth = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert(
+    phoneWidth.scrollWidth <= phoneWidth.clientWidth,
+    `Design overflows at 375px: ${JSON.stringify(phoneWidth)}`,
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileWidth = await page.evaluate(() => ({

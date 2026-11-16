@@ -40,11 +40,37 @@ test("apps import shared styles and contain no raw color declarations", async ()
   }
 });
 
-test("home imports shared fonts and contains no raw theme colors", async () => {
+test("shared stylesheet owns the faces and apps do not load fonts themselves", async () => {
+  const themeCss = await readFile("packages/ui/src/styles/theme.css", "utf8");
+  const fontsCss = await readFile("packages/ui/src/styles/fonts.css", "utf8");
+  assert.match(themeCss, /@import\s+"\.\/fonts\.css";/);
+  assert.match(fontsCss, /@import\s+"@fontsource-variable\/ibm-plex-sans\/wght\.css";/);
+  assert.match(fontsCss, /@import\s+"@fontsource-variable\/bricolage-grotesque\/wght\.css";/);
+  assert.match(fontsCss, /@import\s+"@fontsource-variable\/caveat\/wght\.css";/);
+  assert.doesNotMatch(fontsCss, /newsreader/i);
+
+  const homeStyles = await readFile("apps/home/src/app/globals.css", "utf8");
+  assert.match(homeStyles, /\.hero h1 \{[^}]*font-size:\s*var\(--snicol-text-5xl\)/);
+  assert.match(
+    homeStyles,
+    /@media \(max-width:\s*640px\) \{[\s\S]*\.hero h1 \{[^}]*font-size:\s*var\(--snicol-text-4xl\)/,
+  );
+
+  for (const appRoot of appRoots) {
+    const files = await sourceFiles(appRoot);
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.doesNotMatch(source, /@fontsource|fonts\.css|Newsreader|Bricolage|Caveat|IBM Plex/, `${file} loads or names a face`);
+      assert.doesNotMatch(source, /\.eyebrow\b/, `${file} keeps a local eyebrow style`);
+    }
+  }
+});
+
+test("home keeps shared styles and contains no raw theme colors", async () => {
   const appRoot = "apps/home/src";
   const files = await sourceFiles(appRoot);
   const globalStyles = await readFile(join(appRoot, "app/globals.css"), "utf8");
-  assert.ok(globalStyles.includes('@import "@snicol/ui/fonts.css";'), "home omits shared fonts");
+  assert.ok(globalStyles.includes('@import "@snicol/ui/styles.css";'), "home omits shared styles");
 
   for (const file of files) {
     const source = await readFile(file, "utf8");

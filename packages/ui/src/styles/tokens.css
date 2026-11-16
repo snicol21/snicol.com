@@ -32,7 +32,11 @@
   --page-light: #e8e8e5;
 
   --snicol-font-text: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --snicol-font-display: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --snicol-font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --snicol-font-hand: "Caveat Variable", Caveat, cursive;
+  --font-sans: var(--snicol-font-text);
+  --font-display: var(--snicol-font-display);
+  --font-hand: var(--snicol-font-hand);
   --snicol-text-xs: 0.75rem;
   --snicol-text-sm: 0.875rem;
   --snicol-text-base: 1rem;
@@ -40,6 +44,8 @@
   --snicol-text-xl: 1.25rem;
   --snicol-text-2xl: 1.5rem;
   --snicol-text-3xl: 2rem;
+  --snicol-text-4xl: 2.5rem;
+  --snicol-text-5xl: 3.5rem;
   --snicol-font-weight-regular: 400;
   --snicol-font-weight-medium: 500;
   --snicol-font-weight-semibold: 600;

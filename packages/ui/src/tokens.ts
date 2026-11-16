@@ -66,7 +66,8 @@ export const snicolTheme = {
   typography: {
     families: {
       text: '"IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
-      display: '"Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif',
+      display: '"Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif',
+      hand: '"Caveat Variable", Caveat, cursive',
     },
     sizes: {
       xs: "0.75rem",
@@ -76,6 +77,8 @@ export const snicolTheme = {
       xl: "1.25rem",
       "2xl": "1.5rem",
       "3xl": "2rem",
+      "4xl": "2.5rem",
+      "5xl": "3.5rem",
     },
     weights: {
       regular: 400,

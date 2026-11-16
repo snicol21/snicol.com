@@ -124,9 +124,6 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
   assert.equal(wordmark.querySelector(".site-shell-wordmark-com")?.textContent, ".com");
   assert.equal(wordmark.classList.contains("snicol-boop"), false);
   assert.equal(wordmark.classList.contains("snicol-bar"), true);
-  const intro = document.querySelector(".site-shell-wordmark-intro");
-  assert.equal(intro?.getAttribute("aria-hidden"), "true");
-  assert.match(shellCss, /\.site-shell-wordmark-intro\s*\{[^}]*display:\s*none;/);
   for (const route of siteRoutes) {
     const { link, lamp } = routeLamp(route.label);
     assert.equal(link.classList.contains("snicol-boop"), false, `${route.label} should not boop`);

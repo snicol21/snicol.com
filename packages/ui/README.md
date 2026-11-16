@@ -199,9 +199,7 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the sun, the moon, and the Wasatch scene set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant and the skier stays hidden. `useBoop` leaves the lamp at rest while that query matches. The wordmark intro does not play. See Hero illustration.
-
-The intro runs once per tab. The bootstrap script in `head` sets `html[data-intro="play"]` only when `sessionStorage` key `snicol-intro` is unset and reduced motion is not requested, then it sets that key. The full name `Spencer Nicol` shows for 780ms over the bar, with `S` in `--snicol-wordmark-accent`. `S` and `N` then crossfade to `s` and `n` in 120ms, before those letters move. Over the next 500ms, `pencer` and the space collapse and fade out by 40% of that run, and `.com` fades in over the last 200ms. The nav eases back on that same 500ms ease-out. The slot stays the width of `snicol.com`. The name layer is `aria-hidden` and ignores pointer events. A repeat load in the same tab, reduced motion, or no JavaScript shows the static `snicol.com` mark.
+Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the sun, the moon, and the Wasatch scene set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant and the skier stays hidden. `useBoop` leaves the lamp at rest while that query matches. See Hero illustration.
 
 ## Hero illustration
 

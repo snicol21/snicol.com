@@ -355,21 +355,4 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     animation: none;
   }
 
-  html[data-intro="play"] .site-shell-wordmark-intro,
-  html[data-intro="play"] .site-shell-wordmark-intro-collapse,
-  html[data-intro="play"] .site-shell-wordmark-intro-com,
-  html[data-intro="play"] .site-shell-wordmark-intro-upper,
-  html[data-intro="play"] .site-shell-wordmark-intro-lower,
-  html[data-intro="play"] .site-shell-nav {
-    animation: none;
-    transform: none;
-  }
-
-  html[data-intro="play"] .site-shell-wordmark-intro {
-    display: none;
-  }
-
-  html[data-intro="play"] .site-shell-wordmark-slot .site-shell-mark {
-    opacity: 1;
-  }
 }

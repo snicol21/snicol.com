@@ -169,5 +169,5 @@ test("reduced motion keeps the theme icons free of transform and animation", () 
   assert.match(iconRule, /transition:\s*none;/);
   assert.match(iconRule, /animation:\s*none;/);
   assert.doesNotMatch(iconRule, /@keyframes|animation-name:/);
-  assert.match(reduced, /html,\s*body,\s*\.site-shell-bar/);
+  assert.doesNotMatch(css, /html,\s*body,\s*\.site-shell-bar\s*\{[^}]*transition-property:/);
 });

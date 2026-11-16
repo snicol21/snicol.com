@@ -62,10 +62,6 @@ html[data-theme="dark"] .media-frame {
   fill: var(--snicol-illo-near);
 }
 
-.wasatch-snow {
-  fill: var(--snicol-illo-snow);
-}
-
 .wasatch-valley {
   fill: var(--snicol-illo-ground);
 }

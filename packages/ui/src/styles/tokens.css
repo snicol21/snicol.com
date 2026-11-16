@@ -31,7 +31,6 @@
   --snicol-illo-near: color-mix(in srgb, var(--brand-deep) 75%, var(--background));
   --snicol-illo-ground: color-mix(in srgb, var(--brand) 4%, var(--background));
   --snicol-illo-sun: #ffc23d;
-  --snicol-illo-snow: #ffffff;
   --status-positive: #007781;
   --status-caution: #925d00;
   --status-negative: #a83f69;
@@ -123,7 +122,6 @@
   --snicol-illo-near: color-mix(in srgb, var(--foreground) 84%, var(--brand-deep));
   --snicol-illo-ground: color-mix(in srgb, var(--foreground) 10%, var(--background));
   --snicol-illo-sun: var(--brand-sun);
-  --snicol-illo-snow: transparent;
   --status-positive: #7de2d1;
   --status-caution: #ffd184;
   --status-negative: #ffa1c6;
@@ -164,7 +162,6 @@
     --snicol-illo-near: color-mix(in srgb, var(--foreground) 84%, var(--brand-deep));
     --snicol-illo-ground: color-mix(in srgb, var(--foreground) 10%, var(--background));
     --snicol-illo-sun: var(--brand-sun);
-    --snicol-illo-snow: transparent;
     --status-positive: #7de2d1;
     --status-caution: #ffd184;
     --status-negative: #ffa1c6;

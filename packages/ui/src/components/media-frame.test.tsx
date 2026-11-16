@@ -55,7 +55,7 @@ test("MediaFrame renders the Wasatch illustration and both celestial bodies", ()
   assert.equal(svg?.querySelector('[data-body="sun"]')?.tagName, "g");
   assert.equal(svg?.querySelector('[data-body="moon"]')?.tagName, "g");
   assert.equal(svg?.querySelectorAll(".wasatch-star").length, 4);
-  assert.equal(svg?.querySelectorAll(".wasatch-snow").length, 2);
+  assert.equal(svg?.querySelector(".wasatch-snow"), null);
   assert.ok(svg?.querySelector(".wasatch-skier"));
 });
 
@@ -82,11 +82,13 @@ test("the drawing stays under 2.5 KB and paints with illustration tokens", () =>
   assert.ok(Buffer.byteLength(svgMarkup) < 2560, `svg is ${Buffer.byteLength(svgMarkup)} bytes`);
   assert.doesNotMatch(svgMarkup, /#[\da-f]{3,8}/i);
   assert.doesNotMatch(illustrationCss, /#[\da-f]{3,8}/i);
-  for (const name of ["sky", "far", "near", "ground", "sun", "snow"]) {
+  for (const name of ["sky", "far", "near", "ground", "sun"]) {
     assert.match(illustrationCss, new RegExp(`var\\(--snicol-illo-${name}\\)`));
   }
+  assert.doesNotMatch(illustrationCss, /illo-snow|wasatch-snow/);
+  assert.doesNotMatch(tokenCss, /illo-snow/);
+  assert.doesNotMatch(svgMarkup, /wasatch-snow/);
   assert.match(tokenCss, /--snicol-illo-sun:\s*#ffc23d;/);
-  assert.match(tokenCss, /--snicol-illo-snow:\s*#ffffff;/);
   assert.match(tokenCss, /--snicol-illo-near:\s*color-mix\(in srgb, var\(--brand-deep\) 75%, var\(--background\)\);/);
   assert.match(tokenCss, /--snicol-illo-far:\s*color-mix\(in srgb, var\(--brand\) 28%, var\(--background\)\);/);
   assert.match(tokenCss, /--snicol-illo-sky:\s*color-mix\(in srgb, var\(--brand\) 7%, var\(--background\)\);/);
@@ -100,7 +102,6 @@ test("the drawing stays under 2.5 KB and paints with illustration tokens", () =>
     assert.match(block, /--snicol-illo-near:\s*color-mix\(in srgb, var\(--foreground\) 84%, var\(--brand-deep\)\);/);
     assert.match(block, /--snicol-illo-ground:\s*color-mix\(in srgb, var\(--foreground\) 10%, var\(--background\)\);/);
     assert.match(block, /--snicol-illo-sun:\s*var\(--brand-sun\);/);
-    assert.match(block, /--snicol-illo-snow:\s*transparent;/);
   }
 
   assert.match(illustrationCss, /aspect-ratio:\s*8\s*\/\s*5/);

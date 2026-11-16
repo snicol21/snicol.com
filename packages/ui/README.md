@@ -176,7 +176,7 @@ export function Hero() {
 | `alt` | photo only | Accessible name of the photo. |
 | `className` | no | Extra class on the frame. Home passes `hero-media`. |
 
-The drawing is inline SVG. The sky, the ridges, the ground, the sun, and the snow read named tokens from `src/styles/tokens.css`. The SVG does not contain a hex color, and no script reads the theme.
+The drawing is inline SVG. The sky, the ridges, the ground, and the sun read named tokens from `src/styles/tokens.css`. The SVG does not contain a hex color, and no script reads the theme.
 
 | Token | Light | Dark |
 | --- | --- | --- |
@@ -185,9 +185,8 @@ The drawing is inline SVG. The sky, the ridges, the ground, the sun, and the sno
 | `--snicol-illo-near` | `color-mix(in srgb, var(--brand-deep) 75%, var(--background))` | `color-mix(in srgb, var(--foreground) 84%, var(--brand-deep))` |
 | `--snicol-illo-ground` | `color-mix(in srgb, var(--brand) 4%, var(--background))` | `color-mix(in srgb, var(--foreground) 10%, var(--background))` |
 | `--snicol-illo-sun` | `#ffc23d` | `var(--brand-sun)` |
-| `--snicol-illo-snow` | `#ffffff` | `transparent` |
 
-The moon uses `--foreground`. The stars use `--brand-sun`. The skier uses `--brand-pop`. In dark theme the snow token is transparent, so the caps do not show on the pale ridges.
+The moon uses `--foreground`. The stars use `--brand-sun`. The skier uses `--brand-pop`.
 
 Light shows the sun. Dark shows the moon and four stars. `html[data-theme="dark"]` selects the moon. A dark `prefers-color-scheme` selects the moon when `data-theme` is not `light`. `data-theme="light"` keeps the sun. The visible body fades and rises over `--snicol-duration-spring` with `--snicol-ease-spring`.
 

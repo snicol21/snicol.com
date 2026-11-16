@@ -64,14 +64,21 @@ Home serves the mark from `apps/home/public`. The proxy sends these paths to hom
 - `/favicon.ico`
 - `/favicon-32.png`
 - `/apple-touch-icon.png`
+- `/icon-192.png`
 - `/icon-512.png`
+- `/icon-maskable-192.png`
+- `/icon-maskable-512.png`
 - `/site.webmanifest`
 
-`favicon.svg` is the adaptive mark. In a light scheme the tile is `#3b3bf0`, the S is `#ffffff`, and the lamp is `#ffcf5c`. When `prefers-color-scheme` is dark, the tile is `#8fa3ff`, the S is `#12151c`, and the lamp is `#d1005c`. `favicon.ico` is the light mark at 16, 32, and 48 pixels. `favicon-32.png` is the 32 pixel light mark. `apple-touch-icon.png` is 180 pixels. `icon-512.png` is 512 pixels, with the mark inside a safe zone.
+`favicon.svg` is the adaptive mark. In a light scheme the tile is `#3b3bf0`, the S is `#ffffff`, and the lamp is `#ffcf5c`. When `prefers-color-scheme` is dark, the tile is `#8fa3ff`, the S is `#12151c`, and the lamp is `#d1005c`. `favicon.ico` is the light mark at 16, 32, and 48 pixels. `favicon-32.png` is the 32 pixel light mark.
 
-`site.webmanifest` lists `/icon-512.png` twice, once with `"purpose": "any"` and once with `"purpose": "maskable"`. `theme_color` is `#3b3bf0`. `background_color` is `#fbfaf7`.
+`icon-192.png` and `icon-512.png` are that light mark, for manifest purpose `any`. `icon-maskable-192.png` and `icon-maskable-512.png` are purpose `maskable`. Each maskable file fills the square with `#3b3bf0`. The S and the lamp stay inside a centered circle of radius 40% of the icon, with space between the mark and that circle. `apple-touch-icon.png` is 180 by 180 pixels. Its background is opaque `#3b3bf0`. The S and the lamp sit in the inner 64% of the square, with about 18% clear on every side, because iOS masks the corners and adds no padding.
 
-Home, portfolio, and design import the same link list from `@snicol/ui/site-icons`. The document order is the SVG icon, the ICO fallback, the Apple touch icon, then the manifest. Every href is root-absolute, so a page under `/portfolio` or `/design` still requests the mark from the site root.
+`site.webmanifest` lists the two `any` icons and the two `maskable` icons. `apple-touch-icon.png` is linked with `<link rel="apple-touch-icon">`. A manifest icon with no purpose counts as `any`, so the iOS file stays on that link. `theme_color` is `#3b3bf0`. `background_color` is `#fbfaf7`.
+
+`scripts/generate-icons.mjs` reads `favicon.svg` and writes `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, and `apple-touch-icon.png`. Run `pnpm icons:generate` to regenerate them.
+
+Home, portfolio, and design import the same link list from `@snicol/ui/site-icons`. The document order is the SVG icon, the ICO fallback, the Apple touch icon, then the manifest. The Apple touch icon link sets `sizes="180x180"`. Every href is root-absolute, so a page under `/portfolio` or `/design` still requests the mark from the site root.
 
 ```tsx
 import type { Metadata } from "next";

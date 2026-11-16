@@ -12,7 +12,7 @@ function assertIconLink(html, page, { rel, href, attr }) {
   });
   assert.equal(hits.length, 1, `${page} ${rel} ${href} found ${hits.length}: ${hits.join(" | ")}`);
   const prefixed = links.filter((tag) =>
-    /href="\/(?:portfolio|design)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-512)/.test(tag),
+    /href="\/(?:portfolio|design)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-)/.test(tag),
   );
   assert.equal(prefixed.length, 0, `${page} prefixed an icon href: ${prefixed.join(" | ")}`);
 }
@@ -148,7 +148,10 @@ await check("/favicon.ico", 200, null, /^image\/(?:x-icon|vnd\.microsoft\.icon)\
 await check("/favicon.svg", 200, /prefers-color-scheme:\s*dark/, /^image\/svg\+xml\b/);
 await check("/favicon-32.png", 200, null, /^image\/png\b/);
 await check("/apple-touch-icon.png", 200, null, /^image\/png\b/);
+await check("/icon-192.png", 200, null, /^image\/png\b/);
 await check("/icon-512.png", 200, null, /^image\/png\b/);
+await check("/icon-maskable-192.png", 200, null, /^image\/png\b/);
+await check("/icon-maskable-512.png", 200, null, /^image\/png\b/);
 const manifest = await fetch(new URL("/site.webmanifest", base));
 assert.equal(manifest.status, 200, `/site.webmanifest returned ${manifest.status}`);
 assert.match(manifest.headers.get("content-type") ?? "", /^application\/(?:manifest\+json|json)\b/, "/site.webmanifest");
@@ -157,9 +160,10 @@ assert.equal(manifestBody.theme_color, "#3b3bf0", "/site.webmanifest theme_color
 assert.deepEqual(
   manifestBody.icons,
   [
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
     { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-    { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    { src: "/icon-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+    { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
   "/site.webmanifest icons",
 );
@@ -185,7 +189,11 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
   );
   assertIconLink(html, page, { rel: "icon", href: "/favicon.svg", attr: 'type="image/svg+xml"' });
   assertIconLink(html, page, { rel: "icon", href: "/favicon.ico", attr: 'sizes="any"' });
-  assertIconLink(html, page, { rel: "apple-touch-icon", href: "/apple-touch-icon.png" });
+  assertIconLink(html, page, {
+    rel: "apple-touch-icon",
+    href: "/apple-touch-icon.png",
+    attr: 'sizes="180x180"',
+  });
   assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
 }
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");

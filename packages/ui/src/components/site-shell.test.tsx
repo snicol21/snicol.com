@@ -62,3 +62,17 @@ test("exactly one route carries aria-current for each valid activeSection", () =
     cleanup();
   }
 });
+
+test("omitting activeSection marks no route as current", () => {
+  render(<SiteShell>{null}</SiteShell>);
+  const links = screen.getAllByRole("link");
+  assert.equal(
+    links.filter((link) => link.getAttribute("aria-current") === "page").length,
+    0,
+  );
+  assert.equal(
+    links.filter((link) => link.getAttribute("data-active") === "true").length,
+    0,
+  );
+  cleanup();
+});

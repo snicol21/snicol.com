@@ -41,6 +41,7 @@ assert.match(await followed.text(), /Useful things, made with care/);
 console.log(`200 /work followed to ${new URL(followed.url).pathname}`);
 
 await check("/", 200, /Snicol/, /text\/html/);
+await check("/now", 200, /What I(?:'|&#39;|&#x27;)m building/, /text\/html/);
 const resume = await fetch(new URL("/resume", base));
 assert.equal(resume.status, 200, `/resume returned ${resume.status}`);
 assert.match(resume.headers.get("content-type") ?? "", /text\/html/, "/resume");
@@ -148,6 +149,7 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
 }
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
+assert.match(home, /href="\/now"/);
 assert.match(portfolio, /href="\/"/);
 assert.match(portfolio, /href="\/portfolio\/automated-insights"/);
 assert.doesNotMatch(portfolio, /seed-mark\.svg/);

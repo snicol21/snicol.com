@@ -79,6 +79,10 @@ test("Home keeps its landing content without adding page-level shell controls", 
     ],
   );
   assert.equal(screen.getByText("Salt Lake City, Utah").textContent, "Salt Lake City, Utah");
+  const nowLink = screen.getByRole("link", { name: "What I'm building" });
+  assert.equal(nowLink.getAttribute("href"), "/now");
+  assert.match(nowLink.className, /snicol-link/);
+  assert.match(nowLink.className, /underline/);
   assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
 
   const cta = screen.getByRole("link", { name: "See my work" });

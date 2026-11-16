@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { Badge } from "@snicol/ui/components/ui/badge";
+import { workProject, workProjects } from "../../content/projects";
+
+export function generateStaticParams() {
+  return workProjects.map((project) => ({ slug: project.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const match = workProject(slug);
+  if (!match) return { title: "Work" };
+  return {
+    title: `${match.project.title} | Snicol`,
+    description: match.project.summary,
+  };
+}
+
+export default async function WorkDetail({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const match = workProject(slug);
+  if (!match) notFound();
+  const { project, next } = match;
+
+  return (
+    <main className="portfolio-shell">
+      <article className="work-detail">
+        <p className="section-label">{project.label}</p>
+        <h1>{project.title}</h1>
+        <p className="lede">{project.summary}</p>
+        <MediaFrame media={{ kind: "motif", motif: project.slug, label: project.title }} />
+        <section aria-labelledby="did-title">
+          <h2 id="did-title">What I did</h2>
+          <p>{project.did}</p>
+        </section>
+        {"builtWith" in project ? (
+          <section aria-labelledby="built-title">
+            <h2 id="built-title">Built with</h2>
+            <ul className="work-chips">
+              {project.builtWith.map((item) => (
+                <li key={item}>
+                  <Badge variant="outline">{item}</Badge>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {"readMore" in project ? (
+          <section aria-labelledby="read-title">
+            <h2 id="read-title">Read more</h2>
+            <ul className="work-links">
+              {project.readMore.map((item) => (
+                <li key={item.href}>
+                  <a className="snicol-link" href={item.href}>
+                    {item.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {"link" in project ? (
+          <p>
+            <a className="snicol-link" href={project.link.href}>
+              {project.link.title}
+            </a>
+          </p>
+        ) : null}
+        <footer className="work-footer">
+          <Link className="snicol-link" href="/">
+            Back to all work
+          </Link>
+          <Link className="snicol-link" href={`/${next.slug}`}>
+            Next: {next.title}
+          </Link>
+        </footer>
+      </article>
+    </main>
+  );
+}

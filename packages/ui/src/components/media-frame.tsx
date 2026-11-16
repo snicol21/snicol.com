@@ -1,6 +1,9 @@
 import * as React from "react";
 import { cn } from "cn";
+import { ProjectMotif, type ProjectMotifId } from "./project-motifs";
 import { WasatchScene } from "./wasatch-scene";
+
+export type { ProjectMotifId };
 
 export type MediaFrameIllustration = {
   readonly kind: "illustration";
@@ -12,16 +15,23 @@ export type MediaFramePhoto = {
   readonly alt: string;
 };
 
-export type MediaFrameMedia = MediaFrameIllustration | MediaFramePhoto;
+export type MediaFrameMotif = {
+  readonly kind: "motif";
+  readonly motif: ProjectMotifId;
+  readonly label: string;
+};
+
+export type MediaFrameMedia = MediaFrameIllustration | MediaFramePhoto | MediaFrameMotif;
 
 export type MediaFrameProps = {
   readonly media?: MediaFrameMedia;
   readonly className?: string;
+  readonly decorative?: boolean;
 };
 
 const illustrationMedia = { kind: "illustration" } satisfies MediaFrameIllustration;
 
-export function MediaFrame({ media = illustrationMedia, className }: MediaFrameProps) {
+export function MediaFrame({ media = illustrationMedia, className, decorative = false }: MediaFrameProps) {
   if (media.kind === "photo") {
     return (
       <div className={cn("media-frame", className)} data-media="photo" data-slot="media-frame">
@@ -33,6 +43,24 @@ export function MediaFrame({ media = illustrationMedia, className }: MediaFrameP
             src={media.src}
             width={640}
           />
+        </div>
+      </div>
+    );
+  }
+
+  if (media.kind === "motif") {
+    return (
+      <div
+        aria-hidden={decorative ? true : undefined}
+        aria-label={decorative ? undefined : media.label}
+        className={cn("media-frame", className)}
+        data-media="motif"
+        data-motif={media.motif}
+        data-slot="media-frame"
+        role={decorative ? undefined : "img"}
+      >
+        <div className="media-frame-clip">
+          <ProjectMotif id={media.motif} />
         </div>
       </div>
     );

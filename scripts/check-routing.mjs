@@ -78,8 +78,14 @@ async function checkNotFound(path) {
 
 await checkNotFound("/design/not-found");
 await check("/portfolio", 200, /Useful things, made with care/, /text\/html/);
-await check("/portfolio/projects/example", 200, /Field Notes/, /text\/html/);
-await check("/portfolio/seed-mark.svg", 200, /<svg/, /image\/svg/);
+await check("/portfolio/automated-insights", 200, /Automated Insights/, /text\/html/);
+await check("/portfolio/design-system", 200, /Mayo Clinic Platform design system/, /text\/html/);
+await check("/portfolio/admin-console", 200, /Admin Console/, /text\/html/);
+await check("/portfolio/clabsi", 200, /Catching bloodstream infections sooner/, /text\/html/);
+await check("/portfolio/hcposh", 200, /HCPosh/, /text\/html/);
+await check("/portfolio/snicol-com", 200, /This site/, /text\/html/);
+await checkNotFound("/portfolio/not-a-project");
+await checkNotFound("/portfolio/not-a-slug");
 await checkNotFound("/portfolio/not-found");
 await checkNotFound("/work/projects/example");
 await checkNotFound("/not-found");
@@ -139,8 +145,8 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
 assert.match(portfolio, /href="\/"/);
-assert.match(portfolio, /href="\/portfolio\/projects\/example"/);
-assert.match(portfolio, /<img[^>]+src="\/portfolio\/seed-mark\.svg"/);
+assert.match(portfolio, /href="\/portfolio\/automated-insights"/);
+assert.doesNotMatch(portfolio, /seed-mark\.svg/);
 for (const [html, prefix] of [[home, "/"], [design, "/design/"], [portfolio, "/portfolio/"]]) {
   const asset = html.match(/href="(\/(?:(?:design|portfolio)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
   assert.ok(asset?.startsWith(prefix), `CSS asset must use ${prefix}`);

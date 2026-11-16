@@ -72,8 +72,8 @@ async function sourceFiles(directory) {
 test("apps use the shared motion classes and do not redefine them", async () => {
   const root = new URL("../../../", import.meta.url);
   const read = (path) => readFile(new URL(path, root), "utf8");
-  const project = await read("apps/portfolio/src/components/project-disclosure.tsx");
-  assert.match(project, /project-entry snicol-lift snicol-card/);
+  const project = await read("apps/portfolio/src/app/page.tsx");
+  assert.match(project, /work-card snicol-lift snicol-press/);
   const catalog = await read("apps/design/src/components/catalog-list.tsx");
   assert.match(catalog, /catalog-row snicol-lift snicol-card/);
   const resume = await read("apps/home/src/app/resume/page.tsx");

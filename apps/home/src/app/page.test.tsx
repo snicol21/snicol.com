@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { JSDOM } from "jsdom";
 
@@ -36,6 +37,13 @@ after(() => {
     else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   dom.window.close();
+});
+
+test("the home layout reads the session on each request", () => {
+  const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /export const dynamic = "force-dynamic"/);
+  assert.match(layout, /readCurrentSession/);
+  assert.match(layout, /signedIn=\{signedIn\}/);
 });
 
 test("Home keeps its landing content without adding page-level shell controls", () => {

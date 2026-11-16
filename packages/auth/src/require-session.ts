@@ -5,9 +5,9 @@ import { loginRedirect, safeNextPath } from "./next-path";
 import { readSession, sessionCookieName, type Session } from "./session";
 
 export async function readCurrentSession(): Promise<Session | undefined> {
+  const token = (await cookies()).get(sessionCookieName)?.value;
   const config = readAuthConfig();
   if (!config.ok) return undefined;
-  const token = (await cookies()).get(sessionCookieName)?.value;
   return readSession(config.config.secret, token, Date.now());
 }
 

@@ -47,6 +47,12 @@ after(() => {
   dom.window.close();
 });
 
+test("portfolio asks Home for the session and does not verify the cookie itself", () => {
+  const shell = readFileSync(new URL("./portfolio-shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /session=\{\{ kind: "discover" \}\}/);
+  assert.doesNotMatch(shell, /@snicol\/auth|SNICOL_AUTH_/);
+});
+
 test("work projects keep the six slugs, titles, and next wrap", () => {
   assert.deepEqual(
     workProjects.map((project) => project.slug),

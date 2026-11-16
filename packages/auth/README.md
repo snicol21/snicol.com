@@ -16,7 +16,7 @@ The package checks a scrypt password hash, signs a session cookie with HMAC-SHA2
 
 Set these on the Home app. Leave them unset on proxy, portfolio, and design.
 
-- `SNICOL_AUTH_PASSWORD_HASH` is the hash from `pnpm auth:hash`.
+- `SNICOL_AUTH_PASSWORD_HASH` is the hash from `pnpm auth:hash`. In `apps/home/.env.local`, write each `$` in the hash as `\$`. Next expands `$` in that file, and quotes do not stop it. An expanded hash leaves sign-in unconfigured. Vercel stores the value as entered, so the production variable keeps the plain `$`.
 - `SNICOL_AUTH_SECRET` is the hex from `pnpm auth:secret`.
 - `SNICOL_AUTH_COOKIE_DOMAIN` is optional. Set `.snicol.com` in production when the cookie should be sent to suite hosts. Leave it unset for a host-only cookie. Preview hosts should leave it unset.
 
@@ -28,9 +28,10 @@ The cookie name is `snicol_session`. It is `HttpOnly`, `SameSite=Lax`, `Path=/`,
 
 ## What an app imports
 
-- `@snicol/auth/login-page` renders the sign-in page. Pass the app's sign-in server action.
+- `@snicol/auth/login-page` renders the sign-in page. Pass the app's sign-in server action. When a session is already present, it redirects to the safe `next` path. With no `next`, an unsafe `next`, or a `next` of `/login`, the destination is `/admin`.
 - `@snicol/auth/http` exports `authenticate` and `logoutResponse`.
-- `@snicol/auth/require-session` exports `requireSession` for server components and route handlers. It redirects to `/login` when the session is missing.
+- `@snicol/auth/require-session` exports `requireSession` for server components and route handlers. It redirects to `/login` when the session is missing. `readCurrentSession` returns the session, or `undefined` when the cookie is missing, invalid, or the env is not configured.
+- `@snicol/auth/session-status` exports `sessionStatusResponse`. Home's `GET /api/session` returns that response: `{"signedIn":true}` or `{"signedIn":false}`, with `Cache-Control: no-store`.
 - `@snicol/auth/proxy` exports `protectPrefixes` for the Next.js `proxy.ts` file.
 
 Protect a path in both places. Next.js can skip `proxy.ts` for a server action, so the page or handler calls `requireSession` as well.

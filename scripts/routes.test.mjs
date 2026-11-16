@@ -48,6 +48,8 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/logout").name, "home");
   assert.equal(owner("/admin").name, "home");
   assert.equal(owner("/admin/notes").name, "home");
+  assert.equal(owner("/api").name, "home");
+  assert.equal(owner("/api/session").name, "home");
 });
 
 test("Vercel forwards exact and nested paths to each app without stripping basePath", () => {

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { readCurrentSession } from "@snicol/auth/require-session";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import { HomeShell } from "./home-shell";
 import "./globals.css";
+
+// The bar shows the session. Prerendering would freeze the signed-out HTML.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Spencer Nicol | Software engineer",
@@ -12,14 +16,15 @@ export const metadata: Metadata = {
   icons: siteIcons,
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const signedIn = (await readCurrentSession()) !== undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body>
-        <HomeShell>{children}</HomeShell>
+        <HomeShell signedIn={signedIn}>{children}</HomeShell>
       </body>
     </html>
   );

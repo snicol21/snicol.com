@@ -136,9 +136,16 @@ assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);
 assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robots.txt");
 assert.equal(
   await robots.text(),
-  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\n",
+  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /api\n",
 );
 console.log("200 /robots.txt");
+
+const session = await fetch(new URL("/api/session", base), { cache: "no-store" });
+assert.equal(session.status, 200, `/api/session returned ${session.status}`);
+assert.match(session.headers.get("content-type") ?? "", /^application\/json\b/, "/api/session");
+assert.equal(session.headers.get("cache-control"), "no-store", "/api/session cache");
+assert.equal(await session.text(), '{"signedIn":false}');
+console.log("200 /api/session");
 
 await check("/login", 200, /<h1[^>]*>Sign in<\/h1>/, /text\/html/);
 await checkRedirect("/admin", 307, "/login?next=%2Fadmin");

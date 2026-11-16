@@ -11,7 +11,11 @@ export function PortfolioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <SiteShell activeSection={workPaths.has(pathname) ? "work" : undefined}>
+    <SiteShell
+      activeSection={workPaths.has(pathname) ? "work" : undefined}
+      pathname={pathname}
+      session={{ kind: "discover" }}
+    >
       {children}
     </SiteShell>
   );

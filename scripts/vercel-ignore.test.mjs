@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { watchPaths } from "./vercel-ignore.mjs";
 
 function run(env) {
   return spawnSync("node", ["scripts/vercel-ignore.mjs", "apps/home"], {
@@ -12,6 +13,16 @@ function run(env) {
 test("an unset or unknown previous SHA builds", () => {
   assert.equal(run({ VERCEL_GIT_PREVIOUS_SHA: "" }).status, 1);
   assert.equal(run({ VERCEL_GIT_PREVIOUS_SHA: "deadbeef" }).status, 1);
+});
+
+test("home watches the auth package and the other apps do not", () => {
+  assert.equal(watchPaths("apps/home").includes("packages/auth"), true);
+  assert.equal(watchPaths("apps/home").includes("packages/ui"), true);
+  assert.equal(watchPaths("apps/portfolio").includes("packages/auth"), false);
+  assert.equal(watchPaths("apps/portfolio").includes("packages/ui"), true);
+  assert.equal(watchPaths("apps/design").includes("packages/auth"), false);
+  assert.equal(watchPaths("apps/proxy").includes("packages/auth"), false);
+  assert.equal(watchPaths("apps/missing").length, 0);
 });
 
 test("no watched change skips, and a package change builds", () => {

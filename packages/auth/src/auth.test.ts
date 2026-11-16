@@ -1,0 +1,260 @@
+import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { afterEach, test } from "node:test";
+import { NextRequest } from "next/server";
+import { readAuthConfig } from "./config";
+import { authenticate, failureDelayMs, logoutResponse } from "./http";
+import { sessionGate } from "./gate";
+import { loginView } from "./login-view";
+import { safeNextPath } from "./next-path";
+import { hashPassword, verifyPassword } from "./password";
+import { protectPrefixes } from "./proxy";
+import {
+  readSession,
+  serializeSessionCookie,
+  sessionCookieName,
+  sessionMaxAgeSeconds,
+  signSession,
+} from "./session";
+
+const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "SNICOL_AUTH_COOKIE_DOMAIN", "NODE_ENV"] as const;
+const savedEnv = new Map<string, string | undefined>(envKeys.map((key) => [key, process.env[key]]));
+
+function restoreEnv() {
+  for (const [key, value] of savedEnv) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+}
+
+afterEach(() => {
+  restoreEnv();
+});
+
+const secretHex = "ab".repeat(32);
+
+async function configuredEnv(domain?: string) {
+  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
+  process.env.SNICOL_AUTH_SECRET = secretHex;
+  if (domain) process.env.SNICOL_AUTH_COOKIE_DOMAIN = domain;
+  else delete process.env.SNICOL_AUTH_COOKIE_DOMAIN;
+}
+
+function clearAuthEnv() {
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
+  delete process.env.SNICOL_AUTH_SECRET;
+  delete process.env.SNICOL_AUTH_COOKIE_DOMAIN;
+}
+
+test("verifyPassword accepts the right password and rejects a wrong one", async () => {
+  const encoded = await hashPassword("right-password");
+  const hash = readHash(encoded);
+  assert.equal(await verifyPassword("right-password", hash), true);
+  assert.equal(await verifyPassword("wrong-password", hash), false);
+});
+
+test("a tampered or expired session cookie is rejected", async () => {
+  await configuredEnv();
+  const config = readAuthConfig();
+  assert.equal(config.ok, true);
+  if (!config.ok) return;
+  const now = Date.now();
+  const token = signSession(config.config.secret, now);
+  assert.equal(readSession(config.config.secret, token, now)?.subject, "spencer");
+
+  const [payload, mac] = token.split(".");
+  assert.ok(payload && mac);
+  const flipped = mac.slice(0, -1) + (mac.endsWith("a") ? "b" : "a");
+  assert.equal(readSession(config.config.secret, `${payload}.${flipped}`, now), undefined);
+  assert.equal(readSession(config.config.secret, `${payload}${payload}.${mac}`, now), undefined);
+
+  const expired = signSession(config.config.secret, now - (sessionMaxAgeSeconds + 60) * 1000);
+  assert.equal(readSession(config.config.secret, expired, now), undefined);
+});
+
+test("missing or invalid auth env fails closed and grants no session", async () => {
+  clearAuthEnv();
+  const missing = await authenticate({
+    password: "right-password",
+    next: "/admin",
+    forwardedFor: "203.0.113.10",
+    realIp: null,
+  });
+  assert.equal(missing.kind, "unconfigured");
+  assert.equal("cookie" in missing, false);
+
+  process.env.SNICOL_AUTH_PASSWORD_HASH = "not-a-hash";
+  process.env.SNICOL_AUTH_SECRET = secretHex;
+  const invalid = await authenticate({
+    password: "right-password",
+    next: "/admin",
+    forwardedFor: "203.0.113.11",
+    realIp: null,
+  });
+  assert.equal(invalid.kind, "unconfigured");
+  assert.equal(loginView({}).status, "unconfigured");
+
+  delete process.env.SNICOL_AUTH_SECRET;
+  const request = new NextRequest("http://localhost/admin");
+  const response = protectPrefixes(request, ["/admin"]);
+  assert.equal(response.status, 307);
+  assert.equal(response.headers.get("location"), "http://localhost/login?next=%2Fadmin");
+});
+
+test("open redirect next values fall back to /admin", () => {
+  assert.equal(safeNextPath("/admin"), "/admin");
+  assert.equal(safeNextPath("/admin/notes?tab=1"), "/admin/notes?tab=1");
+  assert.equal(safeNextPath("/resume"), "/resume");
+  for (const value of [
+    "https://evil.example/admin",
+    "http://evil.example",
+    "//evil.example",
+    "///evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "javascript:alert(1)",
+    "/admin\r\nSet-Cookie: a=b",
+    "https://snicol.com/admin",
+    " /admin",
+    "%2F%2Fevil.example",
+    "/%2f%2fevil.example",
+    "/%5cevil.example",
+    null,
+    "",
+  ]) {
+    assert.equal(safeNextPath(value), "/admin", `rejected ${value}`);
+  }
+});
+
+test("/admin without a session redirects to /login", async () => {
+  await configuredEnv();
+  const unsigned = sessionGate({
+    pathname: "/admin",
+    token: undefined,
+    nowMs: Date.now(),
+    prefixes: ["/admin"],
+  });
+  assert.deepEqual(unsigned, { kind: "redirect", location: "/login?next=%2Fadmin" });
+
+  const nested = protectPrefixes(new NextRequest("http://localhost/admin/notes"), ["/admin"]);
+  assert.equal(nested.status, 307);
+  assert.equal(nested.headers.get("location"), "http://localhost/login?next=%2Fadmin%2Fnotes");
+
+  const outside = protectPrefixes(new NextRequest("http://localhost/administrator"), ["/admin"]);
+  assert.equal(outside.status, 200);
+  assert.equal(outside.headers.get("location"), null);
+});
+
+test("a wrong password is delayed and does not set a cookie, and the right password does", async () => {
+  await configuredEnv(".snicol.com");
+  const started = Date.now();
+  const rejected = await authenticate({
+    password: "wrong-password",
+    next: "https://evil.example",
+    forwardedFor: "203.0.113.20",
+    realIp: null,
+  });
+  assert.ok(Date.now() - started >= failureDelayMs - 30);
+  assert.equal(rejected.kind, "rejected");
+  if (rejected.kind !== "rejected") return;
+  assert.equal(rejected.location, "/login?error=invalid&next=%2Fadmin");
+
+  const accepted = await authenticate({
+    password: "right-password",
+    next: "/resume",
+    forwardedFor: "203.0.113.20",
+    realIp: null,
+  });
+  assert.equal(accepted.kind, "accepted");
+  if (accepted.kind !== "accepted") return;
+  assert.equal(accepted.location, "/resume");
+  assert.equal(accepted.cookie.options.httpOnly, true);
+  assert.equal(accepted.cookie.options.sameSite, "lax");
+  assert.equal(accepted.cookie.options.path, "/");
+  assert.equal(accepted.cookie.options.maxAge, sessionMaxAgeSeconds);
+  assert.equal(accepted.cookie.options.domain, ".snicol.com");
+  assert.equal(accepted.cookie.options.secure, false);
+
+  process.env.NODE_ENV = "production";
+  const production = await authenticate({
+    password: "right-password",
+    next: "/admin",
+    forwardedFor: "203.0.113.21",
+    realIp: null,
+  });
+  assert.equal(production.kind, "accepted");
+  if (production.kind !== "accepted") return;
+  assert.equal(production.cookie.options.secure, true);
+  assert.match(serializeSessionCookie(production.cookie), /Secure/);
+  assert.match(serializeSessionCookie(production.cookie), /HttpOnly/);
+  assert.match(serializeSessionCookie(production.cookie), /SameSite=Lax/);
+});
+
+test("eight failures from one address block the next attempt", async () => {
+  await configuredEnv();
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const result = await authenticate({
+      password: "wrong-password",
+      next: "/admin",
+      forwardedFor: "203.0.113.30",
+      realIp: null,
+      nowMs: 1_000_000 + attempt,
+    });
+    assert.equal(result.kind, "rejected");
+  }
+  const blocked = await authenticate({
+    password: "right-password",
+    next: "/admin",
+    forwardedFor: "203.0.113.30",
+    realIp: null,
+    nowMs: 1_000_100,
+  });
+  assert.equal(blocked.kind, "rejected");
+});
+
+test("logout clears the cookie and returns to /login", () => {
+  process.env.NODE_ENV = "production";
+  process.env.SNICOL_AUTH_COOKIE_DOMAIN = ".snicol.com";
+  const response = logoutResponse(new Request("https://snicol.com/logout", { method: "POST" }));
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), "/login");
+  const cookie = response.headers.get("set-cookie") ?? "";
+  assert.match(cookie, new RegExp(`^${sessionCookieName}=;`));
+  assert.match(cookie, /Max-Age=0/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /Path=\//);
+  assert.match(cookie, /Domain=\.snicol\.com/);
+});
+
+test("configured login view keeps a safe next path and shows an invalid password", async () => {
+  await configuredEnv();
+  assert.deepEqual(loginView({ next: "/resume" }), { status: "ready", nextPath: "/resume" });
+  assert.deepEqual(loginView({ next: "//evil.example", error: "invalid" }), {
+    status: "invalid",
+    nextPath: "/admin",
+  });
+});
+
+test("auth:hash prints a scrypt hash and does not print the password", () => {
+  const script = fileURLToPath(new URL("../scripts/hash.mjs", import.meta.url));
+  const password = "horse-battery-staple";
+  const result = spawnSync(process.execPath, ["--import", "tsx", script], {
+    input: `${password}\n${password}\n`,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.includes(password), false);
+  assert.equal(result.stderr.includes(password), false);
+  assert.match(result.stdout.trim(), /^snicol-scrypt-v1\$16384\$8\$1\$32\$/);
+});
+
+function readHash(encoded: string) {
+  process.env.SNICOL_AUTH_PASSWORD_HASH = encoded;
+  process.env.SNICOL_AUTH_SECRET = secretHex;
+  const config = readAuthConfig();
+  if (!config.ok) throw new Error(config.reason);
+  return config.config.passwordHash;
+}

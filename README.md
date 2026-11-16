@@ -27,7 +27,11 @@ pnpm build
 pnpm check:routes
 ```
 
-Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, and the `/work` redirect.
+Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, the `/work` redirect, `/login`, and the signed-out `/admin` redirect.
+
+## Sign-in
+
+Home serves `/login`, `/logout`, and `/admin`. The password check, session cookie, and route gate live in `@snicol/auth`. Run `pnpm auth:hash` and `pnpm auth:secret`, then copy the values into `apps/home/.env.local`. The format and the Vercel variables are in `packages/auth/README.md`.
 
 ## Production gateway
 

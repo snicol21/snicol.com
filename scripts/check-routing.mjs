@@ -25,10 +25,16 @@ async function check(path, status, text, contentType) {
   console.log(`${response.status} ${path}`);
 }
 
+function requestTarget(location) {
+  if (!location || location.startsWith("/")) return location;
+  const url = new URL(location);
+  return `${url.pathname}${url.search}`;
+}
+
 async function checkRedirect(path, status, location) {
   const response = await fetch(new URL(path, base), { redirect: "manual" });
   assert.equal(response.status, status, `${path} returned ${response.status}`);
-  assert.equal(response.headers.get("location"), location, path);
+  assert.equal(requestTarget(response.headers.get("location")), location, path);
   console.log(`${response.status} ${path} -> ${location}`);
 }
 
@@ -100,8 +106,15 @@ await checkNotFound("/design-not-a-route");
 const robots = await fetch(new URL("/robots.txt", base));
 assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);
 assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robots.txt");
-assert.equal(await robots.text(), "User-Agent: *\nAllow: /\n");
+assert.equal(
+  await robots.text(),
+  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\n",
+);
 console.log("200 /robots.txt");
+
+await check("/login", 200, /<h1[^>]*>Sign in<\/h1>/, /text\/html/);
+await checkRedirect("/admin", 307, "/login?next=%2Fadmin");
+await checkRedirect("/admin/notes", 307, "/login?next=%2Fadmin%2Fnotes");
 
 await check("/favicon.ico", 200, null, /^image\/(?:x-icon|vnd\.microsoft\.icon)\b/);
 await check("/favicon.svg", 200, /prefers-color-scheme:\s*dark/, /^image\/svg\+xml\b/);
@@ -150,6 +163,10 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
 assert.match(home, /href="\/now"/);
+assert.doesNotMatch(home, /href="\/login"/);
+assert.doesNotMatch(home, /href="\/admin"/);
+assert.doesNotMatch(portfolio, /href="\/login"/);
+assert.doesNotMatch(design, /href="\/login"/);
 assert.match(portfolio, /href="\/"/);
 assert.match(portfolio, /href="\/portfolio\/automated-insights"/);
 assert.doesNotMatch(portfolio, /seed-mark\.svg/);

@@ -1,0 +1,125 @@
+import { readAuthConfig, readEnvValue, parseCookieDomain } from "./config";
+import { loginRedirect, safeNextPath } from "./next-path";
+import { verifyPassword } from "./password";
+import {
+  serializeSessionCookie,
+  sessionCookieName,
+  sessionCookieOptions,
+  sessionMaxAgeSeconds,
+  signSession,
+  type SessionCookie,
+} from "./session";
+
+export const failureDelayMs = 400;
+const attemptLimit = 8;
+const attemptWindowMs = 15 * 60 * 1000;
+const attemptMapLimit = 1000;
+
+type AttemptBucket = {
+  failures: number;
+  windowStart: number;
+};
+
+const attempts = new Map<string, AttemptBucket>();
+
+export type AuthAttempt =
+  | { readonly kind: "unconfigured"; readonly location: string }
+  | { readonly kind: "rejected"; readonly location: string }
+  | { readonly kind: "accepted"; readonly location: string; readonly cookie: SessionCookie };
+
+export type AttemptInput = {
+  readonly password: string;
+  readonly next: string | null;
+  readonly forwardedFor: string | null;
+  readonly realIp: string | null;
+  readonly nowMs?: number;
+};
+
+function clientAddress(forwardedFor: string | null, realIp: string | null): string {
+  const forwarded = forwardedFor?.split(",")[0]?.trim();
+  if (forwarded) return forwarded.slice(0, 200);
+  const real = realIp?.trim();
+  if (real) return real.slice(0, 200);
+  return "unknown";
+}
+
+function limited(ip: string, now: number): boolean {
+  const bucket = attempts.get(ip);
+  if (!bucket) return false;
+  if (now - bucket.windowStart >= attemptWindowMs) return false;
+  return bucket.failures >= attemptLimit;
+}
+
+function recordFailure(ip: string, now: number) {
+  if (attempts.size >= attemptMapLimit) attempts.clear();
+  const bucket = attempts.get(ip);
+  if (!bucket || now - bucket.windowStart >= attemptWindowMs) {
+    attempts.set(ip, { failures: 1, windowStart: now });
+    return;
+  }
+  bucket.failures += 1;
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export function cookieDomainFromEnv(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const parsed = parseCookieDomain(readEnvValue(env, "SNICOL_AUTH_COOKIE_DOMAIN"));
+  if (!parsed.ok) return undefined;
+  return parsed.domain;
+}
+
+export function clearSessionCookie(env: NodeJS.ProcessEnv = process.env): SessionCookie {
+  return {
+    name: sessionCookieName,
+    value: "",
+    options: sessionCookieOptions(0, cookieDomainFromEnv(env)),
+  };
+}
+
+export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
+  const nextPath = safeNextPath(input.next);
+  const config = readAuthConfig();
+  if (!config.ok) {
+    return { kind: "unconfigured", location: loginRedirect(nextPath, "unconfigured") };
+  }
+
+  const now = input.nowMs ?? Date.now();
+  const ip = clientAddress(input.forwardedFor, input.realIp);
+  if (limited(ip, now)) {
+    await delay(failureDelayMs);
+    return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
+  }
+
+  const matches = await verifyPassword(input.password, config.config.passwordHash);
+  if (!matches) {
+    recordFailure(ip, now);
+    await delay(failureDelayMs);
+    return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
+  }
+
+  attempts.delete(ip);
+  return {
+    kind: "accepted",
+    location: nextPath,
+    cookie: {
+      name: sessionCookieName,
+      value: signSession(config.config.secret, now),
+      options: sessionCookieOptions(sessionMaxAgeSeconds, config.config.cookieDomain),
+    },
+  };
+}
+
+export function logoutResponse(request: Request): Response {
+  const location = new URL("/login", request.url);
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: `${location.pathname}${location.search}`,
+      "Set-Cookie": serializeSessionCookie(clearSessionCookie()),
+    },
+  });
+}

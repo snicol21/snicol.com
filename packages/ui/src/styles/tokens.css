@@ -89,15 +89,7 @@
   --snicol-duration-color-exit: 300ms;
   --snicol-duration-spring: 450ms;
   --snicol-ease-spring: linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1);
-  --snicol-brand-copper-light: #b4461f;
-  --snicol-brand-copper-dark: #ff9a6b;
-  --snicol-brand-pine-light: #1d7348;
-  --snicol-brand-pine-dark: #6fd49c;
-  --snicol-brand-olive-light: #5f6b12;
-  --snicol-brand-olive-dark: #c2d168;
-  --snicol-brand-copper: var(--snicol-brand-copper-light);
-  --snicol-brand-pine: var(--snicol-brand-pine-light);
-  --snicol-brand-olive: var(--snicol-brand-olive-light);
+  --snicol-brand-copper: #b4461f;
   --snicol-wordmark-accent: var(--snicol-brand-copper);
   /* Previous names. They still resolve. standard follows ease-out. */
   --snicol-motion-duration-instant: 0ms;
@@ -134,9 +126,7 @@
   --ring: var(--brand);
   --brand-pop: #ff5c9f;
   --brand-pop-foreground: #12151c;
-  --snicol-brand-copper: var(--snicol-brand-copper-dark);
-  --snicol-brand-pine: var(--snicol-brand-pine-dark);
-  --snicol-brand-olive: var(--snicol-brand-olive-dark);
+  --snicol-brand-copper: #ff9a6b;
   --snicol-wordmark-accent: var(--snicol-brand-copper);
   --brand-deep: #d9b8ff;
   --brand-sun: #ffcf5c;
@@ -179,9 +169,7 @@
     --ring: var(--brand);
     --brand-pop: #ff5c9f;
     --brand-pop-foreground: #12151c;
-    --snicol-brand-copper: var(--snicol-brand-copper-dark);
-    --snicol-brand-pine: var(--snicol-brand-pine-dark);
-    --snicol-brand-olive: var(--snicol-brand-olive-dark);
+    --snicol-brand-copper: #ff9a6b;
     --snicol-wordmark-accent: var(--snicol-brand-copper);
     --brand-deep: #d9b8ff;
     --brand-sun: #ffcf5c;
@@ -195,42 +183,4 @@
     --status-negative: #ffa1c6;
     --page-light: #2e3037;
   }
-}
-
-[data-snicol-scheme="light"] {
-  --snicol-brand-copper: var(--snicol-brand-copper-light);
-  --snicol-brand-pine: var(--snicol-brand-pine-light);
-  --snicol-brand-olive: var(--snicol-brand-olive-light);
-  --background: #fbfaf7;
-  --foreground: #11141a;
-  --muted-foreground: #555c6b;
-  background: var(--background);
-  color: var(--foreground);
-  color-scheme: light;
-}
-
-@media screen {
-  [data-snicol-scheme="dark"] {
-    --snicol-brand-copper: var(--snicol-brand-copper-dark);
-    --snicol-brand-pine: var(--snicol-brand-pine-dark);
-    --snicol-brand-olive: var(--snicol-brand-olive-dark);
-    --background: #12151c;
-    --foreground: #e6e8ec;
-    --muted-foreground: #a3abb8;
-    background: var(--background);
-    color: var(--foreground);
-    color-scheme: dark;
-  }
-}
-
-[data-wordmark="copper"] {
-  --snicol-wordmark-accent: var(--snicol-brand-copper);
-}
-
-[data-wordmark="pine"] {
-  --snicol-wordmark-accent: var(--snicol-brand-pine);
-}
-
-[data-wordmark="olive"] {
-  --snicol-wordmark-accent: var(--snicol-brand-olive);
 }

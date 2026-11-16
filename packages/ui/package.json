@@ -22,10 +22,6 @@
       "types": "./src/components/site-shell.tsx",
       "default": "./src/components/site-shell.tsx"
     },
-    "./components/wordmark": {
-      "types": "./src/components/wordmark.tsx",
-      "default": "./src/components/wordmark.tsx"
-    },
     "./components/not-found": {
       "types": "./src/components/not-found.tsx",
       "default": "./src/components/not-found.tsx"

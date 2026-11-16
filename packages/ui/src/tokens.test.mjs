@@ -296,32 +296,16 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
   }
 });
 
-test("the wordmark accent is copper, and pine and olive stay available", () => {
-  assert.deepEqual(snicolTheme.brandMarks.light, {
-    copper: "#b4461f",
-    pine: "#1d7348",
-    olive: "#5f6b12",
-  });
-  assert.deepEqual(snicolTheme.brandMarks.dark, {
-    copper: "#ff9a6b",
-    pine: "#6fd49c",
-    olive: "#c2d168",
-  });
-  assert.match(tokenCss, /--snicol-brand-copper:\s*var\(--snicol-brand-copper-light\);/);
+test("the wordmark accent is copper", () => {
+  assert.match(tokenCss, /--snicol-brand-copper:\s*#b4461f;/);
   assert.match(tokenCss, /--snicol-wordmark-accent:\s*var\(--snicol-brand-copper\);/);
+  assert.doesNotMatch(tokenCss, /--snicol-brand-pine|--snicol-brand-olive/);
   assert.doesNotMatch(tokenCss, /--snicol-wordmark-accent:\s*var\(--brand-pop\)/);
-  for (const [name, value] of Object.entries(snicolTheme.brandMarks.light)) {
-    assertCssValue(tokenCss, `--snicol-brand-${name}-light`, value);
-  }
-  for (const [name, value] of Object.entries(snicolTheme.brandMarks.dark)) {
-    assertCssValue(tokenCss, `--snicol-brand-${name}-dark`, value);
-  }
   const screenDark = tokenCss.indexOf("@media screen {");
   const darkBlocks = tokenCss.slice(screenDark);
-  assert.match(darkBlocks, /:root\[data-theme="dark"\][\s\S]*--snicol-brand-copper:\s*var\(--snicol-brand-copper-dark\);/);
-  assert.match(darkBlocks, /:root:not\(\[data-theme="light"\]\)[\s\S]*--snicol-brand-copper:\s*var\(--snicol-brand-copper-dark\);/);
-  assert.match(darkBlocks, /\[data-snicol-scheme="dark"\][\s\S]*--snicol-brand-pine:\s*var\(--snicol-brand-pine-dark\);/);
-  assert.match(tokenCss, /\[data-wordmark="olive"\]\s*\{[^}]*--snicol-wordmark-accent:\s*var\(--snicol-brand-olive\);/);
+  assert.match(darkBlocks, /:root\[data-theme="dark"\][\s\S]*--snicol-brand-copper:\s*#ff9a6b;/);
+  assert.match(darkBlocks, /:root:not\(\[data-theme="light"\]\)[\s\S]*--snicol-brand-copper:\s*#ff9a6b;/);
+  assert.doesNotMatch(tokenCss, /data-snicol-scheme|data-wordmark/);
 });
 
 test("print keeps the light color tokens", () => {

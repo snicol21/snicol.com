@@ -121,18 +121,6 @@ export const snicolTheme = {
     raised: "0 12px 32px rgb(17 20 26 / 0.14)",
     glow: "0 0 24px rgb(17 20 26 / 0.2)",
   },
-  brandMarks: {
-    light: {
-      copper: "#b4461f",
-      pine: "#1d7348",
-      olive: "#5f6b12",
-    },
-    dark: {
-      copper: "#ff9a6b",
-      pine: "#6fd49c",
-      olive: "#c2d168",
-    },
-  },
   motion: {
     durations: {
       instant: "0ms",

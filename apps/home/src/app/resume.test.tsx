@@ -120,5 +120,8 @@ test("the resume page is rendered by the shared site shell", () => {
   assert.doesNotMatch(page, /SiteNav|site-shell-bar|Home \/ Work \/ Design/);
   assert.match(page, /resume-layout/);
   assert.match(css, /\.resume-layout\s*\{[^}]*display:\s*grid;/);
+  assert.match(css, /\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-6\);/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-layout\s*\{[^}]*grid-template-columns:/);
+  assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*position:\s*sticky;/);
 });

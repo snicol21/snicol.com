@@ -225,8 +225,10 @@ body {
 }
 
 .resume {
+  display: grid;
   width: 100%;
   min-width: 0;
+  gap: var(--snicol-space-6);
   padding-block: var(--snicol-space-8);
 }
 
@@ -395,9 +397,19 @@ body {
     grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
     align-items: start;
   }
+
+  .resume-sidebar {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+  }
 }
 
 @media (max-width: 640px) {
+  .resume {
+    gap: var(--snicol-space-4);
+  }
+
   .resume-header {
     grid-template-columns: minmax(0, 1fr);
   }

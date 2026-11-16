@@ -33,7 +33,7 @@ export default function NowPage() {
         </header>
         <div className="now-list">
           {entries.map((entry) => (
-            <article className="now-card snicol-lift snicol-press" key={entry.href}>
+            <article className="now-card" key={entry.href}>
               <h2>{entry.title}</h2>
               <p>{entry.body}</p>
               <a className="snicol-link" href={entry.href}>

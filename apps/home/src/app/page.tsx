@@ -40,7 +40,7 @@ export default function Home() {
 
       <footer className="footer">
         <span>Salt Lake City, Utah</span>
-        <a className="snicol-link" href="/now">What I&apos;m building</a>
+        <a className="snicol-link underline" href="/now">What I&apos;m building</a>
         <span>© 2026 Spencer Nicol</span>
       </footer>
     </main>

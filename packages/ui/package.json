@@ -38,11 +38,15 @@
       "types": "./src/theme.ts",
       "default": "./src/theme.ts"
     },
+    "./use-boop": {
+      "types": "./src/use-boop.ts",
+      "default": "./src/use-boop.ts"
+    },
     "./fonts.css": "./src/styles/fonts.css",
     "./site-shell.css": "./src/styles/site-shell.css"
   },
   "scripts": {
-    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs && node --import tsx --test src/components/ui/components.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx",
+    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs && node --import tsx --test src/components/ui/components.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/use-boop.test.tsx",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

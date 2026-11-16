@@ -112,9 +112,12 @@ export const snicolTheme = {
       fast: "120ms",
       normal: "180ms",
       slow: "320ms",
+      spring: "600ms",
     },
     easings: {
       standard: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      spring:
+        "linear(0, 0.1407 4.43%, 0.9383 16.72%, 1.0774 20.43%, 1.1493 24.31%, 1.1629 26.95%, 1.1536 29.93%, 1.0168 43.09%, 0.9766 51%, 1.0033 76.88%, 1)",
     },
   },
 } as const;

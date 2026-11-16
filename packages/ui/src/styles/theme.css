@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./motion.css";
 
 :focus-visible {
   outline: 2px solid var(--ring);
@@ -72,7 +73,9 @@
   --duration-fast: var(--snicol-motion-duration-fast);
   --duration-normal: var(--snicol-motion-duration-normal);
   --duration-slow: var(--snicol-motion-duration-slow);
+  --duration-spring: var(--snicol-duration-spring);
   --ease-standard: var(--snicol-motion-easing-standard);
+  --ease-spring: var(--snicol-ease-spring);
 }
 
 @utility duration-* {

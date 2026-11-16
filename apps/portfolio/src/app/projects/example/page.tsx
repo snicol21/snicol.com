@@ -12,7 +12,7 @@ export default function ExampleProject() {
   return (
     <main className="portfolio-shell">
       <article className="portfolio-header project-page">
-        <p className="eyebrow">Case study</p>
+        <p className="section-label">Case study</p>
         <h1>{project.title}</h1>
         <p className="lede">{project.summary}</p>
         <p className="project-detail-copy">{project.detail}</p>

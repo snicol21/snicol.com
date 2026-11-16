@@ -1,19 +1,10 @@
-import { snicolTheme } from "@snicol/ui";
+import { snicolTheme, type SemanticColor } from "@snicol/ui";
 
-const SWATCHES = [
-  "background",
-  "foreground",
-  "primary",
-  "secondary",
-  "muted",
-  "accent",
-  "destructive",
-  "ring",
-  "statusPositive",
-  "statusCaution",
-  "statusNegative",
-  "pageLight",
-] as const;
+function isSemanticColor(key: string): key is SemanticColor {
+  return Object.prototype.hasOwnProperty.call(snicolTheme.colors.light, key);
+}
+
+const SWATCHES = Object.keys(snicolTheme.colors.light).filter(isSemanticColor);
 
 function toCssVarName(key: string): string {
   return `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;

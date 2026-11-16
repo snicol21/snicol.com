@@ -17,7 +17,7 @@ export default function Portfolio() {
             height={72}
             priority
           />
-          <p className="eyebrow">Selected portfolio</p>
+          <p className="section-label">Selected portfolio</p>
         </div>
         <h1>Useful things, made with care.</h1>
         <p className="lede">

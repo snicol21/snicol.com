@@ -1,9 +1,39 @@
+@import "./fonts.css";
 @import "./tokens.css";
 @import "./motion.css";
 
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+.section-label {
+  margin: 0;
+  color: var(--brand-pop);
+  font-family: var(--font-sans);
+  font-size: var(--snicol-text-sm);
+  letter-spacing: var(--snicol-letter-spacing-wide);
+  line-height: var(--snicol-line-height-normal);
+  text-transform: uppercase;
+}
+
+.font-hand {
+  font-family: var(--font-hand);
 }
 
 @theme inline {
@@ -30,9 +60,16 @@
   --color-status-caution: var(--status-caution);
   --color-status-negative: var(--status-negative);
   --color-page-light: var(--page-light);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-pop: var(--brand-pop);
+  --color-brand-pop-foreground: var(--brand-pop-foreground);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-sun: var(--brand-sun);
 
   --font-sans: var(--snicol-font-text);
   --font-display: var(--snicol-font-display);
+  --font-hand: var(--snicol-font-hand);
   --text-xs: var(--snicol-text-xs);
   --text-sm: var(--snicol-text-sm);
   --text-base: var(--snicol-text-base);
@@ -40,6 +77,8 @@
   --text-xl: var(--snicol-text-xl);
   --text-2xl: var(--snicol-text-2xl);
   --text-3xl: var(--snicol-text-3xl);
+  --text-4xl: var(--snicol-text-4xl);
+  --text-5xl: var(--snicol-text-5xl);
   --font-weight-normal: var(--snicol-font-weight-regular);
   --font-weight-medium: var(--snicol-font-weight-medium);
   --font-weight-semibold: var(--snicol-font-weight-semibold);

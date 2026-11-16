@@ -39,7 +39,7 @@ export default function DesignCatalog() {
         <section className="section" aria-labelledby="type-title">
           <div className="section-heading">
             <h2 id="type-title">Type scale</h2>
-            <p>Every named size token, set at its real weight and line height.</p>
+            <p>Display, body, hand, the section label, and the size scale.</p>
           </div>
           <TypeScale />
         </section>

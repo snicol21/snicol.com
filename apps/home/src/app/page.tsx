@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
-        <p className="eyebrow">Spencer Nicol</p>
+        <p className="section-label">Spencer Nicol</p>
         <h1 id="home-title">
           Software engineer with an eye for design and a passion for automation.
         </h1>

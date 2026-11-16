@@ -9,9 +9,6 @@
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--snicol-font-text);
 }
 
 a {
@@ -42,8 +39,7 @@ a {
 }
 
 .text-link,
-.footer,
-.eyebrow {
+.footer {
   color: var(--muted-foreground);
 }
 
@@ -68,16 +64,14 @@ a {
   flex: 0 0 auto;
 }
 
-.eyebrow {
-  margin: 0;
-  font-size: var(--snicol-text-sm);
-}
-
 h1,
 h2,
 h3 {
-  font-family: var(--snicol-font-display);
   letter-spacing: var(--snicol-letter-spacing-tight);
+}
+
+h3 {
+  font-family: var(--font-display);
 }
 
 h1 {
@@ -199,7 +193,7 @@ h1 {
   margin-top: 20px;
 }
 
-.project-page .eyebrow {
+.project-page .section-label {
   margin-bottom: 18px;
 }
 

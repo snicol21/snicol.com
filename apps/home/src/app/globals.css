@@ -28,9 +28,22 @@ body {
 
 .hero {
   display: grid;
-  max-width: 900px;
-  gap: var(--snicol-space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--snicol-space-8);
   padding: clamp(4rem, 11vw, 8rem) var(--snicol-space-8);
+}
+
+.hero-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--snicol-space-6);
+}
+
+.hero-media {
+  width: 100%;
+  min-width: 0;
+  max-width: 640px;
 }
 
 .hero h1,
@@ -98,6 +111,16 @@ body {
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
   font-size: var(--snicol-text-xs);
+}
+
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  }
+
+  .hero-media {
+    max-width: none;
+  }
 }
 
 @media (max-width: 640px) {

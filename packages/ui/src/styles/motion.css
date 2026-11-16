@@ -58,7 +58,9 @@ a.snicol-link:focus-visible {
   color: var(--foreground);
 }
 
-.site-shell-theme-icon {
+.site-shell-theme-icon,
+.wasatch-celestial,
+.wasatch-skier {
   transition-property: transform, opacity;
   transition-duration: var(--snicol-duration-spring);
   transition-timing-function: var(--snicol-ease-spring);
@@ -84,6 +86,38 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   transform: rotate(0deg) scale(1);
 }
 
+.wasatch-celestial[data-body="sun"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.wasatch-celestial[data-body="moon"] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+html[data-theme="dark"] .wasatch-celestial[data-body="sun"] {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.wasatch-skier {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.wasatch-scene:hover .wasatch-skier,
+.wasatch-scene:focus-visible .wasatch-skier,
+.wasatch-scene:focus-within .wasatch-skier {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="sun"] {
     opacity: 0;
@@ -93,6 +127,16 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"] {
     opacity: 1;
     transform: rotate(0deg) scale(1);
+  }
+
+  html:not([data-theme="light"]) .wasatch-celestial[data-body="sun"] {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  html:not([data-theme="light"]) .wasatch-celestial[data-body="moon"] {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -120,7 +164,24 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   html[data-theme="dark"] .site-shell-theme-icon[data-icon="sun"],
   html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"],
   html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="sun"],
-  html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"] {
+  html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"],
+  .wasatch-celestial,
+  .wasatch-celestial[data-body="sun"],
+  .wasatch-celestial[data-body="moon"],
+  html[data-theme="dark"] .wasatch-celestial[data-body="sun"],
+  html[data-theme="dark"] .wasatch-celestial[data-body="moon"],
+  html:not([data-theme="light"]) .wasatch-celestial[data-body="sun"],
+  html:not([data-theme="light"]) .wasatch-celestial[data-body="moon"] {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+
+  .wasatch-skier,
+  .wasatch-scene:hover .wasatch-skier,
+  .wasatch-scene:focus-visible .wasatch-skier,
+  .wasatch-scene:focus-within .wasatch-skier {
+    opacity: 0;
     transform: none;
     transition: none;
     animation: none;

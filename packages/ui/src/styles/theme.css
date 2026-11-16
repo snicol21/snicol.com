@@ -1,6 +1,7 @@
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./motion.css";
+@import "./illustration.css";
 
 :focus-visible {
   outline: 2px solid var(--ring);

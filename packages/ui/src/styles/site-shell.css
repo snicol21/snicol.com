@@ -46,11 +46,12 @@
 
 .site-shell-wordmark-com {
   color: var(--muted-foreground);
+  transition: color var(--snicol-duration-color-exit) var(--snicol-ease-out);
 }
 
 .site-shell-wordmark .site-shell-wordmark-n,
 .site-shell-wordmark .site-shell-wordmark-icol {
-  color: inherit;
+  color: var(--foreground);
 }
 
 .site-shell-nav {
@@ -123,8 +124,7 @@
   color: var(--foreground);
 }
 
-.site-shell-wordmark:focus-visible .site-shell-wordmark-n,
-.site-shell-wordmark:focus-visible .site-shell-wordmark-icol {
+.site-shell-wordmark:focus-visible .site-shell-wordmark-com {
   color: var(--foreground);
 }
 
@@ -246,9 +246,9 @@
     background: transparent;
   }
 
-  .site-shell-wordmark:hover .site-shell-wordmark-n,
-  .site-shell-wordmark:hover .site-shell-wordmark-icol {
+  .site-shell-wordmark:hover .site-shell-wordmark-com {
     color: var(--foreground);
+    transition-duration: var(--snicol-duration-color-enter);
   }
 }
 
@@ -274,9 +274,12 @@
   vertical-align: baseline;
 }
 
+.site-shell-wordmark-intro-s {
+  color: var(--snicol-wordmark-accent);
+}
+
 .site-shell-wordmark-intro-upper {
   position: absolute;
-  top: 0;
   left: 0;
 }
 
@@ -322,15 +325,11 @@ html[data-intro="play"] .site-shell-wordmark-intro-collapse {
 }
 
 html[data-intro="play"] .site-shell-wordmark-intro-upper {
-  animation: snicol-intro-out 150ms linear 900ms both;
+  animation: snicol-intro-out 120ms linear 780ms both;
 }
 
-html[data-intro="play"] .site-shell-wordmark-intro-s .site-shell-wordmark-intro-lower {
-  animation: snicol-intro-s 150ms linear 900ms both;
-}
-
-html[data-intro="play"] .site-shell-wordmark-intro-n .site-shell-wordmark-intro-lower {
-  animation: snicol-intro-in 150ms linear 900ms both;
+html[data-intro="play"] .site-shell-wordmark-intro-lower {
+  animation: snicol-intro-in 120ms linear 780ms both;
 }
 
 html[data-intro="play"] .site-shell-wordmark-intro-com {
@@ -346,10 +345,17 @@ html[data-intro="play"] .site-shell-wordmark-intro-com {
 @keyframes snicol-intro-collapse {
   from {
     width: var(--snicol-intro-pencer, max-content);
+    opacity: 1;
   }
 
+  24% {
+    opacity: 1;
+  }
+
+  40%,
   to {
     width: 0;
+    opacity: 0;
   }
 }
 
@@ -370,40 +376,39 @@ html[data-intro="play"] .site-shell-wordmark-intro-com {
     transform: translateX(var(--snicol-intro-nav-shift, 0px));
   }
 
+  40%,
   to {
     transform: translateX(0);
   }
 }
 
 @keyframes snicol-intro-out {
-  from {
+  0% {
     opacity: 1;
   }
 
-  to {
+  28% {
+    opacity: 0.3;
+  }
+
+  40%,
+  100% {
     opacity: 0;
   }
 }
 
 @keyframes snicol-intro-in {
-  from {
+  0%,
+  40% {
     opacity: 0;
   }
 
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes snicol-intro-s {
-  from {
-    opacity: 0;
-    color: var(--foreground);
+  52% {
+    opacity: 0.3;
   }
 
-  to {
+  100% {
     opacity: 1;
-    color: var(--snicol-wordmark-accent);
   }
 }
 

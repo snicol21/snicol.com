@@ -142,11 +142,61 @@ test("the wordmark box keeps the same width and mid-intro letters stay butted", 
       }
       const collapse = document.querySelector(".site-shell-wordmark-intro-collapse");
       const full = Number.parseFloat(getComputedStyle(intro).getPropertyValue("--snicol-intro-pencer"));
-      return { holes, glyphs: boxes.map((box) => box.glyph).join(""), width: collapse.getBoundingClientRect().width, full };
+      const doubled = [...document.querySelectorAll(".site-shell-wordmark-intro-pair")].filter((pair) => {
+        const shown = [...pair.children].filter((child) => Number.parseFloat(getComputedStyle(child).opacity) > 0.3);
+        return shown.length > 1;
+      });
+      return { holes, glyphs: boxes.map((box) => box.glyph).join(""), width: collapse.getBoundingClientRect().width, full, doubled: doubled.length };
     });
     assert.ok(gaps.width > 1 && gaps.width < gaps.full - 1, `mid-intro collapse should be partial, got ${gaps.width} of ${gaps.full}`);
     assert.match(gaps.glyphs, /^[sS].*icol$/, `mid-intro glyphs "${gaps.glyphs}" left the name`);
     assert.deepEqual(gaps.holes, [], `mid-intro glyphs "${gaps.glyphs}" have a stray gap`);
+    assert.equal(gaps.doubled, 0, "a mid-intro slot shows two glyphs above 30% opacity");
+
+    const swap = await page.evaluate(() => {
+      const samples = [];
+      for (const time of [0, 800, 830, 860, 900, 1100, 1200, 1400]) {
+        for (const animation of document.getAnimations()) animation.currentTime = time;
+        const doubled = [...document.querySelectorAll(".site-shell-wordmark-intro-pair")].filter((pair) => {
+          const shown = [...pair.children].filter((child) => Number.parseFloat(getComputedStyle(child).opacity) > 0.3);
+          return shown.length > 1;
+        }).map((pair) => pair.className);
+        samples.push({ time, doubled });
+      }
+      for (const animation of document.getAnimations()) animation.currentTime = 0;
+      const upper = document.querySelector(".site-shell-wordmark-intro-s .site-shell-wordmark-intro-upper");
+      const collapse = document.querySelector(".site-shell-wordmark-intro-collapse");
+      const nav = document.querySelector(".site-shell-nav");
+      const collapseTiming = collapse.getAnimations()[0].effect.getComputedTiming();
+      const navTiming = nav.getAnimations()[0].effect.getComputedTiming();
+      for (const animation of document.getAnimations()) animation.currentTime = 1100;
+      const faded = Number.parseFloat(getComputedStyle(collapse).opacity);
+      for (const animation of document.getAnimations()) animation.currentTime = 1400;
+      return {
+        accent: getComputedStyle(upper).color,
+        samples,
+        faded,
+        collapseDelay: collapseTiming.delay,
+        navDelay: navTiming.delay,
+        collapseDuration: collapseTiming.duration,
+        navDuration: navTiming.duration,
+        collapseEasing: collapse.getAnimations()[0].effect.getTiming().easing,
+        navEasing: nav.getAnimations()[0].effect.getTiming().easing,
+        endShift: new DOMMatrix(getComputedStyle(nav).transform).m41,
+        endWidth: collapse.getBoundingClientRect().width,
+      };
+    });
+    assert.equal(swap.accent, "rgb(209, 0, 92)", "S is not the wordmark accent at the first frame");
+    for (const sample of swap.samples) {
+      assert.deepEqual(sample.doubled, [], `time ${sample.time} shows two glyphs in one slot`);
+    }
+    assert.ok(swap.faded < 0.02, `leaving letters are still visible at 40% of the collapse (${swap.faded})`);
+    assert.equal(swap.collapseDelay, swap.navDelay);
+    assert.equal(swap.collapseDuration, swap.navDuration);
+    assert.equal(swap.collapseEasing, swap.navEasing);
+    assert.equal(swap.collapseDelay + swap.collapseDuration, 1400);
+    assert.ok(Math.abs(swap.endShift) < 1, "the nav and the collapse do not finish together");
+    assert.ok(swap.endWidth < 1, "the collapse has not finished when the nav returns");
 
     await page.evaluate(() => {
       for (const animation of document.getAnimations()) animation.currentTime = 1600;

@@ -23,8 +23,8 @@ export default function DesignCatalog() {
           </Badge>
           <h1 id="catalog-title">The design catalog for @snicol/ui</h1>
           <p>
-            Tokens, type scale, component states, and the real home and portfolio pages that consume them. Verify a
-            change here before it reaches production.
+            Tokens, type scale, motion, component states, and the real home and portfolio pages that consume them.
+            Verify a change here before it reaches production.
           </p>
         </section>
 
@@ -42,6 +42,16 @@ export default function DesignCatalog() {
             <p>Display, body, hand, the section label, and the size scale.</p>
           </div>
           <TypeScale />
+        </section>
+
+        <section className="section" aria-labelledby="motion-title">
+          <div className="section-heading">
+            <h2 id="motion-title">Motion</h2>
+            <p>Spring tokens, lift, press, and boop.</p>
+          </div>
+          <Link className="text-link" href="/motion">
+            Open the motion page
+          </Link>
         </section>
 
         <section className="section" aria-labelledby="components-title">

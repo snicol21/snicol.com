@@ -94,8 +94,8 @@ const expectedKeys = {
   radii: ["none", "sm", "md", "lg", "pill"],
   shadows: ["subtle", "raised", "glow"],
   motion: {
-    durations: ["instant", "fast", "normal", "slow"],
-    easings: ["standard"],
+    durations: ["instant", "fast", "normal", "slow", "spring"],
+    easings: ["standard", "spring"],
   },
 };
 
@@ -105,6 +105,16 @@ function keys(value) {
 
 function kebabCase(value) {
   return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function motionDurationProperty(name) {
+  if (name === "spring") return "--snicol-duration-spring";
+  return `--snicol-motion-duration-${name}`;
+}
+
+function motionEasingProperty(name) {
+  if (name === "spring") return "--snicol-ease-spring";
+  return `--snicol-motion-easing-${name}`;
 }
 
 function assertCssValue(css, property, value) {
@@ -263,12 +273,15 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
     assert.ok(themeCss.includes(`--shadow-${shadow}: var(--snicol-shadow-${shadow});`));
   }
   for (const [duration, value] of Object.entries(snicolTheme.motion.durations)) {
-    assertCssValue(tokenCss, `--snicol-motion-duration-${duration}`, value);
-    assert.ok(themeCss.includes(`--duration-${duration}: var(--snicol-motion-duration-${duration});`));
+    const property = motionDurationProperty(duration);
+    assertCssValue(tokenCss, property, value);
+    assert.ok(themeCss.includes(`--duration-${duration}: var(${property});`));
   }
+  assert.equal(snicolTheme.motion.durations.fast, "120ms");
   for (const [easing, value] of Object.entries(snicolTheme.motion.easings)) {
-    assertCssValue(tokenCss, `--snicol-motion-easing-${easing}`, value);
-    assert.ok(themeCss.includes(`--ease-${easing}: var(--snicol-motion-easing-${easing});`));
+    const property = motionEasingProperty(easing);
+    assertCssValue(tokenCss, property, value);
+    assert.ok(themeCss.includes(`--ease-${easing}: var(${property});`));
   }
   for (const [tracking, value] of Object.entries(snicolTheme.typography.letterSpacing)) {
     assertCssValue(tokenCss, `--snicol-letter-spacing-${tracking}`, value);

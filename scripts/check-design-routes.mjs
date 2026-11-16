@@ -13,6 +13,7 @@ async function check(path, status, text, contentType) {
 await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
+await check("/design/motion", 200, /prefers-reduced-motion/, /text\/html/);
 await check("/design/not-a-real-route", 404, null, /text\/html/);
 
 const overview = await (await fetch(new URL("/design", standaloneDesignOrigin))).text();

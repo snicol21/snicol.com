@@ -6,7 +6,7 @@ import { useBoop } from "../use-boop";
 const navBoop = {
   x: 1,
   y: -1,
-  rotation: -6,
+  rotation: 0,
   scale: 1.02,
   timing: 160,
 } as const;

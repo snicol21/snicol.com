@@ -80,7 +80,7 @@ Both classes transition `transform` with `--snicol-duration-spring` and `--snico
 
 `snicol-link` transitions `color` and `text-decoration-color` for `--snicol-motion-duration-fast`. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
 
-`SiteNav` puts `useBoop` on each primary route. The boop is small (`x` 1, `y` -1, rotation -6, scale 1.02) and springs back after 160ms. The wordmark does not boop.
+`SiteNav` puts `useBoop` on each primary route. The boop nudges the pill (`x` 1, `y` -1, rotation 0, scale 1.02) and springs back after 160ms. The wordmark does not boop.
 
 `SiteDisplayControl` keeps the system, light, and dark radios and their labels. A sun icon and a moon icon sit beside that group. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme. The icons cross-fade with rotate and scale, using the spring duration and the spring ease.
 

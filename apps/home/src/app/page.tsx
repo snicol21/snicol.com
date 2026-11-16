@@ -1,28 +1,31 @@
 import { Button } from "@snicol/ui/components/ui/button";
 
 const focusItems = [
-  "Thoughtful interfaces",
-  "Small, useful tools",
-  "Work that stays human",
+  "Turning messy data into something useful",
+  "Automating the busywork",
+  "Software that helps patients own their health data",
 ] as const;
 
 export default function Home() {
   return (
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
-        <p className="eyebrow">Independent maker</p>
-        <h1 id="home-title">Ideas made clear, useful, and quietly memorable.</h1>
+        <p className="eyebrow">Spencer Nicol</p>
+        <h1 id="home-title">
+          Software engineer with an eye for design and a passion for automation.
+        </h1>
         <p className="lede">
-          Snicol is a small digital home for experiments, selected work, and the
-          details that make products feel considered.
+          I&apos;ve spent more than a decade building software in healthcare, from
+          data architecture to full-stack web apps. I like finding simple answers
+          to complex problems, and letting the computer do the work it should.
         </p>
         <Button asChild size="lg">
-          <a href="/portfolio">Explore the work</a>
+          <a href="/work">See my work</a>
         </Button>
       </section>
 
       <section className="focus" aria-labelledby="focus-title">
-        <h2 id="focus-title">A few things I care about</h2>
+        <h2 id="focus-title">What I care about</h2>
         <ul>
           {focusItems.map((item) => (
             <li key={item}>{item}</li>
@@ -31,8 +34,8 @@ export default function Home() {
       </section>
 
       <footer className="footer">
-        <span>Based in the small moments.</span>
-        <span>© 2026 Snicol</span>
+        <span>Salt Lake City, Utah</span>
+        <span>© 2026 Spencer Nicol</span>
       </footer>
     </main>
   );

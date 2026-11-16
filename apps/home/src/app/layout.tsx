@@ -6,8 +6,9 @@ import { themeBootstrapScript } from "@snicol/ui/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Snicol | Independent maker",
-  description: "A small digital home for experiments and selected work.",
+  title: "Spencer Nicol | Software engineer",
+  description:
+    "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
   icons: siteIcons,
   manifest: siteManifest,
 };

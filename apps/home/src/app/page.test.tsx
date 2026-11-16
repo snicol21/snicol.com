@@ -47,29 +47,33 @@ test("Home keeps its landing content without adding page-level shell controls", 
 
   assert.equal(
     screen.getByRole("heading", {
-      name: "Ideas made clear, useful, and quietly memorable.",
+      name: "Software engineer with an eye for design and a passion for automation.",
       level: 1,
     }).textContent,
-    "Ideas made clear, useful, and quietly memorable.",
+    "Software engineer with an eye for design and a passion for automation.",
   );
   assert.equal(
     screen.getByText(
-      "Snicol is a small digital home for experiments, selected work, and the details that make products feel considered.",
+      "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
     ).textContent,
-    "Snicol is a small digital home for experiments, selected work, and the details that make products feel considered.",
+    "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
   );
   assert.equal(
-    screen.getByRole("link", { name: "Explore the work" }).getAttribute("href"),
-    "/portfolio",
+    screen.getByRole("link", { name: "See my work" }).getAttribute("href"),
+    "/work",
   );
   assert.equal(
-    screen.getByRole("heading", { name: "A few things I care about", level: 2 }).textContent,
-    "A few things I care about",
+    screen.getByRole("heading", { name: "What I care about", level: 2 }).textContent,
+    "What I care about",
   );
   assert.deepEqual(
     Array.from(screen.getByRole("list").querySelectorAll("li"), (item) => item.textContent),
-    ["Thoughtful interfaces", "Small, useful tools", "Work that stays human"],
+    [
+      "Turning messy data into something useful",
+      "Automating the busywork",
+      "Software that helps patients own their health data",
+    ],
   );
-  assert.equal(screen.getByText("Based in the small moments.").textContent, "Based in the small moments.");
-  assert.equal(screen.getByText("© 2026 Snicol").textContent, "© 2026 Snicol");
+  assert.equal(screen.getByText("Salt Lake City, Utah").textContent, "Salt Lake City, Utah");
+  assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
 });

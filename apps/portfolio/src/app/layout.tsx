@@ -4,7 +4,6 @@ import { siteIcons } from "@snicol/ui/site-icons";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import { PortfolioShell } from "./portfolio-shell";
 import "./globals.css";
-import "@snicol/ui/styles.css";
 
 export const metadata: Metadata = {
   title: "Portfolio | Snicol",

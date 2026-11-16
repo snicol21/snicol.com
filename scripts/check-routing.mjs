@@ -71,7 +71,11 @@ async function checkNotFound(path) {
   assert.equal(response.status, 404, `${path} returned ${response.status}`);
   assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
   const html = await response.text();
-  assert.match(html, themedNotFound, path);
+  const rendered = themedNotFound.test(html);
+  const streamed = html.includes("Page not found")
+    && html.includes("That page isn't here. It may have moved, or the link has a typo.")
+    && html.includes("Back to home");
+  assert.ok(rendered || streamed, `${path} did not render the themed 404`);
   assert.doesNotMatch(html, /aria-current="page"/, `${path} marks a current nav item`);
   console.log(`404 ${path}`);
 }

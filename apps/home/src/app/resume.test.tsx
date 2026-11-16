@@ -66,16 +66,30 @@ test("Resume renders the name and a Download PDF link without page-level shell c
     "https://github.com/snicol21",
   );
   assert.equal(
-    screen.getByRole("link", { name: "https://www.ncbi.nlm.nih.gov/pubmed/29661634" }).getAttribute("href"),
+    screen.getByText("Principal Platform Engineer, Salt Lake City, Utah").textContent,
+    "Principal Platform Engineer, Salt Lake City, Utah",
+  );
+  assert.equal(
+    screen.getByText(
+      "Keep growing the Admin Console and SMART on FHIR integration work started in the previous role.",
+    ).textContent,
+    "Keep growing the Admin Console and SMART on FHIR integration work started in the previous role.",
+  );
+  assert.equal(
+    screen
+      .getByRole("link", {
+        name: "Assessing patient risk of central line-associated bacteremia via machine learning",
+      })
+      .getAttribute("href"),
     "https://www.ncbi.nlm.nih.gov/pubmed/29661634",
   );
   assert.equal(
     screen
       .getByRole("link", {
-        name: "http://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
+        name: "Leveraging Internal Knowledge to Create a Central Line Associated Bloodstream Infection Surveillance and Reporting Tool",
       })
       .getAttribute("href"),
-    "http://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
+    "https://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
   );
 
   assert.deepEqual(

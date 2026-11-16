@@ -275,12 +275,22 @@ body {
 .resume-meta {
   color: var(--muted-foreground);
   font-size: var(--snicol-text-sm);
+  font-weight: var(--snicol-font-weight-regular);
   line-height: var(--snicol-line-height-normal);
 }
 
 .resume ul {
   margin: 0;
   padding-left: 1.25rem;
+  list-style-type: disc;
+}
+
+.resume li::marker {
+  color: var(--muted-foreground);
+}
+
+.resume-print-url {
+  display: none;
 }
 
 .resume li + li {
@@ -342,6 +352,17 @@ body {
     list-style-type: disc;
   }
 
+  .resume-print-url {
+    display: inline;
+    overflow-wrap: anywhere;
+  }
+
+  .resume-meta {
+    color: var(--muted-foreground);
+    font-size: 9.5pt;
+    font-weight: var(--snicol-font-weight-regular);
+  }
+
   .resume,
   .resume-column {
     width: auto;
@@ -368,6 +389,10 @@ body {
     gap: 0.25rem;
   }
 
+  .resume-roles:has(> .resume-role-block) {
+    gap: 8pt;
+  }
+
   .resume-tagline,
   .resume-summary,
   .resume-skills,
@@ -378,10 +403,6 @@ body {
   .resume-contacts {
     font-size: 10.5pt;
     line-height: 1.35;
-  }
-
-  .resume-meta {
-    font-size: 9.5pt;
   }
 
   .resume li + li {

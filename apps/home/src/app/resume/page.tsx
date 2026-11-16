@@ -15,12 +15,13 @@ type ResumeRole = {
 };
 
 type ResumePublication = {
-  lead: string;
+  title: string;
+  venue: string;
   url: string;
   bullets: readonly string[];
 };
 
-const tagline = "Software engineer, Salt Lake City, Utah";
+const tagline = "Principal Platform Engineer, Salt Lake City, Utah";
 
 const contacts = [
   { label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
@@ -39,7 +40,7 @@ const experience = [
     bullets: [
       "Lead a team of three engineers building Automated Insights, a research app that turns plain-language requests into patient cohorts.",
       "Own the front-end design, including real-time streaming responses and rich, interactive cohort views for researchers.",
-      "Kept growing the Admin Console and SMART on FHIR integration work started in the previous role.",
+      "Keep growing the Admin Console and SMART on FHIR integration work started in the previous role.",
     ],
   },
   {
@@ -106,15 +107,17 @@ const skills =
 
 const publications = [
   {
-    lead: "Assessing patient risk of central line-associated bacteremia via machine learning. National Center for Biotechnology Information (PubMed), April 2018.",
+    title: "Assessing patient risk of central line-associated bacteremia via machine learning",
+    venue: "National Center for Biotechnology Information (PubMed), April 2018.",
     url: "https://www.ncbi.nlm.nih.gov/pubmed/29661634",
     bullets: [
       "Built features for a model that predicts central line-associated bloodstream infections (CLABSI), using 70,218 patient encounters from a large academic health system. The study found 15 variables that matter for prediction.",
     ],
   },
   {
-    lead: "Leveraging Internal Knowledge to Create a Central Line Associated Bloodstream Infection Surveillance and Reporting Tool. American Journal of Infection Control (AJIC), June 2013.",
-    url: "http://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
+    title: "Leveraging Internal Knowledge to Create a Central Line Associated Bloodstream Infection Surveillance and Reporting Tool",
+    venue: "American Journal of Infection Control (AJIC), June 2013.",
+    url: "https://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
     bullets: [
       "Helped build electronic algorithms for CLABSI surveillance that cut the time needed for CDC reporting by more than 90 percent.",
     ],
@@ -211,7 +214,8 @@ export default function ResumePage() {
             {publications.map((publication) => (
               <div className="resume-publication" key={publication.url}>
                 <p>
-                  {publication.lead} <a href={publication.url}>{publication.url}</a>
+                  <a href={publication.url}>{publication.title}</a>. {publication.venue}{" "}
+                  <span className="resume-print-url">{publication.url}</span>
                 </p>
                 <ul>
                   {publication.bullets.map((bullet) => (

@@ -17,7 +17,7 @@ const requiredUrls = [
   "https://www.linkedin.com/in/snicol21",
   "https://github.com/snicol21",
   "https://www.ncbi.nlm.nih.gov/pubmed/29661634",
-  "http://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
+  "https://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
 ];
 
 function pdfPageCount(bytes) {

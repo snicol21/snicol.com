@@ -140,4 +140,50 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, `snicol-boop`, and `snicol-link` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`. The sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant. The route lamp uses `snicol-boop`, so the same block sets its transform to `none`. `useBoop` also leaves the pill and the lamp at rest while that query matches.
+`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, `snicol-boop`, and `snicol-link` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`. The sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant. The route lamp uses `snicol-boop`, so the same block sets its transform to `none`. `useBoop` also leaves the pill and the lamp at rest while that query matches. The Wasatch sun, moon, and skier use that same block. See Hero illustration.
+
+## Hero illustration
+
+`MediaFrame` is the framed slot for the home hero. Import it from `@snicol/ui/components/media-frame`.
+
+The frame is `width: 100%` with aspect ratio `8 / 5`, so the slot has a height before the drawing paints. The radius is `--snicol-radius-lg` (1rem). The border is `--border`. Light theme adds a shadow of `0 8px 20px` mixed from `--brand` at 14%. `html[data-theme="dark"]` removes that shadow, and so does a dark `prefers-color-scheme` when `data-theme` is not `light`.
+
+Omit `media` to draw the Wasatch skyline. Pass a photo to show that image in the same frame. The frame size does not change.
+
+```tsx
+import { MediaFrame } from "@snicol/ui/components/media-frame";
+
+export function Hero() {
+	return (
+		<>
+			<MediaFrame />
+			<MediaFrame
+				media={{
+					kind: "photo",
+					src: "/photos/wasatch.jpg",
+					alt: "Wasatch mountains from the Salt Lake valley",
+				}}
+			/>
+		</>
+	);
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `kind` | yes | `"illustration"` draws the skyline. `"photo"` renders an image. |
+| `src` | photo only | Image URL. The image covers the frame with `object-fit: cover`. |
+| `alt` | photo only | Accessible name of the photo. |
+| `className` | no | Extra class on the frame. Home passes `hero-media`. |
+
+The drawing is inline SVG. Fills use `var(--background)`, `var(--foreground)`, `var(--brand)`, `var(--brand-deep)`, `var(--brand-sun)`, `var(--brand-pop)`, and `color-mix` of those variables. The SVG does not contain a hex color, and no script reads the theme.
+
+Light shows the sun. Dark shows the moon and four stars. `html[data-theme="dark"]` selects the moon. A dark `prefers-color-scheme` selects the moon when `data-theme` is not `light`. `data-theme="light"` keeps the sun. The visible body fades and rises over `--snicol-duration-spring` with `--snicol-ease-spring`.
+
+The frame is an image named `Wasatch mountains`. Hover, `:focus-visible`, or `:focus-within` shows a small skier on the ridge. The skier has no text. The heading, the introduction, and the work link stay ahead of the frame in the document.
+
+Home renders `MediaFrame` with the drawing. The catalog page at `/design/wasatch` renders the same component.
+
+### Reduced motion
+
+The Wasatch sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none` inside the single reduced-motion block in `src/styles/motion.css`. The swap is instant. The skier stays at `opacity: 0` on hover and on focus.

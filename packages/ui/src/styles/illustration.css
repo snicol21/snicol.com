@@ -1,0 +1,85 @@
+.media-frame {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  aspect-ratio: 8 / 5;
+  border: 1px solid var(--border);
+  border-radius: var(--snicol-radius-lg);
+  background: var(--background);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+html[data-theme="dark"] .media-frame {
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .media-frame {
+    box-shadow: none;
+  }
+}
+
+.media-frame-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.wasatch-svg,
+.media-frame-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.media-frame-photo {
+  object-fit: cover;
+}
+
+.wasatch-sky {
+  fill: color-mix(in srgb, var(--brand-deep) 14%, var(--background));
+}
+
+.wasatch-celestial[data-body="sun"] {
+  fill: var(--brand-sun);
+}
+
+.wasatch-celestial[data-body="moon"] {
+  fill: var(--foreground);
+}
+
+.wasatch-star {
+  fill: var(--brand-sun);
+}
+
+.wasatch-far {
+  fill: color-mix(in srgb, var(--brand) 36%, var(--background));
+}
+
+.wasatch-near {
+  fill: color-mix(in srgb, var(--foreground) 84%, var(--brand-deep));
+}
+
+.wasatch-valley {
+  fill: color-mix(in srgb, var(--foreground) 10%, var(--background));
+}
+
+.wasatch-celestial,
+.wasatch-skier {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wasatch-skier {
+  fill: var(--brand-pop);
+  stroke: var(--brand-pop);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wasatch-skier path {
+  fill: none;
+}

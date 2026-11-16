@@ -11,6 +11,7 @@
     "auth:hash": "pnpm --filter @snicol/auth exec node --import tsx ./scripts/hash.mjs",
     "auth:secret": "node packages/auth/scripts/secret.mjs",
     "check:routes": "node scripts/check-routing.mjs",
+    "icons:generate": "node scripts/generate-icons.mjs",
     "resume:pdf": "node scripts/resume-pdf.mjs",
     "registry:proof": "node scripts/design-registry.mjs proof",
     "config:vercel": "node scripts/generate-vercel.mjs",
@@ -19,6 +20,7 @@
   "devDependencies": {
     "concurrently": "^9.2.1",
     "http-proxy": "^1.18.1",
-    "playwright": "^1.63.0"
+    "playwright": "^1.63.0",
+    "sharp": "0.35.5"
   }
 }

@@ -49,6 +49,7 @@ test("Resume renders the name and a Download PDF link without page-level shell c
     screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
     "Spencer Nicol",
   );
+  assert.equal(screen.getByText("Resume").className, "section-label");
   const download = screen.getByRole("link", { name: "Download PDF" });
   assert.equal(download.getAttribute("href"), "/resume.pdf");
   assert.equal(download.getAttribute("download"), "resume.pdf");

@@ -8,7 +8,7 @@ export function HomeShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <SiteShell activeSection={pathname === "/resume" ? undefined : "home"}>
+    <SiteShell activeSection={pathname === "/" ? "home" : undefined}>
       {children}
     </SiteShell>
   );

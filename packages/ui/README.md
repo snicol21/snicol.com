@@ -14,7 +14,7 @@ Add the workspace dependency:
 
 Import the theme stylesheet. It defines the color tokens, maps `--primary`, `--primary-foreground`, and `--ring` to brand, and paints the page background and text. The same import loads the self-hosted faces and the motion helpers below. Do not add a font import in the app.
 
-Body text uses IBM Plex Sans Variable (`--font-sans`). The wordmark, `h1`, and `h2` use Bricolage Grotesque Variable (`--font-display`). Caveat (`--font-hand`, class `font-hand`) is the aside face. A section label uses the `section-label` class: uppercase, `0.875rem`, `0.14em` tracking, and `var(--brand-pop)`.
+Body text uses IBM Plex Sans Variable (`--font-sans`). The wordmark, `h1`, `h2`, and `h3` use Bricolage Grotesque Variable (`--font-display`). Caveat (`--font-hand`, class `font-hand`) is the aside face. A section label uses the `section-label` class: uppercase, `0.875rem`, `0.14em` tracking, and `var(--brand-pop)`.
 
 ```tsx
 import "@snicol/ui/styles.css";
@@ -49,6 +49,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 ```
 
 Pass `activeSection` as `"home"`, `"work"`, or `"design"`. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
+
+Print uses the light tokens. Both dark token blocks are inside `@media screen`, so a page set to dark still prints with the light palette.
+
+Unknown routes render `NotFound` from `@snicol/ui/components/not-found`. Each app re-exports that component from `app/not-found.tsx`. The page uses the background token, a display-face heading, one line of copy, and the primary button linking to `/`. No navigation item is current on that page.
 
 The wordmark is the Home link. Its accessible name is `Snicol`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The wordmark is the word only. The tile is the favicon, and the bar does not render it.
 

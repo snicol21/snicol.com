@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SiteShell } from "@snicol/ui/components/site-shell";
 import { TooltipProvider } from "@snicol/ui/components/ui/tooltip";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { themeBootstrapScript } from "@snicol/ui/theme";
+import { DesignShell } from "./design-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,9 +20,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body>
-        <SiteShell activeSection="design">
+        <DesignShell>
           <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-        </SiteShell>
+        </DesignShell>
       </body>
     </html>
   );

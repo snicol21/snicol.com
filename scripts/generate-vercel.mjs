@@ -3,6 +3,7 @@ import { redirects, rewrites } from "./routes.mjs";
 
 const config = {
   $schema: "https://openapi.vercel.sh/vercel.json",
+  ignoreCommand: 'node "$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs" apps/proxy',
   redirects,
   rewrites: rewrites(process.env),
 };

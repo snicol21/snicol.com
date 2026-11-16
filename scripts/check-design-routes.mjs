@@ -15,7 +15,15 @@ await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
 await check("/design/motion", 200, /prefers-reduced-motion/, /text\/html/);
 await check("/design/wasatch", 200, /Wasatch mountains/, /text\/html/);
-await check("/design/not-a-real-route", 404, null, /text\/html/);
+const themedNotFound =
+  /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?That page isn(?:'|&#39;|&#x27;)t here\. It may have moved, or the link has a typo\.[\s\S]*?<a [^>]*href="\/"[^>]*>Back to home<\/a>/;
+const missing = await fetch(new URL("/design/not-a-real-route", standaloneDesignOrigin));
+assert.equal(missing.status, 404, `/design/not-a-real-route returned ${missing.status}`);
+assert.match(missing.headers.get("content-type") ?? "", /text\/html/);
+const missingHtml = await missing.text();
+assert.match(missingHtml, themedNotFound, "/design/not-a-real-route");
+assert.doesNotMatch(missingHtml, /aria-current="page"/, "design 404 marks a current nav item");
+console.log("404 /design/not-a-real-route");
 
 const overview = await (await fetch(new URL("/design", standaloneDesignOrigin))).text();
 const asset = overview.match(/href="(\/design\/_next\/static\/[^"]+\.css)"/)?.[1];

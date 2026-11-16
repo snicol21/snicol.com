@@ -148,8 +148,8 @@ test("opening the project disclosure reveals its detail and case-study destinati
 
 test("the root layout wraps portfolio routes in the shared Work shell", () => {
   const rootLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
-  assert.match(rootLayout, /import \{ SiteShell \} from "@snicol\/ui\/components\/site-shell"/);
-  assert.match(rootLayout, /<SiteShell activeSection="work">\s*\{children\}\s*<\/SiteShell>/);
+  assert.match(rootLayout, /import \{ PortfolioShell \} from "\.\/portfolio-shell"/);
+  assert.match(rootLayout, /<PortfolioShell>\s*\{children\}\s*<\/PortfolioShell>/);
 
   renderPortfolioRoute(
     <main className="portfolio-shell">

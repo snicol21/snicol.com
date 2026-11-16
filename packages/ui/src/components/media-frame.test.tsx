@@ -94,8 +94,11 @@ test("the drawing stays under 2.5 KB and paints with illustration tokens", () =>
   assert.match(tokenCss, /--snicol-illo-sky:\s*color-mix\(in srgb, var\(--brand\) 7%, var\(--background\)\);/);
   assert.match(tokenCss, /--snicol-illo-ground:\s*color-mix\(in srgb, var\(--brand\) 4%, var\(--background\)\);/);
 
-  const darkAttribute = tokenCss.slice(tokenCss.indexOf(':root[data-theme="dark"]'), tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
-  const darkScheme = tokenCss.slice(tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
+  const darkAttribute = tokenCss.slice(
+    tokenCss.indexOf(':root[data-theme="dark"]'),
+    tokenCss.indexOf("@media screen and (prefers-color-scheme: dark)"),
+  );
+  const darkScheme = tokenCss.slice(tokenCss.indexOf("@media screen and (prefers-color-scheme: dark)"));
   for (const block of [darkAttribute, darkScheme]) {
     assert.match(block, /--snicol-illo-sky:\s*color-mix\(in srgb, var\(--brand-deep\) 14%, var\(--background\)\);/);
     assert.match(block, /--snicol-illo-far:\s*color-mix\(in srgb, var\(--brand\) 36%, var\(--background\)\);/);

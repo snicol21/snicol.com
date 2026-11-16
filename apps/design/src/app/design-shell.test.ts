@@ -10,8 +10,8 @@ const motionSource = readFileSync(new URL("./motion/page.tsx", import.meta.url),
 const wasatchSource = readFileSync(new URL("./wasatch/page.tsx", import.meta.url), "utf8");
 
 test("the root layout wraps every design route in the shared Design shell", () => {
-  assert.match(layoutSource, /import \{ SiteShell \} from "@snicol\/ui\/components\/site-shell"/);
-  assert.match(layoutSource, /<SiteShell activeSection="design">\s*<TooltipProvider/);
+  assert.match(layoutSource, /import \{ DesignShell \} from "\.\/design-shell"/);
+  assert.match(layoutSource, /<DesignShell>\s*<TooltipProvider/);
   assert.doesNotMatch(layoutSource, /@snicol\/ui\/components"/);
 });
 

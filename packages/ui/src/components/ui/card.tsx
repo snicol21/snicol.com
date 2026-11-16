@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 
 const cardClassName =
-  "snicol-lift snicol-card flex flex-col gap-6 rounded-xl border border-border bg-card py-6 text-card-foreground shadow-sm"
+  "snicol-card flex flex-col gap-6 rounded-xl border border-border bg-card py-6 text-card-foreground shadow-sm"
 
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
@@ -18,7 +18,7 @@ function CardLink({ className, ...props }: React.ComponentProps<"a"> & { readonl
   return (
     <a
       data-slot="card"
-      className={cn(cardClassName, "snicol-press no-underline", className)}
+      className={cn(cardClassName, "snicol-lift snicol-press no-underline", className)}
       {...props}
     />
   )

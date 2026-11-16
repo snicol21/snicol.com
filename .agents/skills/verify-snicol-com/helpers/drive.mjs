@@ -44,6 +44,7 @@ const pageErrors = [];
 const hydrationErrors = [];
 page.on("requestfailed", (request) => {
   if (homeFeature && request.url().includes("_browser_dev_hmr-client_")) return;
+  if (request.url().includes("/api/session") && request.failure()?.errorText === "net::ERR_ABORTED") return;
   failedRequests.push(
     `${request.method()} ${request.url()} (${request.failure()?.errorText ?? "unknown error"})`,
   );
@@ -112,6 +113,94 @@ async function assertPhoneBar() {
   assert.equal(layout.toggleAfterWordmark, true, "Theme toggle should follow the wordmark");
   assert.equal(layout.menuAfterToggle, true, "Menu button should follow the theme toggle");
   return layout;
+}
+
+async function assertStaticCardHover(path) {
+  const card = page.locator("[data-slot='card']").first();
+  const before = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      transform: style.transform,
+      boxShadow: style.boxShadow,
+      transitionProperty: style.transitionProperty,
+    };
+  });
+  await card.hover();
+  const after = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      transform: style.transform,
+      boxShadow: style.boxShadow,
+      transitionProperty: style.transitionProperty,
+    };
+  });
+  assert.equal(after.transform, before.transform, `${path} card moved on hover`);
+  assert.equal(after.boxShadow, before.boxShadow, `${path} card shadow changed on hover`);
+  assert.equal(after.transitionProperty.includes("transform"), false, `${path} card transitions transform`);
+}
+
+async function assertResumeFrame(path, title) {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
+  assert.equal(await page.title(), title);
+  const desktop = await page.evaluate(() => {
+    const frame = document.querySelector(".site-frame");
+    const layout = document.querySelector(".resume-layout");
+    const sidebar = document.querySelector(".resume-sidebar");
+    const main = document.querySelector(".resume-main");
+    const cards = [...document.querySelectorAll("[data-slot='card']")];
+    const sidebarBox = sidebar.getBoundingClientRect();
+    const mainBox = main.getBoundingClientRect();
+    return {
+      frameWidth: frame.getBoundingClientRect().width,
+      columns: getComputedStyle(layout).gridTemplateColumns.split(" ").filter(Boolean).length,
+      sidebarSticky: getComputedStyle(sidebar).position,
+      sideBySide: sidebarBox.right <= mainBox.left + 1
+        && sidebarBox.top < mainBox.bottom
+        && mainBox.top < sidebarBox.bottom,
+      liftedCards: cards.filter((card) => card.classList.contains("snicol-lift")).length,
+      cardCount: cards.length,
+    };
+  });
+  assert.equal(desktop.columns, 2, `${path} should use two columns at 1440px`);
+  assert.equal(desktop.sidebarSticky, "sticky", `${path} sidebar should stick at 1440px`);
+  assert.equal(desktop.sideBySide, true, `${path} sidebar should sit left of the main column`);
+  assert.equal(desktop.liftedCards, 0, `${path} cards should not carry lift`);
+  assert.ok(desktop.cardCount > 0, `${path} should render cards`);
+  await page.screenshot({
+    path: resolve(evidenceDir, `${path.slice(1)}-desktop.png`),
+    fullPage: true,
+  });
+  await assertStaticCardHover(path);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const phone = await page.evaluate(() => {
+    const layout = document.querySelector(".resume-layout");
+    const sidebar = document.querySelector(".resume-sidebar");
+    const main = document.querySelector(".resume-main");
+    const sidebarBox = sidebar.getBoundingClientRect();
+    const mainBox = main.getBoundingClientRect();
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      columns: getComputedStyle(layout).gridTemplateColumns.split(" ").filter(Boolean).length,
+      stacked: mainBox.bottom <= sidebarBox.top + 1 || sidebarBox.bottom <= mainBox.top + 1,
+      sidebarSticky: getComputedStyle(sidebar).position,
+    };
+  });
+  assert.ok(
+    phone.scrollWidth <= phone.clientWidth,
+    `${path} overflows at 375px: ${JSON.stringify(phone)}`,
+  );
+  assert.equal(phone.columns, 1, `${path} should use one column at 375px`);
+  assert.equal(phone.stacked, true, `${path} columns should stack at 375px`);
+  assert.notEqual(phone.sidebarSticky, "sticky", `${path} sidebar should not stick at 375px`);
+  await page.screenshot({
+    path: resolve(evidenceDir, `${path.slice(1)}-mobile.png`),
+    fullPage: true,
+  });
+  return desktop.frameWidth;
 }
 
 await context.tracing.start({ screenshots: true, snapshots: true });
@@ -486,7 +575,7 @@ async function driveHomePortfolio() {
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
   );
-  const portal = page.getByRole("list");
+  const portal = page.locator("ul.portal");
   assert.equal(await portal.getByRole("link", { name: "Portfolio" }).getAttribute("href"), "/portfolio");
   assert.equal(await portal.getByRole("link", { name: "Design" }).getAttribute("href"), "/design");
   assert.equal(await portal.getByRole("link", { name: "Now" }).getAttribute("href"), "/now");
@@ -667,17 +756,37 @@ async function driveHomePortfolio() {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const portalCard = page.locator(".portal-card").first();
+  await portalCard.scrollIntoViewIfNeeded();
+  const portalBefore = await portalCard.evaluate((element) => getComputedStyle(element).transform);
+  await portalCard.hover();
+  const portalAfter = await portalCard.evaluate((element) => getComputedStyle(element).transform);
+  assert.notEqual(portalBefore, portalAfter, "A home portal card should lift on hover");
+  const resumeFrameWidth = await assertResumeFrame("/resume", "Resume | snicol.com");
+  const aboutFrameWidth = await assertResumeFrame("/about", "About | snicol.com");
+  assert.equal(aboutFrameWidth, resumeFrameWidth, "About and Resume should share the frame width");
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  await heading.waitFor();
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await primaryNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
   await page.getByRole("heading", { name: "Automated Insights" }).waitFor();
+  const workCard = page.locator(".work-card").first();
+  await workCard.scrollIntoViewIfNeeded();
+  const workBefore = await workCard.evaluate((element) => getComputedStyle(element).transform);
+  await workCard.hover();
+  const workAfter = await workCard.evaluate((element) => getComputedStyle(element).transform);
+  assert.notEqual(workBefore, workAfter, "A portfolio card should lift on hover");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     "light",
     "Site display preference did not apply on portfolio",
   );
   await page.screenshot({ path: resolve(evidenceDir, "02-portfolio-after-action.png"), fullPage: true });
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
   await heading.waitFor();
   assert.equal(
@@ -689,6 +798,18 @@ async function driveHomePortfolio() {
   await homeNavigation.getByRole("link", { name: "Design", exact: true }).click();
   await page.waitForURL(new URL("/design", origin).href);
   await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  const catalogRow = page.locator(".catalog-row").first();
+  await catalogRow.scrollIntoViewIfNeeded();
+  const rowBefore = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await catalogRow.hover();
+  const rowAfter = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
+  assert.notEqual(rowBefore, rowAfter, "A catalog row should tint on hover");
+  const staticCard = page.locator("[data-slot='card']").first();
+  await staticCard.scrollIntoViewIfNeeded();
+  const staticBefore = await staticCard.evaluate((element) => getComputedStyle(element).boxShadow);
+  await staticCard.hover();
+  const staticAfter = await staticCard.evaluate((element) => getComputedStyle(element).boxShadow);
+  assert.equal(staticBefore, staticAfter, "A static catalog card should not change shadow on hover");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     "light",

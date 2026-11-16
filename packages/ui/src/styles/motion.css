@@ -22,7 +22,8 @@ a.snicol-link:focus-visible {
   color: var(--foreground);
 }
 
-.snicol-card:focus-within {
+a.snicol-card:focus-within,
+button.snicol-card:focus-within {
   box-shadow: 0 12px 32px color-mix(in srgb, var(--brand) 22%, transparent);
 }
 
@@ -112,7 +113,8 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     color: var(--foreground);
   }
 
-  .snicol-card:hover {
+  a.snicol-card:hover,
+  button.snicol-card:hover {
     box-shadow: 0 12px 32px color-mix(in srgb, var(--brand) 22%, transparent);
   }
 

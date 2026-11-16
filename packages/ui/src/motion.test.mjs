@@ -63,6 +63,10 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   assert.doesNotMatch(motionCss, /html,\s*body,\s*\.site-shell-bar\s*\{[^}]*transition-property:/s);
 
   const linkRules = motionCss.slice(motionCss.indexOf(".snicol-link {"), motionCss.indexOf(".snicol-card:focus-within"));
+  assert.doesNotMatch(motionCss, /(^|[^a-z-])\.snicol-card:hover/);
+  assert.doesNotMatch(motionCss, /(^|[^a-z-])\.snicol-card:focus-within/);
+  assert.match(motionCss, /a\.snicol-card:hover,\s*button\.snicol-card:hover/);
+  assert.match(motionCss, /a\.snicol-card:focus-within,\s*button\.snicol-card:focus-within/);
   assert.doesNotMatch(linkRules, /transform/);
   assert.match(linkRules, /var\(--snicol-duration-color-exit\)/);
 

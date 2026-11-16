@@ -92,7 +92,7 @@ test("About uses the shared page frame and only marks missing personal content",
       screen.getByRole("link", { name: "What I'm building" }).getAttribute("href"),
       "/now",
     );
-    assert.equal(screen.getByRole("link", { name: "See my work" }).getAttribute("href"), "/work");
+    assert.equal(screen.getByRole("link", { name: "See my work" }).getAttribute("href"), "/portfolio");
     assert.equal(
       screen.getByRole("link", { name: "spencer.nicol@gmail.com" }).getAttribute("href"),
       "mailto:spencer.nicol@gmail.com",

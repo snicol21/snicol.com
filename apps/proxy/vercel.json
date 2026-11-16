@@ -1,13 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "node \"$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs\" apps/proxy",
-  "redirects": [
-    {
-      "source": "/work",
-      "destination": "/portfolio",
-      "permanent": false
-    }
-  ],
   "rewrites": [
     {
       "source": "/design",

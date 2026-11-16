@@ -46,7 +46,7 @@ const contacts = [
 const pageLinks = [
   { label: "See my resume", href: "/resume" },
   { label: "What I'm building", href: "/now" },
-  { label: "See my work", href: "/work" },
+  { label: "See my work", href: "/portfolio" },
 ] as const;
 
 const currentRoleBullets = [

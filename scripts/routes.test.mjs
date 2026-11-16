@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { owner, redirectResponse, redirects, rewrites } from "./routes.mjs";
+import { owner, rewrites } from "./routes.mjs";
+
+const portfolioSlugs = [
+  "automated-insights",
+  "design-system",
+  "admin-console",
+  "clabsi",
+  "hcposh",
+  "snicol-com",
+];
 
 test("design and portfolio own their base paths and descendants; home owns everything else", () => {
   assert.equal(owner("/").name, "home");
@@ -25,24 +34,17 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/resume").name, "home");
   assert.equal(owner("/resume.pdf").name, "home");
   assert.equal(owner("/work").name, "home");
+  assert.equal(owner("/work/").name, "home");
   assert.equal(owner("/work/projects/example").name, "home");
+  assert.equal(owner("/workspace").name, "home");
+  for (const slug of portfolioSlugs) {
+    assert.equal(owner(`/portfolio/${slug}`).name, "portfolio");
+    assert.equal(owner(`/work/${slug}`).name, "home");
+  }
   assert.equal(owner("/login").name, "home");
   assert.equal(owner("/logout").name, "home");
   assert.equal(owner("/admin").name, "home");
   assert.equal(owner("/admin/notes").name, "home");
-});
-
-test("only the exact /work path redirects temporarily to /portfolio", () => {
-  assert.deepEqual(redirects, [{ source: "/work", destination: "/portfolio", permanent: false }]);
-  assert.deepEqual(redirectResponse("/work"), { status: 307, location: "/portfolio" });
-  assert.deepEqual(redirectResponse("/work", "?from=alias"), {
-    status: 307,
-    location: "/portfolio?from=alias",
-  });
-  assert.equal(redirectResponse("/work/"), null);
-  assert.equal(redirectResponse("/work/projects/example"), null);
-  assert.equal(redirectResponse("/workspace"), null);
-  assert.equal(redirectResponse("/portfolio"), null);
 });
 
 test("Vercel forwards exact and nested paths to each app without stripping basePath", () => {
@@ -60,12 +62,15 @@ test("Vercel forwards exact and nested paths to each app without stripping baseP
   ]);
 });
 
-test("committed proxy config is the generated redirect plus the production rewrites", async () => {
+test("committed proxy config is the generated production rewrites and has no redirects", async () => {
   const committed = JSON.parse(await readFile(new URL("../apps/proxy/vercel.json", import.meta.url), "utf8"));
+  assert.equal(Object.hasOwn(committed, "redirects"), false);
+  const sources = committed.rewrites.map((rule) => rule.source);
+  assert.equal(sources.includes("/work"), false);
+  assert.equal(sources.includes("/work/:path*"), false);
   assert.deepEqual(committed, {
     $schema: "https://openapi.vercel.sh/vercel.json",
     ignoreCommand: 'node "$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs" apps/proxy',
-    redirects,
     rewrites: rewrites({
       DESIGN_ORIGIN: "https://snicol-com-design.vercel.app",
       PORTFOLIO_ORIGIN: "https://snicol-com-portfolio.vercel.app",

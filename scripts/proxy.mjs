@@ -1,6 +1,6 @@
 import http from "node:http";
 import proxy from "http-proxy";
-import { owner, redirectResponse } from "./routes.mjs";
+import { owner } from "./routes.mjs";
 
 function port(name, fallback) {
   const value = Number(process.env[name] ?? fallback);
@@ -36,13 +36,6 @@ const target = (request) => {
 };
 
 const server = http.createServer((request, response) => {
-  const url = new URL(request.url, "http://localhost");
-  const redirect = redirectResponse(url.pathname, url.search);
-  if (redirect) {
-    response.writeHead(redirect.status, { location: redirect.location });
-    response.end();
-    return;
-  }
   gateway.web(request, response, { target: target(request) });
 });
 server.on("upgrade", (request, socket, head) => {

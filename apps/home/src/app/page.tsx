@@ -23,7 +23,7 @@ export default function Home() {
           </p>
           <aside className="font-hand home-aside">From Salt Lake City.</aside>
           <Button asChild size="lg">
-            <a href="/work">See my work</a>
+            <a href="/portfolio">See my work</a>
           </Button>
         </div>
         <MediaFrame className="hero-media" />

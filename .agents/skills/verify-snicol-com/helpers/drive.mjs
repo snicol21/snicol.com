@@ -481,7 +481,7 @@ async function driveHomePortfolio() {
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
   );
-  assert.equal(await page.getByRole("link", { name: "See my work" }).getAttribute("href"), "/work");
+  assert.equal(await page.getByRole("link", { name: "See my work" }).getAttribute("href"), "/portfolio");
 
   const noJavaScriptContext = await browser.newContext({
     javaScriptEnabled: false,

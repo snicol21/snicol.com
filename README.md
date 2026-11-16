@@ -1,6 +1,6 @@
 # Snicol local routing slice
 
-This pnpm workspace has three independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Design owns `/design` and its descendants. Portfolio owns `/portfolio` and its descendants, including `/portfolio/automated-insights`. The local gateway on port 3002 applies those rules without changing request paths. It redirects exact `/work` to `/portfolio` with status 307. Next.js returns 404 for paths the owning app does not define.
+This pnpm workspace has three independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Design owns `/design` and its descendants. Portfolio owns `/portfolio` and its descendants, including `/portfolio/automated-insights`. The local gateway on port 3002 applies those rules without changing request paths. Next.js returns 404 for paths the owning app does not define. `/work` is one of those paths.
 
 ## Shared UI components
 
@@ -27,7 +27,7 @@ pnpm build
 pnpm check:routes
 ```
 
-Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, the `/work` redirect, `/login`, and the signed-out `/admin` redirect.
+Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, `/login`, and the signed-out `/admin` redirect.
 
 ## Sign-in
 
@@ -35,7 +35,7 @@ Home serves `/login`, `/logout`, and `/admin`. The password check, session cooki
 
 ## Production gateway
 
-The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the design and portfolio rules before the home catch-all. `apps/proxy/vercel.json` also redirects exact `/work` to `/portfolio` with status 307. A request such as `/work/projects/example` still reaches home, which returns 404. Generate `apps/proxy/vercel.json` after any application origin changes:
+The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serve-multiple-projects-under-a-single-domain) forwards the design and portfolio rules before the home catch-all. `/work` and `/work/automated-insights` reach home, which returns 404. Generate `apps/proxy/vercel.json` after any application origin changes:
 
 ```sh
 HOME_ORIGIN=https://snicol-com-home.vercel.app \

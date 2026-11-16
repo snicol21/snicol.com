@@ -5,9 +5,9 @@ The home page introduces Snicol, lists three focus areas, and shares the instrum
 ## Sub-features
 
 - Shared navigation with the `Snicol` wordmark and Home, Work, and Design routes.
-- The `Ideas made clear, useful, and quietly memorable.` introduction.
-- The `Explore the work` call to action.
-- The `A few things I care about` list and footer.
+- The `Software engineer with an eye for design and a passion for automation.` introduction.
+- The `See my work` call to action.
+- The `What I care about` list and footer.
 - The shared `Site display` control for system, light, and dark rendering.
 
 ## How to get to it (user POV)

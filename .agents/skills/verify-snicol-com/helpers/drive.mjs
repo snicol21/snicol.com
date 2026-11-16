@@ -240,7 +240,7 @@ async function drivePortfolio() {
   await primaryNavigation.getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "Ideas made clear, useful, and quietly memorable." }).waitFor();
+  await page.getByRole("heading", { name: "Software engineer with an eye for design and a passion for automation." }).waitFor();
   assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Home");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
@@ -404,7 +404,7 @@ async function drivePortfolio() {
 async function driveHomePortfolio() {
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
   const heading = page.getByRole("heading", {
-    name: "Ideas made clear, useful, and quietly memorable.",
+    name: "Software engineer with an eye for design and a passion for automation.",
   });
   await heading.waitFor();
 
@@ -413,19 +413,19 @@ async function driveHomePortfolio() {
     "Home",
     "Work",
     "Design",
-    "Independent maker",
-    "Ideas made clear, useful, and quietly memorable.",
-    "Snicol is a small digital home for experiments, selected work, and the details that make products feel considered.",
-    "Explore the work",
+    "Spencer Nicol",
+    "Software engineer with an eye for design and a passion for automation.",
+    "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
+    "See my work",
     "System",
     "Light",
     "Dark",
-    "A few things I care about",
-    "Thoughtful interfaces",
-    "Small, useful tools",
-    "Work that stays human",
-    "Based in the small moments.",
-    "© 2026 Snicol",
+    "What I care about",
+    "Turning messy data into something useful",
+    "Automating the busywork",
+    "Software that helps patients own their health data",
+    "Salt Lake City, Utah",
+    "© 2026 Spencer Nicol",
   ];
   const pageText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
   for (const text of expectedText) {
@@ -454,12 +454,12 @@ async function driveHomePortfolio() {
   const displayControl = page.locator(".site-shell-display");
   assert.equal(await displayControl.getAttribute("aria-label"), "Site display");
   assert.equal(await displayControl.getByRole("radio").count(), 3);
-  assert.equal(await page.title(), "Snicol | Independent maker");
+  assert.equal(await page.title(), "Spencer Nicol | Software engineer");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
-    "A small digital home for experiments and selected work.",
+    "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
   );
-  assert.equal(await page.getByRole("link", { name: "Explore the work" }).getAttribute("href"), "/portfolio");
+  assert.equal(await page.getByRole("link", { name: "See my work" }).getAttribute("href"), "/work");
 
   const noJavaScriptContext = await browser.newContext({
     javaScriptEnabled: false,
@@ -698,7 +698,7 @@ async function driveHomePortfolio() {
 
 async function driveDesign() {
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Ideas made clear, useful, and quietly memorable." }).waitFor();
+  await page.getByRole("heading", { name: "Software engineer with an eye for design and a passion for automation." }).waitFor();
   const homeShell = await assertSharedShell("Home");
 
   await page.locator(".site-shell-display").getByText("Light", { exact: true }).click();

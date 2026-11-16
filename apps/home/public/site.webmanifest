@@ -2,10 +2,11 @@
   "name": "Snicol",
   "short_name": "Snicol",
   "icons": [
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ],
-  "theme_color": "#f1f3f1",
-  "background_color": "#f1f3f1",
+  "theme_color": "#3b3bf0",
+  "background_color": "#fbfaf7",
   "display": "browser"
 }

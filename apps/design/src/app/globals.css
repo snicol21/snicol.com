@@ -205,10 +205,6 @@ body {
   border-bottom-right-radius: var(--radius-lg);
 }
 
-.catalog-row:hover {
-  background: var(--muted);
-}
-
 .catalog-row-title {
   font-weight: 500;
 }

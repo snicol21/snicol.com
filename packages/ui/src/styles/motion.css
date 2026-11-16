@@ -81,6 +81,18 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   opacity: 1;
 }
 
+.snicol-row {
+  transition-property: background-color;
+  transition-duration: var(--snicol-duration-color-exit);
+  transition-timing-function: var(--snicol-ease-out);
+}
+
+.site-shell-route-lamp {
+  transition-property: opacity;
+  transition-duration: var(--snicol-duration-color-exit);
+  transition-timing-function: var(--snicol-ease-out);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .snicol-lift:hover,
   .snicol-press:hover,
@@ -106,6 +118,11 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
 
   .wasatch-scene:hover .wasatch-skier {
     opacity: 1;
+  }
+
+  .snicol-row:hover {
+    background-color: var(--muted);
+    transition-duration: var(--snicol-duration-color-enter);
   }
 }
 
@@ -178,13 +195,18 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transform: scale(0.96);
   }
 
-  .site-shell-route-lamp,
   .site-shell-theme-icon,
   .wasatch-celestial,
   .wasatch-skier {
     transition-property: transform, opacity;
     transition-duration: var(--snicol-duration-spring);
     transition-timing-function: var(--snicol-ease-spring);
+  }
+
+  .site-shell-route-lamp {
+    transition-property: transform, opacity;
+    transition-duration: var(--snicol-duration-spring), var(--snicol-duration-color-exit);
+    transition-timing-function: var(--snicol-ease-spring), var(--snicol-ease-out);
   }
 
   .site-shell-route-lamp[data-booped="true"] {

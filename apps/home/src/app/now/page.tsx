@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { sitePageMetadata } from "@snicol/ui/site-title";
 
-export const metadata: Metadata = {
-  title: "What I'm building | Spencer Nicol",
+export const metadata = sitePageMetadata("Now", {
   description: "A short list of what has my attention right now.",
-};
+});
 
 const entries = [
   {

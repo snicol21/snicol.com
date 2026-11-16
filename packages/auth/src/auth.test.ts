@@ -66,7 +66,7 @@ test("a tampered or expired session cookie is rejected", async () => {
 
   const [payload, mac] = token.split(".");
   assert.ok(payload && mac);
-  const flipped = mac.slice(0, -1) + (mac.endsWith("a") ? "b" : "a");
+  const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
   assert.equal(readSession(config.config.secret, `${payload}.${flipped}`, now), undefined);
   assert.equal(readSession(config.config.secret, `${payload}${payload}.${mac}`, now), undefined);
 
@@ -265,7 +265,7 @@ test("GET /api/session reports only signedIn and does not store the response", a
 
   const [payload, mac] = token.split(".");
   assert.ok(payload && mac);
-  const flipped = mac.slice(0, -1) + (mac.endsWith("a") ? "b" : "a");
+  const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
   const tampered = await status(`${sessionCookieName}=${payload}.${flipped}; theme=dark`);
   assert.equal(tampered.response.status, 200);
   assert.equal(tampered.response.headers.get("cache-control"), "no-store");

@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import { Card } from "@snicol/ui/components/ui/card";
+import { sitePageMetadata } from "@snicol/ui/site-title";
 
-export const metadata: Metadata = {
-  title: "About | Spencer Nicol",
+export const metadata = sitePageMetadata("About", {
   description:
     "Spencer Nicol is a software engineer in Salt Lake City and Principal Platform Engineer at Mayo Clinic Platform.",
-};
+});
 
 type AboutPlaceholderKind = "photo" | "contact";
 

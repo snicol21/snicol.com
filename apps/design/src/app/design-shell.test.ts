@@ -25,6 +25,7 @@ test("design index keeps catalog content and only the shared display control rem
   assert.match(indexSource, /@snicol\/ui \{catalog\.length\} components ready/);
   assert.match(indexSource, /<TokenPalette \/>/);
   assert.match(indexSource, /<TypeScale \/>/);
+  assert.doesNotMatch(indexSource, /WordmarkOptions|Wordmark color options/);
   assert.match(indexSource, /<StaticShowcase \/>/);
   assert.match(indexSource, /<InteractiveShowcase \/>/);
   assert.match(indexSource, /<CatalogList entries=\{catalog\} \/>/);

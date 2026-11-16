@@ -164,7 +164,10 @@ export default function ResumePage() {
     <main className="resume">
       <div className="resume-column">
         <header className="resume-header">
-          <h1 className="resume-name">Spencer Nicol</h1>
+          <div className="resume-name">
+            <p className="section-label">Resume</p>
+            <h1>Spencer Nicol</h1>
+          </div>
           <p className="resume-tagline">{tagline}</p>
           <p className="resume-contacts">
             {contacts.map((contact, index) => (

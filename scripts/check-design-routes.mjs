@@ -15,7 +15,9 @@ await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
 await check("/design/motion", 200, /prefers-reduced-motion/, /text\/html/);
 await check("/design/wasatch", 200, /Wasatch mountains/, /text\/html/);
-await check("/design/not-a-real-route", 404, null, /text\/html/);
+const themedNotFound =
+  /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?<p>This page is not on the site\.<\/p>[\s\S]*?<a [^>]*href="\/"[^>]*>Home<\/a>/;
+await check("/design/not-a-real-route", 404, themedNotFound, /text\/html/);
 
 const overview = await (await fetch(new URL("/design", standaloneDesignOrigin))).text();
 const asset = overview.match(/href="(\/design\/_next\/static\/[^"]+\.css)"/)?.[1];

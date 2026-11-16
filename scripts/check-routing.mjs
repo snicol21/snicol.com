@@ -63,15 +63,17 @@ console.log(`200 /resume.pdf (${resumePdfPages} pages)`);
 await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
-await check("/design/not-found", 404, null, /text\/html/);
+const themedNotFound =
+  /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?<p>This page is not on the site\.<\/p>[\s\S]*?<a [^>]*href="\/"[^>]*>Home<\/a>/;
+await check("/design/not-found", 404, themedNotFound, /text\/html/);
 await check("/portfolio", 200, /Useful things, made with care/, /text\/html/);
 await check("/portfolio/projects/example", 200, /Field Notes/, /text\/html/);
 await check("/portfolio/seed-mark.svg", 200, /<svg/, /image\/svg/);
-await check("/portfolio/not-found", 404, null, /text\/html/);
-await check("/work/projects/example", 404, null, /text\/html/);
-await check("/not-found", 404, null, /text\/html/);
-await check("/portfolio-not-a-route", 404, null, /text\/html/);
-await check("/design-not-a-route", 404, null, /text\/html/);
+await check("/portfolio/not-found", 404, themedNotFound, /text\/html/);
+await check("/work/projects/example", 404, themedNotFound, /text\/html/);
+await check("/not-found", 404, themedNotFound, /text\/html/);
+await check("/portfolio-not-a-route", 404, themedNotFound, /text\/html/);
+await check("/design-not-a-route", 404, themedNotFound, /text\/html/);
 
 const robots = await fetch(new URL("/robots.txt", base));
 assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);

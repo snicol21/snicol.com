@@ -166,10 +166,12 @@ a {
 }
 
 .preview-eyebrow {
+  margin: 0 0 var(--snicol-space-2);
   color: var(--muted-foreground);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  margin: 0 0 8px;
+  font-family: var(--font-sans);
+  font-size: var(--snicol-text-xs);
+  letter-spacing: var(--snicol-letter-spacing-wide);
+  line-height: var(--snicol-line-height-normal);
 }
 
 .catalog-list {

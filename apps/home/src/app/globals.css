@@ -73,6 +73,13 @@ body {
   line-height: var(--snicol-line-height-relaxed);
 }
 
+.home-aside {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--snicol-text-2xl);
+  line-height: var(--snicol-line-height-normal);
+}
+
 .hero [data-slot="button"] {
   justify-self: start;
 }
@@ -197,8 +204,10 @@ body {
 }
 
 .resume-name {
+  display: grid;
   grid-column: 1;
   grid-row: 1;
+  gap: var(--snicol-space-2);
   min-width: 0;
 }
 
@@ -327,26 +336,6 @@ body {
 }
 
 @media print {
-  html,
-  body,
-  .site-shell,
-  .resume,
-  .resume-column,
-  .resume-header,
-  .resume-section,
-  .resume-roles,
-  .resume-role-block,
-  .resume-publication,
-  .resume-education {
-    background: white;
-    box-shadow: none;
-  }
-
-  html,
-  body {
-    color: var(--foreground);
-  }
-
   .site-shell-bar,
   .resume-download {
     display: none;

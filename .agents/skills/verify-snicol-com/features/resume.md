@@ -4,7 +4,7 @@ The resume page lists Spencer Nicol's experience and links to a PDF of the same 
 
 ## Sub-features
 
-- The `Spencer Nicol` heading and the contact line.
+- The `Resume` section label, the `Spencer Nicol` heading, and the contact line.
 - Real links for email, LinkedIn, GitHub, and the two publication URLs.
 - The `Download PDF` link to `/resume.pdf`.
 - Summary, experience, education, skills, publications, and volunteering.

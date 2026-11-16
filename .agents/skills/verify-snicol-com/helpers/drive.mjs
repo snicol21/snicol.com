@@ -187,13 +187,21 @@ async function drivePortfolio() {
   await page.emulateMedia({ colorScheme: "light" });
 
   await page.setViewportSize({ width: 375, height: 812 });
-  const phoneWidth = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
+  const phoneWidth = await page.evaluate(() => {
+    const hero = document.querySelector(".portfolio-header h1");
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      heroFontSize: hero ? Number.parseFloat(getComputedStyle(hero).fontSize) : 0,
+    };
+  });
   assert(
     phoneWidth.scrollWidth <= phoneWidth.clientWidth,
     `Portfolio overflows at 375px: ${JSON.stringify(phoneWidth)}`,
+  );
+  assert(
+    phoneWidth.heroFontSize <= 40,
+    `Portfolio hero is ${phoneWidth.heroFontSize}px at 375px; the cap is 2.5rem`,
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -426,6 +434,7 @@ async function driveHomePortfolio() {
     "Spencer Nicol",
     "Software engineer with an eye for design and a passion for automation.",
     "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
+    "From Salt Lake City.",
     "See my work",
     "System",
     "Light",
@@ -458,6 +467,13 @@ async function driveHomePortfolio() {
   assert.equal(homeType.bodyLoaded, true, "IBM Plex Sans did not load on Home");
   assert.match(homeType.wordmark, /Bricolage Grotesque Variable/);
   assert.match(homeType.hero, /Bricolage Grotesque Variable/);
+  const asideType = await page.locator("aside.font-hand").evaluate(async (element) => {
+    await document.fonts.ready;
+    const style = getComputedStyle(element);
+    return { family: style.fontFamily, color: style.color };
+  });
+  assert.match(asideType.family, /Caveat Variable/);
+  assert.notEqual(asideType.color, "rgba(0, 0, 0, 0)");
   assert.equal(homeType.labelTransform, "uppercase");
   assert.ok(
     Math.abs(homeType.labelTrackingRatio - 0.14) < 0.01,

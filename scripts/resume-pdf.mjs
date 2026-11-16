@@ -73,11 +73,18 @@ try {
   await waitForResume(home.logs);
   const page = await browser.newPage({ colorScheme: "light" });
   await page.goto(`${origin}/resume`, { waitUntil: "networkidle" });
-  await page.emulateMedia({ media: "print", colorScheme: "light" });
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await page.evaluate(() => {
-    document.documentElement.setAttribute("data-theme", "light");
+    document.documentElement.setAttribute("data-theme", "dark");
   });
   await page.evaluate(() => document.fonts.ready);
+  const printedColors = await page.evaluate(() => {
+    const body = getComputedStyle(document.body);
+    return { background: body.backgroundColor, color: body.color };
+  });
+  if (printedColors.background !== "rgb(251, 250, 247)" || printedColors.color !== "rgb(17, 20, 26)") {
+    throw new Error(`Print did not force the light tokens: ${JSON.stringify(printedColors)}`);
+  }
   const printed = await page.locator("body").innerText();
   if (printed.includes("Download PDF") || printed.includes("Snicol")) {
     throw new Error("Print view still shows the download button or the site shell.");

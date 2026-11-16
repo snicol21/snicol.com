@@ -206,7 +206,7 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
     themeCss,
     /body\s*\{\s*background:\s*var\(--background\);\s*color:\s*var\(--foreground\);\s*font-family:\s*var\(--font-sans\);\s*\}/,
   );
-  assert.match(themeCss, /h1,\s*h2\s*\{\s*font-family:\s*var\(--font-display\);\s*\}/);
+  assert.match(themeCss, /h1,\s*h2,\s*h3\s*\{\s*font-family:\s*var\(--font-display\);\s*\}/);
   assert.match(themeCss, /\.section-label\s*\{[^}]*color:\s*var\(--brand-pop\);/);
   assert.match(themeCss, /\.section-label\s*\{[^}]*font-size:\s*var\(--snicol-text-sm\);/);
   assert.match(themeCss, /\.section-label\s*\{[^}]*letter-spacing:\s*var\(--snicol-letter-spacing-wide\);/);
@@ -287,6 +287,17 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
     assertCssValue(tokenCss, `--snicol-letter-spacing-${tracking}`, value);
     assert.ok(themeCss.includes(`--tracking-${tracking}: var(--snicol-letter-spacing-${tracking});`));
   }
+});
+
+test("print keeps the light color tokens", () => {
+  const screenDark = tokenCss.indexOf("@media screen {");
+  const schemeDark = tokenCss.indexOf("@media screen and (prefers-color-scheme: dark)");
+  assert.ok(screenDark > 0, "dark data-theme tokens must be limited to screen");
+  assert.ok(schemeDark > screenDark, "prefers-color-scheme dark tokens must be limited to screen");
+  assert.equal(tokenCss.slice(0, screenDark).includes("#12151c"), false);
+  assert.equal(tokenCss.slice(screenDark).includes("#12151c"), true);
+  assert.match(themeCss, /\.not-found\s*\{[^}]*background:\s*var\(--background\);/);
+  assert.match(themeCss, /\.not-found h1\s*\{[^}]*font-size:\s*var\(--snicol-text-4xl\);/);
 });
 
 test("retired gray-green surfaces and the non-status teal are absent", () => {

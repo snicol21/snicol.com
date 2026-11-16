@@ -21,6 +21,7 @@ export default function Home() {
             data architecture to full-stack web apps. I like finding simple answers
             to complex problems, and letting the computer do the work it should.
           </p>
+          <aside className="font-hand home-aside">From Salt Lake City.</aside>
           <Button asChild size="lg">
             <a href="/work">See my work</a>
           </Button>

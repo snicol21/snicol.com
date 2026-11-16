@@ -89,6 +89,7 @@
   --snicol-ease-spring: linear(0, 0.1407 4.43%, 0.9383 16.72%, 1.0774 20.43%, 1.1493 24.31%, 1.1629 26.95%, 1.1536 29.93%, 1.0168 43.09%, 0.9766 51%, 1.0033 76.88%, 1);
 }
 
+@media screen {
 :root[data-theme="dark"] {
   color-scheme: dark;
 
@@ -127,8 +128,9 @@
   --status-negative: #ffa1c6;
   --page-light: #2e3037;
 }
+}
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 

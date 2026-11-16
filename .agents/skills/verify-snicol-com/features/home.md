@@ -7,6 +7,7 @@ The home page introduces Snicol, lists three focus areas, and shares the instrum
 - Shared navigation with the `Snicol` wordmark and Home, Work, and Design routes.
 - The `Software engineer with an eye for design and a passion for automation.` introduction.
 - The `See my work` call to action.
+- The handwritten aside `From Salt Lake City.` in the package hand face.
 - The `What I care about` list and footer.
 - The shared `Site display` control for system, light, and dark rendering.
 

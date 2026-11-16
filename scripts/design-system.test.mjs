@@ -50,11 +50,32 @@ test("shared stylesheet owns the faces and apps do not load fonts themselves", a
   assert.doesNotMatch(fontsCss, /newsreader/i);
 
   const homeStyles = await readFile("apps/home/src/app/globals.css", "utf8");
+  const homePage = await readFile("apps/home/src/app/page.tsx", "utf8");
+  const resumePage = await readFile("apps/home/src/app/resume/page.tsx", "utf8");
+  const portfolioStyles = await readFile("apps/portfolio/src/app/globals.css", "utf8");
+  const designStyles = await readFile("apps/design/src/app/globals.css", "utf8");
+  const tokenCss = await readFile("packages/ui/src/styles/tokens.css", "utf8");
   assert.match(homeStyles, /\.hero h1 \{[^}]*font-size:\s*var\(--snicol-text-5xl\)/);
   assert.match(
     homeStyles,
     /@media \(max-width:\s*640px\) \{[\s\S]*\.hero h1 \{[^}]*font-size:\s*var\(--snicol-text-4xl\)/,
   );
+  assert.match(homePage, /className="font-hand home-aside"/);
+  assert.match(homeStyles, /\.home-aside\s*\{[^}]*color:\s*var\(--foreground\);/);
+  assert.match(homeStyles, /\.home-aside\s*\{[^}]*font-size:\s*var\(--snicol-text-2xl\);/);
+  assert.match(resumePage, /className="section-label"/);
+  assert.doesNotMatch(homeStyles, /background:\s*white/);
+  assert.match(tokenCss, /@media screen\s*\{/);
+  assert.match(portfolioStyles, /h1 \{[^}]*font-size:\s*var\(--snicol-text-5xl\)/);
+  assert.match(
+    portfolioStyles,
+    /@media \(max-width:\s*640px\) \{[\s\S]*h1 \{[^}]*font-size:\s*var\(--snicol-text-4xl\)/,
+  );
+  assert.doesNotMatch(portfolioStyles, /font-family:\s*var\(--font-display\)/);
+  assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*color:\s*var\(--muted-foreground\);/);
+  assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*font-family:\s*var\(--font-sans\);/);
+  assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*font-size:\s*var\(--snicol-text-xs\);/);
+  assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*letter-spacing:\s*var\(--snicol-letter-spacing-wide\);/);
 
   for (const appRoot of appRoots) {
     const files = await sourceFiles(appRoot);

@@ -1,6 +1,7 @@
 export { Button, buttonVariants } from "./ui/button";
 export {
   Card,
+  CardLink,
   CardHeader,
   CardTitle,
   CardDescription,

@@ -1,14 +1,15 @@
 # Home
 
-The home page introduces Snicol, lists three focus areas, and shares the instrument bar for Home, Work, and Design routes.
+The home page introduces Spencer and links into Portfolio, Design, Now, and About. It shares the instrument bar for Home, Work, and Design routes.
 
 ## Sub-features
 
 - Shared navigation with the `Snicol` wordmark, inline Home, Work, and Design routes at wide widths, and a site menu for About, Now, Resume, and Sign in.
-- The `Software engineer with an eye for design and a passion for automation.` introduction.
-- The `See my work` call to action.
+- The introduction `I build design systems and front-end platforms at Mayo Clinic Platform.`
+- The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.
-- The `What I care about` list and footer.
+- Four portal cards. Each card is one link: Portfolio `/portfolio`, Design `/design`, Now `/now`, and About `/about`.
+- The footer link `What I'm building` to `/now`.
 - The shared theme button. System is the default until the visitor switches to light or dark.
 
 ## How to get to it (user POV)
@@ -17,7 +18,7 @@ Open the proxy root at `/`. Use the shared bar to navigate to Work or Design. Fr
 
 ## Driving it with Playwright
 
-Open `/` through the proxy. Verify the preserved copy and metadata, one shared primary navigation, exactly one active Home route, and the three literal public destinations. Verify the Work and Design links without JavaScript, then traverse the shared controls in reading order. Select dark mode by pointer and keyboard, compare selected and stored state with the computed page colors, and reload to verify persistence. Select light mode and capture both themes. Check reduced motion and a 390-pixel viewport. Navigate to Work and Design, verify the light preference persists across both app boundaries, and return Home.
+Open `/` through the proxy. Verify the preserved copy and metadata, one shared primary navigation, exactly one active Home route, the four portal cards, and the three literal public destinations in the bar. Verify the Work and Design links without JavaScript, then traverse the shared controls in reading order. Select dark mode by pointer and keyboard, compare selected and stored state with the computed page colors, and reload to verify persistence. Select light mode and capture both themes. Check reduced motion and a 390-pixel viewport. Navigate to Work and Design, verify the light preference persists across both app boundaries, and return Home.
 
 The observable end state is the home URL after a complete cross-app round trip. `helpers/drive.mjs` implements this proof and records console, hydration, page, and request failures.
 

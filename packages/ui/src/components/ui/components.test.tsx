@@ -25,7 +25,7 @@ const { render, screen, cleanup } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { Button } = await import("./button");
-const { Card } = await import("./card");
+const { Card, CardLink } = await import("./card");
 const { ToggleGroup, ToggleGroupItem } = await import("./toggle-group");
 const { Tabs, TabsList, TabsTrigger, TabsContent } = await import("./tabs");
 
@@ -66,10 +66,24 @@ test("Button carries lift and press, and the link variant stays a text link", ()
 test("Card carries the shared lift and card shadow class", () => {
   render(<Card>Note</Card>);
   const card = screen.getByText("Note");
+  assert.equal(card.tagName, "DIV");
   assert.equal(card.getAttribute("data-slot"), "card");
   assert.ok(card.classList.contains("snicol-lift"));
   assert.ok(card.classList.contains("snicol-card"));
+  assert.equal(card.classList.contains("snicol-press"), false);
   assert.ok(card.classList.contains("border-border"));
+});
+
+test("CardLink is the anchor and adds press to the shared card classes", () => {
+  render(<CardLink href="/portfolio">Portfolio</CardLink>);
+  const link = screen.getByRole("link", { name: "Portfolio" });
+  assert.equal(link.tagName, "A");
+  assert.equal(link.getAttribute("href"), "/portfolio");
+  assert.equal(link.getAttribute("data-slot"), "card");
+  assert.ok(link.classList.contains("snicol-lift"));
+  assert.ok(link.classList.contains("snicol-press"));
+  assert.ok(link.classList.contains("snicol-card"));
+  assert.ok(link.classList.contains("no-underline"));
 });
 
 test("Button disabled state blocks activation and exposes the disabled attribute", async () => {

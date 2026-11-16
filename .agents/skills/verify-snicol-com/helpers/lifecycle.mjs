@@ -93,9 +93,9 @@ async function inspect(state) {
   const portfolio = await fetchText(`http://127.0.0.1:${state.ports.portfolio}/portfolio`);
   const gateway = await fetchText(`http://127.0.0.1:${state.ports.proxy}/`);
   const design = await fetchText(`http://127.0.0.1:${state.ports.design}/design`);
-  assert.match(home, /Software engineer with an eye for design and a passion for automation\./);
+  assert.match(home, /I build design systems and front-end platforms at Mayo Clinic Platform\./);
   assert.match(portfolio, /Useful things, made with care\./);
-  assert.match(gateway, /Software engineer with an eye for design and a passion for automation\./);
+  assert.match(gateway, /I build design systems and front-end platforms at Mayo Clinic Platform\./);
   assert.match(design, /The design catalog for @snicol\/ui/);
   return `healthy run=${state.runId} home=${state.ports.home} portfolio=${state.ports.portfolio} proxy=${state.ports.proxy} design=${state.ports.design}`;
 }

@@ -46,62 +46,98 @@ test("the home layout reads the session on each request", () => {
   assert.match(layout, /signedIn=\{signedIn\}/);
 });
 
-test("Home keeps its landing content without adding page-level shell controls", () => {
+const portalCards = [
+  {
+    title: "Portfolio",
+    href: "/portfolio",
+    hint: "Six pieces, shaped around people, not process.",
+  },
+  {
+    title: "Design",
+    href: "/design",
+    hint: "Tokens, type scale, motion, and component states for @snicol/ui.",
+  },
+  {
+    title: "Now",
+    href: "/now",
+    hint: "A short list of what has my attention right now.",
+  },
+  {
+    title: "About",
+    href: "/about",
+    hint: "Work, education, volunteering, and how to reach me.",
+  },
+] as const;
+
+test("Home opens with Spencer's intro and portal cards, without page-level shell controls", () => {
   render(<Home />);
 
   assert.equal(screen.queryByRole("navigation"), null);
   assert.equal(screen.queryByRole("radiogroup"), null);
   assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
+  assert.equal(screen.queryByRole("link", { name: "See my work" }), null);
+  assert.equal(screen.queryByRole("heading", { name: "What I care about" }), null);
   assert.equal(screen.getByText("Spencer Nicol").className, "section-label");
   const aside = screen.getByText("From Salt Lake City.");
   assert.equal(aside.tagName, "ASIDE");
   assert.equal(aside.className, "font-hand home-aside");
 
+  const intro = screen.getByRole("heading", { level: 1 });
   assert.equal(
-    screen.getByRole("heading", {
-      name: "Software engineer with an eye for design and a passion for automation.",
-      level: 1,
-    }).textContent,
-    "Software engineer with an eye for design and a passion for automation.",
+    intro.textContent,
+    "I build design systems and front-end platforms at Mayo Clinic Platform.",
   );
   assert.equal(
     screen.getByText(
-      "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
-    ).textContent,
-    "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
+      "Off the clock I'm a softball dad, a ballet chauffeur, and my son's biggest fan on the soccer sideline. I still play indoor soccer too, just older and a little short on wind.",
+    ).className,
+    "lede",
   );
-  assert.equal(
-    screen.getByRole("link", { name: "See my work" }).getAttribute("href"),
-    "/portfolio",
-  );
-  assert.equal(
-    screen.getByRole("heading", { name: "What I care about", level: 2 }).textContent,
-    "What I care about",
-  );
-  assert.deepEqual(
-    Array.from(screen.getByRole("list").querySelectorAll("li"), (item) => item.textContent),
-    [
-      "Turning messy data into something useful",
-      "Automating the busywork",
-      "Software that helps patients own their health data",
-    ],
-  );
+
+  const list = screen.getByRole("list");
+  const cards = Array.from(list.querySelectorAll("a"));
+  assert.equal(cards.length, portalCards.length);
+  for (const [index, card] of portalCards.entries()) {
+    const link = cards[index];
+    assert.ok(link, card.title);
+    assert.equal(link.tagName, "A");
+    assert.equal(link.getAttribute("href"), card.href);
+    assert.equal(link.querySelector("h2")?.textContent, card.title);
+    assert.equal(link.querySelector("p")?.textContent, card.hint);
+    assert.match(link.className, /snicol-lift/);
+    assert.match(link.className, /snicol-press/);
+    assert.match(link.className, /snicol-card/);
+    assert.equal(link.parentElement?.tagName, "LI");
+  }
+
   assert.equal(screen.getByText("Salt Lake City, Utah").textContent, "Salt Lake City, Utah");
-  const aboutLink = screen.getByRole("link", { name: "About" });
-  assert.equal(aboutLink.getAttribute("href"), "/about");
-  assert.match(aboutLink.className, /snicol-link/);
-  assert.match(aboutLink.className, /underline/);
   const nowLink = screen.getByRole("link", { name: "What I'm building" });
   assert.equal(nowLink.getAttribute("href"), "/now");
   assert.match(nowLink.className, /snicol-link/);
   assert.match(nowLink.className, /underline/);
   assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
 
-  const cta = screen.getByRole("link", { name: "See my work" });
   const scene = screen.getByRole("img", { name: "Wasatch mountains" });
   assert.equal(scene.getAttribute("data-media"), "illustration");
   assert.ok(
-    (cta.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-    "the hero drawing follows the heading, introduction, and call to action",
+    (intro.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    "the portal cards follow the introduction",
   );
+  assert.ok(
+    (list.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    "the hero drawing follows the introduction and the portal cards",
+  );
+});
+
+test("portal card motion classes are the shared ones reduced motion already pins", () => {
+  const motion = readFileSync(
+    new URL("../../../../packages/ui/src/styles/motion.css", import.meta.url),
+    "utf8",
+  );
+  const reducedAt = motion.indexOf("@media (prefers-reduced-motion: reduce)");
+  assert.ok(reducedAt > 0, "shared motion.css is missing the reduced-motion block");
+  const reduced = motion.slice(reducedAt);
+  assert.match(reduced, /\.snicol-lift:focus-visible/);
+  assert.match(reduced, /\.snicol-press:active/);
+  assert.match(reduced, /transform:\s*none/);
 });

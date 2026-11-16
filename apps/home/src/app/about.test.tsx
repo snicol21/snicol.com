@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { JSDOM } from "jsdom";
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+  url: "http://localhost/about",
+});
+const globals: Record<string, unknown> = {
+  window: dom.window,
+  document: dom.window.document,
+  navigator: dom.window.navigator,
+  HTMLElement: dom.window.HTMLElement,
+  Element: dom.window.Element,
+  DocumentFragment: dom.window.DocumentFragment,
+  Node: dom.window.Node,
+  Event: dom.window.Event,
+  getComputedStyle: dom.window.getComputedStyle,
+  requestAnimationFrame: (callback: FrameRequestCallback) =>
+    setTimeout(() => callback(Date.now()), 0),
+  cancelAnimationFrame: (handle: number) => clearTimeout(handle),
+};
+const restore = new Map<string, unknown>();
+
+for (const [key, value] of Object.entries(globals)) {
+  restore.set(key, (globalThis as Record<string, unknown>)[key]);
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+}
+
+const { cleanup, render, screen } = await import("@testing-library/react");
+const { default: AboutPage } = await import("./about/page");
+
+after(() => {
+  cleanup();
+  for (const [key, value] of restore) {
+    if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
+    else (globalThis as Record<string, unknown>)[key] = value;
+  }
+  dom.window.close();
+});
+
+test("About uses the shared page frame and only marks missing personal content", () => {
+  const previousEnv = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
+  try {
+    const { container } = render(<AboutPage />);
+
+    assert.equal(screen.queryByRole("navigation"), null);
+    assert.equal(screen.queryByRole("radiogroup"), null);
+    assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
+    assert.equal(screen.getByText("About").className, "section-label");
+    assert.equal(
+      screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
+      "Spencer Nicol",
+    );
+    assert.equal(screen.getByText("From Salt Lake City.").className, "font-hand home-aside");
+
+    assert.deepEqual(
+      screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+      ["Principal Platform Engineer", "Education", "Volunteering", "Contact"],
+    );
+    assert.equal(screen.queryByRole("heading", { name: "This site" }), null);
+    assert.equal(screen.queryByRole("heading", { name: "What I care about" }), null);
+    assert.equal(screen.queryByRole("link", { name: "See the design system" }), null);
+    assert.equal(screen.queryByText(/OurWardApp/), null);
+
+    const role = screen.getByRole("heading", { name: "Principal Platform Engineer", level: 2 });
+    const roleCard = role.closest("[data-slot='card']");
+    assert.equal(roleCard?.querySelector("a"), null);
+    assert.equal(roleCard?.querySelector("ul")?.nextElementSibling, null);
+
+    const bio = screen.getByText(/I've spent more than a decade/);
+    const resumeLink = screen.getByRole("link", { name: "See my resume" });
+    assert.ok(
+      (bio.compareDocumentPosition(resumeLink) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      "the page links sit under the bio",
+    );
+    assert.ok(
+      (resumeLink.compareDocumentPosition(role) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      "the page links sit above the role card",
+    );
+    const linkRow = resumeLink.closest("p");
+    assert.match(linkRow?.className ?? "", /resume-contacts/);
+    assert.equal(
+      linkRow?.textContent,
+      "See my resume · What I'm building · See my work",
+    );
+    assert.equal(resumeLink.getAttribute("href"), "/resume");
+    assert.equal(
+      screen.getByRole("link", { name: "What I'm building" }).getAttribute("href"),
+      "/now",
+    );
+    assert.equal(screen.getByRole("link", { name: "See my work" }).getAttribute("href"), "/work");
+    assert.equal(
+      screen.getByRole("link", { name: "spencer.nicol@gmail.com" }).getAttribute("href"),
+      "mailto:spencer.nicol@gmail.com",
+    );
+    assert.equal(
+      screen.getByRole("link", { name: "linkedin.com/in/snicol21" }).getAttribute("href"),
+      "https://www.linkedin.com/in/snicol21",
+    );
+    assert.equal(
+      screen.getByRole("link", { name: "github.com/snicol21" }).getAttribute("href"),
+      "https://github.com/snicol21",
+    );
+    assert.equal(
+      screen.getByText(
+        "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
+      ).textContent,
+      "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
+    );
+
+    const placeholders = container.querySelectorAll("[data-todo='spencer']");
+    assert.deepEqual(
+      [...placeholders].map((node) => node.getAttribute("data-placeholder")),
+      ["intro", "photo", "contact"],
+    );
+    for (const placeholder of placeholders) {
+      assert.match(placeholder.textContent ?? "", /TODO\(spencer\)/);
+    }
+  } finally {
+    if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousEnv;
+    cleanup();
+  }
+});
+
+test("production hides the Spencer placeholders and keeps the public contact line", () => {
+  const previousEnv = process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV = "production";
+  try {
+    const { container } = render(<AboutPage />);
+    assert.equal(container.querySelectorAll("[data-todo='spencer']").length, 0);
+    assert.equal(screen.queryByText("TODO(spencer)"), null);
+    assert.equal(screen.queryByText("Personal intro"), null);
+    assert.equal(screen.queryByText("Photo"), null);
+    assert.equal(screen.queryByText("Preferred contact"), null);
+    const contact = screen.getByRole("heading", { name: "Contact", level: 2 }).closest("[data-slot='card']");
+    assert.equal(
+      contact?.querySelector("p")?.textContent,
+      "spencer.nicol@gmail.com · linkedin.com/in/snicol21 · github.com/snicol21",
+    );
+    assert.equal(
+      screen.getByRole("link", { name: "See my resume" }).getAttribute("href"),
+      "/resume",
+    );
+  } finally {
+    if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousEnv;
+    cleanup();
+  }
+});

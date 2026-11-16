@@ -23,7 +23,7 @@ const restore = new Map<string, unknown>();
 
 for (const [key, value] of Object.entries(globals)) {
   restore.set(key, (globalThis as Record<string, unknown>)[key]);
-  (globalThis as Record<string, unknown>)[key] = value;
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
 const { cleanup, render, screen } = await import("@testing-library/react");
@@ -79,6 +79,10 @@ test("Home keeps its landing content without adding page-level shell controls", 
     ],
   );
   assert.equal(screen.getByText("Salt Lake City, Utah").textContent, "Salt Lake City, Utah");
+  const aboutLink = screen.getByRole("link", { name: "About" });
+  assert.equal(aboutLink.getAttribute("href"), "/about");
+  assert.match(aboutLink.className, /snicol-link/);
+  assert.match(aboutLink.className, /underline/);
   const nowLink = screen.getByRole("link", { name: "What I'm building" });
   assert.equal(nowLink.getAttribute("href"), "/now");
   assert.match(nowLink.className, /snicol-link/);

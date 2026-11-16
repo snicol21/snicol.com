@@ -94,8 +94,8 @@ const expectedKeys = {
   radii: ["none", "sm", "md", "lg", "pill"],
   shadows: ["subtle", "raised", "glow"],
   motion: {
-    durations: ["instant", "fast", "normal", "slow", "spring"],
-    easings: ["standard", "spring"],
+    durations: ["instant", "fast", "normal", "slow", "spring", "press", "enter", "exit", "colorEnter", "colorExit"],
+    easings: ["standard", "spring", "out", "outPop"],
   },
 };
 
@@ -109,11 +109,18 @@ function kebabCase(value) {
 
 function motionDurationProperty(name) {
   if (name === "spring") return "--snicol-duration-spring";
+  if (name === "press") return "--snicol-duration-press";
+  if (name === "enter") return "--snicol-duration-enter";
+  if (name === "exit") return "--snicol-duration-exit";
+  if (name === "colorEnter") return "--snicol-duration-color-enter";
+  if (name === "colorExit") return "--snicol-duration-color-exit";
   return `--snicol-motion-duration-${name}`;
 }
 
 function motionEasingProperty(name) {
   if (name === "spring") return "--snicol-ease-spring";
+  if (name === "out") return "--snicol-ease-out";
+  if (name === "outPop") return "--snicol-ease-out-pop";
   return `--snicol-motion-easing-${name}`;
 }
 

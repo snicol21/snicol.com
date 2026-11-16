@@ -12,13 +12,45 @@
   white-space: nowrap;
 }
 
-.site-shell-wordmark {
+.site-shell-wordmark-slot {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.site-shell-wordmark,
+.site-shell-mark {
   color: var(--foreground);
   font-family: var(--font-display);
   font-size: var(--snicol-text-lg);
   font-weight: var(--snicol-font-weight-semibold);
   letter-spacing: var(--snicol-letter-spacing-tight);
+  line-height: var(--snicol-line-height-normal);
   text-decoration: none;
+}
+
+.site-shell-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--muted-foreground);
+}
+
+.site-shell-mark {
+  display: inline;
+}
+
+.site-shell-wordmark-s {
+  color: var(--snicol-wordmark-accent);
+}
+
+.site-shell-wordmark-com {
+  color: var(--muted-foreground);
+}
+
+.site-shell-wordmark .site-shell-wordmark-n,
+.site-shell-wordmark .site-shell-wordmark-icol {
+  color: inherit;
 }
 
 .site-shell-nav {
@@ -40,10 +72,6 @@
   font-weight: var(--snicol-font-weight-medium);
   line-height: var(--snicol-line-height-normal);
   text-decoration: none;
-}
-
-.site-shell-route:hover {
-  color: var(--foreground);
 }
 
 .site-shell-route-lamp {
@@ -87,9 +115,17 @@
   border: 1px solid transparent;
 }
 
-.site-shell-icon-button:hover {
-  background: var(--accent);
-  color: var(--accent-foreground);
+.site-shell-route:focus-visible,
+.site-shell-icon-button:focus-visible,
+.site-shell-menu a:focus-visible,
+.site-shell-menu button:focus-visible {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.site-shell-wordmark:focus-visible .site-shell-wordmark-n,
+.site-shell-wordmark:focus-visible .site-shell-wordmark-icol {
+  color: var(--foreground);
 }
 
 .site-shell-route[data-active="true"],
@@ -180,12 +216,9 @@
   cursor: pointer;
 }
 
-.site-shell-menu a:hover,
-.site-shell-menu a:focus-visible,
-.site-shell-menu button:hover,
-.site-shell-menu button:focus-visible {
-  background: var(--accent);
-  color: var(--accent-foreground);
+.site-shell-menu-mark {
+  margin: 0;
+  padding: var(--snicol-space-2) var(--snicol-space-3) var(--snicol-space-1);
 }
 
 .site-shell-menu a[aria-current="page"] {
@@ -198,6 +231,151 @@
   margin-top: var(--snicol-space-1);
   padding-top: var(--snicol-space-1);
   border-top: 1px solid var(--border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-shell-route:hover,
+  .site-shell-icon-button:hover,
+  .site-shell-menu a:hover,
+  .site-shell-menu button:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .site-shell-wordmark:hover {
+    background: transparent;
+  }
+
+  .site-shell-wordmark:hover .site-shell-wordmark-n,
+  .site-shell-wordmark:hover .site-shell-wordmark-icol {
+    color: var(--foreground);
+  }
+}
+
+.site-shell-wordmark-intro {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  align-items: baseline;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: var(--snicol-text-lg);
+  font-weight: var(--snicol-font-weight-semibold);
+  letter-spacing: var(--snicol-letter-spacing-tight);
+  line-height: var(--snicol-line-height-normal);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.site-shell-wordmark-intro-collapse {
+  display: inline-block;
+  max-width: 7ch;
+  overflow: hidden;
+  vertical-align: baseline;
+}
+
+.site-shell-wordmark-intro-space {
+  display: inline-block;
+  width: 0.33em;
+  max-width: none;
+}
+
+html[data-intro="play"] .site-shell-wordmark-intro {
+  display: inline-flex;
+  animation: snicol-intro-overlay 200ms linear 1200ms both;
+}
+
+html[data-intro="play"] .site-shell-wordmark-intro-collapse {
+  animation: snicol-intro-collapse 500ms var(--snicol-ease-out) 900ms both;
+}
+
+html[data-intro="play"] .site-shell-wordmark-intro-space {
+  animation: snicol-intro-collapse-space 500ms var(--snicol-ease-out) 900ms both;
+}
+
+html[data-intro="play"] .site-shell-wordmark-intro-s,
+html[data-intro="play"] .site-shell-wordmark-intro-n {
+  animation: snicol-intro-out 150ms linear 900ms both;
+}
+
+html[data-intro="play"] .site-shell-wordmark-s {
+  animation: snicol-intro-s 150ms linear 900ms both;
+}
+
+html[data-intro="play"] .site-shell-wordmark-n {
+  animation: snicol-intro-in 150ms linear 900ms both;
+}
+
+html[data-intro="play"] .site-shell-wordmark-icol,
+html[data-intro="play"] .site-shell-wordmark-com {
+  animation: snicol-intro-in 200ms linear 1200ms both;
+}
+
+@keyframes snicol-intro-collapse {
+  from {
+    max-width: 7ch;
+    opacity: 1;
+  }
+
+  to {
+    max-width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes snicol-intro-collapse-space {
+  from {
+    width: 0.33em;
+    opacity: 1;
+  }
+
+  to {
+    width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes snicol-intro-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes snicol-intro-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes snicol-intro-s {
+  from {
+    opacity: 0;
+    color: var(--foreground);
+  }
+
+  to {
+    opacity: 1;
+    color: var(--snicol-wordmark-accent);
+  }
+}
+
+@keyframes snicol-intro-overlay {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 50rem) {

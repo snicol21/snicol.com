@@ -43,7 +43,7 @@ test("Resume renders the name and a Download PDF link without page-level shell c
 
   assert.equal(screen.queryByRole("navigation"), null);
   assert.equal(screen.queryByRole("radiogroup"), null);
-  assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
+  assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
 
   assert.equal(
     screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,

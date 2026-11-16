@@ -1,11 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { SiteMenuEntry, SiteSection } from "../site-routes";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteMenu } from "./site-menu";
 import { SiteNav } from "./site-nav";
 import { useSiteSession, type SiteSession } from "./site-session";
+import { WordmarkText, wordmarkLabel } from "./wordmark";
+
+let introFinished = false;
 
 export type { SiteMenuEntry, SiteSession };
 
@@ -22,6 +25,54 @@ export type SiteShellProps = {
   pathname?: string;
 };
 
+function WordmarkIntro() {
+  return (
+    <span className="site-shell-wordmark-intro" aria-hidden="true">
+      <span className="site-shell-wordmark-intro-s">S</span>
+      <span className="site-shell-wordmark-intro-collapse">
+        <span>pencer</span>
+      </span>
+      <span className="site-shell-wordmark-intro-space" />
+      <span className="site-shell-wordmark-intro-n">N</span>
+      <span>icol</span>
+    </span>
+  );
+}
+
+function SiteWordmark() {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.getAttribute("data-intro") !== "play") return;
+    if (introFinished) {
+      root.removeAttribute("data-intro");
+      return;
+    }
+    const intro = document.querySelector(".site-shell-wordmark-intro");
+    const finish = () => {
+      introFinished = true;
+      root.removeAttribute("data-intro");
+    };
+    const onEnd = (event: Event) => {
+      if (event instanceof AnimationEvent && event.animationName === "snicol-intro-overlay") finish();
+    };
+    intro?.addEventListener("animationend", onEnd);
+    const timer = window.setTimeout(finish, 1600);
+    return () => {
+      intro?.removeEventListener("animationend", onEnd);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <span className="site-shell-wordmark-slot">
+      <a className="site-shell-wordmark snicol-bar" href="/" aria-label={wordmarkLabel}>
+        <WordmarkText />
+      </a>
+      <WordmarkIntro />
+    </span>
+  );
+}
+
 function isAdminPath(pathname: string | undefined): boolean {
   return pathname === "/admin" || pathname?.startsWith("/admin/") === true;
 }
@@ -29,7 +80,7 @@ function isAdminPath(pathname: string | undefined): boolean {
 function AccountLink({ current, enter }: { current: boolean; enter: boolean }) {
   return (
     <a
-      className="site-shell-icon-button site-shell-account"
+      className="site-shell-icon-button site-shell-account snicol-bar"
       href="/admin"
       aria-label="Account"
       aria-current={current ? "page" : undefined}
@@ -63,9 +114,7 @@ export function SiteShell({
   return (
     <div className="site-shell">
       <header className="site-shell-bar">
-        <a className="site-shell-wordmark" href="/">
-          Snicol
-        </a>
+        <SiteWordmark />
         <SiteNav activeSection={activeSection} />
         <div className="site-shell-tools">
           <SiteDisplayControl />

@@ -38,7 +38,7 @@ async function checkRedirect(path, status, location) {
   console.log(`${response.status} ${path} -> ${location}`);
 }
 
-await check("/", 200, /Snicol/, /text\/html/);
+await check("/", 200, /snicol\.com/, /text\/html/);
 await check("/now", 200, /What I(?:'|&#39;|&#x27;)m building/, /text\/html/);
 const about = await fetch(new URL("/about", base));
 assert.equal(about.status, 200, `/about returned ${about.status}`);

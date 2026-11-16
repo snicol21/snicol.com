@@ -24,7 +24,7 @@ export default function MotionPage() {
         <section className="section" aria-labelledby="motion-tokens-title">
           <div className="section-heading">
             <h2 id="motion-tokens-title">Tokens</h2>
-            <p>The spring curve is 600ms. The fast duration stays 120ms.</p>
+            <p>The spring curve is 450ms and peaks at 4%. Hover entry uses ease-out-pop. Press is 34ms.</p>
           </div>
           <dl className="motion-tokens">
             <div>
@@ -50,14 +50,14 @@ export default function MotionPage() {
           <div className="motion-demos">
             <div className="motion-demo">
               <h3>Lift</h3>
-              <p>Hover or focus the button. It moves up 2px, then springs back. Cards use the same lift.</p>
+              <p>Hover the button. It moves up 2px with a small overshoot, then eases back without one.</p>
               <button type="button" className="motion-target snicol-lift">
                 Lift
               </button>
             </div>
             <div className="motion-demo">
               <h3>Press</h3>
-              <p>Press the button. It scales to 0.97 while it is active.</p>
+              <p>Press the button. It scales to 0.96, then releases over 250ms.</p>
               <button type="button" className="motion-target snicol-press">
                 Press
               </button>
@@ -71,10 +71,10 @@ export default function MotionPage() {
             <h2 id="motion-reduced-title">Reduced motion</h2>
           </div>
           <p className="motion-note">
-            When the browser reports <code>prefers-reduced-motion: reduce</code>, lift, press, boop, and the theme
-            icons keep transform at none. The sun and moon swap with no transition and no animation. An opacity fade
-            can still run on lift, press, and boop, and it uses the 120ms fast duration. The useBoop hook also refuses
-            to start a boop while that query matches. Inline links do not transform.
+            When the browser reports <code>prefers-reduced-motion: reduce</code>, transform rules do not apply.
+            Color changes still use the color enter and exit durations. The sun and moon swap with no transition
+            and no animation. The useBoop hook also refuses to start a boop while that query matches. Inline links
+            do not transform.
           </p>
         </section>
       </div>

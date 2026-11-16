@@ -144,8 +144,15 @@ h3 {
   --duration-normal: var(--snicol-motion-duration-normal);
   --duration-slow: var(--snicol-motion-duration-slow);
   --duration-spring: var(--snicol-duration-spring);
+  --duration-press: var(--snicol-duration-press);
+  --duration-enter: var(--snicol-duration-enter);
+  --duration-exit: var(--snicol-duration-exit);
+  --duration-colorEnter: var(--snicol-duration-color-enter);
+  --duration-colorExit: var(--snicol-duration-color-exit);
   --ease-standard: var(--snicol-motion-easing-standard);
   --ease-spring: var(--snicol-ease-spring);
+  --ease-out: var(--snicol-ease-out);
+  --ease-outPop: var(--snicol-ease-out-pop);
 }
 
 @utility duration-* {

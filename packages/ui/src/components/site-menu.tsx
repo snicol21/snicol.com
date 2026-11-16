@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { signInRoute, siteMenuRoutes, type SiteMenuEntry, type SiteSection } from "../site-routes";
+import { WordmarkText } from "./wordmark";
 
 type SiteMenuProps = {
   activeSection?: SiteSection;
@@ -112,7 +113,7 @@ export function SiteMenu({ activeSection, menuItems = [], signedIn = false }: Si
       <button
         ref={buttonRef}
         type="button"
-        className="site-shell-icon-button site-shell-menu-button"
+        className="site-shell-icon-button site-shell-menu-button snicol-bar"
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={open ? "Close menu" : "Open menu"}
@@ -145,10 +146,14 @@ export function SiteMenu({ activeSection, menuItems = [], signedIn = false }: Si
         aria-label="Site menu"
         hidden={!open}
       >
+        <p className="site-shell-menu-mark" aria-hidden="true">
+          <WordmarkText />
+        </p>
         <ul>
           {links.map((link) => (
             <li key={`${link.href}-${link.label}`}>
               <a
+                className="snicol-bar"
                 href={link.href}
                 aria-current={link.current ? "page" : undefined}
                 onClick={() => setOpen(false)}
@@ -160,10 +165,10 @@ export function SiteMenu({ activeSection, menuItems = [], signedIn = false }: Si
           <li className="site-shell-menu-sign-in">
             {signedIn ? (
               <form action="/logout" method="post">
-                <button type="submit">Sign out</button>
+                <button className="snicol-bar" type="submit">Sign out</button>
               </form>
             ) : (
-              <a href={signInRoute.path} onClick={() => setOpen(false)}>
+              <a className="snicol-bar" href={signInRoute.path} onClick={() => setOpen(false)}>
                 {signInRoute.label}
               </a>
             )}

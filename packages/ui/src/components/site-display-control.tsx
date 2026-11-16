@@ -105,7 +105,7 @@ export function SiteDisplayControl() {
   return (
     <button
       type="button"
-      className="site-shell-icon-button site-shell-theme-toggle"
+      className="site-shell-icon-button site-shell-theme-toggle snicol-bar"
       aria-label={nextAppearance === "dark" ? "Switch to dark theme" : "Switch to light theme"}
       onClick={() => setPreference(nextAppearance)}
     >

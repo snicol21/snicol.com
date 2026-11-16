@@ -140,7 +140,7 @@ async function drivePortfolio() {
   await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
 
   const expectedText = [
-    "Snicol",
+    "snicol.com",
     "Home",
     "Work",
     "Design",
@@ -179,7 +179,7 @@ async function drivePortfolio() {
   const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
   assert.equal(await currentRoutes.count(), 1, "Work must be the only current route");
   assert.equal((await currentRoutes.textContent())?.trim(), "Work");
-  assert.equal(await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"), "/");
+  assert.equal(await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"), "/");
   assert.equal(await themeToggle().count(), 1);
   assert.equal(await page.getByRole("radio").count(), 0);
 
@@ -405,7 +405,7 @@ async function driveHomePortfolio() {
   await heading.waitFor();
 
   const expectedText = [
-    "Snicol",
+    "snicol.com",
     "Home",
     "Work",
     "Design",
@@ -475,7 +475,7 @@ async function driveHomePortfolio() {
   assert.equal(await currentRoutes.count(), 1, "Home must have exactly one current route");
   assert.equal(await currentRoutes.textContent(), "Home");
   assert.equal(
-    await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"),
+    await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"),
     "/",
   );
   assert.equal(await themeToggle().count(), 1);
@@ -509,7 +509,7 @@ async function driveHomePortfolio() {
       path: resolve(evidenceDir, "home-no-javascript.png"),
       fullPage: true,
     });
-    await noJavaScriptPage.getByRole("link", { name: "Snicol", exact: true }).click();
+    await noJavaScriptPage.getByRole("link", { name: "snicol.com, home", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
     const noJavaScriptNavigation = noJavaScriptPage.getByRole("navigation", { name: "Primary" });
     await noJavaScriptNavigation.getByRole("link", { name: "Work", exact: true }).click();
@@ -543,7 +543,7 @@ async function driveHomePortfolio() {
     );
   }
   assert.deepEqual(focusOrder, [
-    "Snicol",
+    "snicol.com",
     "Home",
     "Work",
     "Design",
@@ -928,7 +928,7 @@ async function driveDesign() {
 }
 
 async function assertSharedShell(activeLabel, expectedGeometry = null) {
-  assert.equal(await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"), "/");
+  assert.equal(await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"), "/");
   assert.equal(await themeToggle().count(), 1, "Expected one theme toggle");
   assert.equal(await page.getByRole("radiogroup", { name: "Site display" }).count(), 0);
   const menuButton = page.getByRole("button", { name: /^(Open|Close) menu$/ });
@@ -951,7 +951,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     };
   });
 
-  assert.equal(geometry.wordmarkText, "Snicol");
+  assert.equal(geometry.wordmarkText, "snicol.com");
   if (expectedGeometry && geometry.width === expectedGeometry.width) {
     assert.equal(geometry.height, expectedGeometry.height, "Shell bar height changed across routes");
     assert.equal(geometry.borderBottomWidth, expectedGeometry.borderBottomWidth, "Shell border changed across routes");

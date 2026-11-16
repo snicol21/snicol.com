@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { SiteShell } from "@snicol/ui/components/site-shell";
 
-export function HomeShell({ children }: { children: ReactNode }) {
+export function HomeShell({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   const pathname = usePathname();
 
   return (
-    <SiteShell activeSection={pathname === "/" ? "home" : undefined}>
+    <SiteShell activeSection={pathname === "/" ? "home" : undefined} session={{ kind: "known", signedIn }}>
       {children}
     </SiteShell>
   );

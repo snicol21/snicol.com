@@ -26,3 +26,11 @@ export function loginView(query: LoginQuery): LoginView {
   if (firstString(query.error) === "invalid") return { status: "invalid", nextPath };
   return { status: "ready", nextPath };
 }
+
+export function signedInDestination(query: LoginQuery, signedIn: boolean): string | undefined {
+  if (!signedIn) return undefined;
+  const nextPath = safeNextPath(firstString(query.next));
+  const url = new URL(nextPath, "https://snicol.local");
+  if (url.pathname === "/login") return "/admin";
+  return nextPath;
+}

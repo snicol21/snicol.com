@@ -9,6 +9,12 @@ const registryProofSource = readFileSync(new URL("./registry-proof/page.tsx", im
 const motionSource = readFileSync(new URL("./motion/page.tsx", import.meta.url), "utf8");
 const wasatchSource = readFileSync(new URL("./wasatch/page.tsx", import.meta.url), "utf8");
 
+test("design asks Home for the session and does not verify the cookie itself", () => {
+  const shell = readFileSync(new URL("./design-shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /session=\{\{ kind: "discover" \}\}/);
+  assert.doesNotMatch(shell, /@snicol\/auth|SNICOL_AUTH_/);
+});
+
 test("the root layout wraps every design route in the shared Design shell", () => {
   assert.match(layoutSource, /import \{ DesignShell \} from "\.\/design-shell"/);
   assert.match(layoutSource, /<DesignShell>\s*<TooltipProvider/);

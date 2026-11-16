@@ -6,7 +6,8 @@ import { NextRequest } from "next/server";
 import { readAuthConfig } from "./config";
 import { authenticate, failureDelayMs, logoutResponse } from "./http";
 import { sessionGate } from "./gate";
-import { loginView } from "./login-view";
+import { loginView, signedInDestination } from "./login-view";
+import { sessionStatusResponse } from "./session-status";
 import { safeNextPath } from "./next-path";
 import { hashPassword, verifyPassword } from "./password";
 import { protectPrefixes } from "./proxy";
@@ -227,6 +228,68 @@ test("logout clears the cookie and returns to /login", () => {
   assert.match(cookie, /SameSite=Lax/);
   assert.match(cookie, /Path=\//);
   assert.match(cookie, /Domain=\.snicol\.com/);
+});
+
+test("GET /api/session reports only signedIn and does not store the response", async () => {
+  await configuredEnv();
+  const config = readAuthConfig();
+  assert.equal(config.ok, true);
+  if (!config.ok) return;
+  const now = Date.now();
+  const token = signSession(config.config.secret, now);
+  const { GET } = await import("../../../apps/home/src/app/api/session/route");
+
+  async function status(cookie: string | undefined) {
+    const headers = new Headers();
+    if (cookie) headers.set("cookie", cookie);
+    const response = GET(new Request("https://snicol.com/api/session", { headers }));
+    const text = await response.text();
+    return { response, text };
+  }
+
+  const valid = await status(`${sessionCookieName}=${token}`);
+  assert.equal(valid.response.status, 200);
+  assert.equal(valid.response.headers.get("cache-control"), "no-store");
+  assert.equal(valid.response.headers.get("set-cookie"), null);
+  assert.equal(valid.text, '{"signedIn":true}');
+
+  const direct = sessionStatusResponse(new Request("https://snicol.com/api/session", {
+    headers: { cookie: `${sessionCookieName}=${token}` },
+  }), now);
+  assert.equal(await direct.text(), '{"signedIn":true}');
+
+  const missing = await status(undefined);
+  assert.equal(missing.response.status, 200);
+  assert.equal(missing.response.headers.get("cache-control"), "no-store");
+  assert.equal(missing.text, '{"signedIn":false}');
+
+  const [payload, mac] = token.split(".");
+  assert.ok(payload && mac);
+  const flipped = mac.slice(0, -1) + (mac.endsWith("a") ? "b" : "a");
+  const tampered = await status(`${sessionCookieName}=${payload}.${flipped}; theme=dark`);
+  assert.equal(tampered.response.status, 200);
+  assert.equal(tampered.response.headers.get("cache-control"), "no-store");
+  assert.equal(tampered.text, '{"signedIn":false}');
+  assert.equal(tampered.text.includes(token), false);
+  assert.equal(tampered.text.includes("spencer"), false);
+
+  clearAuthEnv();
+  const unconfigured = await status(`${sessionCookieName}=${token}`);
+  assert.equal(unconfigured.text, '{"signedIn":false}');
+  assert.equal(unconfigured.response.headers.get("cache-control"), "no-store");
+});
+
+test("a signed-in visit to /login redirects to a safe next path", () => {
+  assert.equal(signedInDestination({}, true), "/admin");
+  assert.equal(signedInDestination({ next: "/resume" }, true), "/resume");
+  assert.equal(signedInDestination({ next: "/admin/notes?tab=1" }, true), "/admin/notes?tab=1");
+  assert.equal(signedInDestination({ next: ["/portfolio"] }, true), "/portfolio");
+  assert.equal(signedInDestination({ next: "//evil.example" }, true), "/admin");
+  assert.equal(signedInDestination({ next: "https://evil.example/admin" }, true), "/admin");
+  assert.equal(signedInDestination({ next: "/login" }, true), "/admin");
+  assert.equal(signedInDestination({ next: "/login?next=%2Fresume" }, true), "/admin");
+  assert.equal(signedInDestination({ next: "/resume" }, false), undefined);
+  assert.equal(signedInDestination({ next: "//evil.example" }, false), undefined);
 });
 
 test("configured login view keeps a safe next path and shows an invalid password", async () => {

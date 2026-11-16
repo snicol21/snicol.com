@@ -31,7 +31,9 @@ Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested pat
 
 ## Sign-in
 
-Home serves `/login`, `/logout`, and `/admin`. The password check, session cookie, and route gate live in `@snicol/auth`. Run `pnpm auth:hash` and `pnpm auth:secret`, then copy the values into `apps/home/.env.local`. The format and the Vercel variables are in `packages/auth/README.md`.
+Home serves `/login`, `/logout`, `/admin`, and `GET /api/session`. The password check, session cookie, and route gate live in `@snicol/auth`. Run `pnpm auth:hash` and `pnpm auth:secret`, then copy the values into `apps/home/.env.local`. The format and the Vercel variables are in `packages/auth/README.md`.
+
+`GET /api/session` returns `{"signedIn":true}` or `{"signedIn":false}` and sets `Cache-Control: no-store`. Home reads the cookie in its layout and passes that boolean into the shared bar. That layout is dynamic, so a prerender cannot freeze the signed-out bar. Portfolio and Design ask the same path from the browser. They do not read the secret. A signed-in visit to `/login` redirects to the safe `next` path, or to `/admin`. The bar shows an Account link to `/admin` and a Sign out form only after that check succeeds.
 
 ## Production gateway
 

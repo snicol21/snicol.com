@@ -243,6 +243,8 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assert.equal(hrefs.includes("/admin"), false);
   assert.equal(menu.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
   assert.equal(screen.queryByRole("link", { name: "Admin" }), null);
+  assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+  assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
   cleanup();
 
   render(
@@ -311,4 +313,120 @@ test("Escape closes the menu and returns focus, and outside click or route chang
   await user.click(now);
   assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
   cleanup();
+});
+
+test("a known signed-in session shows Account and Sign out, and hides Sign in", async () => {
+  const user = userEvent.setup();
+  let fetched = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    fetched = true;
+    throw new Error("Home already knows the session");
+  }) as typeof fetch;
+
+  try {
+    render(
+      <SiteShell session={{ kind: "known", signedIn: true }} menuItems={[{ href: "/admin", label: "Admin" }]}>
+        {null}
+      </SiteShell>,
+    );
+    const account = screen.getByRole("link", { name: "Account" });
+    const theme = screen.getByRole("button", { name: /theme/i });
+    assert.equal(account.getAttribute("href"), "/admin");
+    assert.equal(account.classList.contains("site-shell-icon-button"), true);
+    assert.equal(theme.classList.contains("site-shell-icon-button"), true);
+    assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
+    assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
+
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const menu = screen.getByRole("navigation", { name: "Site menu" });
+    const hrefs = [...menu.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    assert.deepEqual(hrefs, ["/", "/portfolio", "/design", "/about", "/now", "/resume", "/admin"]);
+    assert.equal(hrefs.includes("/login"), false);
+    const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
+    assert.equal(signOut?.getAttribute("action"), "/logout");
+    assert.equal(signOut?.getAttribute("method"), "post");
+    assert.equal(menu.querySelector(".site-shell-menu-sign-in button")?.textContent, "Sign out");
+    assert.equal(fetched, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test("discovering a session leaves the public bar until the endpoint says signed in", async () => {
+  const user = userEvent.setup();
+  const calls: Array<{ url: string; credentials: RequestCredentials | undefined; cache: RequestCache | undefined }> = [];
+  const originalFetch = globalThis.fetch;
+  let respond: (response: Response) => void = () => {};
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    calls.push({ url, credentials: init?.credentials, cache: init?.cache });
+    return new Promise<Response>((resolve) => {
+      respond = resolve;
+    });
+  }) as typeof fetch;
+
+  try {
+    render(<SiteShell session={{ kind: "discover" }}>{null}</SiteShell>);
+    assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    assert.equal(screen.getByRole("link", { name: "Sign in" }).getAttribute("href"), "/login");
+    assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.url, "/api/session");
+    assert.equal(calls[0]?.credentials, "same-origin");
+    assert.equal(calls[0]?.cache, "no-store");
+
+    await act(async () => {
+      respond(Response.json({ signedIn: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    assert.equal(screen.getByRole("link", { name: "Account" }).getAttribute("href"), "/admin");
+    assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
+    const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
+    assert.equal(signOut?.getAttribute("action"), "/logout");
+    assert.equal(signOut?.getAttribute("method"), "post");
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test("a failed or unreadable session check stays signed out", async () => {
+  const originalFetch = globalThis.fetch;
+  const cases = [
+    async () => {
+      throw new Error("offline");
+    },
+    async () => new Response("no", { status: 500 }),
+    async () => Response.json({ signedIn: true, subject: "spencer" }),
+    async () => Response.json({ signedIn: "yes" }),
+    async () => new Response("not-json", { status: 200, headers: { "content-type": "text/plain" } }),
+  ];
+
+  try {
+    for (const responder of cases) {
+      let release: () => void = () => {};
+      const finished = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      globalThis.fetch = (async () => {
+        try {
+          return await responder();
+        } finally {
+          release();
+        }
+      }) as typeof fetch;
+      render(<SiteShell session={{ kind: "discover" }}>{null}</SiteShell>);
+      await act(async () => {
+        await finished;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+      cleanup();
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

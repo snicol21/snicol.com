@@ -23,6 +23,10 @@
     "./require-session": {
       "types": "./src/require-session.ts",
       "default": "./src/require-session.ts"
+    },
+    "./session-status": {
+      "types": "./src/session-status.ts",
+      "default": "./src/session-status.ts"
     }
   },
   "scripts": {

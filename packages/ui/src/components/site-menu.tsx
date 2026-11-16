@@ -6,6 +6,7 @@ import { signInRoute, siteMenuRoutes, type SiteMenuEntry, type SiteSection } fro
 type SiteMenuProps = {
   activeSection?: SiteSection;
   menuItems?: readonly SiteMenuEntry[];
+  signedIn?: boolean;
 };
 
 function isEventTarget(value: unknown): value is EventTarget {
@@ -31,7 +32,7 @@ function focusableMenuItems(menu: HTMLElement): HTMLElement[] {
   );
 }
 
-export function SiteMenu({ activeSection, menuItems = [] }: SiteMenuProps) {
+export function SiteMenu({ activeSection, menuItems = [], signedIn = false }: SiteMenuProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -47,7 +48,6 @@ export function SiteMenu({ activeSection, menuItems = [] }: SiteMenuProps) {
       label: item.label,
       current: false,
     })),
-    { href: signInRoute.path, label: signInRoute.label, current: false },
   ];
 
   useEffect(() => {
@@ -146,11 +146,8 @@ export function SiteMenu({ activeSection, menuItems = [] }: SiteMenuProps) {
         hidden={!open}
       >
         <ul>
-          {links.map((link, index) => (
-            <li
-              key={`${link.href}-${link.label}`}
-              className={index === links.length - 1 ? "site-shell-menu-sign-in" : undefined}
-            >
+          {links.map((link) => (
+            <li key={`${link.href}-${link.label}`}>
               <a
                 href={link.href}
                 aria-current={link.current ? "page" : undefined}
@@ -160,6 +157,17 @@ export function SiteMenu({ activeSection, menuItems = [] }: SiteMenuProps) {
               </a>
             </li>
           ))}
+          <li className="site-shell-menu-sign-in">
+            {signedIn ? (
+              <form action="/logout" method="post">
+                <button type="submit">Sign out</button>
+              </form>
+            ) : (
+              <a href={signInRoute.path} onClick={() => setOpen(false)}>
+                {signInRoute.label}
+              </a>
+            )}
+          </li>
         </ul>
       </nav>
     </>

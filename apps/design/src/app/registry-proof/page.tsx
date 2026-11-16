@@ -12,7 +12,7 @@ export default function RegistryProofPage() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <Link className="back-link" href="/">
+        <Link className="back-link snicol-link" href="/">
           Back to design catalog
         </Link>
 

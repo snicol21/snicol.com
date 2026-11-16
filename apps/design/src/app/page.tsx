@@ -49,7 +49,7 @@ export default function DesignCatalog() {
             <h2 id="motion-title">Motion</h2>
             <p>Spring tokens, lift, press, and boop.</p>
           </div>
-          <Link className="text-link" href="/motion">
+          <Link className="text-link snicol-link" href="/motion">
             Open the motion page
           </Link>
         </section>
@@ -77,7 +77,7 @@ export default function DesignCatalog() {
             <h2 id="registry-title">Registry proof</h2>
             <p>Compare the packaged Button with the local shadcn CLI copy before changing registry output.</p>
           </div>
-          <Link className="text-link" href="/registry-proof">
+          <Link className="text-link snicol-link" href="/registry-proof">
             Open the registry proof
           </Link>
         </section>

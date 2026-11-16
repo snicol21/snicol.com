@@ -12,13 +12,13 @@ export default function MotionPage() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <Link className="back-link" href="/">
+        <Link className="back-link snicol-link" href="/">
           Back to catalog
         </Link>
 
         <section className="hero" aria-labelledby="motion-title">
           <h1 id="motion-title">Motion</h1>
-          <p>Animate only transform and opacity. Home and portfolio pages stay as they are.</p>
+          <p>Animate transform and opacity. Inline links transition color and underline, and they do not move.</p>
         </section>
 
         <section className="section" aria-labelledby="motion-tokens-title">
@@ -50,7 +50,7 @@ export default function MotionPage() {
           <div className="motion-demos">
             <div className="motion-demo">
               <h3>Lift</h3>
-              <p>Hover or focus the button. It moves up 4px, then springs back.</p>
+              <p>Hover or focus the button. It moves up 2px, then springs back. Cards use the same lift.</p>
               <button type="button" className="motion-target snicol-lift">
                 Lift
               </button>
@@ -71,9 +71,10 @@ export default function MotionPage() {
             <h2 id="motion-reduced-title">Reduced motion</h2>
           </div>
           <p className="motion-note">
-            When the browser reports <code>prefers-reduced-motion: reduce</code>, lift, press, and boop keep transform
-            at none. An opacity fade can still run, and it uses the 120ms fast duration. The useBoop hook also refuses
-            to start a boop while that query matches.
+            When the browser reports <code>prefers-reduced-motion: reduce</code>, lift, press, boop, and the theme
+            icons keep transform at none. The sun and moon swap with no transition and no animation. An opacity fade
+            can still run on lift, press, and boop, and it uses the 120ms fast duration. The useBoop hook also refuses
+            to start a boop while that query matches. Inline links do not transform.
           </p>
         </section>
       </div>

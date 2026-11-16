@@ -10,7 +10,7 @@ export function ProjectDisclosure({
   action: ReactNode;
 }) {
   return (
-    <details className="project-entry">
+    <details className="project-entry snicol-lift snicol-card">
       <summary>
         <h3 className="project-title">{project.title}</h3>
         <span className="project-summary">{project.summary}</span>

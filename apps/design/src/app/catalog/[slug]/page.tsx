@@ -25,7 +25,7 @@ export default async function CatalogEntryPage({ params }: { params: Promise<{ s
   return (
     <main className="frame">
       <div className="frame-inner">
-        <Link className="back-link" href="/">
+        <Link className="back-link snicol-link" href="/">
           ← Back to catalog
         </Link>
 

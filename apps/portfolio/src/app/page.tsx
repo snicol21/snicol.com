@@ -49,7 +49,7 @@ export default function Portfolio() {
 
       <footer className="footer">
         <span>Open to thoughtful collaborations.</span>
-        <a href="/">Return home</a>
+        <a className="snicol-link" href="/">Return home</a>
       </footer>
     </main>
   );

@@ -50,6 +50,17 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
     assert.ok(nav.contains(link));
   }
   assert.equal(screen.getByText("Page body").textContent, "Page body");
+  const wordmark = screen.getByRole("link", { name: "Snicol" });
+  assert.equal(wordmark.classList.contains("snicol-boop"), false);
+  for (const route of siteRoutes) {
+    const link = screen.getByRole("link", { name: route.label });
+    assert.ok(link.classList.contains("snicol-boop"), `${route.label} should boop`);
+    assert.equal(link.getAttribute("data-booped"), "false");
+    assert.equal(link.style.getPropertyValue("--snicol-boop-x"), "1px");
+    assert.equal(link.style.getPropertyValue("--snicol-boop-y"), "-1px");
+    assert.equal(link.style.getPropertyValue("--snicol-boop-rotation"), "0deg");
+    assert.equal(link.style.getPropertyValue("--snicol-boop-scale"), "1.02");
+  }
   cleanup();
 });
 

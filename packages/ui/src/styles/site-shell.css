@@ -65,12 +65,40 @@
   background: var(--brand-pop);
 }
 
+.site-shell-display-cluster {
+  display: flex;
+  grid-area: display;
+  align-items: center;
+  justify-self: end;
+  gap: var(--snicol-space-2);
+}
+
+.site-shell-theme-mark {
+  position: relative;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  color: var(--foreground);
+}
+
+.site-shell-theme-icon {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.site-shell-theme-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .site-shell-display {
   display: flex;
   align-items: center;
-  grid-area: display;
   flex: 0 0 auto;
-  justify-self: end;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--snicol-radius-sm);

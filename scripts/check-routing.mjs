@@ -41,6 +41,25 @@ assert.match(await followed.text(), /Useful things, made with care/);
 console.log(`200 /work followed to ${new URL(followed.url).pathname}`);
 
 await check("/", 200, /Snicol/, /text\/html/);
+const resume = await fetch(new URL("/resume", base));
+assert.equal(resume.status, 200, `/resume returned ${resume.status}`);
+assert.match(resume.headers.get("content-type") ?? "", /text\/html/, "/resume");
+const resumeHtml = await resume.text();
+assert.match(resumeHtml, /<title>Resume \| Spencer Nicol<\/title>/);
+assert.match(
+  resumeHtml,
+  /Software engineer in Salt Lake City with more than a decade of experience building healthcare software/,
+);
+assert.match(resumeHtml, /href="\/resume\.pdf"/);
+assert.match(resumeHtml, />Download PDF</);
+console.log("200 /resume");
+const resumePdf = await fetch(new URL("/resume.pdf", base));
+assert.equal(resumePdf.status, 200, `/resume.pdf returned ${resumePdf.status}`);
+assert.match(resumePdf.headers.get("content-type") ?? "", /application\/pdf/, "/resume.pdf");
+const resumePdfBytes = Buffer.from(await resumePdf.arrayBuffer());
+const resumePdfPages = resumePdfBytes.toString("latin1").match(/\/Type\s*\/Page(?!s)/g)?.length ?? 0;
+assert.ok(resumePdfPages === 1 || resumePdfPages === 2, `/resume.pdf has ${resumePdfPages} pages`);
+console.log(`200 /resume.pdf (${resumePdfPages} pages)`);
 await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);

@@ -3,7 +3,7 @@ import { siteRoutes, type SiteSection } from "../site-routes";
 import { SiteDisplayControl } from "./site-display-control";
 
 export type SiteShellProps = {
-  activeSection: SiteSection;
+  activeSection?: SiteSection;
   children: ReactNode;
 };
 

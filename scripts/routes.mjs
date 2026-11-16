@@ -4,18 +4,8 @@ export const routes = [
   { name: "home", prefix: "/", port: 3000, originEnv: "HOME_ORIGIN" },
 ];
 
-export const redirects = [
-  { source: "/work", destination: "/portfolio", permanent: false },
-];
-
 export function owner(pathname) {
   return routes.find(({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`)) ?? routes.at(-1);
-}
-
-export function redirectResponse(pathname, search = "") {
-  const rule = redirects.find((entry) => entry.source === pathname);
-  if (!rule) return null;
-  return { status: rule.permanent ? 308 : 307, location: `${rule.destination}${search}` };
 }
 
 export function rewrites(origins) {

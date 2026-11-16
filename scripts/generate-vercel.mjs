@@ -1,10 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { redirects, rewrites } from "./routes.mjs";
+import { rewrites } from "./routes.mjs";
 
 const config = {
   $schema: "https://openapi.vercel.sh/vercel.json",
   ignoreCommand: 'node "$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs" apps/proxy',
-  redirects,
   rewrites: rewrites(process.env),
 };
 const output = new URL("../apps/proxy/vercel.json", import.meta.url);

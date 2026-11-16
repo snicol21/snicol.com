@@ -38,14 +38,6 @@ async function checkRedirect(path, status, location) {
   console.log(`${response.status} ${path} -> ${location}`);
 }
 
-await checkRedirect("/work", 307, "/portfolio");
-await checkRedirect("/work?from=alias", 307, "/portfolio?from=alias");
-const followed = await fetch(new URL("/work", base));
-assert.equal(followed.status, 200, `/work followed to ${followed.status}`);
-assert.equal(new URL(followed.url).pathname, "/portfolio");
-assert.match(await followed.text(), /Useful things, made with care/);
-console.log(`200 /work followed to ${new URL(followed.url).pathname}`);
-
 await check("/", 200, /Snicol/, /text\/html/);
 await check("/now", 200, /What I(?:'|&#39;|&#x27;)m building/, /text\/html/);
 const about = await fetch(new URL("/about", base));
@@ -56,6 +48,8 @@ assert.match(aboutHtml, /<title>About \| Spencer Nicol<\/title>/);
 assert.match(aboutHtml, /Principal Platform Engineer/);
 assert.match(aboutHtml, /TODO\(spencer\)/);
 assert.match(aboutHtml, /href="mailto:spencer\.nicol@gmail\.com"/);
+assert.match(aboutHtml, /href="\/portfolio"/);
+assert.doesNotMatch(aboutHtml, /href="\/work(?:\/|")/);
 console.log("200 /about");
 const resume = await fetch(new URL("/resume", base));
 assert.equal(resume.status, 200, `/resume returned ${resume.status}`);
@@ -67,6 +61,7 @@ assert.match(
   /Software engineer in Salt Lake City with more than a decade of experience building healthcare software/,
 );
 assert.match(resumeHtml, /href="\/resume\.pdf"/);
+assert.doesNotMatch(resumeHtml, /href="\/work(?:\/|")/);
 assert.match(resumeHtml, />Download PDF</);
 console.log("200 /resume");
 const resumePdf = await fetch(new URL("/resume.pdf", base));
@@ -82,9 +77,26 @@ await check("/design/registry-proof", 200, /Package import and local copy/, /tex
 const themedNotFound =
   /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?That page isn(?:'|&#39;|&#x27;)t here\. It may have moved, or the link has a typo\.[\s\S]*?<a [^>]*href="\/"[^>]*>Back to home<\/a>/;
 
+function servedByHome(path) {
+  const pathname = new URL(path, "http://localhost").pathname;
+  return !["/design", "/portfolio"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+async function checkPage(path, text) {
+  const response = await fetch(new URL(path, base), { redirect: "manual" });
+  assert.equal(response.status, 200, `${path} returned ${response.status}; expected 200 with no redirect`);
+  assert.equal(response.headers.get("location"), null, `${path} sent a Location header`);
+  assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
+  assert.match(await response.text(), text, path);
+  console.log(`200 ${path}`);
+}
+
 async function checkNotFound(path) {
-  const response = await fetch(new URL(path, base));
-  assert.equal(response.status, 404, `${path} returned ${response.status}`);
+  const response = await fetch(new URL(path, base), { redirect: "manual" });
+  assert.equal(response.status, 404, `${path} returned ${response.status}; expected 404 with no redirect`);
+  assert.equal(response.headers.get("location"), null, `${path} sent a Location header`);
   assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
   const html = await response.text();
   const rendered = themedNotFound.test(html);
@@ -93,20 +105,27 @@ async function checkNotFound(path) {
     && html.includes("Back to home");
   assert.ok(rendered || streamed, `${path} did not render the themed 404`);
   assert.doesNotMatch(html, /aria-current="page"/, `${path} marks a current nav item`);
+  if (servedByHome(path)) {
+    const asset = html.match(/href="(\/(?:(?:design|portfolio)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
+    assert.ok(asset?.startsWith("/_next/"), `${path} did not reach Home (${asset ?? "no stylesheet"})`);
+  }
   console.log(`404 ${path}`);
 }
 
 await checkNotFound("/design/not-found");
-await check("/portfolio", 200, /Useful things, made with care/, /text\/html/);
-await check("/portfolio/automated-insights", 200, /Automated Insights/, /text\/html/);
-await check("/portfolio/design-system", 200, /Mayo Clinic Platform design system/, /text\/html/);
-await check("/portfolio/admin-console", 200, /Admin Console/, /text\/html/);
-await check("/portfolio/clabsi", 200, /Catching bloodstream infections sooner/, /text\/html/);
-await check("/portfolio/hcposh", 200, /HCPosh/, /text\/html/);
-await check("/portfolio/snicol-com", 200, /This site/, /text\/html/);
+await checkPage("/portfolio", /Useful things, made with care/);
+await checkPage("/portfolio/automated-insights", /Automated Insights/);
+await checkPage("/portfolio/design-system", /Mayo Clinic Platform design system/);
+await checkPage("/portfolio/admin-console", /Admin Console/);
+await checkPage("/portfolio/clabsi", /Catching bloodstream infections sooner/);
+await checkPage("/portfolio/hcposh", /HCPosh/);
+await checkPage("/portfolio/snicol-com", /This site/);
 await checkNotFound("/portfolio/not-a-project");
 await checkNotFound("/portfolio/not-a-slug");
 await checkNotFound("/portfolio/not-found");
+await checkNotFound("/work");
+await checkNotFound("/work?from=alias");
+await checkNotFound("/work/automated-insights");
 await checkNotFound("/work/projects/example");
 await checkNotFound("/not-found");
 await checkNotFound("/portfolio-not-a-route");
@@ -171,6 +190,9 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
 }
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
+assert.doesNotMatch(home, /href="\/work(?:\/|")/);
+assert.doesNotMatch(portfolio, /href="\/work(?:\/|")/);
+assert.doesNotMatch(design, /href="\/work(?:\/|")/);
 assert.match(home, /href="\/about"/);
 assert.match(home, /href="\/now"/);
 assert.match(home, /href="\/login"/);

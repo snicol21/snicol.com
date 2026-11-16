@@ -64,7 +64,7 @@ test("Home keeps its landing content without adding page-level shell controls", 
   );
   assert.equal(
     screen.getByRole("link", { name: "See my work" }).getAttribute("href"),
-    "/work",
+    "/portfolio",
   );
   assert.equal(
     screen.getByRole("heading", { name: "What I care about", level: 2 }).textContent,

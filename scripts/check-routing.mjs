@@ -163,10 +163,12 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
 console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
 assert.match(home, /href="\/now"/);
-assert.doesNotMatch(home, /href="\/login"/);
+assert.match(home, /href="\/login"/);
 assert.doesNotMatch(home, /href="\/admin"/);
-assert.doesNotMatch(portfolio, /href="\/login"/);
-assert.doesNotMatch(design, /href="\/login"/);
+assert.match(portfolio, /href="\/login"/);
+assert.doesNotMatch(portfolio, /href="\/admin"/);
+assert.match(design, /href="\/login"/);
+assert.doesNotMatch(design, /href="\/admin"/);
 assert.match(portfolio, /href="\/"/);
 assert.match(portfolio, /href="\/portfolio\/automated-insights"/);
 assert.doesNotMatch(portfolio, /seed-mark\.svg/);

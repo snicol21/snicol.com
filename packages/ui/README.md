@@ -4,7 +4,7 @@ Shared color tokens, type, light and dark theme, site chrome, and motion for sni
 
 ## Adopting the theme on a new site
 
-The package has no React theme provider. A new site gets the palette by installing the package, importing the stylesheet, and running the bootstrap script. Wrap the layout in `SiteShell` when the page should use the shared navigation. That shell already renders `SiteDisplayControl`, which is the light, dark, and system switch.
+The package has no React theme provider. A new site gets the palette by installing the package, importing the stylesheet, and running the bootstrap script. Wrap the layout in `SiteShell` when the page should use the shared navigation. That shell renders `SiteDisplayControl`, an icon button that switches between light and dark. System stays the stored default until the visitor uses the button.
 
 Add the workspace dependency:
 
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 ```
 
-Pass `activeSection` as `"home"`, `"work"`, or `"design"`. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
+Pass `activeSection` as `"home"`, `"work"`, or `"design"`. Pass `menuItems` to add links after Resume and before Sign in. Leave it unset on signed-out pages so Admin and other private links stay out of the menu. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
 
 Print uses the light tokens. Both dark token blocks are inside `@media screen`, so a page set to dark still prints with the light palette.
 
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
 };
 ```
 
-`themeStorageKey` is `snicol-design-theme`. The script reads that key from `localStorage`. Stored `light` or `dark` sets `data-theme` to the same value. A missing key, the stored value `system`, or any other value leaves `data-theme` unset. With the attribute unset, a dark `prefers-color-scheme` selects the dark tokens. `data-theme="light"` keeps the light tokens when the operating system is dark. `SiteDisplayControl` writes the same key and updates the attribute. The preference is shared across apps on the same origin.
+`themeStorageKey` is `snicol-design-theme`. The script reads that key from `localStorage`. Stored `light` or `dark` sets `data-theme` to the same value. A missing key, the stored value `system`, or any other value leaves `data-theme` unset. With the attribute unset, a dark `prefers-color-scheme` selects the dark tokens. `data-theme="light"` keeps the light tokens when the operating system is dark. `SiteDisplayControl` writes `light` or `dark` to the same key and updates the attribute. It does not write `system`. The preference is shared across apps on the same origin.
 
 ## Motion
 
@@ -116,7 +116,9 @@ Both classes transition `transform` with `--snicol-duration-spring` and `--snico
 
 The route lamp is a second boop on that same hover and focus. The lamp moves by `x` 0, `y` -2, rotation 8, and scale 1.1, and it holds for the same 160ms. An inactive lamp has no fill. The active lamp keeps `--brand-pop`.
 
-`SiteDisplayControl` keeps the system, light, and dark radios and their labels. A sun icon and a moon icon sit beside that group. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme. The icons cross-fade with rotate and scale, using the spring duration and the spring ease.
+`SiteDisplayControl` is one button. Its accessible name is the action: `Switch to dark theme` or `Switch to light theme`. A sun icon and a moon icon sit inside the button. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme until the visitor clicks. The icons cross-fade with rotate and scale, using the spring duration and the spring ease. `background-color`, `color`, and `border-color` on `html`, `body`, and `.site-shell-bar` cross-fade for `--snicol-motion-duration-fast`. `prefers-reduced-motion: reduce` sets those transitions to `none`.
+
+The bar is sticky. At `50rem` and wider, Home, Work, and Design stay inline beside the theme button and the menu button. Below `50rem`, the inline links hide. The menu button opens a navigation labelled `Site menu` with Home, Work, Design, About, Now, Resume, and Sign in. Sign in points at `/login`. The menu does not include `/admin` unless the app passes that link in `menuItems`.
 
 ### useBoop
 

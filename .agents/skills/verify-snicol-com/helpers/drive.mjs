@@ -61,6 +61,59 @@ page.on("console", (message) => {
 });
 page.on("pageerror", (error) => pageErrors.push(error.message));
 
+function themeToggle(target = page) {
+  return target.getByRole("button", { name: /Switch to (light|dark) theme/ });
+}
+
+async function chooseTheme(preference, target = page) {
+  const want = preference === "dark" ? "Switch to dark theme" : "Switch to light theme";
+  const direct = target.getByRole("button", { name: want, exact: true });
+  if ((await direct.count()) === 1) {
+    await direct.click();
+    return;
+  }
+  const current = preference === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  await target.getByRole("button", { name: current, exact: true }).click();
+  await target.getByRole("button", { name: want, exact: true }).click();
+}
+
+async function waitForThemePaint(preference) {
+  const expected = preference === "dark"
+    ? { background: "rgb(18, 21, 28)", foreground: "rgb(230, 232, 236)" }
+    : { background: "rgb(251, 250, 247)", foreground: "rgb(17, 20, 26)" };
+  await page.waitForFunction((paint) => {
+    const style = getComputedStyle(document.body);
+    return style.backgroundColor === paint.background && style.color === paint.foreground;
+  }, expected);
+}
+
+async function assertPhoneBar() {
+  const layout = await page.locator(".site-shell-bar").evaluate((bar) => {
+    const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
+    const nav = bar.querySelector(".site-shell-nav");
+    const toggle = bar.querySelector(".site-shell-theme-toggle").getBoundingClientRect();
+    const menu = bar.querySelector(".site-shell-menu-button").getBoundingClientRect();
+    const navBox = nav.getBoundingClientRect();
+    const aligned = (rect) =>
+      Math.abs(wordmark.top + wordmark.height / 2 - (rect.top + rect.height / 2)) < 2;
+    return {
+      navHidden: getComputedStyle(nav).display === "none",
+      navHasNoBox: navBox.width === 0 && navBox.height === 0,
+      toggleOnRow: aligned(toggle),
+      menuOnRow: aligned(menu),
+      toggleAfterWordmark: toggle.left >= wordmark.right - 1,
+      menuAfterToggle: menu.left >= toggle.right - 1,
+    };
+  });
+  assert.equal(layout.navHidden, true, "Phone bar should hide inline links");
+  assert.equal(layout.navHasNoBox, true, "Hidden inline links should not take space");
+  assert.equal(layout.toggleOnRow, true, "Theme toggle should sit on the wordmark row");
+  assert.equal(layout.menuOnRow, true, "Menu button should sit on the wordmark row");
+  assert.equal(layout.toggleAfterWordmark, true, "Theme toggle should follow the wordmark");
+  assert.equal(layout.menuAfterToggle, true, "Menu button should follow the theme toggle");
+  return layout;
+}
+
 await context.tracing.start({ screenshots: true, snapshots: true });
 try {
   if (feature === "design") {
@@ -91,9 +144,6 @@ async function drivePortfolio() {
     "Home",
     "Work",
     "Design",
-    "System",
-    "Light",
-    "Dark",
     "SELECTED PORTFOLIO",
     "Useful things, made with care.",
     "A small selection of digital products and systems shaped around people, not process.",
@@ -130,9 +180,8 @@ async function drivePortfolio() {
   assert.equal(await currentRoutes.count(), 1, "Work must be the only current route");
   assert.equal((await currentRoutes.textContent())?.trim(), "Work");
   assert.equal(await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"), "/");
-  const displayControl = page.locator(".site-shell-display");
-  assert.equal(await displayControl.getAttribute("aria-label"), "Site display");
-  assert.equal(await displayControl.getByRole("radio").count(), 3);
+  assert.equal(await themeToggle().count(), 1);
+  assert.equal(await page.getByRole("radio").count(), 0);
 
   const projectCard = page.getByRole("link", { name: /Automated Insights/ });
   assert.equal(await page.locator(".work-card").count(), 6);
@@ -146,11 +195,13 @@ async function drivePortfolio() {
 
   const lightColors = await readPageColors();
   await page.emulateMedia({ colorScheme: "dark" });
+  await waitForThemePaint("dark");
   const darkColors = await readPageColors();
   assert.notEqual(darkColors.background, lightColors.background, "Dark mode did not change the page background");
   assert.notEqual(darkColors.foreground, lightColors.foreground, "Dark mode did not change the page text");
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark.png"), fullPage: true });
   await page.emulateMedia({ colorScheme: "light" });
+  await waitForThemePaint("light");
 
   await page.setViewportSize({ width: 375, height: 812 });
   const phoneWidth = await page.evaluate(() => {
@@ -179,18 +230,7 @@ async function drivePortfolio() {
     mobileWidth.scrollWidth <= mobileWidth.clientWidth,
     `Portfolio overflows at 390px: ${JSON.stringify(mobileWidth)}`,
   );
-  const mobileShellRows = await page.locator(".site-shell-bar").evaluate((bar) => {
-    const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
-    const navigation = bar.querySelector(".site-shell-nav").getBoundingClientRect();
-    const display = bar.querySelector(".site-shell-display").getBoundingClientRect();
-    return {
-      navigationBelowWordmark: navigation.top >= wordmark.bottom,
-      displayAlignedWithWordmark:
-        Math.abs(wordmark.top + wordmark.height / 2 - display.top - display.height / 2) < 1,
-    };
-  });
-  assert.equal(mobileShellRows.navigationBelowWordmark, true);
-  assert.equal(mobileShellRows.displayAlignedWithWordmark, true);
+  const mobileShellRows = await assertPhoneBar();
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-mobile.png"), fullPage: true });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -207,7 +247,7 @@ async function drivePortfolio() {
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   const crossAppTheme = { light: [], dark: [] };
-  await displayControl.getByText("Light", { exact: true }).click();
+  await chooseTheme("light");
   const lightPreference = await page.evaluate(() => ({
     theme: document.documentElement.getAttribute("data-theme"),
     stored: window.localStorage.getItem("snicol-design-theme"),
@@ -217,10 +257,7 @@ async function drivePortfolio() {
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await currentRoutes.count(), 1);
   assert.equal((await currentRoutes.textContent())?.trim(), "Work");
-  assert.equal(
-    await displayControl.getByRole("radio", { name: "Light theme" }).isChecked(),
-    true,
-  );
+  assert.equal(await page.getByRole("button", { name: "Switch to dark theme" }).count(), 1);
   await primaryNavigation.getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
   await page.waitForLoadState("networkidle");
@@ -231,10 +268,7 @@ async function drivePortfolio() {
     "light",
   );
   assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "light");
-  assert.equal(
-    await displayControl.getByRole("radio", { name: "Light theme" }).isChecked(),
-    true,
-  );
+  assert.equal(await page.getByRole("button", { name: "Switch to dark theme" }).count(), 1);
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-home-light.png"), fullPage: true });
   crossAppTheme.light.push({ route: "/", activeRoute: "Home", preference: "light" });
   await primaryNavigation.getByRole("link", { name: "Work", exact: true }).click();
@@ -247,14 +281,11 @@ async function drivePortfolio() {
     "light",
   );
   assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "light");
-  assert.equal(
-    await displayControl.getByRole("radio", { name: "Light theme" }).isChecked(),
-    true,
-  );
+  assert.equal(await page.getByRole("button", { name: "Switch to dark theme" }).count(), 1);
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-work-light-persisted.png"), fullPage: true });
   crossAppTheme.light.push({ route: "/portfolio", activeRoute: "Work", preference: "light" });
 
-  await displayControl.getByText("Dark", { exact: true }).click();
+  await chooseTheme("dark");
   const darkPreference = await page.evaluate(() => ({
     theme: document.documentElement.getAttribute("data-theme"),
     stored: window.localStorage.getItem("snicol-design-theme"),
@@ -282,10 +313,7 @@ async function drivePortfolio() {
     "dark",
   );
   assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "dark");
-  assert.equal(
-    await displayControl.getByRole("radio", { name: "Dark theme" }).isChecked(),
-    true,
-  );
+  assert.equal(await page.getByRole("button", { name: "Switch to light theme" }).count(), 1);
   crossAppTheme.dark.push({ route: "/portfolio", activeRoute: "Work", preference: "dark" });
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark-cross-app.png"), fullPage: true });
 
@@ -386,9 +414,6 @@ async function driveHomePortfolio() {
     "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
     "From Salt Lake City.",
     "See my work",
-    "System",
-    "Light",
-    "Dark",
     "What I care about",
     "Turning messy data into something useful",
     "Automating the busywork",
@@ -449,9 +474,8 @@ async function driveHomePortfolio() {
     await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"),
     "/",
   );
-  const displayControl = page.locator(".site-shell-display");
-  assert.equal(await displayControl.getAttribute("aria-label"), "Site display");
-  assert.equal(await displayControl.getByRole("radio").count(), 3);
+  assert.equal(await themeToggle().count(), 1);
+  assert.equal(await page.getByRole("radio").count(), 0);
   assert.equal(await page.title(), "Spencer Nicol | Software engineer");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
@@ -518,28 +542,53 @@ async function driveHomePortfolio() {
   ]);
   await page.screenshot({ path: resolve(evidenceDir, "home-keyboard.png"), fullPage: true });
 
+  const menuButton = page.getByRole("button", { name: /^(Open|Close) menu$/ });
+  assert.equal(await menuButton.getAttribute("aria-expanded"), "false");
+  const menuId = await menuButton.getAttribute("aria-controls");
+  assert.ok(menuId, "Menu button is missing aria-controls");
+  await menuButton.click();
+  const menu = page.getByRole("navigation", { name: "Site menu" });
+  assert.equal(await menuButton.getAttribute("aria-expanded"), "true");
+  assert.equal(await menu.getAttribute("id"), menuId);
+  for (const [label, path] of [
+    ["Home", "/"],
+    ["Work", "/portfolio"],
+    ["Design", "/design"],
+    ["About", "/about"],
+    ["Now", "/now"],
+    ["Resume", "/resume"],
+    ["Sign in", "/login"],
+  ]) {
+    assert.equal(await menu.getByRole("link", { name: label, exact: true }).getAttribute("href"), path);
+  }
+  assert.equal(await menu.locator('a[href="/admin"]').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Home");
+  await page.keyboard.press("Escape");
+  assert.equal(await menuButton.getAttribute("aria-expanded"), "false");
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.classList.contains("site-shell-menu-button")),
+    true,
+    "Escape should return focus to the menu button",
+  );
+
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     null,
     "System preference must not force a data-theme value",
   );
-  await displayControl.getByText("Dark", { exact: true }).click();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
   const pointerState = await readDisplayState("dark");
   assert.equal(pointerState.dataTheme, "dark");
-  assert.equal(pointerState.checked, true);
+  assert.equal(pointerState.action, "Switch to light theme");
   assert.equal(pointerState.storedPreference, "dark");
   await page.waitForTimeout(250);
   await page.screenshot({ path: resolve(evidenceDir, "home-interaction-pointer.png"), fullPage: true });
   await page.screenshot({ path: resolve(evidenceDir, "home-dark.png"), fullPage: true });
 
-  await displayControl.getByText("System", { exact: true }).click();
-  const systemControl = displayControl.getByRole("radio", { name: "Match system theme" });
-  await systemControl.focus();
-  await page.keyboard.press("ArrowLeft");
-  await page.waitForFunction(
-    () => document.activeElement?.getAttribute("aria-label") === "Dark theme",
-  );
-  await page.keyboard.press("Space");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  const toDark = page.getByRole("button", { name: "Switch to dark theme" });
+  await toDark.focus();
+  await page.keyboard.press("Enter");
   const keyboardState = await readDisplayState("dark");
   assert.deepEqual(keyboardState, pointerState, "Pointer and keyboard display states differ");
   await page.screenshot({ path: resolve(evidenceDir, "home-interaction-keyboard.png"), fullPage: true });
@@ -548,10 +597,10 @@ async function driveHomePortfolio() {
   const persistedState = await readDisplayState("dark");
   assert.deepEqual(persistedState, pointerState, "Dark preference did not survive reload");
 
-  await displayControl.getByText("Light", { exact: true }).click();
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
   const lightState = await readDisplayState("light");
   assert.equal(lightState.dataTheme, "light");
-  assert.equal(lightState.checked, true);
+  assert.equal(lightState.action, "Switch to dark theme");
   assert.equal(lightState.storedPreference, "light");
   assert.notEqual(
     lightState.background,
@@ -569,10 +618,11 @@ async function driveHomePortfolio() {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.screenshot({ path: resolve(evidenceDir, "home-reduced-motion.png"), fullPage: true });
   assert.equal(
-    await page
-      .locator(".site-shell-display-label")
-      .first()
-      .evaluate((element) => getComputedStyle(element).transitionDuration),
+    await page.locator(".site-shell-theme-icon").first().evaluate((element) => getComputedStyle(element).transitionDuration),
+    "0s",
+  );
+  assert.equal(
+    await page.locator("body").evaluate((element) => getComputedStyle(element).transitionDuration),
     "0s",
   );
 
@@ -603,18 +653,7 @@ async function driveHomePortfolio() {
     mobileWidth.scrollWidth <= mobileWidth.clientWidth,
     `Home overflows at 390px: ${JSON.stringify(mobileWidth)}`,
   );
-  const mobileShellRows = await page.locator(".site-shell-bar").evaluate((bar) => {
-    const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
-    const navigation = bar.querySelector(".site-shell-nav").getBoundingClientRect();
-    const display = bar.querySelector(".site-shell-display").getBoundingClientRect();
-    return {
-      navigationBelowWordmark: navigation.top >= wordmark.bottom,
-      displayAlignedWithWordmark:
-        Math.abs(wordmark.top + wordmark.height / 2 - display.top - display.height / 2) < 1,
-    };
-  });
-  assert.equal(mobileShellRows.navigationBelowWordmark, true);
-  assert.equal(mobileShellRows.displayAlignedWithWordmark, true);
+  await assertPhoneBar();
   await page.screenshot({ path: resolve(evidenceDir, "home-mobile.png"), fullPage: true });
 
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -688,9 +727,10 @@ async function driveHomePortfolio() {
   console.log(`verified home-instrument-bar evidence=${evidenceDir}`);
 
   async function readDisplayState(preference) {
-    const selected = page.getByRole("radio", {
-      name: preference === "dark" ? "Dark theme" : "Light theme",
-    });
+    await waitForThemePaint(preference);
+    const action = preference === "dark" ? "Switch to light theme" : "Switch to dark theme";
+    const selected = page.getByRole("button", { name: action, exact: true });
+    assert.equal(await selected.count(), 1, `${action} should be the theme control`);
     const colors = await page.locator("body").evaluate((element) => {
       const style = getComputedStyle(element);
       return {
@@ -702,7 +742,7 @@ async function driveHomePortfolio() {
       dataTheme: await page.evaluate(() =>
         document.documentElement.getAttribute("data-theme"),
       ),
-      checked: await selected.isChecked(),
+      action,
       preference,
       storedPreference: await page.evaluate(() =>
         window.localStorage.getItem("snicol-design-theme"),
@@ -717,7 +757,7 @@ async function driveDesign() {
   await page.getByRole("heading", { name: "Software engineer with an eye for design and a passion for automation." }).waitFor();
   const homeShell = await assertSharedShell("Home");
 
-  await page.locator(".site-shell-display").getByText("Light", { exact: true }).click();
+  await chooseTheme("light");
   await assertDisplayPreference("light");
   await page.screenshot({ path: resolve(evidenceDir, "design-light.png"), fullPage: true });
 
@@ -788,7 +828,7 @@ async function driveDesign() {
   await page.getByRole("tabpanel", { name: "Density" }).waitFor();
   await page.screenshot({ path: resolve(evidenceDir, "design-tabs-density.png") });
 
-  await page.locator(".site-shell-display").getByText("Dark", { exact: true }).click();
+  await chooseTheme("dark");
   const darkState = await assertDisplayPreference("dark");
   await page.screenshot({ path: resolve(evidenceDir, "design-dark.png"), fullPage: true });
 
@@ -880,28 +920,18 @@ async function driveDesign() {
 }
 
 async function assertSharedShell(activeLabel, expectedGeometry = null) {
-  const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
-  const labels = await primaryNavigation.getByRole("link").evaluateAll((links) =>
-    links.map((link) => link.textContent.trim()),
-  );
-  assert.deepEqual(labels, ["Home", "Work", "Design"], "Route labels or order changed");
   assert.equal(await page.getByRole("link", { name: "Snicol", exact: true }).getAttribute("href"), "/");
-
-  const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
-  assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
-  assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
-
-  const displayControl = page.locator(".site-shell-display");
-  assert.equal(await displayControl.count(), 1, "Expected one shared display control");
-  assert.equal(await displayControl.getByRole("radio").count(), 3, "Display control should expose three choices");
-  assert.equal(await page.getByRole("radiogroup", { name: "Site display" }).count(), 1);
+  assert.equal(await themeToggle().count(), 1, "Expected one theme toggle");
+  assert.equal(await page.getByRole("radiogroup", { name: "Site display" }).count(), 0);
+  const menuButton = page.getByRole("button", { name: /^(Open|Close) menu$/ });
+  assert.equal(await menuButton.getAttribute("aria-expanded"), "false");
 
   const geometry = await page.locator(".site-shell-bar").evaluate((bar) => {
     const rect = bar.getBoundingClientRect();
     const style = getComputedStyle(bar);
     const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
     const navigation = bar.querySelector(".site-shell-nav").getBoundingClientRect();
-    const display = bar.querySelector(".site-shell-display").getBoundingClientRect();
+    const display = bar.querySelector(".site-shell-theme-toggle").getBoundingClientRect();
     return {
       height: Math.round(rect.height),
       width: Math.round(rect.width),
@@ -921,19 +951,40 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     assert.equal(geometry.navTop, expectedGeometry.navTop, "Shell navigation geometry changed across routes");
     assert.equal(geometry.displayTop, expectedGeometry.displayTop, "Shell display geometry changed across routes");
   }
+
+  const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
+  if ((await primaryNavigation.count()) === 1) {
+    const labels = await primaryNavigation.getByRole("link").evaluateAll((links) =>
+      links.map((link) => link.textContent.trim()),
+    );
+    assert.deepEqual(labels, ["Home", "Work", "Design"], "Route labels or order changed");
+    const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
+    assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
+    assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
+  } else {
+    await menuButton.click();
+    const menu = page.getByRole("navigation", { name: "Site menu" });
+    const labels = await menu.getByRole("link").evaluateAll((links) =>
+      links.map((link) => link.textContent.trim()),
+    );
+    assert.deepEqual(labels, ["Home", "Work", "Design", "About", "Now", "Resume", "Sign in"]);
+    const currentRoutes = menu.locator('[aria-current="page"]');
+    assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
+    assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
+    await page.keyboard.press("Escape");
+  }
   return geometry;
 }
 
 async function assertDisplayPreference(preference) {
-  const label = preference === "dark" ? "Dark theme" : preference === "light" ? "Light theme" : "Match system theme";
-  const selected = page.getByRole("radio", { name: label });
+  const action = preference === "dark" ? "Switch to light theme" : "Switch to dark theme";
   const state = await page.evaluate(() => ({
     dataTheme: document.documentElement.getAttribute("data-theme"),
     storedPreference: window.localStorage.getItem("snicol-design-theme"),
   }));
-  assert.equal(await selected.isChecked(), true, `${preference} should be checked`);
+  assert.equal(await page.getByRole("button", { name: action, exact: true }).count(), 1, `${action} should be the theme control`);
   assert.equal(state.storedPreference, preference);
-  assert.equal(state.dataTheme, preference === "system" ? null : preference);
+  assert.equal(state.dataTheme, preference);
   return state;
 }
 

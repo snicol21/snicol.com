@@ -118,6 +118,14 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   transform: translateY(0);
 }
 
+html,
+body,
+.site-shell-bar {
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--snicol-motion-duration-fast);
+  transition-timing-function: var(--snicol-motion-easing-standard);
+}
+
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="sun"] {
     opacity: 0;
@@ -158,6 +166,9 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transition-duration: var(--snicol-motion-duration-fast);
   }
 
+  html,
+  body,
+  .site-shell-bar,
   .site-shell-theme-icon,
   .site-shell-theme-icon[data-icon="sun"],
   .site-shell-theme-icon[data-icon="moon"],

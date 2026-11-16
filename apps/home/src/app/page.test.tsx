@@ -23,7 +23,7 @@ const restore = new Map<string, unknown>();
 
 for (const [key, value] of Object.entries(globals)) {
   restore.set(key, (globalThis as Record<string, unknown>)[key]);
-  (globalThis as Record<string, unknown>)[key] = value;
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
 const { cleanup, render, screen } = await import("@testing-library/react");
@@ -33,7 +33,7 @@ after(() => {
   cleanup();
   for (const [key, value] of restore) {
     if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
-    else (globalThis as Record<string, unknown>)[key] = value;
+    else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   dom.window.close();
 });

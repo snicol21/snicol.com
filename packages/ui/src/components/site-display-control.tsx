@@ -10,14 +10,8 @@ const colorSchemeQuery = "(prefers-color-scheme: dark)";
 
 type ThemeAppearance = "light" | "dark";
 
-const preferenceOptions = [
-  ["system", "System", "Match system theme"],
-  ["light", "Light", "Light theme"],
-  ["dark", "Dark", "Dark theme"],
-] as const satisfies ReadonlyArray<readonly [DisplayPreference, string, string]>;
-
 function isDisplayPreference(value: string | null): value is DisplayPreference {
-  return value !== null && preferenceOptions.some(([preference]) => preference === value);
+  return value === "system" || value === "light" || value === "dark";
 }
 
 function applyPreference(preference: DisplayPreference) {
@@ -106,30 +100,16 @@ export function SiteDisplayControl() {
   const preference = useSyncExternalStore(subscribe, readPreference, getServerPreference);
   const systemDark = useSyncExternalStore(subscribeColorScheme, readSystemDark, getServerSystemDark);
   const appearance = appearanceFor(preference, systemDark);
+  const nextAppearance: ThemeAppearance = appearance === "dark" ? "light" : "dark";
 
   return (
-    <div className="site-shell-display-cluster">
+    <button
+      type="button"
+      className="site-shell-icon-button site-shell-theme-toggle"
+      aria-label={nextAppearance === "dark" ? "Switch to dark theme" : "Switch to light theme"}
+      onClick={() => setPreference(nextAppearance)}
+    >
       <ThemeMark appearance={appearance} />
-      <div
-        role="radiogroup"
-        className="site-shell-display"
-        aria-label="Site display"
-      >
-        {preferenceOptions.map(([value, label, ariaLabel]) => (
-          <label key={value} className="site-shell-display-option">
-            <input
-              aria-label={ariaLabel}
-              className="site-shell-display-input"
-              checked={preference === value}
-              name="site-display"
-              onChange={() => setPreference(value)}
-              type="radio"
-              value={value}
-            />
-            <span className="site-shell-display-label">{label}</span>
-          </label>
-        ))}
-      </div>
-    </div>
+    </button>
   );
 }

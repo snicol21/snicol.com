@@ -20,65 +20,49 @@ const globals: Record<string, unknown> = {
 const restore = new Map<string, unknown>();
 for (const [key, value] of Object.entries(globals)) {
   restore.set(key, (globalThis as Record<string, unknown>)[key]);
-  (globalThis as Record<string, unknown>)[key] = value;
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
-const { render, screen, cleanup } = await import("@testing-library/react");
+const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { themeStorageKey } = await import("../theme");
 const { SiteDisplayControl } = await import("./site-display-control");
 
-beforeEach(() => {
-  cleanup();
-  window.localStorage.clear();
-  document.documentElement.removeAttribute("data-theme");
-});
+const colorSchemeQuery = "(prefers-color-scheme: dark)";
+let systemDark = false;
+const schemeListeners = new Set<(event: Event) => void>();
 
-after(() => {
-  cleanup();
-  for (const [key, value] of restore) {
-    if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
-    else (globalThis as Record<string, unknown>)[key] = value;
-  }
-  dom.window.close();
-});
+function installMatchMedia() {
+  window.matchMedia = (query: string) => {
+    const scheme = query === colorSchemeQuery;
+    const media = {
+      get matches() {
+        return scheme ? systemDark : false;
+      },
+      media: query,
+      onchange: null,
+      addEventListener(_type: string, listener: (event: Event) => void) {
+        if (scheme) schemeListeners.add(listener);
+      },
+      removeEventListener(_type: string, listener: (event: Event) => void) {
+        schemeListeners.delete(listener);
+      },
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() {
+        return true;
+      },
+    };
+    return media as unknown as MediaQueryList;
+  };
+}
 
-test("defaults to system with no stored preference and exposes all three choices", () => {
-  render(<SiteDisplayControl />);
-  const group = screen.getByRole("radiogroup", { name: "Site display" });
-  assert.equal(group.getAttribute("aria-label"), "Site display");
-  const system = screen.getByRole<HTMLInputElement>("radio", { name: "Match system theme" });
-  assert.equal(system.checked, true);
-  screen.getByRole("radio", { name: "Light theme" });
-  screen.getByRole("radio", { name: "Dark theme" });
-});
-
-test("selecting light writes the storage key and sets the theme attribute", async () => {
-  const user = userEvent.setup();
-  render(<SiteDisplayControl />);
-  await user.click(screen.getByRole("radio", { name: "Light theme" }));
-  assert.equal(window.localStorage.getItem(themeStorageKey), "light");
-  assert.equal(document.documentElement.getAttribute("data-theme"), "light");
-});
-
-test("selecting dark then system writes the key each time and clears the attribute for system", async () => {
-  const user = userEvent.setup();
-  render(<SiteDisplayControl />);
-  await user.click(screen.getByRole("radio", { name: "Dark theme" }));
-  assert.equal(window.localStorage.getItem(themeStorageKey), "dark");
-  assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
-
-  await user.click(screen.getByRole("radio", { name: "Match system theme" }));
-  assert.equal(window.localStorage.getItem(themeStorageKey), "system");
-  assert.equal(document.documentElement.hasAttribute("data-theme"), false);
-});
-
-test("reads an already-stored preference back as the checked choice", () => {
-  window.localStorage.setItem(themeStorageKey, "dark");
-  render(<SiteDisplayControl />);
-  assert.equal(screen.getByRole<HTMLInputElement>("radio", { name: "Dark theme" }).checked, true);
-});
+function setSystemDark(next: boolean) {
+  systemDark = next;
+  const event = new window.Event("change");
+  for (const listener of schemeListeners) listener(event);
+}
 
 function iconShown(name: "sun" | "moon"): string | null {
   const icon = document.querySelector(`[data-icon="${name}"]`);
@@ -87,41 +71,91 @@ function iconShown(name: "sun" | "moon"): string | null {
   return icon.getAttribute("data-shown");
 }
 
-test("sun and moon swap with the selected theme and the radio labels stay", async () => {
-  const user = userEvent.setup();
+installMatchMedia();
+
+beforeEach(() => {
+  cleanup();
+  systemDark = false;
+  window.localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
+});
+
+after(() => {
+  cleanup();
+  for (const [key, value] of restore) {
+    if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
+    else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  dom.window.close();
+});
+
+test("system stays the default and the button names the next theme", () => {
   render(<SiteDisplayControl />);
-  assert.equal(screen.getByRole("radio", { name: "Light theme" }).getAttribute("aria-label"), "Light theme");
-  assert.equal(screen.getByRole("radio", { name: "Dark theme" }).getAttribute("aria-label"), "Dark theme");
+  const toggle = screen.getByRole("button", { name: "Switch to dark theme" });
+  assert.equal(toggle.getAttribute("aria-label"), "Switch to dark theme");
+  assert.equal(screen.queryByRole("radio"), null);
+  assert.equal(document.documentElement.hasAttribute("data-theme"), false);
+  assert.equal(window.localStorage.getItem(themeStorageKey), null);
   assert.equal(iconShown("sun"), "true");
   assert.equal(iconShown("moon"), "false");
+});
 
-  await user.click(screen.getByRole("radio", { name: "Dark theme" }));
+test("clicking the toggle writes light or dark and never returns to system", async () => {
+  const user = userEvent.setup();
+  render(<SiteDisplayControl />);
+  await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+  assert.equal(window.localStorage.getItem(themeStorageKey), "dark");
   assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
   assert.equal(iconShown("sun"), "false");
   assert.equal(iconShown("moon"), "true");
+  assert.equal(screen.getByRole("button", { name: "Switch to light theme" }).getAttribute("aria-label"), "Switch to light theme");
 
-  await user.click(screen.getByRole("radio", { name: "Light theme" }));
+  await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
+  assert.equal(window.localStorage.getItem(themeStorageKey), "light");
   assert.equal(document.documentElement.getAttribute("data-theme"), "light");
   assert.equal(iconShown("sun"), "true");
   assert.equal(iconShown("moon"), "false");
 });
 
-test("keyboard selection still changes the theme and the icon", async () => {
+test("a stored system value stays unset until the toggle chooses the opposite appearance", async () => {
+  const user = userEvent.setup();
+  window.localStorage.setItem(themeStorageKey, "system");
+  render(<SiteDisplayControl />);
+  assert.equal(document.documentElement.hasAttribute("data-theme"), false);
+  assert.equal(screen.getByRole("button", { name: "Switch to dark theme" }).getAttribute("aria-label"), "Switch to dark theme");
+
+  act(() => setSystemDark(true));
+  assert.equal(document.documentElement.hasAttribute("data-theme"), false);
+  assert.equal(screen.getByRole("button", { name: "Switch to light theme" }).getAttribute("aria-label"), "Switch to light theme");
+  assert.equal(iconShown("moon"), "true");
+
+  await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
+  assert.equal(window.localStorage.getItem(themeStorageKey), "light");
+  assert.equal(document.documentElement.getAttribute("data-theme"), "light");
+});
+
+test("reads an already-stored preference back into the icon and the action name", () => {
+  window.localStorage.setItem(themeStorageKey, "dark");
+  render(<SiteDisplayControl />);
+  assert.equal(screen.getByRole("button", { name: "Switch to light theme" }).getAttribute("aria-label"), "Switch to light theme");
+  assert.equal(iconShown("moon"), "true");
+  assert.equal(iconShown("sun"), "false");
+});
+
+test("keyboard activation changes the theme and the icon", async () => {
   const user = userEvent.setup();
   render(<SiteDisplayControl />);
-  const dark = screen.getByRole<HTMLInputElement>("radio", { name: "Dark theme" });
-  dark.focus();
-  assert.equal(document.activeElement, dark);
+  const toggle = screen.getByRole("button", { name: "Switch to dark theme" });
+  toggle.focus();
+  assert.equal(document.activeElement, toggle);
   await user.keyboard("[Space]");
-  assert.equal(dark.checked, true);
   assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
   assert.equal(iconShown("moon"), "true");
   assert.equal(iconShown("sun"), "false");
 
-  const light = screen.getByRole<HTMLInputElement>("radio", { name: "Light theme" });
-  light.focus();
-  await user.keyboard("[Space]");
-  assert.equal(light.checked, true);
+  const toLight = screen.getByRole("button", { name: "Switch to light theme" });
+  toLight.focus();
+  await user.keyboard("{Enter}");
   assert.equal(document.documentElement.getAttribute("data-theme"), "light");
   assert.equal(iconShown("sun"), "true");
   assert.equal(iconShown("moon"), "false");
@@ -135,4 +169,5 @@ test("reduced motion keeps the theme icons free of transform and animation", () 
   assert.match(iconRule, /transition:\s*none;/);
   assert.match(iconRule, /animation:\s*none;/);
   assert.doesNotMatch(iconRule, /@keyframes|animation-name:/);
+  assert.match(reduced, /html,\s*body,\s*\.site-shell-bar/);
 });

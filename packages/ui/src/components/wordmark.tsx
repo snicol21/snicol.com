@@ -3,10 +3,7 @@ export const wordmarkLabel = "snicol.com, home";
 export function WordmarkText() {
   return (
     <span className="site-shell-mark">
-      <span className="site-shell-wordmark-s">s</span>
-      <span className="site-shell-wordmark-n">n</span>
-      <span className="site-shell-wordmark-icol">icol</span>
-      <span className="site-shell-wordmark-com">.com</span>
+      <span className="site-shell-wordmark-s">s</span><span className="site-shell-wordmark-n">n</span><span className="site-shell-wordmark-icol">icol</span><span className="site-shell-wordmark-com">.com</span>
     </span>
   );
 }

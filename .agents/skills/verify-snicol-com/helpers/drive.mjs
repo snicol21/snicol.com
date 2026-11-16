@@ -142,7 +142,7 @@ async function drivePortfolio() {
   const expectedText = [
     "snicol.com",
     "Home",
-    "Work",
+    "Portfolio",
     "Design",
     "SELECTED PORTFOLIO",
     "Useful things, made with care.",
@@ -169,7 +169,7 @@ async function drivePortfolio() {
   assert.equal(await primaryNavigation.getByRole("link").count(), 3);
   for (const [label, path] of [
     ["Home", "/"],
-    ["Work", "/portfolio"],
+    ["Portfolio", "/portfolio"],
     ["Design", "/design"],
   ]) {
     assert.equal(
@@ -179,7 +179,7 @@ async function drivePortfolio() {
   }
   const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
   assert.equal(await currentRoutes.count(), 1, "Work must be the only current route");
-  assert.equal((await currentRoutes.textContent())?.trim(), "Work");
+  assert.equal((await currentRoutes.textContent())?.trim(), "Portfolio");
   assert.equal(await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"), "/");
   assert.equal(await themeToggle().count(), 1);
   assert.equal(await page.getByRole("radio").count(), 0);
@@ -257,7 +257,7 @@ async function drivePortfolio() {
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-light.png"), fullPage: true });
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await currentRoutes.count(), 1);
-  assert.equal((await currentRoutes.textContent())?.trim(), "Work");
+  assert.equal((await currentRoutes.textContent())?.trim(), "Portfolio");
   assert.equal(await page.getByRole("button", { name: "Switch to dark theme" }).count(), 1);
   await primaryNavigation.getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
@@ -272,11 +272,11 @@ async function drivePortfolio() {
   assert.equal(await page.getByRole("button", { name: "Switch to dark theme" }).count(), 1);
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-home-light.png"), fullPage: true });
   crossAppTheme.light.push({ route: "/", activeRoute: "Home", preference: "light" });
-  await primaryNavigation.getByRole("link", { name: "Work", exact: true }).click();
+  await primaryNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(indexUrl.href);
   await page.waitForLoadState("networkidle");
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
-  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Work");
+  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Portfolio");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     "light",
@@ -284,7 +284,7 @@ async function drivePortfolio() {
   assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "light");
   assert.equal(await page.getByRole("button", { name: "Switch to dark theme" }).count(), 1);
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-work-light-persisted.png"), fullPage: true });
-  crossAppTheme.light.push({ route: "/portfolio", activeRoute: "Work", preference: "light" });
+  crossAppTheme.light.push({ route: "/portfolio", activeRoute: "Portfolio", preference: "light" });
 
   await chooseTheme("dark");
   const darkPreference = await page.evaluate(() => ({
@@ -308,14 +308,14 @@ async function drivePortfolio() {
   await page.waitForURL(indexUrl.href);
   await page.waitForLoadState("networkidle");
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
-  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Work");
+  assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Portfolio");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     "dark",
   );
   assert.equal(await page.evaluate(() => window.localStorage.getItem("snicol-design-theme")), "dark");
   assert.equal(await page.getByRole("button", { name: "Switch to light theme" }).count(), 1);
-  crossAppTheme.dark.push({ route: "/portfolio", activeRoute: "Work", preference: "dark" });
+  crossAppTheme.dark.push({ route: "/portfolio", activeRoute: "Portfolio", preference: "dark" });
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark-cross-app.png"), fullPage: true });
 
   await projectCard.click();
@@ -327,7 +327,7 @@ async function drivePortfolio() {
   assert.equal(await detailNavigation.locator('[aria-current="page"]').count(), 1);
   assert.equal(
     (await detailNavigation.locator('[aria-current="page"]').textContent())?.trim(),
-    "Work",
+    "Portfolio",
   );
   const detailText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
   assert(detailText.includes("MAYO CLINIC PLATFORM, 2024 TO NOW"));
@@ -408,7 +408,7 @@ async function driveHomePortfolio() {
   const expectedText = [
     "snicol.com",
     "Home",
-    "Work",
+    "Portfolio",
     "Design",
     "Spencer Nicol",
     "I build design systems and front-end platforms at Mayo Clinic Platform.",
@@ -464,7 +464,7 @@ async function driveHomePortfolio() {
   assert.equal(await primaryNavigation.getByRole("link").count(), 3);
   for (const [label, path] of [
     ["Home", "/"],
-    ["Work", "/portfolio"],
+    ["Portfolio", "/portfolio"],
     ["Design", "/design"],
   ]) {
     assert.equal(
@@ -513,7 +513,7 @@ async function driveHomePortfolio() {
     await noJavaScriptPage.getByRole("link", { name: "snicol.com, home", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
     const noJavaScriptNavigation = noJavaScriptPage.getByRole("navigation", { name: "Primary" });
-    await noJavaScriptNavigation.getByRole("link", { name: "Work", exact: true }).click();
+    await noJavaScriptNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/portfolio", origin).href);
     await noJavaScriptPage.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
     await noJavaScriptPage.getByRole("navigation", { name: "Primary" })
@@ -546,7 +546,7 @@ async function driveHomePortfolio() {
   assert.deepEqual(focusOrder, [
     "snicol.com",
     "Home",
-    "Work",
+    "Portfolio",
     "Design",
   ]);
   await page.screenshot({ path: resolve(evidenceDir, "home-keyboard.png"), fullPage: true });
@@ -561,7 +561,7 @@ async function driveHomePortfolio() {
   assert.equal(await menu.getAttribute("id"), menuId);
   for (const [label, path] of [
     ["Home", "/"],
-    ["Work", "/portfolio"],
+    ["Portfolio", "/portfolio"],
     ["Design", "/design"],
     ["About", "/about"],
     ["Now", "/now"],
@@ -667,7 +667,7 @@ async function driveHomePortfolio() {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await primaryNavigation.getByRole("link", { name: "Work", exact: true }).click();
+  await primaryNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
   await page.getByRole("heading", { name: "Automated Insights" }).waitFor();
@@ -770,16 +770,16 @@ async function driveDesign() {
   await assertDisplayPreference("light");
   await page.screenshot({ path: resolve(evidenceDir, "design-light.png"), fullPage: true });
 
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Work", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
-  const workShell = await assertSharedShell("Work", homeShell);
+  const workShell = await assertSharedShell("Portfolio", homeShell);
   await assertDisplayPreference("light");
 
   await page.getByRole("link", { name: /Automated Insights/ }).click();
   await page.waitForURL(new URL("/portfolio/automated-insights", origin).href);
   await page.getByRole("heading", { name: "Automated Insights", level: 1 }).waitFor();
-  const detailShell = await assertSharedShell("Work", homeShell);
+  const detailShell = await assertSharedShell("Portfolio", homeShell);
   await assertDisplayPreference("light");
 
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Design", exact: true }).click();
@@ -966,7 +966,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await primaryNavigation.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Home", "Work", "Design"], "Route labels or order changed");
+    assert.deepEqual(labels, ["Home", "Portfolio", "Design"], "Route labels or order changed");
     const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
     assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
     assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
@@ -976,7 +976,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Home", "Work", "Design", "About", "Now", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Home", "Portfolio", "Design", "About", "Now", "Resume", "Sign in"]);
     const currentRoutes = menu.locator('[aria-current="page"]');
     assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
     assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);

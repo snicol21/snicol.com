@@ -21,7 +21,7 @@ test("siteRoutes registers exactly home, work, and design with their labels and 
     siteRoutes.map(({ id, label, path }) => ({ id, label, path })),
     [
       { id: "home", label: "Home", path: "/" },
-      { id: "work", label: "Work", path: "/portfolio" },
+      { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "design", label: "Design", path: "/design" },
     ],
   );
@@ -37,7 +37,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
     siteMenuRoutes.map(({ id, label, path }) => ({ id, label, path })),
     [
       { id: "home", label: "Home", path: "/" },
-      { id: "work", label: "Work", path: "/portfolio" },
+      { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "design", label: "Design", path: "/design" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },

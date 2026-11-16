@@ -269,7 +269,7 @@ test("the route lamp fades in place and does not transform", async () => {
 
   setReducedMotion(true);
   render(<SiteShell activeSection="work">{null}</SiteShell>);
-  const work = routeLamp("Work");
+  const work = routeLamp("Portfolio");
   await user.hover(work.link);
   work.link.focus();
   assert.equal(work.lamp.hasAttribute("data-booped"), false);

@@ -89,7 +89,8 @@ test("the portfolio lists the six cards and drops the seed mark", () => {
     "/automated-insights",
   );
   assert.equal(document.querySelector("img[src*='seed-mark']"), null);
-  assert.equal(screen.getByRole("link", { name: "Work" }).getAttribute("aria-current"), "page");
+  const primary = screen.getByRole("navigation", { name: "Primary" });
+  assert.equal(primary.querySelector('a[aria-current="page"]')?.textContent, "Portfolio");
 });
 
 test("a work detail shows its copy, chips or papers, and the next link", async () => {

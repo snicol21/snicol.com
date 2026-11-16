@@ -1,6 +1,6 @@
 export const siteRoutes = [
   { id: "home", label: "Home", path: "/" },
-  { id: "work", label: "Work", path: "/portfolio" },
+  { id: "work", label: "Portfolio", path: "/portfolio" },
   { id: "design", label: "Design", path: "/design" },
 ] as const satisfies ReadonlyArray<{
   readonly id: string;

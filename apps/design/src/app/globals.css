@@ -271,10 +271,16 @@ body {
   .type-scale-row {
     flex-direction: column;
     align-items: stretch;
+    gap: 16px;
+    padding-bottom: 16px;
   }
 
   .type-scale-token {
     width: auto;
+  }
+
+  .type-scale-sample {
+    flex: none;
   }
 }
 

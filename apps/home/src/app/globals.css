@@ -120,6 +120,41 @@ body {
   font-size: var(--snicol-text-xs);
 }
 
+.now-hero {
+  display: grid;
+  gap: var(--snicol-space-4);
+}
+
+.now-media {
+  width: min(100%, 16rem);
+}
+
+.now-list {
+  display: grid;
+  gap: var(--snicol-space-4);
+}
+
+.now-card {
+  display: grid;
+  gap: var(--snicol-space-3);
+  padding: var(--snicol-space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--snicol-radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.now-card h2,
+.now-card p {
+  margin: 0;
+}
+
+.now-card h2 {
+  font-size: var(--snicol-text-xl);
+  font-weight: var(--snicol-font-weight-medium);
+  line-height: var(--snicol-line-height-tight);
+}
+
 @media (min-width: 960px) {
   .hero {
     grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     "Spencer Nicol is a software engineer in Salt Lake City and Principal Platform Engineer at Mayo Clinic Platform.",
 };
 
-type AboutPlaceholderKind = "photo" | "intro" | "contact";
+type AboutPlaceholderKind = "photo" | "contact";
 
 function AboutPlaceholder({
   todo,
@@ -102,14 +102,12 @@ export default function AboutPage() {
               </span>
             ))}
           </p>
-          {/* TODO(spencer): a personal intro line, in Spencer's voice. Hidden when VERCEL_ENV is production. */}
-          {showPlaceholders ? (
-            <AboutPlaceholder
-              note="Add one personal line in Spencer's voice. The text above is the professional bio already on Home and the resume."
-              title="Personal intro"
-              todo="intro"
-            />
-          ) : null}
+          <p>
+            I&apos;m Spencer. I build design systems and front-end platforms at Mayo Clinic
+            Platform. Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my
+            son&apos;s biggest fan on the soccer sideline. I still play indoor soccer too.
+            I&apos;m quick, just older and a little short on wind.
+          </p>
           {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
           {showPlaceholders ? (
             <AboutPlaceholder

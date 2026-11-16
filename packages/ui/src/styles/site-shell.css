@@ -73,11 +73,13 @@
   height: var(--snicol-space-2);
   flex: 0 0 auto;
   border-radius: var(--snicol-radius-pill);
-  background: transparent;
+  background: var(--muted-foreground);
+  opacity: 0;
 }
 
 .site-shell-route[data-active="true"] .site-shell-route-lamp {
   background: var(--brand-pop);
+  opacity: 1;
 }
 
 .site-shell-tools {
@@ -242,6 +244,20 @@
   .site-shell-wordmark:hover .site-shell-wordmark-com {
     color: var(--foreground);
     transition-duration: var(--snicol-duration-color-enter);
+  }
+
+  .site-shell-route:not([data-active="true"]):hover .site-shell-route-lamp {
+    opacity: 1;
+    transition-duration: var(--snicol-duration-color-enter);
+    transition-timing-function: var(--snicol-ease-out);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .site-shell-route:not([data-active="true"]):hover .site-shell-route-lamp {
+    opacity: 1;
+    transition-duration: var(--snicol-duration-spring), var(--snicol-duration-color-enter);
+    transition-timing-function: var(--snicol-ease-spring), var(--snicol-ease-out);
   }
 }
 

@@ -11,7 +11,7 @@ export function CatalogList({ entries }: { entries: readonly CatalogEntry[] }) {
   return (
     <div className="catalog-list">
       {entries.map((entry) => (
-        <Link className="catalog-row snicol-lift snicol-card" href={`/catalog/${entry.slug}`} key={entry.slug}>
+        <Link className="catalog-row snicol-row" href={`/catalog/${entry.slug}`} key={entry.slug}>
           <div>
             <p className="catalog-row-title">{entry.title}</p>
             <p className="catalog-row-summary">{entry.summary}</p>

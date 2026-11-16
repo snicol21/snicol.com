@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@snicol/ui/components/ui/badge";
+import { sitePageMetadata } from "@snicol/ui/site-title";
 import { catalog, getCatalogEntry } from "@/content/catalog";
 import { ClientDemo } from "@/components/catalog-demos/client-demo";
 import { getStaticDemo } from "@/components/catalog-demos/static-demo";
 
 export function generateStaticParams() {
   return catalog.map((entry) => ({ slug: entry.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const entry = getCatalogEntry(slug);
+  if (!entry) return sitePageMetadata("Not found");
+  return sitePageMetadata(entry.title);
 }
 
 const STATUS_LABEL = {

@@ -9,6 +9,7 @@ import { PortfolioPreview } from "@/components/portfolio-preview";
 import { StaticShowcase } from "@/components/static-showcase";
 import { TokenPalette } from "@/components/token-palette";
 import { TypeScale } from "@/components/type-scale";
+import { WordmarkOptions } from "@/components/wordmark-options";
 
 const allA11yNotes = catalog.flatMap((entry) => entry.a11yNotes.map((note) => ({ slug: entry.slug, note })));
 
@@ -43,6 +44,8 @@ export default function DesignCatalog() {
           </div>
           <TypeScale />
         </section>
+
+        <WordmarkOptions />
 
         <section className="section" aria-labelledby="motion-title">
           <div className="section-heading">

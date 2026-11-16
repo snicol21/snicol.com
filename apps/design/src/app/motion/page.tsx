@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { snicolTheme } from "@snicol/ui";
+import { sitePageMetadata } from "@snicol/ui/site-title";
 import { MotionBoop } from "@/components/motion-boop";
 
-export const metadata: Metadata = {
-  title: "Snicol | Motion",
+export const metadata = sitePageMetadata("Motion", {
   description: "Spring tokens, lift, press, and the useBoop hook from @snicol/ui.",
-};
+});
 
 export default function MotionPage() {
   return (

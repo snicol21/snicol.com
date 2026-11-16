@@ -8,6 +8,7 @@ const catalogDetailSource = readFileSync(new URL("./catalog/[slug]/page.tsx", im
 const registryProofSource = readFileSync(new URL("./registry-proof/page.tsx", import.meta.url), "utf8");
 const motionSource = readFileSync(new URL("./motion/page.tsx", import.meta.url), "utf8");
 const wasatchSource = readFileSync(new URL("./wasatch/page.tsx", import.meta.url), "utf8");
+const wordmarkOptionsSource = readFileSync(new URL("../components/wordmark-options.tsx", import.meta.url), "utf8");
 
 test("design asks Home for the session and does not verify the cookie itself", () => {
   const shell = readFileSync(new URL("./design-shell.tsx", import.meta.url), "utf8");
@@ -25,6 +26,9 @@ test("design index keeps catalog content and only the shared display control rem
   assert.match(indexSource, /@snicol\/ui \{catalog\.length\} components ready/);
   assert.match(indexSource, /<TokenPalette \/>/);
   assert.match(indexSource, /<TypeScale \/>/);
+  assert.match(indexSource, /<WordmarkOptions \/>/);
+  assert.match(wordmarkOptionsSource, /Wordmark color options/);
+  assert.doesNotMatch(wordmarkOptionsSource, /#[0-9a-fA-F]{3,8}/);
   assert.match(indexSource, /<StaticShowcase \/>/);
   assert.match(indexSource, /<InteractiveShowcase \/>/);
   assert.match(indexSource, /<CatalogList entries=\{catalog\} \/>/);

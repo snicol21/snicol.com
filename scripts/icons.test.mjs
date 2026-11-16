@@ -37,7 +37,10 @@ test("apple-touch-icon.png is an opaque 180x180 tile", async () => {
   assert.equal(png.height, 180);
   assert.equal(png.colorType, 2);
   assert.deepEqual(pixel(png, 0, 0).slice(0, 3), TILE);
-  assert.equal(touchesOuterMargin(png, 8), false);
+  const margins = markMargins(png);
+  for (const [side, margin] of Object.entries(margins)) {
+    assert.ok(margin >= 0.17, `${side} margin ${(margin * 100).toFixed(1)}% is under 17%`);
+  }
 });
 
 test("maskable icons are full-bleed tiles and the mark stays inside the safe zone", async () => {
@@ -139,14 +142,27 @@ function farthestContentRatio(png) {
   return farthest / png.width;
 }
 
-function touchesOuterMargin(png, margin) {
+function markMargins(png) {
+  let minX = png.width;
+  let minY = png.height;
+  let maxX = -1;
+  let maxY = -1;
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
-      if (x >= margin && x < png.width - margin && y >= margin && y < png.height - margin) continue;
       const [red, green, blue] = pixel(png, x, y);
       const delta = Math.abs(red - TILE[0]) + Math.abs(green - TILE[1]) + Math.abs(blue - TILE[2]);
-      if (delta > 40) return true;
+      if (delta <= 40) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
     }
   }
-  return false;
+  assert.ok(maxX >= minX && maxY >= minY, "apple-touch-icon.png has no mark");
+  return {
+    left: minX / png.width,
+    right: (png.width - 1 - maxX) / png.width,
+    top: minY / png.height,
+    bottom: (png.height - 1 - maxY) / png.height,
+  };
 }

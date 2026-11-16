@@ -16,8 +16,9 @@ const ALPHA_MIN = 32;
 const MASKABLE_SAFE_RADIUS_RATIO = 0.4;
 // Stop the mark short of that circle so the margin stays visible at 192 and 512.
 const MASKABLE_MARK_RADIUS_RATIO = 0.36;
-// The mark's box fills 80% of the apple touch icon. iOS masks the square with a squircle.
-const APPLE_MARK_BOX_RATIO = 0.8;
+// iOS masks the corners by about 22% and adds no padding of its own.
+// The mark's box stays inside the inner 64%, about 18% clear on every side.
+const APPLE_MARK_BOX_RATIO = 0.64;
 
 const source = readFileSync(sourcePath, "utf8");
 const markMarkup = source

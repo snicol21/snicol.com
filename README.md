@@ -1,6 +1,6 @@
 # Snicol local routing slice
 
-This pnpm workspace has three independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Design owns `/design` and its descendants. Portfolio owns `/portfolio` and its descendants, including `/portfolio/projects/example`. The local gateway on port 3002 applies those rules without changing request paths. It redirects exact `/work` to `/portfolio` with status 307. Next.js returns 404 for paths the owning app does not define.
+This pnpm workspace has three independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Design owns `/design` and its descendants. Portfolio owns `/portfolio` and its descendants, including `/portfolio/automated-insights`. The local gateway on port 3002 applies those rules without changing request paths. It redirects exact `/work` to `/portfolio` with status 307. Next.js returns 404 for paths the owning app does not define.
 
 ## Shared UI components
 

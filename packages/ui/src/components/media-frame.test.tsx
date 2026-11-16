@@ -59,6 +59,15 @@ test("MediaFrame renders the Wasatch illustration and both celestial bodies", ()
   assert.ok(svg?.querySelector(".wasatch-skier"));
 });
 
+test("MediaFrame renders a project motif in the same frame", () => {
+  render(<MediaFrame media={{ kind: "motif", motif: "clabsi", label: "Catching bloodstream infections sooner" }} />);
+  const frame = screen.getByRole("img", { name: "Catching bloodstream infections sooner" });
+  assert.equal(frame.getAttribute("data-media"), "motif");
+  assert.equal(frame.getAttribute("data-motif"), "clabsi");
+  assert.equal(frame.querySelector(".wasatch-skier"), null);
+  assert.ok(frame.querySelector(".motif-sky"));
+});
+
 test("MediaFrame renders a photo in the same frame and omits the drawing", () => {
   const { container } = render(
     <MediaFrame media={{ kind: "photo", src: "/photos/wasatch.jpg", alt: "Wasatch from the valley" }} />,

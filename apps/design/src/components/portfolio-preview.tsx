@@ -9,8 +9,8 @@ export function PortfolioPreview() {
       </p>
       <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
         <div>
-          <p className="font-medium">Field Notes</p>
-          <p className="text-muted-foreground">A calmer way to collect observations, references, and next steps.</p>
+          <p className="font-medium">Automated Insights</p>
+          <p className="text-muted-foreground">A research app that turns plain-language requests into patient cohorts.</p>
         </div>
         <span aria-hidden className="text-muted-foreground">
           ↗

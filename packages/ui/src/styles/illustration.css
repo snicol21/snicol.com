@@ -28,10 +28,42 @@ html[data-theme="dark"] .media-frame {
 }
 
 .wasatch-svg,
+.motif-svg,
 .media-frame-photo {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.motif-sky {
+  fill: var(--snicol-illo-sky);
+}
+
+.motif-far {
+  fill: var(--snicol-illo-far);
+}
+
+.motif-near {
+  fill: none;
+  stroke: var(--snicol-illo-near);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.motif-near-fill,
+rect.motif-near,
+circle.motif-near {
+  fill: var(--snicol-illo-near);
+  stroke: none;
+}
+
+.motif-ground {
+  fill: var(--snicol-illo-ground);
+}
+
+.motif-sun {
+  fill: var(--snicol-illo-sun);
 }
 
 .media-frame-photo {

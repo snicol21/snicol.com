@@ -1,24 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@snicol/ui/components/ui/button";
+import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { Separator } from "@snicol/ui/components/ui/separator";
-import { portfolioProjects } from "../content/projects";
-import { ProjectDisclosure } from "../components/project-disclosure";
+import { workProjects } from "../content/projects";
 
 export default function Portfolio() {
   return (
     <main className="portfolio-shell">
       <header className="portfolio-header">
-        <div className="portfolio-mark">
-          <Image
-            src="/portfolio/seed-mark.svg"
-            alt=""
-            width={72}
-            height={72}
-            priority
-          />
-          <p className="section-label">Selected portfolio</p>
-        </div>
+        <p className="section-label">Selected portfolio</p>
         <h1>Useful things, made with care.</h1>
         <p className="lede">
           A small selection of digital products and systems shaped around
@@ -30,19 +19,20 @@ export default function Portfolio() {
         <Separator className="portfolio-divider" />
         <div className="section-heading">
           <h2 id="projects-title">Projects</h2>
-          <span>Selected piece</span>
+          <span>Six pieces</span>
         </div>
-        <div className="project-list">
-          {portfolioProjects.map((project) => (
-            <ProjectDisclosure
-              key={project.publicPath}
-              project={project}
-              action={
-                <Button asChild className="case-study-action" variant="outline">
-                  <Link href={project.href}>Open the case study</Link>
-                </Button>
-              }
-            />
+        <div className="work-grid">
+          {workProjects.map((project) => (
+            <Link className="work-card snicol-lift snicol-press" href={`/${project.slug}`} key={project.slug}>
+              <MediaFrame
+                decorative
+                className="work-card-frame"
+                media={{ kind: "motif", motif: project.slug, label: project.title }}
+              />
+              <p className="section-label">{project.label}</p>
+              <h2>{project.title}</h2>
+              <p className="work-card-summary">{project.summary}</p>
+            </Link>
           ))}
         </div>
       </section>

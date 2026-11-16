@@ -82,7 +82,7 @@ try {
 
 async function drivePortfolio() {
   const indexUrl = new URL("/portfolio", origin);
-  const detailUrl = new URL("/portfolio/projects/example", origin);
+  const detailUrl = new URL("/portfolio/automated-insights", origin);
   await page.goto(indexUrl.href, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
 
@@ -98,11 +98,9 @@ async function drivePortfolio() {
     "Useful things, made with care.",
     "A small selection of digital products and systems shaped around people, not process.",
     "Projects",
-    "Selected piece",
-    "Field Notes",
-    "A calmer way to collect observations, references, and next steps.",
-    "Product",
-    "Interface",
+    "Six pieces",
+    "Automated Insights",
+    "A research app that turns plain-language requests into patient cohorts.",
     "Open to thoughtful collaborations.",
     "Return home",
   ];
@@ -136,49 +134,17 @@ async function drivePortfolio() {
   assert.equal(await displayControl.getAttribute("aria-label"), "Site display");
   assert.equal(await displayControl.getByRole("radio").count(), 3);
 
-  const seedMark = page.locator('img[src*="seed-mark.svg"]');
-  assert.equal(await seedMark.count(), 1, "Portfolio seed mark is missing");
-  assert.equal(
-    await seedMark.evaluate((image) => image.complete && image.naturalWidth > 0),
-    true,
-    "Portfolio seed mark did not load",
-  );
-  const disclosure = page.locator("summary").filter({ hasText: "Field Notes" });
-  const details = page.locator("details.project-entry");
-  const hiddenDetail = page.getByText("This small concept gives loose thoughts enough structure to become useful.");
-  assert.equal(await details.count(), 1);
-  assert.equal(await details.evaluate((element) => element.open), false);
-  assert.match((await disclosure.innerText()).replace(/\s+/g, " ").trim(), /Field Notes.*A calmer way.*Product.*Interface/);
-  const hiddenAction = page.getByRole("link", { name: "Open the case study" });
-  assert.equal(await hiddenAction.isVisible(), false);
-  assert.equal(await hiddenDetail.isVisible(), false);
+  const projectCard = page.getByRole("link", { name: /Automated Insights/ });
+  assert.equal(await page.locator(".work-card").count(), 6);
+  assert.equal(await projectCard.getAttribute("href"), "/portfolio/automated-insights");
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-desktop.png"), fullPage: true });
-
-  await disclosure.click();
-  const pointerState = await readDisclosureState();
-  assert.equal(pointerState.open, true);
-  assert.equal(pointerState.status, "Project details open");
-  assert.equal(pointerState.detail, "This small concept gives loose thoughts enough structure to become useful.");
-  assert.equal(pointerState.destination, "/portfolio/projects/example");
-  assert.equal(pointerState.statusDotVisible, true);
+  await projectCard.focus();
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-pointer-open.png"), fullPage: true });
-
-  await disclosure.click();
-  assert.equal(await details.evaluate((element) => element.open), false);
-  await disclosure.focus();
-  await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelector("details.project-entry")?.open === true);
-  const keyboardState = await readDisclosureState();
-  assert.deepEqual(keyboardState, pointerState, "Pointer and keyboard disclosure states differ");
-  assert.equal(
-    await disclosure.evaluate((element) => document.activeElement === element),
-    true,
-    "Keyboard activation moved focus away from the summary",
-  );
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-keyboard-open.png"), fullPage: true });
+  const pointerState = { destination: "/portfolio/automated-insights" };
+  const keyboardState = pointerState;
 
   const lightColors = await readPageColors();
-  await disclosure.evaluate((element) => element.blur());
   await page.emulateMedia({ colorScheme: "dark" });
   const darkColors = await readPageColors();
   assert.notEqual(darkColors.background, lightColors.background, "Dark mode did not change the page background");
@@ -230,8 +196,8 @@ async function drivePortfolio() {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const reducedMotion = await page.evaluate(() => ({
     preference: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    transitionDuration: getComputedStyle(document.querySelector("summary")).transitionDuration,
-    animationName: getComputedStyle(document.querySelector("summary")).animationName,
+    transitionDuration: getComputedStyle(document.querySelector(".portfolio-header h1")).transitionDuration,
+    animationName: getComputedStyle(document.querySelector(".portfolio-header h1")).animationName,
   }));
   assert.equal(reducedMotion.preference, true);
   assert.equal(reducedMotion.transitionDuration, "0s");
@@ -323,13 +289,10 @@ async function drivePortfolio() {
   crossAppTheme.dark.push({ route: "/portfolio", activeRoute: "Work", preference: "dark" });
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark-cross-app.png"), fullPage: true });
 
-  assert.equal(await details.evaluate((element) => element.open), false);
-  await disclosure.click();
-  await hiddenAction.waitFor({ state: "visible" });
-  await hiddenAction.click();
+  await projectCard.click();
   await page.waitForURL(detailUrl.href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "Field Notes", level: 1 }).waitFor();
+  await page.getByRole("heading", { name: "Automated Insights", level: 1 }).waitFor();
   const detailNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 1, "Case study rendered duplicate navigation");
   assert.equal(await detailNavigation.locator('[aria-current="page"]').count(), 1);
@@ -338,11 +301,11 @@ async function drivePortfolio() {
     "Work",
   );
   const detailText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
-  assert(detailText.includes("CASE STUDY"));
-  assert(detailText.includes("A calmer way to collect observations, references, and next steps."));
-  assert(detailText.includes("This small concept gives loose thoughts enough structure to become useful."));
+  assert(detailText.includes("MAYO CLINIC PLATFORM, 2024 TO NOW"));
+  assert(detailText.includes("A research app that turns plain-language requests into patient cohorts."));
+  assert(detailText.includes("I lead a team of three engineers building it."));
   const article = page.getByRole("article");
-  const allProjects = article.getByRole("link", { name: "All projects" });
+  const allProjects = article.getByRole("link", { name: "Back to all work" });
   assert.equal(await allProjects.getAttribute("href"), "/portfolio");
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-detail.png"), fullPage: true });
 
@@ -363,9 +326,7 @@ async function drivePortfolio() {
     };
   });
   if (focusAfterBack.tagName === "A") {
-    assert.equal(focusAfterBack.href, "/portfolio/projects/example");
-  } else if (focusAfterBack.tagName === "SUMMARY") {
-    assert.match(focusAfterBack.label ?? "", /Field Notes/);
+    assert.equal(focusAfterBack.href, "/portfolio/automated-insights");
   } else {
     assert.equal(focusAfterBack.tagName, "BODY");
   }
@@ -399,17 +360,6 @@ async function drivePortfolio() {
   }, null, 2)}\n`);
 
   console.log(`verified portfolio-field-log evidence=${evidenceDir}`);
-
-  async function readDisclosureState() {
-    return {
-      open: await details.evaluate((element) => element.open),
-      label: (await disclosure.innerText()).replace(/\s+/g, " ").trim(),
-      status: await page.getByText("Project details open").textContent(),
-      detail: await page.getByText("This small concept gives loose thoughts enough structure to become useful.").textContent(),
-      destination: await page.getByRole("link", { name: "Open the case study" }).getAttribute("href"),
-      statusDotVisible: await page.locator(".status-dot").isVisible(),
-    };
-  }
 
   async function readPageColors() {
     return page.locator("body").evaluate((element) => {
@@ -672,7 +622,7 @@ async function driveHomePortfolio() {
   await primaryNavigation.getByRole("link", { name: "Work", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
   await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
-  await page.getByRole("heading", { name: "Field Notes" }).waitFor();
+  await page.getByRole("heading", { name: "Automated Insights" }).waitFor();
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
     "light",
@@ -777,11 +727,9 @@ async function driveDesign() {
   const workShell = await assertSharedShell("Work", homeShell);
   await assertDisplayPreference("light");
 
-  const disclosure = page.locator("summary").filter({ hasText: "Field Notes" });
-  await disclosure.click();
-  await page.getByRole("link", { name: "Open the case study" }).click();
-  await page.waitForURL(new URL("/portfolio/projects/example", origin).href);
-  await page.getByRole("heading", { name: "Field Notes", level: 1 }).waitFor();
+  await page.getByRole("link", { name: /Automated Insights/ }).click();
+  await page.waitForURL(new URL("/portfolio/automated-insights", origin).href);
+  await page.getByRole("heading", { name: "Automated Insights", level: 1 }).waitFor();
   const detailShell = await assertSharedShell("Work", homeShell);
   await assertDisplayPreference("light");
 

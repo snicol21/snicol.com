@@ -8,7 +8,11 @@ export function HomeShell({ children, signedIn }: { children: ReactNode; signedI
   const pathname = usePathname();
 
   return (
-    <SiteShell activeSection={pathname === "/" ? "home" : undefined} session={{ kind: "known", signedIn }}>
+    <SiteShell
+      activeSection={pathname === "/" ? "home" : undefined}
+      pathname={pathname}
+      session={{ kind: "known", signedIn }}
+    >
       {children}
     </SiteShell>
   );

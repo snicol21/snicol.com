@@ -19,11 +19,23 @@ export type SiteShellProps = {
    * Omitted means signed out, which is the public bar.
    */
   session?: SiteSession;
+  pathname?: string;
 };
 
-function AccountLink() {
+function isAdminPath(pathname: string | undefined): boolean {
+  return pathname === "/admin" || pathname?.startsWith("/admin/") === true;
+}
+
+function AccountLink({ current, enter }: { current: boolean; enter: boolean }) {
   return (
-    <a className="site-shell-icon-button" href="/admin" aria-label="Account">
+    <a
+      className="site-shell-icon-button site-shell-account"
+      href="/admin"
+      aria-label="Account"
+      aria-current={current ? "page" : undefined}
+      data-active={current ? "true" : undefined}
+      data-enter={enter ? "true" : undefined}
+    >
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <circle cx="8" cy="5.5" r="2.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path
@@ -43,8 +55,10 @@ export function SiteShell({
   children,
   menuItems,
   session = { kind: "known", signedIn: false },
+  pathname,
 }: SiteShellProps) {
   const signedIn = useSiteSession(session);
+  const accountCurrent = isAdminPath(pathname);
 
   return (
     <div className="site-shell">
@@ -55,7 +69,7 @@ export function SiteShell({
         <SiteNav activeSection={activeSection} />
         <div className="site-shell-tools">
           <SiteDisplayControl />
-          {signedIn ? <AccountLink /> : null}
+          {signedIn ? <AccountLink current={accountCurrent} enter={session.kind === "discover"} /> : null}
           <SiteMenu activeSection={activeSection} menuItems={menuItems} signedIn={signedIn} />
         </div>
       </header>

@@ -58,6 +58,20 @@ a.snicol-link:focus-visible {
   color: var(--foreground);
 }
 
+.site-shell-account[data-enter="true"] {
+  animation: site-shell-account-in var(--snicol-motion-duration-fast) var(--snicol-motion-easing-standard) both;
+}
+
+@keyframes site-shell-account-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .site-shell-theme-icon,
 .wasatch-celestial,
 .wasatch-skier {
@@ -175,6 +189,11 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transform: none;
     transition: none;
     animation: none;
+  }
+
+  .site-shell-account[data-enter="true"] {
+    animation: none;
+    transition: none;
   }
 
   .wasatch-skier,

@@ -17,7 +17,11 @@ export function DesignShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <SiteShell activeSection={designPaths.has(pathname) ? "design" : undefined} session={{ kind: "discover" }}>
+    <SiteShell
+      activeSection={designPaths.has(pathname) ? "design" : undefined}
+      pathname={pathname}
+      session={{ kind: "discover" }}
+    >
       {children}
     </SiteShell>
   );

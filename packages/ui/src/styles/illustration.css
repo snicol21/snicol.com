@@ -39,11 +39,11 @@ html[data-theme="dark"] .media-frame {
 }
 
 .wasatch-sky {
-  fill: color-mix(in srgb, var(--brand-deep) 14%, var(--background));
+  fill: var(--snicol-illo-sky);
 }
 
 .wasatch-celestial[data-body="sun"] {
-  fill: var(--brand-sun);
+  fill: var(--snicol-illo-sun);
 }
 
 .wasatch-celestial[data-body="moon"] {
@@ -55,15 +55,19 @@ html[data-theme="dark"] .media-frame {
 }
 
 .wasatch-far {
-  fill: color-mix(in srgb, var(--brand) 36%, var(--background));
+  fill: var(--snicol-illo-far);
 }
 
 .wasatch-near {
-  fill: color-mix(in srgb, var(--foreground) 84%, var(--brand-deep));
+  fill: var(--snicol-illo-near);
+}
+
+.wasatch-snow {
+  fill: var(--snicol-illo-snow);
 }
 
 .wasatch-valley {
-  fill: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  fill: var(--snicol-illo-ground);
 }
 
 .wasatch-celestial,

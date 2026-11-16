@@ -29,6 +29,7 @@ const sceneSource = readFileSync(new URL("./wasatch-scene.tsx", import.meta.url)
 const illustrationCss = readFileSync(new URL("../styles/illustration.css", import.meta.url), "utf8");
 const motionCss = readFileSync(new URL("../styles/motion.css", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../styles/theme.css", import.meta.url), "utf8");
+const tokenCss = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
 const svgMarkup = sceneSource.slice(sceneSource.indexOf("<svg"), sceneSource.indexOf("</svg>") + "</svg>".length);
 
 after(() => {
@@ -54,6 +55,7 @@ test("MediaFrame renders the Wasatch illustration and both celestial bodies", ()
   assert.equal(svg?.querySelector('[data-body="sun"]')?.tagName, "g");
   assert.equal(svg?.querySelector('[data-body="moon"]')?.tagName, "g");
   assert.equal(svg?.querySelectorAll(".wasatch-star").length, 4);
+  assert.equal(svg?.querySelectorAll(".wasatch-snow").length, 2);
   assert.ok(svg?.querySelector(".wasatch-skier"));
 });
 
@@ -76,15 +78,31 @@ test("MediaFrame renders a photo in the same frame and omits the drawing", () =>
   assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);
 });
 
-test("the drawing stays under 8 KB and uses theme variables only", () => {
-  assert.ok(Buffer.byteLength(svgMarkup) < 8192, `svg is ${Buffer.byteLength(svgMarkup)} bytes`);
+test("the drawing stays under 2.5 KB and paints with illustration tokens", () => {
+  assert.ok(Buffer.byteLength(svgMarkup) < 2560, `svg is ${Buffer.byteLength(svgMarkup)} bytes`);
   assert.doesNotMatch(svgMarkup, /#[\da-f]{3,8}/i);
   assert.doesNotMatch(illustrationCss, /#[\da-f]{3,8}/i);
-  assert.match(illustrationCss, /var\(--brand\)/);
-  assert.match(illustrationCss, /var\(--brand-sun\)/);
-  assert.match(illustrationCss, /var\(--brand-deep\)/);
-  assert.match(illustrationCss, /var\(--foreground\)/);
-  assert.match(illustrationCss, /var\(--background\)/);
+  for (const name of ["sky", "far", "near", "ground", "sun", "snow"]) {
+    assert.match(illustrationCss, new RegExp(`var\\(--snicol-illo-${name}\\)`));
+  }
+  assert.match(tokenCss, /--snicol-illo-sun:\s*#ffc23d;/);
+  assert.match(tokenCss, /--snicol-illo-snow:\s*#ffffff;/);
+  assert.match(tokenCss, /--snicol-illo-near:\s*color-mix\(in srgb, var\(--brand-deep\) 75%, var\(--background\)\);/);
+  assert.match(tokenCss, /--snicol-illo-far:\s*color-mix\(in srgb, var\(--brand\) 28%, var\(--background\)\);/);
+  assert.match(tokenCss, /--snicol-illo-sky:\s*color-mix\(in srgb, var\(--brand\) 7%, var\(--background\)\);/);
+  assert.match(tokenCss, /--snicol-illo-ground:\s*color-mix\(in srgb, var\(--brand\) 4%, var\(--background\)\);/);
+
+  const darkAttribute = tokenCss.slice(tokenCss.indexOf(':root[data-theme="dark"]'), tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
+  const darkScheme = tokenCss.slice(tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
+  for (const block of [darkAttribute, darkScheme]) {
+    assert.match(block, /--snicol-illo-sky:\s*color-mix\(in srgb, var\(--brand-deep\) 14%, var\(--background\)\);/);
+    assert.match(block, /--snicol-illo-far:\s*color-mix\(in srgb, var\(--brand\) 36%, var\(--background\)\);/);
+    assert.match(block, /--snicol-illo-near:\s*color-mix\(in srgb, var\(--foreground\) 84%, var\(--brand-deep\)\);/);
+    assert.match(block, /--snicol-illo-ground:\s*color-mix\(in srgb, var\(--foreground\) 10%, var\(--background\)\);/);
+    assert.match(block, /--snicol-illo-sun:\s*var\(--brand-sun\);/);
+    assert.match(block, /--snicol-illo-snow:\s*transparent;/);
+  }
+
   assert.match(illustrationCss, /aspect-ratio:\s*8\s*\/\s*5/);
   assert.match(illustrationCss, /border-radius:\s*var\(--snicol-radius-lg\)/);
   assert.match(themeCss, /@import\s+"\.\/illustration\.css";/);

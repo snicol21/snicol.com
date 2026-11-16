@@ -261,7 +261,7 @@ async function drivePortfolio() {
   await primaryNavigation.getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "Software engineer with an eye for design and a passion for automation." }).waitFor();
+  await page.getByRole("heading", { name: "I build design systems and front-end platforms at Mayo Clinic Platform." }).waitFor();
   assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Home");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
@@ -400,7 +400,7 @@ async function drivePortfolio() {
 async function driveHomePortfolio() {
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
   const heading = page.getByRole("heading", {
-    name: "Software engineer with an eye for design and a passion for automation.",
+    name: "I build design systems and front-end platforms at Mayo Clinic Platform.",
   });
   await heading.waitFor();
 
@@ -410,15 +410,19 @@ async function driveHomePortfolio() {
     "Work",
     "Design",
     "Spencer Nicol",
-    "Software engineer with an eye for design and a passion for automation.",
-    "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.",
+    "I build design systems and front-end platforms at Mayo Clinic Platform.",
+    "Off the clock I'm a softball dad, a ballet chauffeur, and my son's biggest fan on the soccer sideline. I still play indoor soccer too, just older and a little short on wind.",
     "From Salt Lake City.",
-    "See my work",
-    "What I care about",
-    "Turning messy data into something useful",
-    "Automating the busywork",
-    "Software that helps patients own their health data",
+    "Portfolio",
+    "Six pieces, shaped around people, not process.",
+    "Design",
+    "Tokens, type scale, motion, and component states for @snicol/ui.",
+    "Now",
+    "A short list of what has my attention right now.",
+    "About",
+    "Work, education, volunteering, and how to reach me.",
     "Salt Lake City, Utah",
+    "What I'm building",
     "© 2026 Spencer Nicol",
   ];
   const pageText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
@@ -481,7 +485,11 @@ async function driveHomePortfolio() {
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
   );
-  assert.equal(await page.getByRole("link", { name: "See my work" }).getAttribute("href"), "/portfolio");
+  const portal = page.getByRole("list");
+  assert.equal(await portal.getByRole("link", { name: "Portfolio" }).getAttribute("href"), "/portfolio");
+  assert.equal(await portal.getByRole("link", { name: "Design" }).getAttribute("href"), "/design");
+  assert.equal(await portal.getByRole("link", { name: "Now" }).getAttribute("href"), "/now");
+  assert.equal(await portal.getByRole("link", { name: "About" }).getAttribute("href"), "/about");
 
   const noJavaScriptContext = await browser.newContext({
     javaScriptEnabled: false,
@@ -754,7 +762,7 @@ async function driveHomePortfolio() {
 
 async function driveDesign() {
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Software engineer with an eye for design and a passion for automation." }).waitFor();
+  await page.getByRole("heading", { name: "I build design systems and front-end platforms at Mayo Clinic Platform." }).waitFor();
   const homeShell = await assertSharedShell("Home");
 
   await chooseTheme("light");

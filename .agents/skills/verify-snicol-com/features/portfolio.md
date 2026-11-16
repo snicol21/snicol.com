@@ -16,7 +16,7 @@ The portfolio presents selected work as a field log. Each project opens in a nat
 
 ## How to get to it (user POV)
 
-Open `/portfolio`. From the home page, select Work in the shared site shell or use `See my work`.
+Open `/portfolio`. From the home page, select Work in the shared site shell or the Portfolio card.
 
 ## Driving it with Playwright
 

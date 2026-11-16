@@ -1,11 +1,50 @@
 import { MediaFrame } from "@snicol/ui/components/media-frame";
-import { Button } from "@snicol/ui/components/ui/button";
+import { CardLink } from "@snicol/ui/components/ui/card";
 
-const focusItems = [
-  "Turning messy data into something useful",
-  "Automating the busywork",
-  "Software that helps patients own their health data",
-] as const;
+type PortalCard =
+  | {
+      readonly href: "/portfolio";
+      readonly title: "Portfolio";
+      readonly hint: string;
+    }
+  | {
+      readonly href: "/design";
+      readonly title: "Design";
+      readonly hint: string;
+    }
+  | {
+      readonly href: "/now";
+      readonly title: "Now";
+      readonly hint: string;
+    }
+  | {
+      readonly href: "/about";
+      readonly title: "About";
+      readonly hint: string;
+    };
+
+const portalCards = [
+  {
+    href: "/portfolio",
+    title: "Portfolio",
+    hint: "Six pieces, shaped around people, not process.",
+  },
+  {
+    href: "/design",
+    title: "Design",
+    hint: "Tokens, type scale, motion, and component states for @snicol/ui.",
+  },
+  {
+    href: "/now",
+    title: "Now",
+    hint: "A short list of what has my attention right now.",
+  },
+  {
+    href: "/about",
+    title: "About",
+    hint: "Work, education, volunteering, and how to reach me.",
+  },
+] as const satisfies readonly PortalCard[];
 
 export default function Home() {
   return (
@@ -14,33 +53,30 @@ export default function Home() {
         <div className="hero-copy">
           <p className="section-label">Spencer Nicol</p>
           <h1 id="home-title">
-            Software engineer with an eye for design and a passion for automation.
+            I build design systems and front-end platforms at Mayo Clinic Platform.
           </h1>
           <p className="lede">
-            I&apos;ve spent more than a decade building software in healthcare, from
-            data architecture to full-stack web apps. I like finding simple answers
-            to complex problems, and letting the computer do the work it should.
+            Off the clock I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
+            biggest fan on the soccer sideline. I still play indoor soccer too, just
+            older and a little short on wind.
           </p>
           <aside className="font-hand home-aside">From Salt Lake City.</aside>
-          <Button asChild size="lg">
-            <a href="/portfolio">See my work</a>
-          </Button>
         </div>
-        <MediaFrame className="hero-media" />
-      </section>
-
-      <section className="focus" aria-labelledby="focus-title">
-        <h2 id="focus-title">What I care about</h2>
-        <ul>
-          {focusItems.map((item) => (
-            <li key={item}>{item}</li>
+        <ul className="portal">
+          {portalCards.map((card) => (
+            <li key={card.href}>
+              <CardLink className="portal-card" href={card.href}>
+                <h2>{card.title}</h2>
+                <p>{card.hint}</p>
+              </CardLink>
+            </li>
           ))}
         </ul>
+        <MediaFrame className="hero-media" />
       </section>
 
       <footer className="footer">
         <span>Salt Lake City, Utah</span>
-        <a className="snicol-link underline" href="/about">About</a>
         <a className="snicol-link underline" href="/now">What I&apos;m building</a>
         <span>© 2026 Spencer Nicol</span>
       </footer>

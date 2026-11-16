@@ -115,7 +115,7 @@ Animate `transform` and `opacity`. Inline links are the exception: they transiti
 
 Both classes transition `transform` with `--snicol-duration-spring` and `--snicol-ease-spring`. A button can carry both classes. While the pointer is down, `:active` replaces the lift with the press. `Button` in this package adds both classes. The `link` variant is an inline text link, so it gets `snicol-link` instead.
 
-`snicol-card` does not move on its own. On hover and on `:focus-within` it sets a brand-tinted shadow. The shadow uses the same offset and blur as `--snicol-shadow-raised`, colored with `color-mix` and `--brand`, because the shadow tokens are neutral. `box-shadow` is not in the transition, so the change does not move layout. `Card`, portfolio project entries, and design catalog rows carry `snicol-lift` and `snicol-card`.
+`snicol-card` does not move on its own. On hover and on `:focus-within` it sets a brand-tinted shadow. The shadow uses the same offset and blur as `--snicol-shadow-raised`, colored with `color-mix` and `--brand`, because the shadow tokens are neutral. `box-shadow` is not in the transition, so the change does not move layout. `Card` and `CardLink` carry `snicol-lift` and `snicol-card`. `CardLink` is the anchor, and it also carries `snicol-press`. Portfolio project entries and design catalog rows carry `snicol-lift` and `snicol-card`.
 
 `snicol-link` transitions `color` and `text-decoration-color` for `--snicol-motion-duration-fast`. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
 

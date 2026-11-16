@@ -1,14 +1,24 @@
 import * as React from "react"
 import { cn } from "cn"
 
+const cardClassName =
+  "snicol-lift snicol-card flex flex-col gap-6 rounded-xl border border-border bg-card py-6 text-card-foreground shadow-sm"
+
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "snicol-lift snicol-card flex flex-col gap-6 rounded-xl border border-border bg-card py-6 text-card-foreground shadow-sm",
-        className
-      )}
+      className={cn(cardClassName, className)}
+      {...props}
+    />
+  )
+}
+
+function CardLink({ className, ...props }: React.ComponentProps<"a"> & { readonly href: string }) {
+  return (
+    <a
+      data-slot="card"
+      className={cn(cardClassName, "snicol-press no-underline", className)}
       {...props}
     />
   )
@@ -82,6 +92,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 export {
   Card,
+  CardLink,
   CardHeader,
   CardFooter,
   CardTitle,

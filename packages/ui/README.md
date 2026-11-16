@@ -50,6 +50,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 Pass `activeSection` as `"home"`, `"work"`, or `"design"`. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
 
+The wordmark is the Home link. Its accessible name is `Snicol`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark.
+
 `themeStorageKey` is `snicol-design-theme`. The script reads that key from `localStorage`. Stored `light` or `dark` sets `data-theme` to the same value. A missing key, the stored value `system`, or any other value leaves `data-theme` unset. With the attribute unset, a dark `prefers-color-scheme` selects the dark tokens. `data-theme="light"` keeps the light tokens when the operating system is dark. `SiteDisplayControl` writes the same key and updates the attribute. The preference is shared across apps on the same origin.
 
 ## Motion
@@ -80,7 +82,9 @@ Both classes transition `transform` with `--snicol-duration-spring` and `--snico
 
 `snicol-link` transitions `color` and `text-decoration-color` for `--snicol-motion-duration-fast`. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
 
-`SiteNav` puts `useBoop` on each primary route. The boop nudges the pill (`x` 1, `y` -1, rotation 0, scale 1.02) and springs back after 160ms. The wordmark does not boop.
+`SiteNav` puts `useBoop` on each primary route pill. The pill moves by `x` 1, `y` -1, rotation 0, and scale 1.02, then springs back after 160ms. The pill does not rotate. The wordmark does not boop.
+
+The route lamp is a second boop on that same hover and focus. The lamp moves by `x` 0, `y` -2, rotation 8, and scale 1.1, and it holds for the same 160ms. An inactive lamp has no fill. The active lamp keeps `--brand-pop`.
 
 `SiteDisplayControl` keeps the system, light, and dark radios and their labels. A sun icon and a moon icon sit beside that group. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme. The icons cross-fade with rotate and scale, using the spring duration and the spring ease.
 
@@ -136,4 +140,4 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, `snicol-boop`, and `snicol-link` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`. The sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant.
+`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, `snicol-boop`, and `snicol-link` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`. The sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant. The route lamp uses `snicol-boop`, so the same block sets its transform to `none`. `useBoop` also leaves the pill and the lamp at rest while that query matches.

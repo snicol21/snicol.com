@@ -11,6 +11,14 @@ const navBoop = {
   timing: 160,
 } as const;
 
+const lampWiggle = {
+  x: 0,
+  y: -2,
+  rotation: 8,
+  scale: 1.1,
+  timing: 160,
+} as const;
+
 function SiteNavLink({
   href,
   label,
@@ -21,6 +29,12 @@ function SiteNavLink({
   active: boolean;
 }) {
   const boop = useBoop(navBoop);
+  const wiggle = useBoop(lampWiggle);
+
+  const play = () => {
+    boop.trigger();
+    wiggle.trigger();
+  };
 
   return (
     <a
@@ -30,10 +44,15 @@ function SiteNavLink({
       data-booped={boop.dataBooped}
       data-active={active ? "true" : undefined}
       aria-current={active ? "page" : undefined}
-      onMouseEnter={boop.onMouseEnter}
-      onFocus={boop.onFocus}
+      onMouseEnter={play}
+      onFocus={play}
     >
-      <span className="site-shell-route-lamp" aria-hidden="true" />
+      <span
+        className={`site-shell-route-lamp ${wiggle.className}`}
+        style={wiggle.style}
+        data-booped={wiggle.dataBooped}
+        aria-hidden="true"
+      />
       {label}
     </a>
   );

@@ -80,13 +80,22 @@
   --snicol-shadow-subtle: 0 1px 2px rgb(17 20 26 / 0.08);
   --snicol-shadow-raised: 0 12px 32px rgb(17 20 26 / 0.14);
   --snicol-shadow-glow: 0 0 24px rgb(17 20 26 / 0.2);
+  --snicol-ease-out: cubic-bezier(0.3, 0.7, 0.4, 1);
+  --snicol-ease-out-pop: cubic-bezier(0.3, 0.7, 0.4, 1.5);
+  --snicol-duration-press: 34ms;
+  --snicol-duration-enter: 250ms;
+  --snicol-duration-exit: 600ms;
+  --snicol-duration-color-enter: 150ms;
+  --snicol-duration-color-exit: 300ms;
+  --snicol-duration-spring: 450ms;
+  --snicol-ease-spring: linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1);
+  --snicol-wordmark-accent: var(--brand-pop);
+  /* Previous names. They still resolve. standard follows ease-out. */
   --snicol-motion-duration-instant: 0ms;
   --snicol-motion-duration-fast: 120ms;
   --snicol-motion-duration-normal: 180ms;
   --snicol-motion-duration-slow: 320ms;
-  --snicol-duration-spring: 600ms;
-  --snicol-motion-easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --snicol-ease-spring: linear(0, 0.1407 4.43%, 0.9383 16.72%, 1.0774 20.43%, 1.1493 24.31%, 1.1629 26.95%, 1.1536 29.93%, 1.0168 43.09%, 0.9766 51%, 1.0033 76.88%, 1);
+  --snicol-motion-easing-standard: var(--snicol-ease-out);
 }
 
 @media screen {

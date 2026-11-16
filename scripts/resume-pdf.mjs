@@ -86,7 +86,7 @@ try {
     throw new Error(`Print did not force the light tokens: ${JSON.stringify(printedColors)}`);
   }
   const printed = await page.locator("body").innerText();
-  if (printed.includes("Download PDF") || printed.includes("Snicol")) {
+  if (printed.includes("Download PDF") || printed.includes("snicol.com")) {
     throw new Error("Print view still shows the download button or the site shell.");
   }
   if (!printed.includes("Spencer Nicol") || !printed.includes("Experience")) {

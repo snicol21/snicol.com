@@ -138,8 +138,9 @@ test("reduced motion keeps the celestial swap instant and the skier hidden", () 
 
   assert.match(motionCss, /html\[data-theme="dark"\] \.wasatch-celestial\[data-body="moon"\]\s*\{[^}]*opacity:\s*1;/);
   assert.match(motionCss, /@media \(prefers-color-scheme: dark\)/);
+  assert.match(motionCss, /\.wasatch-scene:hover \.wasatch-skier\s*\{[^}]*opacity:\s*1;/);
   assert.match(
     motionCss,
-    /\.wasatch-scene:hover \.wasatch-skier,\s*\.wasatch-scene:focus-visible \.wasatch-skier,\s*\.wasatch-scene:focus-within \.wasatch-skier\s*\{[^}]*opacity:\s*1;/,
+    /\.wasatch-scene:focus-visible \.wasatch-skier,\s*\.wasatch-scene:focus-within \.wasatch-skier\s*\{[^}]*opacity:\s*1;/,
   );
 });

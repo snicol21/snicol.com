@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
+import { WordmarkLink } from "./wordmark";
 
 export type LoginPanelProps = {
   signIn: (formData: FormData) => void | Promise<void>;
@@ -15,6 +16,7 @@ function LoginFrame({ children }: { children: ReactNode }) {
     <main className="mx-auto flex w-full max-w-[1120px] flex-col px-4 py-16 sm:px-8">
       <div className="grid w-full max-w-xl gap-6">
         <div className="grid gap-3">
+          <WordmarkLink />
           <p className="section-label">Account</p>
           <h1 className="text-4xl font-medium tracking-tight text-balance">Sign in</h1>
         </div>

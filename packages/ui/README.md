@@ -54,7 +54,7 @@ Print uses the light tokens. Both dark token blocks are inside `@media screen`, 
 
 Unknown routes render `NotFound` from `@snicol/ui/components/not-found`. Each app re-exports that component from `app/not-found.tsx`. The page uses the background token, a display-face heading, one line of copy, and the primary button linking to `/`. No navigation item is current on that page.
 
-The wordmark is the Home link. Its accessible name is `Snicol`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The wordmark is the word only. The tile is the favicon, and the bar does not render it.
+The wordmark is the Home link. The visible text is `snicol.com`. The `s` uses `--snicol-wordmark-accent`, which is `var(--brand-pop)` (`#d1005c` in light, `#ff5c9f` in dark). `.com` uses `--muted-foreground`. The accessible name is `snicol.com, home`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The same mark is in the site menu, on the not-found page, and on the sign-in page. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The tile is the favicon, and the bar does not render it.
 
 ## Brand files
 
@@ -99,29 +99,49 @@ Animate `transform` and `opacity`. Inline links are the exception: they transiti
 
 | Custom property | Value | Tailwind theme key |
 | --- | --- | --- |
-| `--snicol-duration-spring` | `600ms` | `--duration-spring` |
-| `--snicol-ease-spring` | `linear(0, 0.1407 4.43%, 0.9383 16.72%, 1.0774 20.43%, 1.1493 24.31%, 1.1629 26.95%, 1.1536 29.93%, 1.0168 43.09%, 0.9766 51%, 1.0033 76.88%, 1)` | `--ease-spring` |
-| `--snicol-motion-duration-fast` | `120ms` | `--duration-fast` |
+| `--snicol-ease-out` | `cubic-bezier(0.3, 0.7, 0.4, 1)` | `--ease-out` |
+| `--snicol-ease-out-pop` | `cubic-bezier(0.3, 0.7, 0.4, 1.5)` | `--ease-outPop` |
+| `--snicol-duration-press` | `34ms` | `--duration-press` |
+| `--snicol-duration-enter` | `250ms` | `--duration-enter` |
+| `--snicol-duration-exit` | `600ms` | `--duration-exit` |
+| `--snicol-duration-color-enter` | `150ms` | `--duration-colorEnter` |
+| `--snicol-duration-color-exit` | `300ms` | `--duration-colorExit` |
+| `--snicol-duration-spring` | `450ms` | `--duration-spring` |
+| `--snicol-ease-spring` | `linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1)` | `--ease-spring` |
 
-`--snicol-motion-duration-fast` stays `120ms`. The spring duration and the spring ease drive lift, press, and boop.
+`--snicol-ease-out-pop` is for hover entry only. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the route lamp, the theme icon, and the Wasatch scene.
+
+These previous names still resolve:
+
+| Previous name | Resolves to |
+| --- | --- |
+| `--snicol-motion-easing-standard` | `var(--snicol-ease-out)` |
+| `--snicol-motion-duration-instant` | `0ms` |
+| `--snicol-motion-duration-fast` | `120ms` |
+| `--snicol-motion-duration-normal` | `180ms` |
+| `--snicol-motion-duration-slow` | `320ms` |
+| `--snicol-duration-spring` | `450ms` |
+| `--snicol-ease-spring` | the 450ms spring above |
 
 `duration-spring` and `ease-spring` are available because `src/styles/theme.css` maps those keys in `@theme`.
 
 ### Classes
 
-`snicol-lift` moves the element up `2px` on hover, on `:focus-visible`, and on `:focus-within`.
+At rest, transform transitions over `--snicol-duration-exit` with `--snicol-ease-out`. `background-color` and `color` transition over `--snicol-duration-color-exit`. Hover uses `--snicol-duration-enter`. Transform hover entry uses `--snicol-ease-out-pop`. Color hover uses `--snicol-duration-color-enter`. Press uses `--snicol-duration-press`. Hover rules sit in `@media (hover: hover) and (pointer: fine)`. Transform rules sit in `@media (prefers-reduced-motion: no-preference)`.
 
-`snicol-press` scales the element to `0.97` on `:active`.
+`snicol-lift` moves up `2px` on hover. Press sets `translateY(0)`. The release uses `--snicol-ease-out`, so it does not overshoot.
 
-Both classes transition `transform` with `--snicol-duration-spring` and `--snicol-ease-spring`. A button can carry both classes. While the pointer is down, `:active` replaces the lift with the press. `Button` in this package adds both classes. The `link` variant is an inline text link, so it gets `snicol-link` instead.
+`snicol-press` scales to `0.96` while `:active`, then releases over `--snicol-duration-enter` with `--snicol-ease-out`. `CardLink` carries both classes, so the card follows the same press and lift.
+
+`snicol-bar` is the app bar control. Hover fills `--muted` on the control's own box. Press scales to `0.94`. The wordmark rests with `nicol` in `--foreground` and presses to `scale(0.96)` without a color change. Hover moves `.com` from `--muted-foreground` to `--foreground`. The `s` stays `--snicol-wordmark-accent`. Menu rows use the same timing and fill the width inside the menu padding. Nav pills do not translate or rotate. The lamp still wiggles on the spring.
 
 `snicol-card` does not move on its own. On hover and on `:focus-within` it sets a brand-tinted shadow. The shadow uses the same offset and blur as `--snicol-shadow-raised`, colored with `color-mix` and `--brand`, because the shadow tokens are neutral. `box-shadow` is not in the transition, so the change does not move layout. `Card` and `CardLink` carry `snicol-lift` and `snicol-card`. `CardLink` is the anchor, and it also carries `snicol-press`. Portfolio project entries and design catalog rows carry `snicol-lift` and `snicol-card`.
 
-`snicol-link` transitions `color` and `text-decoration-color` for `--snicol-motion-duration-fast`. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
+`snicol-link` transitions `color` and `text-decoration-color` with the color enter and exit durations. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
 
-`SiteNav` puts `useBoop` on each primary route pill. The pill moves by `x` 1, `y` -1, rotation 0, and scale 1.02, then springs back after 160ms. The pill does not rotate. The wordmark does not boop.
+`SiteNav` puts `useBoop` on the route lamp only. The lamp moves by `x` 0, `y` -2, rotation 8, and scale 1.1, then springs back after 160ms. The pill does not boop. The wordmark does not boop.
 
-The route lamp is a second boop on that same hover and focus. The lamp moves by `x` 0, `y` -2, rotation 8, and scale 1.1, and it holds for the same 160ms. An inactive lamp has no fill. The active lamp keeps `--brand-pop`.
+The route lamp is the only boop in the bar. It holds for 160ms. An inactive lamp has no fill. The active lamp keeps `--brand-pop`.
 
 `SiteDisplayControl` is one button. Its accessible name is the action: `Switch to dark theme` or `Switch to light theme`. A sun icon and a moon icon sit inside the button. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme until the visitor clicks. The icons cross-fade with rotate and scale, using the spring duration and the spring ease. Page colors do not transition. `html`, `body`, and `.site-shell-bar` swap background, text, and border color as soon as `data-theme` changes. `prefers-reduced-motion: reduce` sets the icon `transition` to `none`, so the sun and moon swap instantly.
 
@@ -179,7 +199,7 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-`src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, `snicol-lift`, `snicol-press`, `snicol-boop`, and `snicol-link` set `transform` to `none`. Opacity is the property that may still transition, for `120ms`, using `--snicol-motion-duration-fast`. The sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant. The route lamp uses `snicol-boop`, so the same block sets its transform to `none`. `useBoop` also leaves the pill and the lamp at rest while that query matches. The Wasatch sun, moon, and skier use that same block. See Hero illustration.
+Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the sun, the moon, and the Wasatch scene set `transform` to `none`, `transition` to `none`, and `animation` to `none`, so the icon swap is instant and the skier stays hidden. `useBoop` leaves the lamp at rest while that query matches. See Hero illustration.
 
 ## Hero illustration
 
@@ -227,7 +247,7 @@ The drawing is inline SVG. The sky, the ridges, the ground, and the sun read nam
 
 The moon uses `--foreground`. The stars use `--brand-sun`. The skier uses `--brand-pop`.
 
-Light shows the sun. Dark shows the moon and four stars. `html[data-theme="dark"]` selects the moon. A dark `prefers-color-scheme` selects the moon when `data-theme` is not `light`. `data-theme="light"` keeps the sun. The visible body fades and rises over `--snicol-duration-spring` with `--snicol-ease-spring`.
+Light shows the sun. Dark shows the moon and four stars. `html[data-theme="dark"]` selects the moon. A dark `prefers-color-scheme` selects the moon when `data-theme` is not `light`. `data-theme="light"` keeps the sun. The visible body fades and rises over `--snicol-duration-spring` (450ms) with `--snicol-ease-spring`.
 
 The frame is an image named `Wasatch mountains`. Hover, `:focus-visible`, or `:focus-within` shows a small skier on the ridge. The skier has no text. The heading, the introduction, and the work link stay ahead of the frame in the document.
 

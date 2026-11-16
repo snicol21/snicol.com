@@ -74,7 +74,7 @@ test("Home opens with Spencer's intro and portal cards, without page-level shell
 
   assert.equal(screen.queryByRole("navigation"), null);
   assert.equal(screen.queryByRole("radiogroup"), null);
-  assert.equal(screen.queryByRole("link", { name: "Snicol" }), null);
+  assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
   assert.equal(screen.queryByRole("link", { name: "See my work" }), null);
   assert.equal(screen.queryByRole("heading", { name: "What I care about" }), null);
   assert.equal(screen.getByText("Spencer Nicol").className, "section-label");
@@ -134,10 +134,12 @@ test("portal card motion classes are the shared ones reduced motion already pins
     new URL("../../../../packages/ui/src/styles/motion.css", import.meta.url),
     "utf8",
   );
-  const reducedAt = motion.indexOf("@media (prefers-reduced-motion: reduce)");
-  assert.ok(reducedAt > 0, "shared motion.css is missing the reduced-motion block");
-  const reduced = motion.slice(reducedAt);
-  assert.match(reduced, /\.snicol-lift:focus-visible/);
-  assert.match(reduced, /\.snicol-press:active/);
+  const movingAt = motion.indexOf("@media (prefers-reduced-motion: no-preference)");
+  assert.ok(movingAt > 0, "shared motion.css is missing the no-preference block");
+  const moving = motion.slice(movingAt, motion.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(moving, /\.snicol-lift:hover[\s\S]*translateY\(-2px\)/);
+  assert.match(moving, /\.snicol-press:active[\s\S]*scale\(0\.96\)/);
+  const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.doesNotMatch(reduced, /translateY\(-2px\)|scale\(0\.96\)/);
   assert.match(reduced, /transform:\s*none/);
 });

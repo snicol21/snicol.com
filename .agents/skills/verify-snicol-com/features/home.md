@@ -4,7 +4,7 @@ The home page introduces Spencer and links into Portfolio, Design, Now, and Abou
 
 ## Sub-features
 
-- Shared navigation with the `Snicol` wordmark, inline Home, Work, and Design routes at wide widths, and a site menu for About, Now, Resume, and Sign in.
+- Shared navigation with the `snicol.com` wordmark, inline Home, Work, and Design routes at wide widths, and a site menu for About, Now, Resume, and Sign in.
 - The introduction `I build design systems and front-end platforms at Mayo Clinic Platform.`
 - The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.

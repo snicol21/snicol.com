@@ -13,50 +13,58 @@ const combined = styleSources.map(([, source]) => source).join("\n");
 const motionCss = styleSources.find(([name]) => name === "motion.css")?.[1] ?? "";
 const themeCss = styleSources.find(([name]) => name === "theme.css")?.[1] ?? "";
 
-test("motion utilities share one reduced-motion block and animate transform", () => {
+function mediaBefore(source, index) {
+  const start = source.lastIndexOf("@media", index);
+  if (start < 0) return "";
+  return source.slice(start, source.indexOf("{", start));
+}
+
+test("motion tokens, hover queries, and reduced motion keep transforms out", () => {
   const blocks = combined.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/g) ?? [];
   assert.equal(blocks.length, 1, "packages/ui styles should contain one prefers-reduced-motion block");
   assert.match(themeCss, /@import\s+"\.\/motion\.css";/);
-
-  const properties = [...motionCss.matchAll(/transition-property:\s*([^;]+);/g)].map((match) => match[1].trim());
-  assert.deepEqual(properties, [
-    "transform",
-    "transform, background-color, color, border-color",
-    "color, text-decoration-color",
-    "transform, opacity",
-    "opacity",
-  ]);
   assert.doesNotMatch(motionCss, /transition-property:[^;]*(?:width|height|margin|padding|box-shadow)/);
 
-  assert.match(
-    motionCss,
-    /\.snicol-lift:hover,\s*\.snicol-lift:focus-visible,\s*\.snicol-lift:focus-within\s*\{[^}]*transform:\s*translateY\(-2px\);/s,
-  );
-  assert.match(motionCss, /\.snicol-press:active\s*\{[^}]*transform:\s*scale\(0\.97\);/);
-  assert.match(motionCss, /\.snicol-card:hover,\s*\.snicol-card:focus-within\s*\{[^}]*box-shadow:/s);
-  assert.match(motionCss, /color-mix\(in srgb, var\(--brand\)/);
-  const linkRules = motionCss.slice(motionCss.indexOf(".snicol-link {"), motionCss.indexOf(".site-shell-theme-icon"));
-  assert.doesNotMatch(linkRules, /transform/);
+  const liftHover = motionCss.indexOf(".snicol-lift:hover {");
+  assert.ok(liftHover > 0);
+  const liftMedia = mediaBefore(motionCss, liftHover);
+  assert.match(liftMedia, /hover:\s*hover/);
+  assert.match(liftMedia, /pointer:\s*fine/);
+  assert.match(liftMedia, /prefers-reduced-motion:\s*no-preference/);
+  assert.match(motionCss.slice(liftHover, motionCss.indexOf("}", liftHover)), /translateY\(-2px\)/);
+  assert.match(motionCss, /\.snicol-lift:active\s*\{[^}]*transform:\s*translateY\(0\);/);
+  assert.match(motionCss, /\.snicol-press:active\s*\{[^}]*transform:\s*scale\(0\.96\);/);
+  assert.match(motionCss, /\.snicol-bar:active\s*\{[^}]*transform:\s*scale\(0\.94\);/);
+  assert.match(motionCss, /var\(--snicol-ease-out-pop\)/);
+  assert.match(motionCss, /var\(--snicol-duration-press\)/);
+  assert.match(motionCss, /var\(--snicol-duration-enter\)/);
+  assert.match(motionCss, /var\(--snicol-duration-exit\)/);
+  assert.match(motionCss, /var\(--snicol-duration-color-enter\)/);
+  assert.match(motionCss, /var\(--snicol-duration-color-exit\)/);
   assert.match(motionCss, /transition-duration:\s*var\(--snicol-duration-spring\);/);
   assert.match(motionCss, /transition-timing-function:\s*var\(--snicol-ease-spring\);/);
-  assert.match(motionCss, /\.snicol-link\s*\{[^}]*transition-duration:\s*var\(--snicol-motion-duration-fast\);/s);
+
+  const preferenceAt = motionCss.indexOf("@media (prefers-reduced-motion: no-preference)");
+  const hoverAt = motionCss.indexOf("@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  assert.ok(preferenceAt > 0);
+  assert.ok(hoverAt > preferenceAt);
+  const beforePreference = motionCss.slice(0, preferenceAt);
+  assert.doesNotMatch(beforePreference, /translateY\(-2px\)|scale\(0\.96\)|scale\(0\.94\)/);
 
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /transform:\s*none;/);
-  assert.match(reduced, /transition-property:\s*opacity;/);
-  assert.match(reduced, /transition-duration:\s*var\(--snicol-motion-duration-fast\);/);
-  assert.match(reduced, /\.snicol-lift:hover/);
-  assert.match(reduced, /\.snicol-lift:focus-visible/);
-  assert.match(reduced, /\.snicol-lift:focus-within/);
-  assert.match(reduced, /\.snicol-press:active/);
-  assert.match(reduced, /\.snicol-boop\[data-booped="true"\]/);
-  assert.match(motionCss, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
-  assert.match(motionCss, /@media \(prefers-color-scheme: dark\)/);
-  assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="sun"\]/);
-  assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
   assert.match(reduced, /transition:\s*none;/);
   assert.match(reduced, /animation:\s*none;/);
+  assert.doesNotMatch(reduced, /translateY\(-2px\)|scale\(0\.96\)|scale\(0\.94\)/);
+  assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="sun"\]/);
+  assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
+  assert.match(motionCss, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
+  assert.match(motionCss, /@media \(prefers-color-scheme: dark\)/);
   assert.doesNotMatch(motionCss, /html,\s*body,\s*\.site-shell-bar\s*\{[^}]*transition-property:/s);
+
+  const linkRules = motionCss.slice(motionCss.indexOf(".snicol-link {"), motionCss.indexOf(".snicol-card:focus-within"));
+  assert.doesNotMatch(linkRules, /transform/);
+  assert.match(linkRules, /var\(--snicol-duration-color-exit\)/);
 });
 
 async function sourceFiles(directory) {

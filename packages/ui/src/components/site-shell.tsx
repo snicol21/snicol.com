@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import type { SiteMenuEntry, SiteSection } from "../site-routes";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteMenu } from "./site-menu";
 import { SiteNav } from "./site-nav";
 import { useSiteSession, type SiteSession } from "./site-session";
+import { WordmarkText, wordmarkLabel } from "./wordmark";
 
 export type { SiteMenuEntry, SiteSession };
 
@@ -22,6 +23,14 @@ export type SiteShellProps = {
   pathname?: string;
 };
 
+function SiteWordmark() {
+  return (
+    <a className="site-shell-wordmark snicol-bar" href="/" aria-label={wordmarkLabel}>
+      <WordmarkText />
+    </a>
+  );
+}
+
 function isAdminPath(pathname: string | undefined): boolean {
   return pathname === "/admin" || pathname?.startsWith("/admin/") === true;
 }
@@ -29,7 +38,7 @@ function isAdminPath(pathname: string | undefined): boolean {
 function AccountLink({ current, enter }: { current: boolean; enter: boolean }) {
   return (
     <a
-      className="site-shell-icon-button site-shell-account"
+      className="site-shell-icon-button site-shell-account snicol-bar"
       href="/admin"
       aria-label="Account"
       aria-current={current ? "page" : undefined}
@@ -63,9 +72,7 @@ export function SiteShell({
   return (
     <div className="site-shell">
       <header className="site-shell-bar">
-        <a className="site-shell-wordmark" href="/">
-          Snicol
-        </a>
+        <SiteWordmark />
         <SiteNav activeSection={activeSection} />
         <div className="site-shell-tools">
           <SiteDisplayControl />

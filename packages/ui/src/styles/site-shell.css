@@ -12,13 +12,39 @@
   white-space: nowrap;
 }
 
-.site-shell-wordmark {
+.site-shell-wordmark,
+.site-shell-mark {
   color: var(--foreground);
   font-family: var(--font-display);
   font-size: var(--snicol-text-lg);
   font-weight: var(--snicol-font-weight-semibold);
   letter-spacing: var(--snicol-letter-spacing-tight);
+  line-height: var(--snicol-line-height-normal);
   text-decoration: none;
+}
+
+.site-shell-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--muted-foreground);
+}
+
+.site-shell-mark {
+  display: inline;
+}
+
+.site-shell-wordmark-s {
+  color: var(--snicol-wordmark-accent);
+}
+
+.site-shell-wordmark-com {
+  color: var(--muted-foreground);
+  transition: color var(--snicol-duration-color-exit) var(--snicol-ease-out);
+}
+
+.site-shell-wordmark .site-shell-wordmark-n,
+.site-shell-wordmark .site-shell-wordmark-icol {
+  color: var(--foreground);
 }
 
 .site-shell-nav {
@@ -40,10 +66,6 @@
   font-weight: var(--snicol-font-weight-medium);
   line-height: var(--snicol-line-height-normal);
   text-decoration: none;
-}
-
-.site-shell-route:hover {
-  color: var(--foreground);
 }
 
 .site-shell-route-lamp {
@@ -87,9 +109,16 @@
   border: 1px solid transparent;
 }
 
-.site-shell-icon-button:hover {
-  background: var(--accent);
-  color: var(--accent-foreground);
+.site-shell-route:focus-visible,
+.site-shell-icon-button:focus-visible,
+.site-shell-menu a:focus-visible,
+.site-shell-menu button:focus-visible {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.site-shell-wordmark:focus-visible .site-shell-wordmark-com {
+  color: var(--foreground);
 }
 
 .site-shell-route[data-active="true"],
@@ -180,12 +209,9 @@
   cursor: pointer;
 }
 
-.site-shell-menu a:hover,
-.site-shell-menu a:focus-visible,
-.site-shell-menu button:hover,
-.site-shell-menu button:focus-visible {
-  background: var(--accent);
-  color: var(--accent-foreground);
+.site-shell-menu-mark {
+  margin: 0;
+  padding: var(--snicol-space-2) var(--snicol-space-3) var(--snicol-space-1);
 }
 
 .site-shell-menu a[aria-current="page"] {
@@ -198,6 +224,25 @@
   margin-top: var(--snicol-space-1);
   padding-top: var(--snicol-space-1);
   border-top: 1px solid var(--border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-shell-route:hover,
+  .site-shell-icon-button:hover,
+  .site-shell-menu a:hover,
+  .site-shell-menu button:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .site-shell-wordmark:hover {
+    background: transparent;
+  }
+
+  .site-shell-wordmark:hover .site-shell-wordmark-com {
+    color: var(--foreground);
+    transition-duration: var(--snicol-duration-color-enter);
+  }
 }
 
 @media (max-width: 50rem) {

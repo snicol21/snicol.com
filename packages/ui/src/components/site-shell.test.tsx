@@ -118,16 +118,17 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
     assert.ok(nav.contains(link));
   }
   assert.equal(screen.getByText("Page body").textContent, "Page body");
-  const wordmark = screen.getByRole("link", { name: "Snicol" });
+  const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
+  assert.equal(wordmark.textContent, "snicol.com");
+  assert.equal(wordmark.querySelector(".site-shell-wordmark-s")?.textContent, "s");
+  assert.equal(wordmark.querySelector(".site-shell-wordmark-com")?.textContent, ".com");
   assert.equal(wordmark.classList.contains("snicol-boop"), false);
+  assert.equal(wordmark.classList.contains("snicol-bar"), true);
   for (const route of siteRoutes) {
     const { link, lamp } = routeLamp(route.label);
-    assert.ok(link.classList.contains("snicol-boop"), `${route.label} should boop`);
-    assert.equal(link.getAttribute("data-booped"), "false");
-    assert.equal(link.style.getPropertyValue("--snicol-boop-x"), "1px");
-    assert.equal(link.style.getPropertyValue("--snicol-boop-y"), "-1px");
-    assert.equal(link.style.getPropertyValue("--snicol-boop-rotation"), "0deg");
-    assert.equal(link.style.getPropertyValue("--snicol-boop-scale"), "1.02");
+    assert.equal(link.classList.contains("snicol-boop"), false, `${route.label} should not boop`);
+    assert.equal(link.classList.contains("snicol-bar"), true);
+    assert.equal(link.hasAttribute("data-booped"), false);
     assert.equal(lamp.getAttribute("aria-hidden"), "true");
     assert.ok(lamp.classList.contains("snicol-boop"), `${route.label} lamp should wiggle`);
     assert.equal(lamp.getAttribute("data-booped"), "false");
@@ -215,18 +216,20 @@ test("omitting activeSection marks no route as current", () => {
   cleanup();
 });
 
-test("hover wiggles the lamp without rotating the pill, and reduced motion stays at rest", async () => {
+test("hover wiggles the lamp without moving the pill, and reduced motion stays at rest", async () => {
   const user = userEvent.setup();
-  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(reduced, /\.snicol-boop\[data-booped="true"\]/);
-  assert.match(reduced, /transform:\s*none;/);
+  const moving = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.match(moving, /\.site-shell-route-lamp\[data-booped="true"\]/);
+  assert.doesNotMatch(
+    motionCss.slice(0, motionCss.indexOf("@media (prefers-reduced-motion: no-preference)")),
+    /\.site-shell-route-lamp\[data-booped="true"\]/,
+  );
 
   render(<SiteShell activeSection="home">{null}</SiteShell>);
   const { link, lamp } = routeLamp("Home");
   await user.hover(link);
-  assert.equal(link.getAttribute("data-booped"), "true");
+  assert.equal(link.hasAttribute("data-booped"), false);
   assert.equal(lamp.getAttribute("data-booped"), "true");
-  assert.equal(link.style.getPropertyValue("--snicol-boop-rotation"), "0deg");
   assert.equal(lamp.style.getPropertyValue("--snicol-boop-rotation"), "8deg");
   cleanup();
 
@@ -234,10 +237,10 @@ test("hover wiggles the lamp without rotating the pill, and reduced motion stays
   render(<SiteShell activeSection="work">{null}</SiteShell>);
   const work = routeLamp("Work");
   await user.hover(work.link);
-  assert.equal(work.link.getAttribute("data-booped"), "false");
+  assert.equal(work.link.hasAttribute("data-booped"), false);
   assert.equal(work.lamp.getAttribute("data-booped"), "false");
   work.link.focus();
-  assert.equal(work.link.getAttribute("data-booped"), "false");
+  assert.equal(work.link.hasAttribute("data-booped"), false);
   assert.equal(work.lamp.getAttribute("data-booped"), "false");
   cleanup();
 });
@@ -414,7 +417,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
     assert.equal(account.getAttribute("data-enter"), "true");
     assert.match(
       motionCss,
-      /\.site-shell-account\[data-enter="true"\]\s*\{[^}]*var\(--snicol-motion-duration-fast\)/,
+      /\.site-shell-account\[data-enter="true"\]\s*\{[^}]*var\(--snicol-duration-enter\)/,
     );
     const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
     assert.match(reduced, /\.site-shell-account\[data-enter="true"\]\s*\{[^}]*animation:\s*none;/);

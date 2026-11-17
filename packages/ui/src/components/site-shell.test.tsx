@@ -539,7 +539,7 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.equal(backdrop.getAttribute("aria-hidden"), "true");
   assert.deepEqual(
     [...backdrop.querySelectorAll("[data-concept]")].map((node) => node.getAttribute("data-concept")),
-    ["1", "2", "3"],
+    ["1", "2"],
   );
   assert.equal(backdrop.querySelector("img"), null);
   const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
@@ -548,7 +548,7 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.equal(play?.getAttribute("aria-hidden"), "true");
   assert.equal(play?.textContent, "");
   const backdropCss = readFileSync(new URL("../styles/backdrop.css", import.meta.url), "utf8");
-  assert.match(backdropCss, /\.site-backdrop\s*\{[^}]*pointer-events:\s*none;/);
+  assert.match(backdropCss, /\.site-backdrop,\s*\.site-backdrop-ground\s*\{[^}]*pointer-events:\s*none;/);
   assert.doesNotMatch(backdropCss, /:hover|cursor:/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);

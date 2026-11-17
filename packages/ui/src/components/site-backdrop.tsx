@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 
 /**
- * Temporary preview scenes. ?backdrop=1|2|3 selects one.
- * Any other value, including no param, shows 1.
+ * Temporary preview scenes. ?backdrop=1 or 2 selects one.
+ * Any other value, including 3 or no param, shows 1.
  * Delete the unused concepts, the data-backdrop rules in backdrop.css,
  * and the backdrop lines in themeBootstrapScript after one scene is chosen.
  */
-export const backdropConcepts = [1, 2, 3] as const;
+export const backdropConcepts = [1, 2] as const;
 export type BackdropConcept = (typeof backdropConcepts)[number];
+
+type Place = "sky" | "ground";
 
 function Stars({ points }: { points: readonly (readonly [number, number, number])[] }) {
   return (
@@ -19,6 +21,22 @@ function Stars({ points }: { points: readonly (readonly [number, number, number]
   );
 }
 
+function Sun({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number }) {
+  return (
+    <>
+      <defs>
+        <radialGradient id={id}>
+          <stop offset="0%" stopColor="var(--backdrop-sun-glow)" stopOpacity="0.95" />
+          <stop offset="36%" stopColor="var(--backdrop-sun-glow)" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="var(--backdrop-sun-glow)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx={cx} cy={cy} fill={`url(#${id})`} r={r * 2.6} />
+      <circle className="site-backdrop-sun" cx={cx} cy={cy} r={r} />
+    </>
+  );
+}
+
 function SceneFrame({ edge, children }: { edge: "top" | "bottom"; children: ReactNode }) {
   return (
     <div className="site-backdrop-edge" data-edge={edge}>
@@ -26,7 +44,7 @@ function SceneFrame({ edge, children }: { edge: "top" | "bottom"; children: Reac
         className="site-backdrop-svg"
         focusable="false"
         preserveAspectRatio={edge === "top" ? "xMidYMin meet" : "xMidYMax meet"}
-        viewBox="0 0 1200 240"
+        viewBox={edge === "top" ? "0 0 1200 240" : "0 0 1200 180"}
       >
         {children}
       </svg>
@@ -43,18 +61,28 @@ function Pine({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   );
 }
 
-function Broadleaf({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  return (
-    <g className="site-backdrop-tree" transform={`translate(${x} ${y}) scale(${scale})`}>
-      <path d="M-3 16h6V38h-6Z" />
-      <circle cx="0" cy="6" r="14" />
-      <circle cx="-12" cy="14" r="10" />
-      <circle cx="13" cy="13" r="11" />
-    </g>
-  );
-}
+function RidgeSunset({ place }: { place: Place }) {
+  if (place === "ground") {
+    return (
+      <div className="site-backdrop-concept" data-concept="1">
+        <SceneFrame edge="bottom">
+          <path
+            className="site-backdrop-far"
+            d="M0 78C110 78 160 36 270 46C390 58 440 22 560 34C690 48 750 18 880 32C1000 46 1080 28 1200 40V180H0Z"
+          />
+          <path
+            className="site-backdrop-mid"
+            d="M0 108C140 108 210 72 340 84C490 98 560 58 720 74C880 90 960 62 1100 78C1160 86 1184 96 1200 92V180H0Z"
+          />
+          <path
+            className="site-backdrop-near"
+            d="M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z"
+          />
+        </SceneFrame>
+      </div>
+    );
+  }
 
-function RidgeSunset() {
   return (
     <div className="site-backdrop-concept" data-concept="1">
       <SceneFrame edge="top">
@@ -67,8 +95,7 @@ function RidgeSunset() {
             [1124, 30, 1.1],
           ]}
         />
-        <circle className="site-backdrop-sun-glow" cx="250" cy="72" r="58" />
-        <circle className="site-backdrop-sun" cx="250" cy="72" r="28" />
+        <Sun cx={250} cy={72} id="site-backdrop-glow-1" r={28} />
         <g className="site-backdrop-birds">
           <path d="M620 48 l14 9 14-9" />
           <path d="M668 34 l10 7 10-7" />
@@ -87,25 +114,37 @@ function RidgeSunset() {
           d="M0 186C140 186 200 142 330 158C470 176 540 128 700 150C860 172 940 130 1100 154C1160 162 1180 150 1200 156V240H0Z"
         />
       </SceneFrame>
-      <SceneFrame edge="bottom">
-        <path
-          className="site-backdrop-far"
-          d="M0 132C120 132 180 78 300 96C430 116 490 64 640 88C790 112 860 70 1020 94C1120 112 1160 90 1200 98V240H0Z"
-        />
-        <path
-          className="site-backdrop-mid"
-          d="M0 168C150 168 220 124 360 142C520 162 600 110 760 136C920 162 1000 120 1200 146V240H0Z"
-        />
-        <path
-          className="site-backdrop-near"
-          d="M0 204C180 204 260 168 420 184C600 202 700 156 880 180C1040 200 1120 170 1200 182V240H0Z"
-        />
-      </SceneFrame>
     </div>
   );
 }
 
-function LakeSunset() {
+function LakeSunset({ place }: { place: Place }) {
+  if (place === "ground") {
+    return (
+      <div className="site-backdrop-concept" data-concept="2">
+        <SceneFrame edge="bottom">
+          <g className="site-backdrop-ripples">
+            <path d="M70 36H280" />
+            <path d="M420 52H700" />
+            <path d="M180 68H460" />
+            <path d="M760 44H1040" />
+          </g>
+          <path
+            className="site-backdrop-far"
+            d="M0 96C220 88 460 112 740 98C960 86 1080 108 1200 100V180H0Z"
+          />
+          <path
+            className="site-backdrop-near"
+            d="M0 128C260 118 520 142 800 126C980 116 1100 134 1200 126V180H0Z"
+          />
+          <Pine scale={0.42} x={168} y={52} />
+          <Pine scale={0.56} x={214} y={40} />
+          <Pine scale={0.34} x={268} y={66} />
+        </SceneFrame>
+      </div>
+    );
+  }
+
   return (
     <div className="site-backdrop-concept" data-concept="2">
       <SceneFrame edge="top">
@@ -117,8 +156,7 @@ function LakeSunset() {
             [1160, 64, 1.1],
           ]}
         />
-        <circle className="site-backdrop-sun-glow" cx="760" cy="108" r="64" />
-        <circle className="site-backdrop-sun" cx="760" cy="108" r="30" />
+        <Sun cx={760} cy={108} id="site-backdrop-glow-2" r={30} />
         <path
           className="site-backdrop-far"
           d="M0 128C220 120 460 142 720 124C920 112 1060 136 1200 126V240H0Z"
@@ -131,62 +169,6 @@ function LakeSunset() {
         <Pine scale={0.86} x={196} y={64} />
         <Pine scale={0.5} x={248} y={92} />
       </SceneFrame>
-      <SceneFrame edge="bottom">
-        <path
-          className="site-backdrop-far"
-          d="M0 150C240 140 480 166 740 148C960 134 1080 158 1200 148V240H0Z"
-        />
-        <g className="site-backdrop-reflection">
-          <Pine scale={0.4} x={168} y={108} />
-          <Pine scale={0.55} x={210} y={96} />
-        </g>
-        <g className="site-backdrop-ripples">
-          <path d="M80 96H300" />
-          <path d="M420 124H680" />
-          <path d="M160 168H480" />
-          <path d="M760 112H1040" />
-          <path d="M560 196H900" />
-        </g>
-      </SceneFrame>
-    </div>
-  );
-}
-
-function MesaSunset() {
-  return (
-    <div className="site-backdrop-concept" data-concept="3">
-      <SceneFrame edge="top">
-        <Stars
-          points={[
-            [80, 32, 1.4],
-            [210, 54, 1.1],
-            [980, 28, 1.6],
-            [1080, 52, 1.2],
-            [1164, 24, 1.3],
-          ]}
-        />
-        <circle className="site-backdrop-sun-glow" cx="820" cy="86" r="70" />
-        <circle className="site-backdrop-sun" cx="820" cy="86" r="36" />
-        <path
-          className="site-backdrop-far"
-          d="M0 168H150V124H240V150H420V86H600V122H760V70H940V118H1200V240H0Z"
-        />
-        <path className="site-backdrop-near" d="M0 198H280V168H500V186H1200V240H0Z" />
-        <Broadleaf scale={0.85} x={188} y={92} />
-        <g className="site-backdrop-birds">
-          <path d="M430 46 l12 8 12-8" />
-          <path d="M474 32 l9 6 9-6" />
-        </g>
-      </SceneFrame>
-      <SceneFrame edge="bottom">
-        <path
-          className="site-backdrop-far"
-          d="M0 150H200V108H340V140H620V78H840V128H1200V240H0Z"
-        />
-        <path className="site-backdrop-near" d="M0 196H400V164H660V182H1200V240H0Z" />
-        <Broadleaf scale={1} x={230} y={112} />
-        <Broadleaf scale={0.65} x={900} y={86} />
-      </SceneFrame>
     </div>
   );
 }
@@ -194,14 +176,19 @@ function MesaSunset() {
 const concepts = [
   [1, RidgeSunset],
   [2, LakeSunset],
-  [3, MesaSunset],
 ] as const;
 
-export function SiteBackdrop() {
+export function SiteBackdrop({ place }: { place: Place }) {
+  const ground = place === "ground";
   return (
-    <div aria-hidden="true" className="site-backdrop" data-slot="site-backdrop">
+    <div
+      aria-hidden="true"
+      className={ground ? "site-backdrop-ground" : "site-backdrop"}
+      data-place={place}
+      data-slot="site-backdrop"
+    >
       {concepts.map(([id, Concept]) => (
-        <Concept key={id} />
+        <Concept key={id} place={place} />
       ))}
     </div>
   );

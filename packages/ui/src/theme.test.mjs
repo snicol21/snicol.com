@@ -30,12 +30,12 @@ test("theme bootstrap applies stored light and dark preferences before app code 
   }
 });
 
-test("backdrop query selects 1, 2, or 3 and ignores anything else", () => {
+test("backdrop query selects 1 or 2 and ignores anything else", () => {
   const cases = [
     ["", null],
     ["?backdrop=1", "1"],
     ["?backdrop=2", "2"],
-    ["?backdrop=3", "3"],
+    ["?backdrop=3", null],
     ["?backdrop=4", null],
     ["?backdrop=0", null],
     ["?backdrop=2&x=1", "2"],

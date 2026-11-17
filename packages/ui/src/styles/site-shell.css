@@ -281,7 +281,7 @@
   align-items: baseline;
   gap: var(--snicol-space-3) var(--snicol-space-6);
   padding-top: var(--snicol-space-6);
-  padding-bottom: 7rem;
+  padding-bottom: var(--snicol-space-6);
 }
 
 .site-shell-wordmark-play {

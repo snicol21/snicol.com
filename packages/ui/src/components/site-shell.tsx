@@ -119,7 +119,7 @@ export function SiteShell({
 
   return (
     <div className="site-shell">
-      <SiteBackdrop />
+      <SiteBackdrop place="sky" />
       <header className="site-shell-bar">
         <div className="site-frame">
           <SiteWordmark />
@@ -135,6 +135,7 @@ export function SiteShell({
         <div className="site-frame">{children}</div>
       </div>
       <SiteFooter activeSection={activeSection} pathname={pathname} />
+      <SiteBackdrop place="ground" />
     </div>
   );
 }

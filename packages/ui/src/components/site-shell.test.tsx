@@ -551,6 +551,41 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
+  assert.equal(document.querySelectorAll(".site-backdrop-peak").length, 2);
+  assert.ok(document.querySelector(".site-backdrop-ground .site-backdrop-cactus"));
+  assert.equal(document.querySelector(".site-backdrop img, .site-backdrop-ground img"), null);
+  cleanup();
+});
+
+test("the wordmark intro keeps the bar width and reduced motion stays on the final mark", () => {
+  const play = motionCss.slice(
+    motionCss.indexOf("html[data-wordmark-play] .site-shell-wordmark"),
+    motionCss.indexOf("@media (prefers-reduced-motion: reduce)"),
+  );
+  assert.match(play, /position:\s*absolute/);
+  assert.match(play, /transition:\s*transform 680ms var\(--snicol-ease-out\)/);
+  assert.match(play, /transition:\s*opacity 260ms 500ms var\(--snicol-ease-out\)/);
+  assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0/);
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*animation:\s*none;/);
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
+  assert.match(motionCss, /transition-duration:\s*750ms;/);
+  assert.match(reduced, /\.site-backdrop-edge\[data-edge="top"\][\s\S]*transition:\s*none;/);
+
+  render(
+    <SiteShell activeSection="home">
+      <p>Page body</p>
+    </SiteShell>,
+  );
+  const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
+  const mark = wordmark.querySelector(".site-shell-mark");
+  const bar = wordmark.closest(".site-shell-bar");
+  assert.ok(mark instanceof HTMLElement);
+  assert.equal(mark.textContent, "snicol.com");
+  assert.equal(mark.getAttribute("style"), null);
+  assert.ok(bar instanceof HTMLElement);
+  assert.equal(document.documentElement.hasAttribute("data-wordmark-play"), false);
   cleanup();
 });
 

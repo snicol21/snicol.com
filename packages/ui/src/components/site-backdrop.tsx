@@ -17,9 +17,9 @@ function Sun({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number 
     <>
       <defs>
         <radialGradient id={id}>
-          <stop offset="0%" stopColor="var(--backdrop-sun-glow)" stopOpacity="0.95" />
-          <stop offset="36%" stopColor="var(--backdrop-sun-glow)" stopOpacity="0.32" />
-          <stop offset="100%" stopColor="var(--backdrop-sun-glow)" stopOpacity="0" />
+          <stop className="site-backdrop-glow-stop" offset="0%" stopOpacity="0.95" />
+          <stop className="site-backdrop-glow-stop" offset="36%" stopOpacity="0.32" />
+          <stop className="site-backdrop-glow-stop" offset="100%" stopOpacity="0" />
         </radialGradient>
       </defs>
       <circle cx={cx} cy={cy} fill={`url(#${id})`} r={r * 2.6} />
@@ -48,6 +48,10 @@ function Ridges({ place }: { place: Place }) {
     return (
       <SceneFrame edge="bottom">
         <path
+          className="site-backdrop-peak"
+          d="M0 62 L70 34 L120 52 L190 8 L260 46 L340 6 L420 44 L510 4 L600 42 L700 8 L790 40 L890 6 L980 38 L1080 10 L1160 36 L1200 28 V72 H0 Z"
+        />
+        <path
           className="site-backdrop-far"
           d="M0 78C110 78 160 36 270 46C390 58 440 22 560 34C690 48 750 18 880 32C1000 46 1080 28 1200 40V180H0Z"
         />
@@ -58,6 +62,10 @@ function Ridges({ place }: { place: Place }) {
         <path
           className="site-backdrop-near"
           d="M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z"
+        />
+        <path
+          className="site-backdrop-cactus"
+          d="M1068 180V138H1036V92H1058V124H1068V78H1094V108H1122V70H1144V128H1094V180Z"
         />
       </SceneFrame>
     );
@@ -75,6 +83,10 @@ function Ridges({ place }: { place: Place }) {
         ]}
       />
       <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
+      <path
+        className="site-backdrop-peak"
+        d="M0 96 L54 58 L98 82 L156 24 L214 78 L252 58 L308 76 L410 20 L478 78 L552 14 L624 68 L702 22 L770 76 L848 18 L918 72 L996 26 L1064 80 L1136 30 L1200 64 V130 H0 Z"
+      />
       <g className="site-backdrop-birds">
         <path d="M848 40c8 7 14 7 20 1c6 6 12 6 20-1" />
         <path d="M940 60c5 5 9 5 13 1c4 4 8 4 13-1" />

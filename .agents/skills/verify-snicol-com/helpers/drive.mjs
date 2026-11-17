@@ -607,7 +607,41 @@ async function drivePortfolio() {
   }
 }
 
+async function assertWordmarkKeepsTheBar() {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(new URL("/", origin).href, { waitUntil: "domcontentloaded" });
+  const samples = await page.evaluate(async () => {
+    const frames = [];
+    const start = performance.now();
+    while (performance.now() - start < 2200) {
+      const nav = document.querySelector(".site-shell-nav");
+      const wordmark = document.querySelector(".site-shell-wordmark");
+      if (
+        nav instanceof HTMLElement &&
+        wordmark instanceof HTMLElement &&
+        getComputedStyle(wordmark).fontFamily.includes("Bricolage")
+      ) {
+        frames.push({
+          nav: nav.getBoundingClientRect().left,
+          mark: wordmark.getBoundingClientRect().width,
+          play: document.documentElement.hasAttribute("data-wordmark-play"),
+        });
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    }
+    return frames;
+  });
+  assert.ok(samples.length > 10, "the wordmark bar sample was empty");
+  assert.ok(samples.some((sample) => sample.play), "the wordmark intro did not play");
+  const first = samples[0];
+  for (const sample of samples) {
+    assert.ok(Math.abs(sample.nav - first.nav) <= 1, `top bar nav shifted during the wordmark intro: ${first.nav} to ${sample.nav}`);
+    assert.ok(Math.abs(sample.mark - first.mark) <= 1, `wordmark width changed during the intro: ${first.mark} to ${sample.mark}`);
+  }
+}
+
 async function driveHomePortfolio() {
+  await assertWordmarkKeepsTheBar();
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
   const heading = page.getByRole("heading", {
     name: "I build design systems and front-end platforms at Mayo Clinic Platform.",

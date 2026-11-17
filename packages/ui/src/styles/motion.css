@@ -279,14 +279,17 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   }
 }
 
+html[data-wordmark-play] .site-shell-wordmark {
+  z-index: 2;
+}
+
 html[data-wordmark-play] .site-shell-wordmark-play {
   position: absolute;
   top: 0;
   left: 0;
   display: flex;
   align-items: baseline;
-  width: 100%;
-  overflow: hidden;
+  width: max-content;
   color: var(--foreground);
   white-space: nowrap;
   pointer-events: none;
@@ -300,97 +303,86 @@ html[data-wordmark-play] .site-shell-mark {
   content: attr(data-ch);
 }
 
-.site-shell-wordmark-gap::before {
-  content: "\00a0";
-}
-
-.site-shell-wordmark-leave,
-.site-shell-wordmark-gap {
-  display: inline-block;
-  min-width: 0;
-  max-width: 1em;
-  overflow: hidden;
-  animation: site-shell-wordmark-leave 420ms var(--snicol-ease-out) both;
-}
-
-.site-shell-wordmark-gap {
-  max-width: 0.35em;
-}
-
-.site-shell-wordmark-leave:nth-child(3) {
-  animation-delay: 35ms;
-}
-
-.site-shell-wordmark-leave:nth-child(4) {
-  animation-delay: 70ms;
-}
-
-.site-shell-wordmark-leave:nth-child(5) {
-  animation-delay: 105ms;
-}
-
-.site-shell-wordmark-leave:nth-child(6) {
-  animation-delay: 140ms;
-}
-
-.site-shell-wordmark-leave:nth-child(7) {
-  animation-delay: 175ms;
-}
-
-.site-shell-wordmark-gap {
-  animation-delay: 200ms;
-}
-
-.site-shell-wordmark-swap {
+.site-shell-wordmark-slot {
   display: inline-grid;
 }
 
-.site-shell-wordmark-swap > span {
+.site-shell-wordmark-slot > span {
   grid-area: 1 / 1;
 }
 
-.site-shell-wordmark-swap > span:first-child {
-  animation: site-shell-wordmark-out 160ms 560ms var(--snicol-ease-out) both;
+.site-shell-wordmark-slot > [data-case="lower"] {
+  opacity: 0;
 }
 
-.site-shell-wordmark-swap > span:last-child {
-  opacity: 0;
-  animation: site-shell-wordmark-in 160ms 560ms var(--snicol-ease-out) both;
+.site-shell-wordmark-play [data-motion="leave"] {
+  display: inline-block;
 }
 
 .site-shell-wordmark-com-play {
-  display: inline-block;
-  min-width: 0;
-  max-width: 0;
-  overflow: hidden;
+  position: absolute;
+  top: 0;
+  left: 0;
   opacity: 0;
-  animation: site-shell-wordmark-com 280ms 740ms var(--snicol-ease-out) both;
+  transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
 }
 
-@keyframes site-shell-wordmark-leave {
-  to {
-    max-width: 0;
-    opacity: 0;
-  }
+html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="slide"],
+html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="leave"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0);
 }
 
-@keyframes site-shell-wordmark-out {
-  to {
-    opacity: 0;
-  }
+html[data-wordmark-go] .site-shell-wordmark-play [data-motion="slide"] {
+  transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
+  transition: transform 680ms var(--snicol-ease-out);
 }
 
-@keyframes site-shell-wordmark-in {
-  to {
-    opacity: 1;
-  }
+html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
+  opacity: 0;
+  transform: translate3d(var(--from-x, 0px), calc(var(--from-y, 0px) - 0.65em), 0) scale(0.92);
+  transition:
+    transform 680ms var(--snicol-ease-out),
+    opacity 400ms var(--snicol-ease-out);
 }
 
-@keyframes site-shell-wordmark-com {
-  to {
-    max-width: 4em;
-    opacity: 1;
-  }
+html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="upper"] {
+  opacity: 0;
+  transition: opacity 280ms 380ms var(--snicol-ease-out);
+}
+
+html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="lower"] {
+  opacity: 1;
+  transition: opacity 280ms 380ms var(--snicol-ease-out);
+}
+
+html[data-wordmark-go] .site-shell-wordmark-com-play {
+  opacity: 1;
+  transition: opacity 260ms 500ms var(--snicol-ease-out);
+}
+
+.site-backdrop,
+.site-backdrop-ground,
+.site-backdrop-edge[data-edge="top"] {
+  transition-property:
+    --backdrop-sun,
+    --backdrop-sun-glow,
+    --backdrop-far,
+    --backdrop-mid,
+    --backdrop-near,
+    --backdrop-peak,
+    --backdrop-cactus,
+    --backdrop-bird,
+    --sky-top,
+    --sky-mid;
+  transition-duration: 750ms;
+  transition-timing-function: var(--snicol-ease-out);
+}
+
+.site-backdrop-star {
+  transition: opacity 750ms var(--snicol-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -419,10 +411,19 @@ html[data-wordmark-play] .site-shell-mark {
   html[data-wordmark-play] .site-shell-wordmark-play,
   html[data-wordmark-play] .site-shell-wordmark-play * {
     display: none;
+    transform: none;
+    transition: none;
     animation: none;
   }
 
   html[data-wordmark-play] .site-shell-mark {
     opacity: 1;
+  }
+
+  .site-backdrop,
+  .site-backdrop-ground,
+  .site-backdrop-edge[data-edge="top"],
+  .site-backdrop-star {
+    transition: none;
   }
 }

@@ -100,9 +100,31 @@ test("home watches the auth package and the other apps do not", () => {
   }
   assert.equal(watchPaths("apps/home").includes("packages/auth"), true);
   assert.equal(watchPaths("apps/home").includes("packages/ui"), true);
+  assert.equal(watchPaths("apps/home").includes("apps/portfolio/src/content/projects.ts"), true);
+  assert.equal(watchPaths("apps/home").includes("apps/design/src/content/catalog.ts"), true);
   assert.equal(watchPaths("apps/portfolio").includes("packages/auth"), false);
   assert.equal(watchPaths("apps/portfolio").includes("packages/ui"), true);
   assert.equal(watchPaths("apps/design").includes("packages/auth"), false);
   assert.equal(watchPaths("apps/proxy").includes("packages/auth"), false);
   assert.equal(watchPaths("apps/missing").length, 0);
+});
+
+test("a design catalog edit fails the home ignore diff", () => {
+  const log = spawnSync("git", ["log", "-1", "--format=%H", "--", "apps/design/src/content/catalog.ts"], {
+    encoding: "utf8",
+  });
+  assert.equal(log.status, 0, log.stderr);
+  const commit = log.stdout.trim();
+  const parent = git(undefined, ["rev-parse", `${commit}^`], process.env);
+  const fileDiff = spawnSync("git", [
+    "diff",
+    "--quiet",
+    parent,
+    commit,
+    "--",
+    "apps/design/src/content/catalog.ts",
+  ]);
+  assert.equal(fileDiff.status, 1);
+  const watched = spawnSync("git", ["diff", "--quiet", parent, commit, "--", ...watchPaths("apps/home")]);
+  assert.equal(watched.status, 1);
 });

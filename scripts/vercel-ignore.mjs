@@ -5,7 +5,14 @@ import { pathToFileURL } from "node:url";
 const shared = ["pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", ".vercelignore"];
 
 const appWatchPaths = {
-  "apps/home": ["apps/home", "packages/ui", "packages/auth", ...shared],
+  "apps/home": [
+    "apps/home",
+    "apps/portfolio/src/content/projects.ts",
+    "apps/design/src/content/catalog.ts",
+    "packages/ui",
+    "packages/auth",
+    ...shared,
+  ],
   "apps/portfolio": ["apps/portfolio", "packages/ui", ...shared],
   "apps/design": ["apps/design", "packages/ui", ...shared],
   "apps/proxy": ["apps/proxy", ...shared],

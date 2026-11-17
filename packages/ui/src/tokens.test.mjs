@@ -315,7 +315,9 @@ test("print keeps the light color tokens", () => {
   assert.ok(schemeDark > screenDark, "prefers-color-scheme dark tokens must be limited to screen");
   assert.equal(tokenCss.slice(0, screenDark).includes("#12151c"), false);
   assert.equal(tokenCss.slice(screenDark).includes("#12151c"), true);
-  assert.match(themeCss, /\.not-found\s*\{[^}]*background:\s*var\(--background\);/);
+  assert.doesNotMatch(themeCss, /\.not-found\s*\{[^}]*background:/);
+  assert.match(themeCss, /\.not-found\s*\{[^}]*width:\s*100%;/);
+  assert.match(themeCss, /\.not-found\s*\{[^}]*padding-block:\s*var\(--snicol-space-8\);/);
   assert.match(themeCss, /\.not-found h1\s*\{[^}]*font-size:\s*var\(--snicol-text-4xl\);/);
 });
 

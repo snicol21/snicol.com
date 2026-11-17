@@ -6,6 +6,8 @@ import { catalog, getCatalogEntry } from "@/content/catalog";
 import { ClientDemo } from "@/components/catalog-demos/client-demo";
 import { getStaticDemo } from "@/components/catalog-demos/static-demo";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return catalog.map((entry) => ({ slug: entry.slug }));
 }

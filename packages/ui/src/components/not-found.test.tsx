@@ -33,19 +33,23 @@ after(() => {
   dom.window.close();
 });
 
-test("NotFound uses the shared page, a display heading, one line, and the primary home button", () => {
+test("NotFound shows the heading and one line of links to Home, Portfolio, and Design", () => {
   render(<NotFound />);
 
   const page = screen.getByRole("main");
   assert.equal(page.className, "not-found");
   assert.equal(screen.getByRole("heading", { level: 1 }).textContent, "Page not found");
-  assert.equal(
-    screen.getByText("That page isn't here. It may have moved, or the link has a typo.").textContent,
-    "That page isn't here. It may have moved, or the link has a typo.",
+  const line = page.querySelector("p");
+  assert.ok(line);
+  assert.deepEqual(
+    [...line.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]),
+    [
+      ["Home", "/"],
+      ["Portfolio", "/portfolio"],
+      ["Design", "/design"],
+    ],
   );
-  const home = screen.getByRole("link", { name: "Back to home" });
-  assert.equal(home.getAttribute("href"), "/");
-  assert.match(home.className, /snicol-lift/);
-  assert.match(home.className, /snicol-press/);
-  assert.equal(home.getAttribute("data-slot"), "button");
+  assert.equal(line.textContent, "HomePortfolioDesign");
+  assert.equal(screen.queryByRole("link", { name: "Back to home" }), null);
+  assert.equal(page.querySelector("[data-slot='button']"), null);
 });

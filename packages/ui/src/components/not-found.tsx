@@ -1,15 +1,16 @@
-import { Button } from "./ui/button";
-import { WordmarkLink } from "./wordmark";
+import { siteRoutes } from "../site-routes";
 
 export function NotFound() {
   return (
     <main className="not-found">
-      <WordmarkLink />
       <h1>Page not found</h1>
-      <p>That page isn&apos;t here. It may have moved, or the link has a typo.</p>
-      <Button asChild>
-        <a href="/">Back to home</a>
-      </Button>
+      <p>
+        {siteRoutes.map((route) => (
+          <a className="snicol-link" href={route.path} key={route.id}>
+            {route.label}
+          </a>
+        ))}
+      </p>
     </main>
   );
 }

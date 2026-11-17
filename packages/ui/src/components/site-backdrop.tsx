@@ -76,8 +76,8 @@ function Ridges({ place }: { place: Place }) {
       />
       <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
       <g className="site-backdrop-birds">
-        <path d="M848 40c8 7 14 7 20 1c6 6 12 6 20-1" />
-        <path d="M940 60c5 5 9 5 13 1c4 4 8 4 13-1" />
+        <path d="M848 46C856 40 862 40 868 44C874 40 880 40 888 46" />
+        <path d="M940 65C945 60 949 60 953 63C957 60 961 60 966 65" />
       </g>
       <path
         className="site-backdrop-far"

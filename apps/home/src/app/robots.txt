@@ -3,3 +3,4 @@ Allow: /
 Disallow: /login
 Disallow: /admin
 Disallow: /api
+Sitemap: https://snicol.com/sitemap.xml

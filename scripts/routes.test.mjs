@@ -24,6 +24,7 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/portfolio-not-a-route").name, "home");
   assert.equal(owner("/missing").name, "home");
   assert.equal(owner("/robots.txt").name, "home");
+  assert.equal(owner("/sitemap.xml").name, "home");
   assert.equal(owner("/favicon.ico").name, "home");
   assert.equal(owner("/favicon.svg").name, "home");
   assert.equal(owner("/favicon-32.png").name, "home");

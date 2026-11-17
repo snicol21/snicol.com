@@ -167,9 +167,45 @@ assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);
 assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robots.txt");
 assert.equal(
   await robots.text(),
-  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /api\n",
+  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /api\nSitemap: https://snicol.com/sitemap.xml\n",
 );
 console.log("200 /robots.txt");
+
+const sitemapPaths = [
+  "/",
+  "/portfolio",
+  "/design",
+  "/about",
+  "/now",
+  "/resume",
+  "/portfolio/automated-insights",
+  "/portfolio/design-system",
+  "/portfolio/admin-console",
+  "/portfolio/clabsi",
+  "/portfolio/hcposh",
+  "/portfolio/snicol-com",
+  "/design/motion",
+  "/design/registry-proof",
+  "/design/catalog/button",
+  "/design/catalog/card",
+  "/design/catalog/badge",
+  "/design/catalog/separator",
+  "/design/catalog/tabs",
+  "/design/catalog/toggle-group",
+  "/design/catalog/tooltip",
+];
+const sitemapResponse = await fetch(new URL("/sitemap.xml", base));
+assert.equal(sitemapResponse.status, 200, `/sitemap.xml returned ${sitemapResponse.status}`);
+assert.match(sitemapResponse.headers.get("content-type") ?? "", /^application\/xml\b/, "/sitemap.xml");
+const sitemapXml = await sitemapResponse.text();
+assert.doesNotMatch(sitemapXml, /<lastmod>/, "/sitemap.xml lastmod");
+const locs = [...sitemapXml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]);
+assert.deepEqual(
+  locs,
+  sitemapPaths.map((path) => new URL(path, "https://snicol.com").href),
+  "/sitemap.xml",
+);
+console.log(`200 /sitemap.xml (${locs.length} urls)`);
 
 const session = await fetch(new URL("/api/session", base), { cache: "no-store" });
 assert.equal(session.status, 200, `/api/session returned ${session.status}`);

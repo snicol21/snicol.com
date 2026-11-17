@@ -17,19 +17,16 @@ function Sun({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number 
     <>
       <defs>
         <radialGradient id={id}>
-          <stop className="site-backdrop-glow-stop" offset="0%" stopOpacity="0.92" />
-          <stop className="site-backdrop-glow-stop" offset="18%" stopOpacity="0.4" />
+          <stop className="site-backdrop-glow-stop" offset="0%" stopOpacity="0.9" />
+          <stop className="site-backdrop-glow-stop" offset="28%" stopOpacity="0.22" />
+          <stop className="site-backdrop-glow-stop" offset="62%" stopOpacity="0" />
           <stop className="site-backdrop-glow-stop" offset="100%" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <circle cx={cx} cy={cy} fill={`url(#${id})`} r={r * 4.4} />
+      <circle cx={cx} cy={cy} fill={`url(#${id})`} r={r * 2} />
       <circle className="site-backdrop-sun" cx={cx} cy={cy} r={r} />
     </>
   );
-}
-
-function pt(cx: number, base: number, scale: number, x: number, y: number) {
-  return `${(cx + x * scale).toFixed(1)} ${(base + y * scale).toFixed(1)}`;
 }
 
 function saguaroD(cx: number, base: number, scale: number) {
@@ -71,14 +68,24 @@ function Saguaro({
   scale: number;
   ribs?: boolean;
 }) {
-  const p = (x: number, y: number) => pt(cx, base, scale, x, y);
+  const x = (n: number) => (cx + n * scale).toFixed(1);
   const y = (n: number) => (base + n * scale).toFixed(1);
-  const rib = [-8, 0, 8].map((offset) => `M${p(offset, -72)} V${y(offset === 0 ? -10 : -16)}`).join(" ");
+  const rib = [-6, 6].map((offset) => `M${x(offset)} ${y(-58)} V${y(-10)}`).join(" ");
   return (
     <g className="site-backdrop-cactus">
       <path d={saguaroD(cx, base, scale)} />
-      <path className="site-backdrop-shade" d={`M${p(2, -74)} L${p(15, -76)} L${p(15, -8)} L${p(3, -6)} Z`} />
-      {ribs ? <path className="site-backdrop-rib" d={rib} strokeWidth={1.6 * scale} /> : null}
+      {ribs ? <path className="site-backdrop-rib" d={rib} strokeWidth={0.7 * scale} /> : null}
+    </g>
+  );
+}
+
+function Cloud({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return (
+    <g className="site-backdrop-cloud" transform={`translate(${x} ${y}) scale(${scale})`}>
+      <ellipse cx="16" cy="5" rx="14" ry="6" />
+      <ellipse cx="34" cy="2" rx="16" ry="8" />
+      <ellipse cx="52" cy="5" rx="13" ry="6" />
+      <ellipse cx="36" cy="8" rx="30" ry="3.5" />
     </g>
   );
 }
@@ -121,49 +128,44 @@ function Ridges({ place }: { place: Place }) {
           d="M0 78C110 78 160 36 270 46C390 58 440 22 560 34C690 48 750 18 880 32C1000 46 1080 28 1200 40V180H0Z"
         />
         <g className="site-backdrop-mesa">
-          <path d="M48 96 L78 58 L168 56 L198 96 Z" />
-          <path d="M430 104 L462 64 L590 62 L624 104 Z" />
-          <path className="site-backdrop-distant" d="M1008 100 L1034 72 L1136 70 L1164 100 Z" />
+          <path d="M64 104 L76 46 L176 46 L188 104 Z" />
+          <path d="M448 110 L462 52 L608 52 L622 110 Z" />
         </g>
         <path
           className="site-backdrop-mid"
           d="M0 108C140 108 210 72 340 84C490 98 560 58 720 74C880 90 960 62 1100 78C1160 86 1184 96 1200 92V180H0Z"
         />
-        <g className="site-backdrop-cloud site-backdrop-distant">
-          <ellipse cx="240" cy="8" rx="78" ry="7" />
-          <ellipse cx="860" cy="-6" rx="64" ry="6" />
-        </g>
-        <g className="site-backdrop-distant">
-          <Saguaro cx={168} base={126} ribs={false} scale={0.28} />
-          <Saguaro cx={1048} base={122} ribs={false} scale={0.24} />
+        <Cloud x={180} y={-4} />
+        <Cloud scale={0.8} x={820} y={-12} />
+        <g className="site-backdrop-prop">
+          <Saguaro cx={210} base={132} scale={0.32} />
+          <Saguaro cx={540} base={128} scale={0.28} />
+          <Saguaro cx={1120} base={134} scale={0.3} />
         </g>
         <path
           className="site-backdrop-near"
           d="M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z"
         />
-        <Saguaro cx={300} base={150} scale={0.5} />
-        <Saguaro cx={620} base={146} scale={0.42} />
-        <Saguaro cx={1090} base={152} scale={0.48} />
         <path
           className="site-backdrop-dune"
           d="M0 160C150 148 240 168 380 154C530 138 660 166 820 150C980 134 1100 162 1200 152V180H0Z"
         />
         <Saguaro cx={860} base={166} scale={0.96} />
-        <path className="site-backdrop-agave" d="M500 168 L484 146 L492 164 L494 142 L500 162 L506 142 L508 164 L516 146 Z" />
-        <g className="site-backdrop-grass">
-          <path d="M120 170 Q122 160 118 156 M120 170 Q116 158 118 152 M120 170 Q126 160 124 154" />
-          <path d="M700 168 Q702 158 698 154 M700 168 Q696 156 698 150 M700 168 Q706 158 704 152" />
-          <path className="site-backdrop-distant" d="M980 166 Q982 158 978 154 M980 166 Q976 156 978 152" />
+        <g className="site-backdrop-prop">
+          <path className="site-backdrop-agave" d="M760 170 L736 124 L754 158 L758 112 L768 152 L778 112 L782 158 L800 124 Z" />
+          <g className="site-backdrop-grass">
+            <path d="M800 172 Q803 158 798 152 M800 172 Q794 156 797 148 M800 172 Q808 158 806 150" />
+            <path d="M990 170 Q993 158 988 152 M990 170 Q985 156 988 148" />
+          </g>
+          <g className="site-backdrop-rock">
+            <path d="M812 174 Q828 174 832 164 Q820 160 808 164 Z" />
+            <path d="M1004 172 Q1018 172 1022 164 Q1012 160 1000 164 Z" />
+          </g>
+          <path
+            className="site-backdrop-joshua"
+            d="M150 164 L147 126 L128 112 L122 96 L130 100 L118 84 L134 98 L146 108 L148 92 L142 78 L154 96 L156 112 L168 100 L176 82 L166 96 L178 108 L164 118 L156 126 L154 164 Z"
+          />
         </g>
-        <g className="site-backdrop-rock">
-          <path d="M210 172 Q218 172 220 166 Q214 164 206 166 Z" />
-          <path d="M740 174 Q750 174 752 168 Q744 166 736 168 Z" />
-          <path d="M1140 170 Q1148 170 1150 166 Q1144 164 1136 166 Z" />
-        </g>
-        <path
-          className="site-backdrop-joshua"
-          d="M150 162 L148 128 L132 116 L146 120 L138 102 L150 118 L162 104 L154 120 L170 114 L154 128 L152 162 Z"
-        />
       </SceneFrame>
     );
   }
@@ -182,15 +184,10 @@ function Ridges({ place }: { place: Place }) {
           [1180, 34, 1.1],
         ]}
       />
-      <path
-        className="site-backdrop-moon"
-        d="M1112 18 A16 16 0 1 0 1112 50 A11 11 0 1 1 1112 18 Z"
-      />
-      <g className="site-backdrop-cloud">
-        <ellipse cx="140" cy="42" rx="72" ry="8" />
-        <ellipse cx="640" cy="30" rx="86" ry="7" />
-        <ellipse cx="960" cy="46" rx="58" ry="6" />
-      </g>
+      <path className="site-backdrop-moon" d="M1036 24 A12 12 0 1 0 1036 48 A8 8 0 1 1 1036 24 Z" />
+      <Cloud x={90} y={34} />
+      <Cloud scale={0.85} x={560} y={22} />
+      <Cloud scale={0.7} x={900} y={40} />
       <path
         className="site-backdrop-peak"
         d="M0 168 L70 158 L104 48 L132 16 L158 62 L190 132 L214 146 L332 140 L358 86 L384 108 L422 24 L454 62 L492 40 L528 12 L566 50 L598 22 L640 76 L682 16 L718 48 L756 28 L802 10 L838 44 L876 20 L922 68 L968 18 L1008 46 L1048 12 L1088 38 L1132 18 L1168 52 L1200 88 V190 H0 Z"
@@ -207,7 +204,7 @@ function Ridges({ place }: { place: Place }) {
         <path d="M1048 12 L1038 21 L1043 22 L1047 19 L1052 22 L1056 19 L1061 21 Z" />
         <path d="M1132 18 L1113 27 L1119 28 L1124 25 L1130 28 L1135 25 L1141 27 Z" />
       </g>
-      <Sun cx={268} cy={78} id="site-backdrop-glow" r={40} />
+      <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
       <path
         className="site-backdrop-far"
         d="M0 118C90 118 130 62 210 74C290 86 330 40 430 58C530 76 560 28 670 46C790 66 840 34 960 52C1060 68 1120 48 1200 60V240H0Z"

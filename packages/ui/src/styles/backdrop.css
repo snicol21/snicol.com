@@ -70,6 +70,12 @@
   initial-value: #f7f1e8;
 }
 
+@property --backdrop-rib {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7a3b1c;
+}
+
 @property --sky-top {
   syntax: "<color>";
   inherits: true;
@@ -94,8 +100,9 @@
   --backdrop-peak: color-mix(in srgb, var(--snicol-brand-copper) 36%, color-mix(in srgb, var(--brand-sun) 16%, var(--background)));
   --backdrop-cactus: color-mix(in srgb, var(--backdrop-near) 50%, var(--backdrop-mid));
   --backdrop-shade: color-mix(in srgb, var(--snicol-brand-copper) 40%, var(--backdrop-cactus));
-  --backdrop-mesa: color-mix(in srgb, var(--backdrop-far) 68%, var(--backdrop-peak));
+  --backdrop-mesa: color-mix(in srgb, var(--backdrop-far) 50%, var(--backdrop-mid));
   --backdrop-cloud: color-mix(in srgb, var(--background) 78%, var(--backdrop-snow));
+  --backdrop-rib: color-mix(in srgb, var(--backdrop-cactus) 80%, black);
   --backdrop-snow: color-mix(in srgb, var(--background) 88%, var(--brand-sun));
   --backdrop-bird: var(--backdrop-mid);
   --backdrop-star: var(--foreground);
@@ -192,7 +199,7 @@
 
 .site-backdrop-rib {
   fill: none;
-  stroke: var(--backdrop-shade);
+  stroke: var(--backdrop-rib);
   stroke-linecap: round;
 }
 
@@ -257,6 +264,7 @@ html[data-theme="dark"] .site-backdrop-ground {
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
   --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
   --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 22%, var(--background));
+  --backdrop-mesa: color-mix(in srgb, var(--backdrop-mid) 72%, var(--background));
   --backdrop-snow: color-mix(in srgb, var(--foreground) 62%, var(--brand));
   --backdrop-bird: var(--backdrop-peak);
 }
@@ -266,14 +274,25 @@ html[data-theme="dark"] .site-backdrop-edge[data-edge="top"] {
   --sky-mid: color-mix(in srgb, var(--snicol-brand-copper) 32%, var(--background));
 }
 
-html[data-theme="dark"] .site-backdrop-star,
-html[data-theme="dark"] .site-backdrop-moon,
+html[data-theme="dark"] .site-backdrop-star {
+  opacity: 0.4;
+}
+
+html[data-theme="dark"] .site-backdrop-moon {
+  opacity: 0.55;
+}
+
 html[data-theme="dark"] .site-backdrop-joshua {
   opacity: 0.9;
 }
 
+html[data-theme="dark"] .site-backdrop-cloud {
+  opacity: 0.1;
+}
+
 @media (max-width: 40rem) {
-  .site-backdrop-distant {
+  .site-backdrop-distant,
+  .site-backdrop-prop {
     display: none;
   }
 }
@@ -288,6 +307,7 @@ html[data-theme="dark"] .site-backdrop-joshua {
     --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
     --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
     --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 22%, var(--background));
+    --backdrop-mesa: color-mix(in srgb, var(--backdrop-mid) 72%, var(--background));
     --backdrop-snow: color-mix(in srgb, var(--foreground) 62%, var(--brand));
     --backdrop-bird: var(--backdrop-peak);
   }
@@ -297,10 +317,20 @@ html[data-theme="dark"] .site-backdrop-joshua {
     --sky-mid: color-mix(in srgb, var(--snicol-brand-copper) 32%, var(--background));
   }
 
-  html:not([data-theme="light"]) .site-backdrop-star,
-  html:not([data-theme="light"]) .site-backdrop-moon,
+  html:not([data-theme="light"]) .site-backdrop-star {
+    opacity: 0.4;
+  }
+
+  html:not([data-theme="light"]) .site-backdrop-moon {
+    opacity: 0.55;
+  }
+
   html:not([data-theme="light"]) .site-backdrop-joshua {
     opacity: 0.9;
+  }
+
+  html:not([data-theme="light"]) .site-backdrop-cloud {
+    opacity: 0.1;
   }
 }
 

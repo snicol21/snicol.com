@@ -104,8 +104,10 @@ console.log(`200 /resume.pdf (${resumePdfPages} pages)`);
 await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
-const themedNotFound =
-  /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?That page isn(?:'|&#39;|&#x27;)t here\. It may have moved, or the link has a typo\.[\s\S]*?<a [^>]*href="\/"[^>]*>Back to home<\/a>/;
+const insideMain = "(?:(?!</main>)[\\s\\S])";
+const themedNotFound = new RegExp(
+  `<main class="not-found">${insideMain}*<h1>Page not found</h1>${insideMain}*<a [^>]*href="/"[^>]*>Home</a>${insideMain}*<a [^>]*href="/portfolio"[^>]*>Portfolio</a>${insideMain}*<a [^>]*href="/design"[^>]*>Design</a>${insideMain}*</main>`,
+);
 
 function servedByHome(path) {
   const pathname = new URL(path, "http://localhost").pathname;
@@ -123,24 +125,36 @@ async function checkPage(path, text) {
   console.log(`200 ${path}`);
 }
 
-async function checkNotFound(path) {
-  const response = await fetch(new URL(path, base), { redirect: "manual" });
+async function checkNotFound(path, options = {}) {
+  const started = performance.now();
+  let response;
+  try {
+    response = await fetch(new URL(path, base), {
+      redirect: "manual",
+      signal: options.maxSeconds ? AbortSignal.timeout(options.maxSeconds * 1000) : undefined,
+    });
+  } catch (error) {
+    const seconds = ((performance.now() - started) / 1000).toFixed(2);
+    const reason = error instanceof Error ? error.name : "error";
+    assert.fail(`${path} failed after ${seconds}s (${reason})`);
+  }
   assert.equal(response.status, 404, `${path} returned ${response.status}; expected 404 with no redirect`);
   assert.equal(response.headers.get("location"), null, `${path} sent a Location header`);
   assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
   const html = await response.text();
-  const rendered = themedNotFound.test(html);
-  const streamed = html.includes("Page not found")
-    && html.includes("That page isn't here. It may have moved, or the link has a typo.")
-    && html.includes("Back to home");
-  assert.ok(rendered || streamed, `${path} did not render the themed 404`);
+  const seconds = (performance.now() - started) / 1000;
+  if (options.maxSeconds !== undefined) {
+    assert.ok(seconds < options.maxSeconds, `${path} took ${seconds.toFixed(2)}s`);
+  }
+  assert.match(html, themedNotFound, `${path} did not render the themed 404`);
+  assert.doesNotMatch(html, /Back to home/, `${path} still uses the old home button`);
   assertDocumentTitle(html, "Not found | snicol.com", path);
   assert.doesNotMatch(html, /aria-current="page"/, `${path} marks a current nav item`);
   if (servedByHome(path)) {
     const asset = html.match(/href="(\/(?:(?:design|portfolio)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
     assert.ok(asset?.startsWith("/_next/"), `${path} did not reach Home (${asset ?? "no stylesheet"})`);
   }
-  console.log(`404 ${path}`);
+  console.log(options.maxSeconds === undefined ? `404 ${path}` : `404 ${path} in ${seconds.toFixed(2)}s`);
 }
 
 await checkNotFound("/design/not-found");
@@ -159,6 +173,11 @@ await checkNotFound("/work?from=alias");
 await checkNotFound("/work/automated-insights");
 await checkNotFound("/work/projects/example");
 await checkNotFound("/not-found");
+await checkNotFound("/nope");
+await checkNotFound("/articles", { maxSeconds: 3 });
+await checkNotFound("/portfolio/nope");
+await checkNotFound("/design/nope");
+await checkNotFound("/design/catalog/nope");
 await checkNotFound("/portfolio-not-a-route");
 await checkNotFound("/design-not-a-route");
 

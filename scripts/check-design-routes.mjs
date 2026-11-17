@@ -14,15 +14,23 @@ await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
 await check("/design/motion", 200, /prefers-reduced-motion/, /text\/html/);
-const themedNotFound =
-  /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?That page isn(?:'|&#39;|&#x27;)t here\. It may have moved, or the link has a typo\.[\s\S]*?<a [^>]*href="\/"[^>]*>Back to home<\/a>/;
-const missing = await fetch(new URL("/design/not-a-real-route", standaloneDesignOrigin));
-assert.equal(missing.status, 404, `/design/not-a-real-route returned ${missing.status}`);
-assert.match(missing.headers.get("content-type") ?? "", /text\/html/);
-const missingHtml = await missing.text();
-assert.match(missingHtml, themedNotFound, "/design/not-a-real-route");
-assert.doesNotMatch(missingHtml, /aria-current="page"/, "design 404 marks a current nav item");
-console.log("404 /design/not-a-real-route");
+const insideMain = "(?:(?!</main>)[\\s\\S])";
+const themedNotFound = new RegExp(
+  `<main class="not-found">${insideMain}*<h1>Page not found</h1>${insideMain}*<a [^>]*href="/"[^>]*>Home</a>${insideMain}*<a [^>]*href="/portfolio"[^>]*>Portfolio</a>${insideMain}*<a [^>]*href="/design"[^>]*>Design</a>${insideMain}*</main>`,
+);
+
+async function checkNotFound(path) {
+  const response = await fetch(new URL(path, standaloneDesignOrigin));
+  assert.equal(response.status, 404, `${path} returned ${response.status}`);
+  assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
+  const html = await response.text();
+  assert.match(html, themedNotFound, path);
+  assert.doesNotMatch(html, /aria-current="page"/, `${path} marks a current nav item`);
+  console.log(`404 ${path}`);
+}
+
+await checkNotFound("/design/not-a-real-route");
+await checkNotFound("/design/catalog/nope");
 
 const overview = await (await fetch(new URL("/design", standaloneDesignOrigin))).text();
 const asset = overview.match(/href="(\/design\/_next\/static\/[^"]+\.css)"/)?.[1];

@@ -58,14 +58,13 @@ h3 {
 }
 
 .not-found p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--snicol-space-4);
   margin: 0;
-  color: var(--muted-foreground);
-  font-size: var(--snicol-text-lg);
-  line-height: var(--snicol-line-height-relaxed);
-}
-
-.not-found a {
-  justify-self: start;
+  color: var(--foreground);
+  font-size: var(--snicol-text-base);
+  line-height: var(--snicol-line-height-normal);
 }
 
 @theme inline {

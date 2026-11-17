@@ -5,6 +5,8 @@ import { Badge } from "@snicol/ui/components/ui/badge";
 import { sitePageMetadata } from "@snicol/ui/site-title";
 import { workProject, workProjects } from "../../content/projects";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return workProjects.map((project) => ({ slug: project.slug }));
 }

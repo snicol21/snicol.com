@@ -8,49 +8,88 @@ import { fileURLToPath } from "node:url";
 import { baseRevision, watchPaths } from "./vercel-ignore.mjs";
 
 const script = fileURLToPath(new URL("./vercel-ignore.mjs", import.meta.url));
+const missingSha = "0123456789abcdef0123456789abcdef01234567";
 
 function run(app, env, cwd) {
   return spawnSync("node", [script, app], {
     cwd,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...env },
   });
 }
 
-test("a missing parent commit builds", () => {
-  assert.equal(baseRevision("", () => false), null);
-  assert.equal(baseRevision("deadbeef", () => false), null);
+function git(cwd, args, env) {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", env });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
 
-  const dir = mkdtempSync(join(tmpdir(), "vercel-ignore-"));
-  const gitEnv = {
+function gitEnv() {
+  return {
     ...process.env,
     GIT_AUTHOR_NAME: "vercel-ignore",
     GIT_AUTHOR_EMAIL: "vercel-ignore@example.com",
     GIT_COMMITTER_NAME: "vercel-ignore",
     GIT_COMMITTER_EMAIL: "vercel-ignore@example.com",
+    GIT_TERMINAL_PROMPT: "0",
   };
-  assert.equal(spawnSync("git", ["init"], { cwd: dir, env: gitEnv }).status, 0);
-  assert.equal(
-    spawnSync("git", ["commit", "--allow-empty", "-m", "init"], { cwd: dir, env: gitEnv }).status,
-    0,
-  );
-  const result = run("apps/home", { ...gitEnv, VERCEL_GIT_PREVIOUS_SHA: "" }, dir);
-  assert.equal(result.status, 1);
+}
+
+test("an empty or invalid previous SHA builds", () => {
+  assert.equal(baseRevision("", () => true, () => true), null);
+  assert.equal(baseRevision("HEAD^", () => true, () => true), null);
+  assert.equal(run("apps/proxy", { VERCEL_GIT_PREVIOUS_SHA: "" }).status, 1);
 });
 
-test("a missing previous SHA falls back to HEAD^", () => {
-  const parent = spawnSync("git", ["rev-parse", "HEAD^"], { encoding: "utf8" });
-  assert.equal(parent.status, 0);
-  const sha = parent.stdout.trim();
-  assert.equal(baseRevision("", (rev) => rev === "HEAD^"), "HEAD^");
-  assert.equal(baseRevision("deadbeef", (rev) => rev === "HEAD^"), "HEAD^");
-  assert.equal(baseRevision(sha, () => true), sha);
+test("a previous SHA already in the clone is diffed", () => {
+  const head = git(undefined, ["rev-parse", "HEAD"], process.env);
+  let fetched = false;
+  assert.equal(
+    baseRevision(head, () => true, () => {
+      fetched = true;
+      return true;
+    }),
+    head,
+  );
+  assert.equal(fetched, false);
+  assert.equal(run("apps/home", { VERCEL_GIT_PREVIOUS_SHA: head }).status, 0);
+  assert.equal(
+    run("apps/home", { VERCEL_GIT_PREVIOUS_SHA: "950418521e5250196abf4356a24a701dcd2ba34a" }).status,
+    1,
+  );
+});
 
-  const fallback = run("apps/proxy", { VERCEL_GIT_PREVIOUS_SHA: "deadbeef" });
-  const explicit = run("apps/proxy", { VERCEL_GIT_PREVIOUS_SHA: sha });
-  const diff = spawnSync("git", ["diff", "--quiet", "HEAD^", "HEAD", "--", ...watchPaths("apps/proxy")]);
-  assert.equal(fallback.status, explicit.status);
-  assert.equal(fallback.status, diff.status === 0 ? 0 : 1);
+test("a previous SHA missing from the clone is fetched and then diffed", () => {
+  const env = gitEnv();
+  const origin = mkdtempSync(join(tmpdir(), "vercel-ignore-origin-"));
+  const clone = mkdtempSync(join(tmpdir(), "vercel-ignore-clone-"));
+  git(origin, ["init", "-b", "main"], env);
+  git(origin, ["config", "uploadpack.allowReachableSHA1InWant", "true"], env);
+  git(origin, ["commit", "--allow-empty", "-m", "base"], env);
+  const previous = git(origin, ["rev-parse", "HEAD"], env);
+  git(origin, ["commit", "--allow-empty", "-m", "tip"], env);
+  git(undefined, ["clone", "--depth=1", "--no-local", origin, clone], env);
+  const seen = spawnSync("git", ["cat-file", "-e", `${previous}^{commit}`], { cwd: clone, env });
+  assert.notEqual(seen.status, 0);
+  assert.equal(baseRevision(previous, () => false, () => true), previous);
+  assert.equal(run("apps/proxy", { ...env, VERCEL_GIT_PREVIOUS_SHA: previous }, clone).status, 0);
+});
+
+test("a failed fetch builds", () => {
+  assert.equal(baseRevision(missingSha, () => false, () => false), null);
+  assert.equal(
+    baseRevision(missingSha, () => false, () => {
+      throw new Error("fetch failed");
+    }),
+    null,
+  );
+
+  const env = gitEnv();
+  const dir = mkdtempSync(join(tmpdir(), "vercel-ignore-offline-"));
+  git(dir, ["init", "-b", "main"], env);
+  git(dir, ["commit", "--allow-empty", "-m", "only"], env);
+  git(dir, ["remote", "add", "origin", join(dir, "missing-remote")], env);
+  assert.equal(run("apps/home", { ...env, VERCEL_GIT_PREVIOUS_SHA: missingSha }, dir).status, 1);
 });
 
 test("home watches the auth package and the other apps do not", () => {
@@ -66,16 +105,4 @@ test("home watches the auth package and the other apps do not", () => {
   assert.equal(watchPaths("apps/design").includes("packages/auth"), false);
   assert.equal(watchPaths("apps/proxy").includes("packages/auth"), false);
   assert.equal(watchPaths("apps/missing").length, 0);
-});
-
-test("no watched change skips, and a package change builds", () => {
-  const head = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
-  assert.equal(head.status, 0);
-  assert.equal(run("apps/home", { VERCEL_GIT_PREVIOUS_SHA: head.stdout.trim() }).status, 0);
-
-  const changed = spawnSync("git", ["rev-parse", "950418521e5250196abf4356a24a701dcd2ba34a"], {
-    encoding: "utf8",
-  });
-  assert.equal(changed.status, 0);
-  assert.equal(run("apps/home", { VERCEL_GIT_PREVIOUS_SHA: changed.stdout.trim() }).status, 1);
 });

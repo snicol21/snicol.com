@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const shared = ["pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json"];
+const shared = ["pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", ".vercelignore"];
 
 const appWatchPaths = {
   "apps/home": ["apps/home", "packages/ui", "packages/auth", ...shared],
@@ -11,8 +11,43 @@ const appWatchPaths = {
   "apps/proxy": ["apps/proxy", ...shared],
 };
 
+const fetchTimeoutMs = 15_000;
+
 export function watchPaths(app) {
   return appWatchPaths[app] ?? [];
+}
+
+function git(cwd, args, timeout) {
+  try {
+    return spawnSync("git", args, {
+      cwd,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      stdio: "ignore",
+      timeout,
+    });
+  } catch {
+    return { status: null };
+  }
+}
+
+function hasCommit(cwd, sha) {
+  return git(cwd, ["rev-parse", "--verify", "--quiet", `${sha}^{commit}`]).status === 0;
+}
+
+function fetchCommit(cwd, sha) {
+  const fetched = git(cwd, ["fetch", "--depth=1", "origin", sha], fetchTimeoutMs);
+  return !fetched.error && fetched.status === 0 && hasCommit(cwd, sha);
+}
+
+export function baseRevision(previous, has, fetchSha) {
+  if (!/^[0-9a-f]{7,40}$/i.test(previous)) return null;
+  try {
+    if (has(previous)) return previous;
+    if (fetchSha(previous)) return previous;
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function build() {
@@ -20,25 +55,21 @@ function build() {
 }
 
 function main() {
-  const app = process.argv[2];
-  const paths = watchPaths(app);
+  const paths = watchPaths(process.argv[2]);
   if (paths.length === 0) build();
-
-  const previous = process.env.VERCEL_GIT_PREVIOUS_SHA ?? "";
-  if (!/^[0-9a-f]{7,40}$/i.test(previous)) build();
 
   const root = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
   if (root.status !== 0) build();
   const cwd = root.stdout.trim();
 
-  const known = spawnSync("git", ["cat-file", "-e", `${previous}^{commit}`], { cwd, stdio: "ignore" });
-  if (known.status !== 0) build();
+  const base = baseRevision(
+    process.env.VERCEL_GIT_PREVIOUS_SHA ?? "",
+    (sha) => hasCommit(cwd, sha),
+    (sha) => fetchCommit(cwd, sha),
+  );
+  if (!base) build();
 
-  const diff = spawnSync("git", ["diff", "--quiet", previous, "HEAD", "--", ...paths], {
-    cwd,
-    stdio: "ignore",
-  });
-
+  const diff = git(cwd, ["diff", "--quiet", base, "HEAD", "--", ...paths]);
   if (diff.status === 0) process.exit(0);
   process.exit(1);
 }

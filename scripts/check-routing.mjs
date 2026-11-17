@@ -272,7 +272,6 @@ const pageTitles = [
   ["/portfolio/snicol-com", "This site | snicol.com"],
   ["/design", "Design | snicol.com"],
   ["/design/motion", "Motion | snicol.com"],
-  ["/design/wasatch", "Wasatch | snicol.com"],
   ["/design/registry-proof", "Registry proof | snicol.com"],
   ["/design/catalog/button", "Button | snicol.com"],
   ["/design/catalog/card", "Card | snicol.com"],

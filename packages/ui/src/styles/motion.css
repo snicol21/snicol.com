@@ -22,9 +22,10 @@ a.snicol-link:focus-visible {
   color: var(--foreground);
 }
 
-a.snicol-card:focus-within,
-button.snicol-card:focus-within {
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--brand) 22%, transparent);
+a.snicol-card:focus-visible,
+button.snicol-card:focus-visible {
+  background-color: color-mix(in srgb, var(--muted) 70%, var(--card));
+  border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
 }
 
 .site-shell-account[data-enter="true"] {
@@ -54,31 +55,6 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="sun"] {
 }
 
 html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
-  opacity: 1;
-}
-
-.wasatch-celestial[data-body="sun"] {
-  opacity: 1;
-}
-
-.wasatch-celestial[data-body="moon"] {
-  opacity: 0;
-}
-
-html[data-theme="dark"] .wasatch-celestial[data-body="sun"] {
-  opacity: 0;
-}
-
-html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
-  opacity: 1;
-}
-
-.wasatch-skier {
-  opacity: 0;
-}
-
-.wasatch-scene:focus-visible .wasatch-skier,
-.wasatch-scene:focus-within .wasatch-skier {
   opacity: 1;
 }
 
@@ -114,12 +90,10 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   }
 
   a.snicol-card:hover,
-  button.snicol-card:hover {
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--brand) 22%, transparent);
-  }
-
-  .wasatch-scene:hover .wasatch-skier {
-    opacity: 1;
+  button.snicol-card:hover,
+  a.snicol-lift:not([data-slot="button"]):hover {
+    background-color: color-mix(in srgb, var(--muted) 70%, var(--card));
+    border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
   }
 
   .snicol-row:hover {
@@ -134,14 +108,6 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   }
 
   html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"] {
-    opacity: 1;
-  }
-
-  html:not([data-theme="light"]) .wasatch-celestial[data-body="sun"] {
-    opacity: 0;
-  }
-
-  html:not([data-theme="light"]) .wasatch-celestial[data-body="moon"] {
     opacity: 1;
   }
 }
@@ -218,9 +184,7 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transform: none;
   }
 
-  .site-shell-theme-icon,
-  .wasatch-celestial,
-  .wasatch-skier {
+  .site-shell-theme-icon {
     transition-property: transform, opacity;
     transition-duration: var(--snicol-duration-spring);
     transition-timing-function: var(--snicol-ease-spring);
@@ -242,32 +206,6 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transform: rotate(0deg) scale(1);
   }
 
-  .wasatch-celestial[data-body="sun"] {
-    transform: translateY(0);
-  }
-
-  .wasatch-celestial[data-body="moon"] {
-    transform: translateY(8px);
-  }
-
-  html[data-theme="dark"] .wasatch-celestial[data-body="sun"] {
-    transform: translateY(-8px);
-  }
-
-  html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
-    transform: translateY(0);
-  }
-
-  .wasatch-skier {
-    transform: translateY(6px);
-  }
-
-  .wasatch-scene:hover .wasatch-skier,
-  .wasatch-scene:focus-visible .wasatch-skier,
-  .wasatch-scene:focus-within .wasatch-skier {
-    transform: translateY(0);
-  }
-
   @media (prefers-color-scheme: dark) {
     html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="sun"] {
       transform: rotate(90deg) scale(0.5);
@@ -276,20 +214,12 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"] {
       transform: rotate(0deg) scale(1);
     }
-
-    html:not([data-theme="light"]) .wasatch-celestial[data-body="sun"] {
-      transform: translateY(-8px);
-    }
-
-    html:not([data-theme="light"]) .wasatch-celestial[data-body="moon"] {
-      transform: translateY(0);
-    }
   }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .snicol-lift:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     transition-duration:
       var(--snicol-duration-enter),
       var(--snicol-duration-color-enter),
@@ -298,7 +228,6 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
       var(--snicol-ease-out),
       var(--snicol-ease-out),
       var(--snicol-ease-out);
-    animation: snicol-lift-in var(--snicol-duration-enter) var(--snicol-ease-out-pop);
   }
 
   .snicol-press:hover:not(:active),
@@ -314,7 +243,6 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   }
 
   .snicol-lift:hover:active {
-    animation: none;
     transform: translateY(0);
     transition-duration:
       var(--snicol-duration-press),
@@ -331,7 +259,6 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   }
 
   .snicol-lift.snicol-press:hover:active {
-    animation: none;
     transform: translateY(0) scale(0.96);
   }
 
@@ -352,13 +279,117 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   }
 }
 
-@keyframes snicol-lift-in {
-  from {
-    transform: translateY(0);
-  }
+html[data-wordmark-play] .site-shell-wordmark-play {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  overflow: hidden;
+  color: var(--foreground);
+  white-space: nowrap;
+  pointer-events: none;
+}
 
+html[data-wordmark-play] .site-shell-mark {
+  opacity: 0;
+}
+
+.site-shell-wordmark-play [data-ch]::before {
+  content: attr(data-ch);
+}
+
+.site-shell-wordmark-gap::before {
+  content: "\00a0";
+}
+
+.site-shell-wordmark-leave,
+.site-shell-wordmark-gap {
+  display: inline-block;
+  min-width: 0;
+  max-width: 1em;
+  overflow: hidden;
+  animation: site-shell-wordmark-leave 420ms var(--snicol-ease-out) both;
+}
+
+.site-shell-wordmark-gap {
+  max-width: 0.35em;
+}
+
+.site-shell-wordmark-leave:nth-child(3) {
+  animation-delay: 35ms;
+}
+
+.site-shell-wordmark-leave:nth-child(4) {
+  animation-delay: 70ms;
+}
+
+.site-shell-wordmark-leave:nth-child(5) {
+  animation-delay: 105ms;
+}
+
+.site-shell-wordmark-leave:nth-child(6) {
+  animation-delay: 140ms;
+}
+
+.site-shell-wordmark-leave:nth-child(7) {
+  animation-delay: 175ms;
+}
+
+.site-shell-wordmark-gap {
+  animation-delay: 200ms;
+}
+
+.site-shell-wordmark-swap {
+  display: inline-grid;
+}
+
+.site-shell-wordmark-swap > span {
+  grid-area: 1 / 1;
+}
+
+.site-shell-wordmark-swap > span:first-child {
+  animation: site-shell-wordmark-out 160ms 560ms var(--snicol-ease-out) both;
+}
+
+.site-shell-wordmark-swap > span:last-child {
+  opacity: 0;
+  animation: site-shell-wordmark-in 160ms 560ms var(--snicol-ease-out) both;
+}
+
+.site-shell-wordmark-com-play {
+  display: inline-block;
+  min-width: 0;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  animation: site-shell-wordmark-com 280ms 740ms var(--snicol-ease-out) both;
+}
+
+@keyframes site-shell-wordmark-leave {
   to {
-    transform: translateY(-2px);
+    max-width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes site-shell-wordmark-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes site-shell-wordmark-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes site-shell-wordmark-com {
+  to {
+    max-width: 4em;
+    opacity: 1;
   }
 }
 
@@ -374,14 +405,7 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
   html[data-theme="dark"] .site-shell-theme-icon[data-icon="sun"],
   html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"],
   html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="sun"],
-  html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"],
-  .wasatch-celestial,
-  .wasatch-celestial[data-body="sun"],
-  .wasatch-celestial[data-body="moon"],
-  html[data-theme="dark"] .wasatch-celestial[data-body="sun"],
-  html[data-theme="dark"] .wasatch-celestial[data-body="moon"],
-  html:not([data-theme="light"]) .wasatch-celestial[data-body="sun"],
-  html:not([data-theme="light"]) .wasatch-celestial[data-body="moon"] {
+  html:not([data-theme="light"]) .site-shell-theme-icon[data-icon="moon"] {
     transform: none;
     transition: none;
     animation: none;
@@ -392,14 +416,13 @@ html[data-theme="dark"] .wasatch-celestial[data-body="moon"] {
     transition: none;
   }
 
-  .wasatch-skier,
-  .wasatch-scene:hover .wasatch-skier,
-  .wasatch-scene:focus-visible .wasatch-skier,
-  .wasatch-scene:focus-within .wasatch-skier {
-    opacity: 0;
-    transform: none;
-    transition: none;
+  html[data-wordmark-play] .site-shell-wordmark-play,
+  html[data-wordmark-play] .site-shell-wordmark-play * {
+    display: none;
     animation: none;
   }
 
+  html[data-wordmark-play] .site-shell-mark {
+    opacity: 1;
+  }
 }

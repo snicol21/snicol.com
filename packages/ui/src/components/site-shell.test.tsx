@@ -528,6 +528,32 @@ test("discovering a session leaves the public bar until the endpoint says signed
   }
 });
 
+test("the backdrop is decorative on the shell and the wordmark name stays put", () => {
+  render(
+    <SiteShell activeSection="home">
+      <p>Page body</p>
+    </SiteShell>,
+  );
+  const backdrop = document.querySelector(".site-backdrop");
+  assert.ok(backdrop instanceof HTMLElement);
+  assert.equal(backdrop.getAttribute("aria-hidden"), "true");
+  assert.equal(backdrop.querySelector("[data-concept]"), null);
+  assert.equal(backdrop.querySelector("[data-edge='top']"), backdrop.querySelector(".site-backdrop-edge"));
+  assert.equal(backdrop.querySelector("img"), null);
+  const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
+  assert.equal(wordmark.textContent, "snicol.com");
+  const play = wordmark.querySelector(".site-shell-wordmark-play");
+  assert.equal(play?.getAttribute("aria-hidden"), "true");
+  assert.equal(play?.textContent, "");
+  const backdropCss = readFileSync(new URL("../styles/backdrop.css", import.meta.url), "utf8");
+  assert.match(backdropCss, /\.site-backdrop,\s*\.site-backdrop-ground\s*\{[^}]*pointer-events:\s*none;/);
+  assert.doesNotMatch(backdropCss, /:hover|cursor:/);
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
+  cleanup();
+});
+
 test("a failed or unreadable session check stays signed out", async () => {
   const originalFetch = globalThis.fetch;
   const cases = [

@@ -30,6 +30,19 @@ test("theme bootstrap applies stored light and dark preferences before app code 
   }
 });
 
+test("wordmark intro arms only when the reader allows motion", () => {
+  for (const reduce of [false, true]) {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+      runScripts: "outside-only",
+      url: "http://localhost/",
+    });
+    dom.window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce") });
+    dom.window.eval(themeBootstrapScript);
+    assert.equal(dom.window.document.documentElement.hasAttribute("data-wordmark-play"), !reduce);
+    dom.window.close();
+  }
+});
+
 test("theme bootstrap leaves the system preference to CSS media queries", () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
     runScripts: "outside-only",

@@ -1,4 +1,3 @@
-import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { CardLink } from "@snicol/ui/components/ui/card";
 
 type PortalCard =
@@ -72,7 +71,6 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        <MediaFrame className="hero-media" />
       </section>
     </main>
   );

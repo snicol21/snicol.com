@@ -1,7 +1,11 @@
+@import "./backdrop.css";
+
 .site-shell {
+  position: relative;
   display: flex;
   min-height: 100vh;
   flex-direction: column;
+  isolation: isolate;
 }
 
 .site-frame {
@@ -12,10 +16,13 @@
 }
 
 .site-shell-main {
+  position: relative;
+  z-index: 1;
   display: flex;
   min-width: 0;
   flex: 1 1 auto;
   flex-direction: column;
+  padding-top: 6.5rem;
 }
 
 .site-shell-main > .site-frame {
@@ -54,6 +61,7 @@
 }
 
 .site-shell-wordmark {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   color: var(--muted-foreground);
@@ -259,6 +267,8 @@
 }
 
 .site-footer {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
   font-size: var(--snicol-text-sm);
@@ -270,7 +280,22 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--snicol-space-3) var(--snicol-space-6);
-  padding-block: var(--snicol-space-6);
+  padding-top: var(--snicol-space-6);
+  padding-bottom: var(--snicol-space-6);
+}
+
+.site-shell-wordmark-play {
+  display: none;
+}
+
+@media print {
+  .site-shell-main {
+    padding-top: 0;
+  }
+
+  .site-footer .site-frame {
+    padding-bottom: var(--snicol-space-6);
+  }
 }
 
 .site-footer-links,

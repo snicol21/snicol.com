@@ -23,7 +23,7 @@ export default function MotionPage() {
         <section className="section" aria-labelledby="motion-tokens-title">
           <div className="section-heading">
             <h2 id="motion-tokens-title">Tokens</h2>
-            <p>The spring curve is 450ms and peaks at 4%. Hover entry uses ease-out-pop. Press is 34ms.</p>
+            <p>The spring curve is 450ms and peaks at 4%. Lift uses ease-out. Press is 34ms.</p>
           </div>
           <dl className="motion-tokens">
             <div>
@@ -49,7 +49,7 @@ export default function MotionPage() {
           <div className="motion-demos">
             <div className="motion-demo">
               <h3>Lift</h3>
-              <p>Hover the button. It moves up 2px with a small overshoot, then eases back without one.</p>
+              <p>Hover the button. It moves up 1px, then eases back.</p>
               <button type="button" className="motion-target snicol-lift">
                 Lift
               </button>

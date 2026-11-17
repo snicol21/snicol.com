@@ -374,6 +374,9 @@ html[data-wordmark-go] .site-shell-wordmark-com-play {
     --backdrop-near,
     --backdrop-peak,
     --backdrop-cactus,
+    --backdrop-shade,
+    --backdrop-mesa,
+    --backdrop-cloud,
     --backdrop-snow,
     --backdrop-bird,
     --sky-top,
@@ -382,7 +385,9 @@ html[data-wordmark-go] .site-shell-wordmark-com-play {
   transition-timing-function: var(--snicol-ease-out);
 }
 
-.site-backdrop-star {
+.site-backdrop-star,
+.site-backdrop-moon,
+.site-backdrop-joshua {
   transition: opacity 750ms var(--snicol-ease-out);
 }
 
@@ -429,6 +434,8 @@ html[data-wordmark-go] .site-shell-wordmark-com-play {
   .site-backdrop-ground,
   .site-backdrop-edge[data-edge="top"],
   .site-backdrop-star,
+  .site-backdrop-moon,
+  .site-backdrop-joshua,
   .site-shell-bar::before {
     transition: none;
   }

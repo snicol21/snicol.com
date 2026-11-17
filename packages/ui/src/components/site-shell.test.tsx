@@ -559,17 +559,17 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
   assert.equal(document.querySelectorAll(".site-backdrop-peak").length, 2);
-  assert.ok(document.querySelector(".site-backdrop-ground .site-backdrop-cactus"));
-  assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*fill:\s*var\(--backdrop-cactus\);/);
-  assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*stroke:\s*none;/);
-  assert.doesNotMatch(backdropCss, /--backdrop-cactus:[^;]*brand-deep/);
+  assert.equal(document.querySelector(".site-backdrop-cactus"), null);
+  assert.doesNotMatch(backdropCss, /saguaro|site-backdrop-cactus|--backdrop-cactus/);
   assert.match(backdropCss, /--backdrop-peak:\s*color-mix\(in srgb, var\(--snicol-brand-copper\) 36%/);
-  assert.match(
-    backdropCss,
-    /html\[data-theme="dark"\][\s\S]*--backdrop-cactus:\s*color-mix\(in srgb, var\(--snicol-brand-copper\) 22%, var\(--background\)\)/,
-  );
   assert.match(backdropCss, /\.site-backdrop-snow\s*\{[^}]*fill:\s*var\(--backdrop-snow\);/);
-  assert.equal(document.querySelector(".site-backdrop-birds"), null);
+  assert.match(backdropCss, /linear-gradient\(to bottom, var\(--background\)/);
+  assert.equal(
+    document.querySelector(
+      ".site-backdrop-birds, .site-backdrop-cloud, .site-backdrop-agave, .site-backdrop-grass, .site-backdrop-rock, .site-backdrop-joshua, .site-backdrop-mesa, .site-backdrop-star",
+    ),
+    null,
+  );
   assert.equal(document.querySelector(".site-backdrop img, .site-backdrop-ground img"), null);
   cleanup();
 });

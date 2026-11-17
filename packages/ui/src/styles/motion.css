@@ -316,7 +316,7 @@ html[data-wordmark-play] .site-shell-mark {
   top: 0;
   left: 0;
   opacity: 0;
-  transform: translate3d(var(--to-x, 0px), calc(var(--from-y, 0px) + 0.08em), 0);
+  transform: none;
 }
 
 html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="slide"],
@@ -342,10 +342,8 @@ html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
 
 html[data-wordmark-go] .site-shell-wordmark-com-play {
   opacity: 1;
-  transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
-  transition:
-    opacity var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse),
-    transform var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse);
+  transform: none;
+  transition: opacity var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse);
 }
 
 .site-backdrop,

@@ -61,8 +61,8 @@ function measureWordmark(play: HTMLElement, mark: HTMLElement, root: HTMLElement
     node.style.setProperty("--from-x", px(localLeft(node, origin.left) - shift));
     node.style.setProperty("--from-y", px(localTop(node, origin.top)));
   }
-  com.style.setProperty("--to-x", px(localLeft(targets.com, origin.left)));
-  com.style.setProperty("--from-y", px(localTop(targets.com, origin.top)));
+  com.style.left = px(localLeft(targets.com, origin.left));
+  com.style.top = px(localTop(targets.com, origin.top));
   root.setAttribute("data-wordmark-measured", "");
   return com;
 }

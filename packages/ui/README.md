@@ -109,7 +109,7 @@ Animate `transform` and `opacity`. Inline links are the exception: they transiti
 | `--snicol-duration-spring` | `450ms` | `--duration-spring` |
 | `--snicol-ease-spring` | `linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1)` | `--ease-spring` |
 
-`--snicol-ease-out-pop` is for hover entry only. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the theme icon. The route lamp uses the color enter and exit durations instead.
+`--snicol-ease-out-pop` is unused by hover. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the theme icon. The route lamp uses the color enter and exit durations instead. Lift uses `--snicol-ease-out`.
 
 These previous names still resolve:
 
@@ -127,9 +127,9 @@ These previous names still resolve:
 
 ### Classes
 
-At rest, transform transitions over `--snicol-duration-exit` with `--snicol-ease-out`. `background-color` and `color` transition over `--snicol-duration-color-exit`. Hover uses `--snicol-duration-enter`. Transform hover entry uses `--snicol-ease-out-pop`. Color hover uses `--snicol-duration-color-enter`. Press uses `--snicol-duration-press`. Hover rules sit in `@media (hover: hover) and (pointer: fine)`. Transform rules sit in `@media (prefers-reduced-motion: no-preference)`.
+At rest, transform transitions over `--snicol-duration-exit` with `--snicol-ease-out`. `background-color` and `color` transition over `--snicol-duration-color-exit`. Hover uses `--snicol-duration-enter` and `--snicol-ease-out`. Color hover uses `--snicol-duration-color-enter`. Press uses `--snicol-duration-press`. Hover rules sit in `@media (hover: hover) and (pointer: fine)`. Transform rules sit in `@media (prefers-reduced-motion: no-preference)`.
 
-`snicol-lift` moves up `2px` on hover. Press sets `translateY(0)`. The release uses `--snicol-ease-out`, so it does not overshoot.
+`snicol-lift` moves up `1px` on hover. It does not add a shadow. Press sets `translateY(0)`. The release uses `--snicol-ease-out`.
 
 `snicol-press` scales to `0.96` while `:active`, then releases over `--snicol-duration-enter` with `--snicol-ease-out`. `CardLink` carries both classes, so the card follows the same press and lift.
 
@@ -137,7 +137,7 @@ At rest, transform transitions over `--snicol-duration-exit` with `--snicol-ease
 
 The route lamp does not move. The active lamp is `--brand-pop` at full opacity, with no transition of its own. An inactive lamp uses `--muted-foreground` at opacity 0. Under `@media (hover: hover) and (pointer: fine)`, hovering an inactive route fades that lamp to opacity 1 in place. The fade uses `--snicol-duration-color-exit` and `--snicol-ease-out` on the way out, and `--snicol-duration-color-enter` on the way in. `prefers-reduced-motion: reduce` sets the lamp `transition` to `none`. `SiteNav` does not call `useBoop`.
 
-`snicol-card` does not move on its own. `Card` is static. It carries `snicol-card` and does not carry `snicol-lift` or `snicol-press`, so it has no hover tint, lift, shadow change, or transition. Hover and `:focus-within` set a brand-tinted shadow only on `a.snicol-card` and `button.snicol-card`. `CardLink` is that anchor. It carries `snicol-lift`, `snicol-press`, and `snicol-card`. The shadow uses the same offset and blur as `--snicol-shadow-raised`, colored with `color-mix` and `--brand`, because the shadow tokens are neutral. `box-shadow` is not in the transition, so the change does not move layout. Portfolio project entries are links and carry `snicol-lift` and `snicol-press`. Design catalog rows are links and use `snicol-row`: a fine pointer hover fills the row with `--muted`, in over `--snicol-duration-color-enter` and out over `--snicol-duration-color-exit`, both with `--snicol-ease-out`. The row does not lift, shadow, or round on hover, so the dividers stay visible. Keyboard focus keeps the focus ring.
+`snicol-card` does not move on its own. `Card` is static. It carries `snicol-card` and does not carry `snicol-lift` or `snicol-press`, so it has no hover tint, lift, shadow change, or transition. Hover on `a.snicol-card` and `button.snicol-card` shifts the background toward `--muted` and the border toward `--foreground`. It does not add a shadow. `:focus-visible` uses that same shift, and the focus ring stays. `CardLink` is that anchor. It carries `snicol-lift`, `snicol-press`, and `snicol-card`. Portfolio project entries are links and carry `snicol-lift` and `snicol-press`, so they lift `1px` and take the same background shift. Design catalog rows are links and use `snicol-row`: a fine pointer hover fills the row with `--muted`, in over `--snicol-duration-color-enter` and out over `--snicol-duration-color-exit`, both with `--snicol-ease-out`. The row does not lift, shadow, or round on hover, so the dividers stay visible. Keyboard focus keeps the focus ring.
 
 `snicol-link` transitions `color` and `text-decoration-color` with the color enter and exit durations. Hover and `:focus-visible` draw an underline. An anchor also changes color to `--foreground`. The class does not set a transform.
 

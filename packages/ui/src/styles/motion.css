@@ -22,9 +22,10 @@ a.snicol-link:focus-visible {
   color: var(--foreground);
 }
 
-a.snicol-card:focus-within,
-button.snicol-card:focus-within {
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--brand) 22%, transparent);
+a.snicol-card:focus-visible,
+button.snicol-card:focus-visible {
+  background-color: color-mix(in srgb, var(--muted) 70%, var(--card));
+  border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
 }
 
 .site-shell-account[data-enter="true"] {
@@ -89,8 +90,10 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   }
 
   a.snicol-card:hover,
-  button.snicol-card:hover {
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--brand) 22%, transparent);
+  button.snicol-card:hover,
+  a.snicol-lift:not([data-slot="button"]):hover {
+    background-color: color-mix(in srgb, var(--muted) 70%, var(--card));
+    border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
   }
 
   .snicol-row:hover {
@@ -216,7 +219,7 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .snicol-lift:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     transition-duration:
       var(--snicol-duration-enter),
       var(--snicol-duration-color-enter),
@@ -225,7 +228,6 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
       var(--snicol-ease-out),
       var(--snicol-ease-out),
       var(--snicol-ease-out);
-    animation: snicol-lift-in var(--snicol-duration-enter) var(--snicol-ease-out-pop);
   }
 
   .snicol-press:hover:not(:active),
@@ -241,7 +243,6 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   }
 
   .snicol-lift:hover:active {
-    animation: none;
     transform: translateY(0);
     transition-duration:
       var(--snicol-duration-press),
@@ -258,7 +259,6 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   }
 
   .snicol-lift.snicol-press:hover:active {
-    animation: none;
     transform: translateY(0) scale(0.96);
   }
 
@@ -276,16 +276,6 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 
   .site-shell-wordmark.snicol-bar:hover:active {
     transform: scale(0.96);
-  }
-}
-
-@keyframes snicol-lift-in {
-  from {
-    transform: translateY(0);
-  }
-
-  to {
-    transform: translateY(-2px);
   }
 }
 

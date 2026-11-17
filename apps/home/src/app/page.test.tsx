@@ -127,7 +127,7 @@ test("portal card motion classes are the shared ones reduced motion already pins
   const movingAt = motion.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.ok(movingAt > 0, "shared motion.css is missing the no-preference block");
   const moving = motion.slice(movingAt, motion.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(moving, /\.snicol-lift:hover[\s\S]*translateY\(-2px\)/);
+  assert.match(moving, /\.snicol-lift:hover[\s\S]*translateY\(-1px\)/);
   assert.match(moving, /\.snicol-press:active[\s\S]*scale\(0\.96\)/);
   const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.doesNotMatch(reduced, /translateY\(-2px\)|scale\(0\.96\)/);

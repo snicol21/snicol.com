@@ -846,13 +846,14 @@ async function driveHomePortfolio() {
   await page.waitForURL(new URL("/design", origin).href);
   await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
   const catalogRow = page.locator(".catalog-row").first();
-  await catalogRow.scrollIntoViewIfNeeded();
+  await catalogRow.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
   const rowBefore = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
   await catalogRow.hover();
+  await page.waitForTimeout(200);
   const rowAfter = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
   assert.notEqual(rowBefore, rowAfter, "A catalog row should tint on hover");
   const staticCard = page.locator("[data-slot='card']").first();
-  await staticCard.scrollIntoViewIfNeeded();
+  await staticCard.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
   const staticBefore = await staticCard.evaluate((element) => getComputedStyle(element).boxShadow);
   await staticCard.hover();
   const staticAfter = await staticCard.evaluate((element) => getComputedStyle(element).boxShadow);

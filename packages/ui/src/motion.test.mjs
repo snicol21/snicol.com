@@ -31,11 +31,12 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   assert.match(liftMedia, /hover:\s*hover/);
   assert.match(liftMedia, /pointer:\s*fine/);
   assert.match(liftMedia, /prefers-reduced-motion:\s*no-preference/);
-  assert.match(motionCss.slice(liftHover, motionCss.indexOf("}", liftHover)), /translateY\(-2px\)/);
+  assert.match(motionCss.slice(liftHover, motionCss.indexOf("}", liftHover)), /translateY\(-1px\)/);
+  assert.doesNotMatch(motionCss.slice(liftHover, motionCss.indexOf("}", liftHover)), /animation:|box-shadow|translateY\(-2px\)/);
   assert.match(motionCss, /\.snicol-lift:active\s*\{[^}]*transform:\s*translateY\(0\);/);
   assert.match(motionCss, /\.snicol-press:active\s*\{[^}]*transform:\s*scale\(0\.96\);/);
   assert.match(motionCss, /\.snicol-bar:active\s*\{[^}]*transform:\s*scale\(0\.94\);/);
-  assert.match(motionCss, /var\(--snicol-ease-out-pop\)/);
+  assert.doesNotMatch(motionCss, /ease-out-pop|snicol-lift-in|0 12px 32px/);
   assert.match(motionCss, /var\(--snicol-duration-press\)/);
   assert.match(motionCss, /var\(--snicol-duration-enter\)/);
   assert.match(motionCss, /var\(--snicol-duration-exit\)/);
@@ -49,24 +50,26 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   assert.ok(preferenceAt > 0);
   assert.ok(hoverAt > preferenceAt);
   const beforePreference = motionCss.slice(0, preferenceAt);
-  assert.doesNotMatch(beforePreference, /translateY\(-2px\)|scale\(0\.96\)|scale\(0\.94\)/);
+  assert.doesNotMatch(beforePreference, /translateY\(-1px\)|translateY\(-2px\)|scale\(0\.96\)|scale\(0\.94\)/);
 
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /transform:\s*none;/);
   assert.match(reduced, /transition:\s*none;/);
   assert.match(reduced, /animation:\s*none;/);
-  assert.doesNotMatch(reduced, /translateY\(-2px\)|scale\(0\.96\)|scale\(0\.94\)/);
+  assert.doesNotMatch(reduced, /translateY\(-1px\)|translateY\(-2px\)|scale\(0\.96\)|scale\(0\.94\)/);
   assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="sun"\]/);
   assert.match(reduced, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
   assert.match(motionCss, /html\[data-theme="dark"\] \.site-shell-theme-icon\[data-icon="moon"\]/);
   assert.match(motionCss, /@media \(prefers-color-scheme: dark\)/);
   assert.doesNotMatch(motionCss, /html,\s*body,\s*\.site-shell-bar\s*\{[^}]*transition-property:/s);
 
-  const linkRules = motionCss.slice(motionCss.indexOf(".snicol-link {"), motionCss.indexOf(".snicol-card:focus-within"));
+  const linkRules = motionCss.slice(motionCss.indexOf(".snicol-link {"), motionCss.indexOf("a.snicol-card:focus-visible"));
   assert.doesNotMatch(motionCss, /(^|[^a-z-])\.snicol-card:hover/);
-  assert.doesNotMatch(motionCss, /(^|[^a-z-])\.snicol-card:focus-within/);
+  assert.doesNotMatch(motionCss, /snicol-card:focus-within/);
   assert.match(motionCss, /a\.snicol-card:hover,\s*button\.snicol-card:hover/);
-  assert.match(motionCss, /a\.snicol-card:focus-within,\s*button\.snicol-card:focus-within/);
+  assert.match(motionCss, /a\.snicol-card:focus-visible,\s*button\.snicol-card:focus-visible/);
+  const cardHover = motionCss.slice(motionCss.indexOf("a.snicol-card:hover"));
+  assert.doesNotMatch(cardHover.slice(0, cardHover.indexOf("}")), /box-shadow/);
   assert.doesNotMatch(linkRules, /transform/);
   assert.match(linkRules, /var\(--snicol-duration-color-exit\)/);
 

@@ -73,20 +73,28 @@ export default function AboutPage() {
 
   return (
     <main className="resume about-page">
+      <header className="resume-header">
+        <div className="resume-name">
+          <p className="section-label">About</p>
+          <h1>Spencer Nicol</h1>
+          <p className="lede">
+            Software engineer with an eye for design and a passion for automation.
+          </p>
+        </div>
+      </header>
       <div className="resume-layout">
         <aside className="resume-sidebar">
           <Card className="now-card">
             <h2>Contact</h2>
-            <p className="resume-contacts">
-              {siteContacts.map((contact, index) => (
-                <span key={contact.id}>
-                  {index > 0 ? " · " : null}
+            <ul className="resume-contacts">
+              {siteContacts.map((contact) => (
+                <li key={contact.id}>
                   <a className="snicol-link" href={contact.href}>
                     {contact.label}
                   </a>
-                </span>
+                </li>
               ))}
-            </p>
+            </ul>
             {/* TODO(spencer): the contact method Spencer wants people to use. Hidden when VERCEL_ENV is production. */}
             {showPlaceholders ? (
               <AboutPlaceholder
@@ -99,12 +107,7 @@ export default function AboutPage() {
         </aside>
 
         <div className="resume-main">
-          <header className="now-hero">
-            <p className="section-label">About</p>
-            <h1>Spencer Nicol</h1>
-            <p className="lede">
-              Software engineer with an eye for design and a passion for automation.
-            </p>
+          <div className="now-hero">
             <aside className="font-hand home-aside">From Salt Lake City.</aside>
             <p>
               I&apos;ve spent more than a decade building software in healthcare, from
@@ -133,7 +136,7 @@ export default function AboutPage() {
                 todo="photo"
               />
             ) : null}
-          </header>
+          </div>
 
           <div className="now-list">
             <Card className="now-card">

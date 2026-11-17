@@ -52,9 +52,20 @@ test("About uses the shared page frame and only marks missing personal content",
     assert.equal(screen.queryByRole("radiogroup"), null);
     assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
     assert.equal(screen.getByText("About").className, "section-label");
+    const title = screen.getByRole("heading", { name: "Spencer Nicol", level: 1 });
+    assert.equal(title.textContent, "Spencer Nicol");
+    const firstHeading = container.querySelector("h1, h2");
+    assert.equal(firstHeading, title, "the h1 comes before any h2");
+    assert.ok(title.closest(".resume-header"));
+    assert.equal(title.closest(".resume-main"), null);
     assert.equal(
-      screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
-      "Spencer Nicol",
+      screen.getByText("Software engineer with an eye for design and a passion for automation.").className,
+      "lede",
+    );
+    assert.ok(
+      screen
+        .getByText("Software engineer with an eye for design and a passion for automation.")
+        .closest(".resume-header"),
     );
     assert.equal(screen.getByText("From Salt Lake City.").className, "font-hand home-aside");
 
@@ -78,10 +89,13 @@ test("About uses the shared page frame and only marks missing personal content",
     const sidebar = container.querySelector(".resume-sidebar");
     assert.ok(main instanceof HTMLElement);
     assert.ok(sidebar instanceof HTMLElement);
-    assert.ok(main.contains(screen.getByRole("heading", { name: "Spencer Nicol", level: 1 })));
+    assert.equal(main.contains(title), false);
     assert.ok(main.contains(screen.getByText("From Salt Lake City.")));
     assert.ok(sidebar.contains(screen.getByRole("heading", { name: "Contact", level: 2 })));
-    assert.equal(sidebar.querySelector("a"), screen.getByRole("link", { name: "spencer.nicol@gmail.com" }));
+    assert.deepEqual(
+      [...sidebar.querySelectorAll("ul.resume-contacts > li")].map((item) => item.textContent),
+      ["spencer.nicol@gmail.com", "linkedin.com/in/snicol21", "github.com/snicol21"],
+    );
     for (const card of container.querySelectorAll("[data-slot='card']")) {
       assert.equal(card.tagName, "DIV");
       assert.equal(card.classList.contains("snicol-lift"), false);
@@ -156,6 +170,8 @@ test("About reuses the resume frame, columns, and sticky sidebar", () => {
   assert.match(page, /className="resume-layout"/);
   assert.match(page, /className="resume-main"/);
   assert.match(page, /className="resume-sidebar"/);
+  assert.match(page, /<header className="resume-header">/);
+  assert.match(page, /<ul className="resume-contacts">/);
   assert.doesNotMatch(page, /resume-column/);
   assert.match(css, /\.resume\s*\{[^}]*width:\s*100%;/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-layout\s*\{[^}]*grid-template-columns:/);
@@ -177,10 +193,11 @@ test("production hides the Spencer placeholders and keeps the public contact lin
     assert.equal(screen.queryByText("Photo"), null);
     assert.equal(screen.queryByText("Preferred contact"), null);
     const contact = screen.getByRole("heading", { name: "Contact", level: 2 }).closest("[data-slot='card']");
-    assert.equal(
-      contact?.querySelector("p")?.textContent,
-      "spencer.nicol@gmail.com · linkedin.com/in/snicol21 · github.com/snicol21",
+    assert.deepEqual(
+      [...(contact?.querySelectorAll("ul.resume-contacts > li") ?? [])].map((item) => item.textContent),
+      ["spencer.nicol@gmail.com", "linkedin.com/in/snicol21", "github.com/snicol21"],
     );
+    assert.equal(contact?.querySelector("p.resume-contacts"), null);
     assert.equal(
       screen.getByRole("link", { name: "See my resume" }).getAttribute("href"),
       "/resume",

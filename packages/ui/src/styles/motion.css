@@ -299,7 +299,10 @@ html[data-wordmark-play] .site-shell-wordmark-play {
   pointer-events: none;
 }
 
-html[data-wordmark-play] .site-shell-mark {
+html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-s,
+html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-n,
+html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-icol,
+html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-com {
   opacity: 0;
 }
 
@@ -309,14 +312,6 @@ html[data-wordmark-play] .site-shell-mark {
 
 .site-shell-wordmark-play [data-motion="leave"] {
   display: inline-block;
-}
-
-.site-shell-wordmark-com-play {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  transform: none;
 }
 
 html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="slide"],
@@ -340,7 +335,7 @@ html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
     opacity var(--wordmark-leave) var(--wordmark-ease);
 }
 
-html[data-wordmark-go] .site-shell-wordmark-com-play {
+html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com {
   opacity: 1;
   transform: none;
   transition: opacity var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse);
@@ -404,6 +399,14 @@ html[data-wordmark-go] .site-shell-wordmark-com-play {
 
   html[data-wordmark-play] .site-shell-mark {
     opacity: 1;
+  }
+
+  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-s,
+  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-n,
+  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-icol,
+  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-com {
+    opacity: 1;
+    transform: none;
   }
 
   .site-backdrop,

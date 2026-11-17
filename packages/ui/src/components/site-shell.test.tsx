@@ -578,13 +578,11 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   assert.match(play, /transition:\s*transform var\(--wordmark-collapse\) var\(--wordmark-ease\);/);
   assert.match(play, /transform var\(--wordmark-collapse\) var\(--wordmark-ease\),\s*opacity var\(--wordmark-leave\) var\(--wordmark-ease\)/);
   assert.match(play, /transition:\s*opacity var\(--wordmark-com\) var\(--wordmark-ease\) var\(--wordmark-collapse\);/);
-  const comPlay = play.slice(play.indexOf(".site-shell-wordmark-com-play {"));
-  const comPlayBlock = comPlay.slice(0, comPlay.indexOf("}"));
-  const comGo = play.slice(play.indexOf("html[data-wordmark-go] .site-shell-wordmark-com-play"));
+  const comGo = play.slice(play.indexOf("html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com"));
   const comGoBlock = comGo.slice(0, comGo.indexOf("}"));
-  assert.match(comPlayBlock, /transform:\s*none;/);
   assert.match(comGoBlock, /transform:\s*none;/);
-  assert.doesNotMatch(`${comPlayBlock}${comGoBlock}`, /translate|scale|0\.08em/);
+  assert.doesNotMatch(comGoBlock, /translate|scale|0\.08em|position:\s*absolute/);
+  assert.doesNotMatch(play, /site-shell-wordmark-com-play/);
   assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0/);
   assert.doesNotMatch(play, /data-case|120ms|420ms|540ms|680ms/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
@@ -612,7 +610,8 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   assert.equal(intro.textContent, "");
   assert.equal(intro.querySelector("[data-case]"), null);
   const glyphs = [...intro.querySelectorAll("[data-ch]")].map((node) => node.getAttribute("data-ch"));
-  assert.deepEqual(glyphs, ["s", "pencer\u00a0", "n", "icol", ".com"]);
+  assert.deepEqual(glyphs, ["s", "pencer\u00a0", "n", "icol"]);
+  assert.equal(mark.querySelector(".site-shell-wordmark-com")?.textContent, ".com");
   for (const glyph of glyphs) {
     assert.equal(glyph, glyph?.toLowerCase());
   }

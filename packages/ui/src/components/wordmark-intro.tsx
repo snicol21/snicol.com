@@ -30,13 +30,12 @@ function localTop(node: HTMLElement, originTop: number): number {
 function measureWordmark(play: HTMLElement, mark: HTMLElement, root: HTMLElement): HTMLElement | null {
   const slides = [...play.querySelectorAll("[data-motion='slide']")].filter(isElement);
   const leaves = [...play.querySelectorAll("[data-motion='leave']")].filter(isElement);
-  const com = play.querySelector("[data-motion='com']");
+  const com = mark.querySelector(".site-shell-wordmark-com");
   const targets = {
     s: mark.querySelector(".site-shell-wordmark-s"),
     nicol: mark.querySelector(".site-shell-wordmark-n"),
-    com: mark.querySelector(".site-shell-wordmark-com"),
   };
-  if (!isElement(com) || !isElement(targets.s) || !isElement(targets.nicol) || !isElement(targets.com)) {
+  if (!isElement(com) || !isElement(targets.s) || !isElement(targets.nicol)) {
     return null;
   }
 
@@ -61,8 +60,6 @@ function measureWordmark(play: HTMLElement, mark: HTMLElement, root: HTMLElement
     node.style.setProperty("--from-x", px(localLeft(node, origin.left) - shift));
     node.style.setProperty("--from-y", px(localTop(node, origin.top)));
   }
-  com.style.left = px(localLeft(targets.com, origin.left));
-  com.style.top = px(localTop(targets.com, origin.top));
   root.setAttribute("data-wordmark-measured", "");
   return com;
 }
@@ -134,7 +131,6 @@ export function WordmarkIntro() {
         <span className="site-shell-wordmark-s" data-ch="s" data-motion="slide" data-slot="s" />
         <span data-ch={"pencer\u00a0"} data-motion="leave" />
         <span data-motion="slide" data-slot="nicol"><span className="site-shell-wordmark-n" data-ch="n" /><span className="site-shell-wordmark-icol" data-ch="icol" /></span>
-        <span className="site-shell-wordmark-com site-shell-wordmark-com-play" data-ch=".com" data-motion="com" />
       </span>
     </>
   );

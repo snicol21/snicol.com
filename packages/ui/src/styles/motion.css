@@ -350,17 +350,17 @@ html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
 
 html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="upper"] {
   opacity: 0;
-  transition: opacity 220ms 420ms var(--snicol-ease-out);
+  transition: opacity 120ms 420ms var(--snicol-ease-out);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="lower"] {
   opacity: 1;
-  transition: opacity 220ms 420ms var(--snicol-ease-out);
+  transition: opacity 120ms 540ms var(--snicol-ease-out);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-com-play {
   opacity: 1;
-  transition: opacity 260ms 500ms var(--snicol-ease-out);
+  transition: opacity 200ms 680ms var(--snicol-ease-out);
 }
 
 .site-backdrop,

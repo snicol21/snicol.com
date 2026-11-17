@@ -553,12 +553,10 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
   assert.equal(document.querySelectorAll(".site-backdrop-peak").length, 2);
   assert.ok(document.querySelector(".site-backdrop-ground .site-backdrop-cactus"));
-  assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*fill:\s*none;/);
-  assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*stroke-linecap:\s*round;/);
-  assert.match(
-    backdropCss,
-    /--backdrop-peak:\s*color-mix\(in srgb, var\(--brand-sun\) 54%, var\(--background\)\);/,
-  );
+  assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*fill:\s*var\(--backdrop-cactus\);/);
+  assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*stroke:\s*none;/);
+  assert.doesNotMatch(backdropCss, /--backdrop-cactus:[^;]*brand-deep/);
+  assert.match(backdropCss, /--backdrop-peak:\s*color-mix\(in srgb, var\(--snicol-brand-copper\) 36%/);
   assert.equal(document.querySelector(".site-backdrop img, .site-backdrop-ground img"), null);
   cleanup();
 });
@@ -571,8 +569,9 @@ test("the wordmark intro keeps the bar width and reduced motion stays on the fin
   assert.match(play, /position:\s*absolute/);
   assert.match(play, /transition:\s*transform 680ms var\(--snicol-ease-out\)/);
   assert.match(play, /opacity 240ms var\(--snicol-ease-out\)/);
-  assert.match(play, /opacity 220ms 420ms var\(--snicol-ease-out\)/);
-  assert.match(play, /transition:\s*opacity 260ms 500ms var\(--snicol-ease-out\)/);
+  assert.match(play, /opacity 120ms 420ms var\(--snicol-ease-out\)/);
+  assert.match(play, /opacity 120ms 540ms var\(--snicol-ease-out\)/);
+  assert.match(play, /transition:\s*opacity 200ms 680ms var\(--snicol-ease-out\)/);
   assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);

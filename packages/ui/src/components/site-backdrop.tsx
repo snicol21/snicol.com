@@ -49,7 +49,7 @@ function Ridges({ place }: { place: Place }) {
       <SceneFrame edge="bottom">
         <path
           className="site-backdrop-peak"
-          d="M0 72 L86 14 L168 60 L248 36 L360 68 L760 66 L910 42 L1040 64 L1132 10 L1200 52 V96 H0 Z"
+          d="M0 78 L100 76 L160 8 L275 74 L560 72 L640 6 L760 70 L900 68 L990 4 L1100 66 L1200 58 V100 H0 Z"
         />
         <path
           className="site-backdrop-far"
@@ -63,11 +63,10 @@ function Ridges({ place }: { place: Place }) {
           className="site-backdrop-near"
           d="M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z"
         />
-        <g className="site-backdrop-cactus">
-          <path d="M980 180 V103" />
-          <path d="M980 168 C966 168 952 162 944 152 C938 144 938 138 940 132" />
-          <path d="M980 148 C998 146 1014 136 1022 124 C1028 114 1026 108 1022 102" />
-        </g>
+        <path
+          className="site-backdrop-cactus"
+          d="M986 180 V172 H962 A14 14 0 0 0 948 158 V146 A14 14 0 0 1 976 146 V158 H986 V122 A14 14 0 0 1 1014 122 V144 H1030 V132 A14 14 0 0 1 1058 132 V158 A14 14 0 0 0 1044 172 H1014 V180 Z"
+        />
       </SceneFrame>
     );
   }
@@ -85,12 +84,12 @@ function Ridges({ place }: { place: Place }) {
       />
       <path
         className="site-backdrop-peak"
-        d="M0 114 L48 62 L124 108 L168 22 L214 112 L420 108 L486 46 L650 104 L846 58 L968 110 L1056 18 L1172 98 L1200 74 V160 H0 Z"
+        d="M0 114 L70 42 L180 114 L300 112 L480 110 L600 14 L730 108 L880 106 L1000 16 L1130 108 L1200 90 V160 H0 Z"
       />
       <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
       <g className="site-backdrop-birds">
-        <path d="M700 30c14 12 24 11 36 2c12 10 22 9 34-2" strokeWidth="2.8" />
-        <path d="M830 52c7 6 11 6 15 1c6 5 9 5 14-1" strokeWidth="1.5" />
+        <path d="M620 16 L644 32 L668 16" />
+        <path d="M812 36 L826 48 L840 36" />
       </g>
       <path
         className="site-backdrop-far"

@@ -133,11 +133,53 @@ try {
   await browser.close();
 }
 
+async function assertBackdrop(label) {
+  const backdrop = await page.locator(".site-backdrop").evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      count: document.querySelectorAll(".site-backdrop").length,
+      hidden: node.getAttribute("aria-hidden"),
+      pointer: style.pointerEvents,
+      concepts: [...node.querySelectorAll("[data-concept]")].map((concept) => concept.getAttribute("data-concept")),
+      images: node.querySelectorAll("img").length,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  assert.equal(backdrop.count, 1, `${label} should render one backdrop`);
+  assert.equal(backdrop.hidden, "true", `${label} backdrop should be hidden from assistive tech`);
+  assert.equal(backdrop.pointer, "none", `${label} backdrop should ignore the pointer`);
+  assert.deepEqual(backdrop.concepts, ["1", "2", "3"], `${label} backdrop concepts changed`);
+  assert.equal(backdrop.images, 0, `${label} backdrop should not use images`);
+  assert.ok(
+    backdrop.scrollWidth <= backdrop.clientWidth,
+    `${label} overflows: ${backdrop.scrollWidth} > ${backdrop.clientWidth}`,
+  );
+}
+
+async function assertRestingWordmark() {
+  const wordmark = await page.locator(".site-shell-wordmark").evaluate((node) => {
+    const play = node.querySelector(".site-shell-wordmark-play");
+    const playStyle = play ? getComputedStyle(play) : null;
+    return {
+      text: node.textContent.trim(),
+      label: node.getAttribute("aria-label"),
+      playHidden: play ? play.getAttribute("aria-hidden") : null,
+      playDisplay: playStyle ? playStyle.display : "missing",
+    };
+  });
+  assert.equal(wordmark.text, "snicol.com");
+  assert.equal(wordmark.label, "snicol.com, home");
+  assert.equal(wordmark.playHidden, "true");
+  assert.equal(wordmark.playDisplay, "none", "Reduced motion should show the resting wordmark");
+}
+
 async function drivePortfolio() {
   const indexUrl = new URL("/portfolio", origin);
   const detailUrl = new URL("/portfolio/automated-insights", origin);
   await page.goto(indexUrl.href, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
+  await assertBackdrop("Portfolio");
 
   const expectedText = [
     "snicol.com",
@@ -201,6 +243,7 @@ async function drivePortfolio() {
   assert.notEqual(darkColors.background, lightColors.background, "Dark mode did not change the page background");
   assert.notEqual(darkColors.foreground, lightColors.foreground, "Dark mode did not change the page text");
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-dark.png"), fullPage: true });
+  await assertBackdrop("Portfolio dark");
   await page.emulateMedia({ colorScheme: "light" });
   await waitForThemePaint("light");
 
@@ -243,6 +286,7 @@ async function drivePortfolio() {
   assert.equal(reducedMotion.preference, true);
   assert.equal(reducedMotion.transitionDuration, "0s");
   assert.equal(reducedMotion.animationName, "none");
+  await assertRestingWordmark();
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-reduced-motion.png"), fullPage: true });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -404,6 +448,7 @@ async function driveHomePortfolio() {
     name: "I build design systems and front-end platforms at Mayo Clinic Platform.",
   });
   await heading.waitFor();
+  await assertBackdrop("Home");
 
   const expectedText = [
     "snicol.com",
@@ -486,7 +531,7 @@ async function driveHomePortfolio() {
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
   );
-  const portal = page.getByRole("list");
+  const portal = page.locator(".portal");
   assert.equal(await portal.getByRole("link", { name: "Portfolio" }).getAttribute("href"), "/portfolio");
   assert.equal(await portal.getByRole("link", { name: "Design" }).getAttribute("href"), "/design");
   assert.equal(await portal.getByRole("link", { name: "Now" }).getAttribute("href"), "/now");
@@ -592,6 +637,7 @@ async function driveHomePortfolio() {
   assert.equal(pointerState.storedPreference, "dark");
   await page.waitForTimeout(250);
   await page.screenshot({ path: resolve(evidenceDir, "home-interaction-pointer.png"), fullPage: true });
+  await assertBackdrop("Home dark");
   await page.screenshot({ path: resolve(evidenceDir, "home-dark.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Switch to light theme" }).click();
@@ -625,6 +671,7 @@ async function driveHomePortfolio() {
   await page.screenshot({ path: resolve(evidenceDir, "home-light.png"), fullPage: true });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await assertRestingWordmark();
   await page.screenshot({ path: resolve(evidenceDir, "home-reduced-motion.png"), fullPage: true });
   assert.equal(
     await page.locator(".site-shell-theme-icon").first().evaluate((element) => getComputedStyle(element).transitionDuration),
@@ -677,7 +724,7 @@ async function driveHomePortfolio() {
     "Site display preference did not apply on portfolio",
   );
   await page.screenshot({ path: resolve(evidenceDir, "02-portfolio-after-action.png"), fullPage: true });
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await primaryNavigation.getByRole("link", { name: "Home", exact: true }).click();
   await page.waitForURL(new URL("/", origin).href);
   await heading.waitFor();
   assert.equal(
@@ -930,6 +977,7 @@ async function driveDesign() {
 
 async function assertSharedShell(activeLabel, expectedGeometry = null) {
   assert.equal(await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"), "/");
+  await assertBackdrop(activeLabel);
   assert.equal(await themeToggle().count(), 1, "Expected one theme toggle");
   assert.equal(await page.getByRole("radiogroup", { name: "Site display" }).count(), 0);
   const menuButton = page.getByRole("button", { name: /^(Open|Close) menu$/ });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
 
@@ -25,12 +25,10 @@ for (const [key, value] of Object.entries(globals)) {
 const { cleanup, render, screen } = await import("@testing-library/react");
 const { MediaFrame } = await import("./media-frame");
 
-const sceneSource = readFileSync(new URL("./wasatch-scene.tsx", import.meta.url), "utf8");
 const illustrationCss = readFileSync(new URL("../styles/illustration.css", import.meta.url), "utf8");
 const motionCss = readFileSync(new URL("../styles/motion.css", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../styles/theme.css", import.meta.url), "utf8");
 const tokenCss = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
-const svgMarkup = sceneSource.slice(sceneSource.indexOf("<svg"), sceneSource.indexOf("</svg>") + "</svg>".length);
 
 after(() => {
   for (const [key, value] of restore) {
@@ -42,21 +40,10 @@ after(() => {
 
 beforeEach(() => cleanup());
 
-test("MediaFrame renders the Wasatch illustration and both celestial bodies", () => {
-  render(<MediaFrame />);
-
-  const scene = screen.getByRole("img", { name: "Wasatch mountains" });
-  assert.equal(scene.getAttribute("data-slot"), "media-frame");
-  assert.equal(scene.getAttribute("data-media"), "illustration");
-  assert.equal(scene.querySelector("img"), null);
-
-  const svg = scene.querySelector("svg");
-  assert.equal(svg?.getAttribute("aria-hidden"), "true");
-  assert.equal(svg?.querySelector('[data-body="sun"]')?.tagName, "g");
-  assert.equal(svg?.querySelector('[data-body="moon"]')?.tagName, "g");
-  assert.equal(svg?.querySelectorAll(".wasatch-star").length, 4);
-  assert.equal(svg?.querySelector(".wasatch-snow"), null);
-  assert.ok(svg?.querySelector(".wasatch-skier"));
+test("the mountain drawing and skier are gone", () => {
+  assert.equal(existsSync(new URL("./wasatch-scene.tsx", import.meta.url)), false);
+  assert.doesNotMatch(illustrationCss, /wasatch-skier|wasatch-scene|wasatch-svg/);
+  assert.doesNotMatch(motionCss, /wasatch-skier|wasatch-scene|wasatch-celestial/);
 });
 
 test("MediaFrame renders a project motif in the same frame", () => {
@@ -70,11 +57,11 @@ test("MediaFrame renders a project motif in the same frame", () => {
 
 test("MediaFrame renders a photo in the same frame and omits the drawing", () => {
   const { container } = render(
-    <MediaFrame media={{ kind: "photo", src: "/photos/wasatch.jpg", alt: "Wasatch from the valley" }} />,
+    <MediaFrame media={{ kind: "photo", src: "/photos/valley.jpg", alt: "Valley at dusk" }} />,
   );
 
-  const photo = screen.getByRole("img", { name: "Wasatch from the valley" });
-  assert.equal(photo.getAttribute("src"), "/photos/wasatch.jpg");
+  const photo = screen.getByRole("img", { name: "Valley at dusk" });
+  assert.equal(photo.getAttribute("src"), "/photos/valley.jpg");
   assert.equal(photo.getAttribute("width"), "640");
   assert.equal(photo.getAttribute("height"), "400");
 
@@ -87,16 +74,13 @@ test("MediaFrame renders a photo in the same frame and omits the drawing", () =>
   assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);
 });
 
-test("the drawing stays under 2.5 KB and paints with illustration tokens", () => {
-  assert.ok(Buffer.byteLength(svgMarkup) < 2560, `svg is ${Buffer.byteLength(svgMarkup)} bytes`);
-  assert.doesNotMatch(svgMarkup, /#[\da-f]{3,8}/i);
+test("motif frames paint with illustration tokens", () => {
   assert.doesNotMatch(illustrationCss, /#[\da-f]{3,8}/i);
   for (const name of ["sky", "far", "near", "ground", "sun"]) {
     assert.match(illustrationCss, new RegExp(`var\\(--snicol-illo-${name}\\)`));
   }
   assert.doesNotMatch(illustrationCss, /illo-snow|wasatch-snow/);
   assert.doesNotMatch(tokenCss, /illo-snow/);
-  assert.doesNotMatch(svgMarkup, /wasatch-snow/);
   assert.match(tokenCss, /--snicol-illo-sun:\s*#ffc23d;/);
   assert.match(tokenCss, /--snicol-illo-near:\s*color-mix\(in srgb, var\(--brand-deep\) 75%, var\(--background\)\);/);
   assert.match(tokenCss, /--snicol-illo-far:\s*color-mix\(in srgb, var\(--brand\) 28%, var\(--background\)\);/);
@@ -120,27 +104,4 @@ test("the drawing stays under 2.5 KB and paints with illustration tokens", () =>
   assert.match(illustrationCss, /border-radius:\s*var\(--snicol-radius-lg\)/);
   assert.match(themeCss, /@import\s+"\.\/illustration\.css";/);
   assert.doesNotMatch(illustrationCss, /prefers-reduced-motion/);
-});
-
-test("reduced motion keeps the celestial swap instant and the skier hidden", () => {
-  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(reduced, /\.wasatch-celestial\[data-body="sun"\]/);
-  assert.match(reduced, /\.wasatch-celestial\[data-body="moon"\]/);
-  assert.match(reduced, /html\[data-theme="dark"\] \.wasatch-celestial\[data-body="sun"\]/);
-  assert.match(reduced, /html\[data-theme="dark"\] \.wasatch-celestial\[data-body="moon"\]/);
-  assert.match(reduced, /transform:\s*none;/);
-  assert.match(reduced, /transition:\s*none;/);
-  assert.match(reduced, /animation:\s*none;/);
-  assert.match(
-    reduced,
-    /\.wasatch-scene:hover \.wasatch-skier,\s*\.wasatch-scene:focus-visible \.wasatch-skier,\s*\.wasatch-scene:focus-within \.wasatch-skier\s*\{[^}]*opacity:\s*0;/,
-  );
-
-  assert.match(motionCss, /html\[data-theme="dark"\] \.wasatch-celestial\[data-body="moon"\]\s*\{[^}]*opacity:\s*1;/);
-  assert.match(motionCss, /@media \(prefers-color-scheme: dark\)/);
-  assert.match(motionCss, /\.wasatch-scene:hover \.wasatch-skier\s*\{[^}]*opacity:\s*1;/);
-  assert.match(
-    motionCss,
-    /\.wasatch-scene:focus-visible \.wasatch-skier,\s*\.wasatch-scene:focus-within \.wasatch-skier\s*\{[^}]*opacity:\s*1;/,
-  );
 });

@@ -54,7 +54,7 @@ Print uses the light tokens. Both dark token blocks are inside `@media screen`, 
 
 Unknown routes render `NotFound` from `@snicol/ui/components/not-found`. Each app re-exports that component from `app/not-found.tsx`. The page uses the background token, a display-face heading, one line of copy, and the primary button linking to `/`. No navigation item is current on that page.
 
-The wordmark is the Home link. The visible text is `snicol.com`. The `s` uses `--snicol-wordmark-accent`, which is `--snicol-brand-copper` (`#b4461f` in light, `#ff9a6b` in dark). It does not use `--brand-pop`. `.com` uses `--muted-foreground`. The accessible name is `snicol.com, home`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. The same mark is in the site menu, on the not-found page, and on the sign-in page. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The tile is the favicon, and the bar does not render it.
+The wordmark is the Home link. The visible text is `snicol.com`. The `s` uses `--snicol-wordmark-accent`, which is `--snicol-brand-copper` (`#b4461f` in light, `#ff9a6b` in dark). It does not use `--brand-pop`. `.com` uses `--muted-foreground`. The accessible name is `snicol.com, home`. It is set in the display face at semibold weight and tight tracking, from `--font-display`, `--snicol-font-weight-semibold`, and `--snicol-letter-spacing-tight`. On a full page load, when the reader allows motion, the bar mark plays once: `Spencer Nicol` collapses to `snicol`, the capital N becomes `n`, then `.com` fades in. The play lasts about one second. The letters that leave are `aria-hidden` and are not text nodes, so the link text stays `snicol.com`. `prefers-reduced-motion: reduce` and a page without JavaScript show the finished mark. A client navigation in the same document does not play it again. The same finished mark is in the site menu, on the not-found page, and on the sign-in page. The current route keeps `aria-current="page"` and fills its lamp with `--brand-pop`. The lamp sits on the active pill, which uses `--muted`. `--brand-pop` on `--muted` meets the 3:1 contrast minimum for a non-text indicator, in light and in dark. The tile is the favicon, and the bar does not render it.
 
 ## Brand files
 
@@ -109,7 +109,7 @@ Animate `transform` and `opacity`. Inline links are the exception: they transiti
 | `--snicol-duration-spring` | `450ms` | `--duration-spring` |
 | `--snicol-ease-spring` | `linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1)` | `--ease-spring` |
 
-`--snicol-ease-out-pop` is for hover entry only. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the theme icon and the Wasatch scene. The route lamp uses the color enter and exit durations instead.
+`--snicol-ease-out-pop` is for hover entry only. The spring peaks at 4% and settles inside the 450ms duration. Use the spring for the theme icon. The route lamp uses the color enter and exit durations instead.
 
 These previous names still resolve:
 
@@ -199,28 +199,38 @@ The `snicol-boop` rule applies the translate, rotate, and scale from those custo
 
 ### Reduced motion
 
-Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the route lamp, the sun, the moon, and the Wasatch scene set `transform` to `none` and `transition` to `none`, so the lamp does not fade and the icon swap is instant. The skier stays hidden. See Hero illustration.
+Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under `prefers-reduced-motion: reduce`, those transforms do not apply. Color changes still run at the color enter and exit durations. `src/styles/motion.css` contains one `@media (prefers-reduced-motion: reduce)` block. Inside that block, the route lamp and the theme icons set `transform` to `none` and `transition` to `none`, so the lamp does not fade and the icon swap is instant. The wordmark play layer is hidden, and the resting mark stays at full opacity.
 
-## Hero illustration
+## Page backdrop
 
-`MediaFrame` is the framed slot for the home hero. Import it from `@snicol/ui/components/media-frame`.
+`SiteShell` paints `SiteBackdrop` behind every page. The scene is decorative: `aria-hidden="true"` and `pointer-events: none`. It does not hover. A top band and a bottom band fade into `--background`. Light is a sunset. Dark uses the same drawing with the dark token values, so the sky reads as dusk. The drawing is CSS gradients and inline SVG. It uses `--snicol-brand-copper`, `--brand-sun`, `--brand-deep`, `--background`, and `--foreground`. It does not use a photo, a new font, or a new dependency.
 
-The frame is `width: 100%` with aspect ratio `8 / 5`, so the slot has a height before the drawing paints. The radius is `--snicol-radius-lg` (1rem). The border is `--border`. Light theme adds a shadow of `0 8px 20px` mixed from `--brand` at 14%. `html[data-theme="dark"]` removes that shadow, and so does a dark `prefers-color-scheme` when `data-theme` is not `light`.
+`?backdrop=1`, `?backdrop=2`, and `?backdrop=3` select three scenes. No param, or any other value, shows scene 1. The head bootstrap sets `data-backdrop` on `html` before paint. Delete the unused scenes, the `data-backdrop` rules in `src/styles/backdrop.css`, and the backdrop lines in `themeBootstrapScript` after one scene is chosen.
 
-Omit `media` to draw the Wasatch skyline. Pass a photo to show that image in the same frame. The frame size does not change.
+| Scene | Idea |
+| --- | --- |
+| 1 | Layered ridges, a copper sun, and three birds. The bottom band continues the ridges. |
+| 2 | A low sun over a shore with pines. The bottom band is the reflection and a few ripples. |
+| 3 | Flat mesas with the sun behind the nearest one, plus a broadleaf tree. The bottom band is a closer mesa. |
+
+## Media frame
+
+`MediaFrame` is the framed slot for a project motif or a photo. Import it from `@snicol/ui/components/media-frame`. `media` is required.
+
+The frame is `width: 100%` with aspect ratio `8 / 5`. The radius is `--snicol-radius-lg` (1rem). The border is `--border`. Light theme adds a shadow of `0 8px 20px` mixed from `--brand` at 14%. `html[data-theme="dark"]` removes that shadow, and so does a dark `prefers-color-scheme` when `data-theme` is not `light`.
 
 ```tsx
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 
-export function Hero() {
+export function Frames() {
 	return (
 		<>
-			<MediaFrame />
+			<MediaFrame media={{ kind: "motif", motif: "clabsi", label: "Catching bloodstream infections sooner" }} />
 			<MediaFrame
 				media={{
 					kind: "photo",
-					src: "/photos/wasatch.jpg",
-					alt: "Wasatch mountains from the Salt Lake valley",
+					src: "/photos/valley.jpg",
+					alt: "Valley at dusk",
 				}}
 			/>
 		</>
@@ -230,29 +240,11 @@ export function Hero() {
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `kind` | yes | `"illustration"` draws the skyline. `"photo"` renders an image. |
+| `kind` | yes | `"motif"` draws a project motif. `"photo"` renders an image. |
+| `motif` | motif only | Motif id. |
+| `label` | motif only | Accessible name, unless `decorative` is set. |
 | `src` | photo only | Image URL. The image covers the frame with `object-fit: cover`. |
 | `alt` | photo only | Accessible name of the photo. |
-| `className` | no | Extra class on the frame. Home passes `hero-media`. |
+| `className` | no | Extra class on the frame. |
 
-The drawing is inline SVG. The sky, the ridges, the ground, and the sun read named tokens from `src/styles/tokens.css`. The SVG does not contain a hex color, and no script reads the theme.
-
-| Token | Light | Dark |
-| --- | --- | --- |
-| `--snicol-illo-sky` | `color-mix(in srgb, var(--brand) 7%, var(--background))` | `color-mix(in srgb, var(--brand-deep) 14%, var(--background))` |
-| `--snicol-illo-far` | `color-mix(in srgb, var(--brand) 28%, var(--background))` | `color-mix(in srgb, var(--brand) 36%, var(--background))` |
-| `--snicol-illo-near` | `color-mix(in srgb, var(--brand-deep) 75%, var(--background))` | `color-mix(in srgb, var(--foreground) 84%, var(--brand-deep))` |
-| `--snicol-illo-ground` | `color-mix(in srgb, var(--brand) 4%, var(--background))` | `color-mix(in srgb, var(--foreground) 10%, var(--background))` |
-| `--snicol-illo-sun` | `#ffc23d` | `var(--brand-sun)` |
-
-The moon uses `--foreground`. The stars use `--brand-sun`. The skier uses `--brand-pop`.
-
-Light shows the sun. Dark shows the moon and four stars. `html[data-theme="dark"]` selects the moon. A dark `prefers-color-scheme` selects the moon when `data-theme` is not `light`. `data-theme="light"` keeps the sun. The visible body fades and rises over `--snicol-duration-spring` (450ms) with `--snicol-ease-spring`.
-
-The frame is an image named `Wasatch mountains`. Hover, `:focus-visible`, or `:focus-within` shows a small skier on the ridge. The skier has no text. The heading, the introduction, and the work link stay ahead of the frame in the document.
-
-Home renders `MediaFrame` with the drawing. The catalog page at `/design/wasatch` renders the same component.
-
-### Reduced motion
-
-The Wasatch sun and moon set `transform` to `none`, `transition` to `none`, and `animation` to `none` inside the single reduced-motion block in `src/styles/motion.css`. The swap is instant. The skier stays at `opacity: 0` on hover and on focus.
+Motif colors read `--snicol-illo-sky`, `--snicol-illo-far`, `--snicol-illo-near`, `--snicol-illo-ground`, and `--snicol-illo-sun` from `src/styles/tokens.css`.

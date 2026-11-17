@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import type { SiteMenuEntry, SiteSection } from "../site-routes";
+import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
 import { SiteMenu } from "./site-menu";
@@ -24,11 +25,57 @@ export type SiteShellProps = {
   pathname?: string;
 };
 
-function SiteWordmark() {
+const leavingLetters = ["p", "e", "n", "c", "e", "r"] as const;
+
+let wordmarkIntroPlayed = false;
+
+function WordmarkIntro({ introRef }: { introRef: RefObject<HTMLSpanElement | null> }) {
+  const letters = [
+    <span className="site-shell-wordmark-swap site-shell-wordmark-s" key="s">
+      <span data-ch="S" />
+      <span data-ch="s" />
+    </span>,
+    ...leavingLetters.map((letter, index) => (
+      <span className="site-shell-wordmark-leave" data-ch={letter} key={`${letter}-${index}`} />
+    )),
+    <span className="site-shell-wordmark-leave site-shell-wordmark-gap" key="gap" />,
+    <span className="site-shell-wordmark-swap site-shell-wordmark-n" key="n">
+      <span data-ch="N" />
+      <span data-ch="n" />
+    </span>,
+    <span className="site-shell-wordmark-icol" data-ch="icol" key="icol" />,
+    <span className="site-shell-wordmark-com site-shell-wordmark-com-play" data-ch=".com" key="com" />,
+  ];
+
   return (
-    <a className="site-shell-wordmark snicol-bar" href="/" aria-label={wordmarkLabel}>
-      <WordmarkText />
-    </a>
+    <span aria-hidden="true" className="site-shell-wordmark-play" ref={introRef}>{letters}</span>
+  );
+}
+
+function SiteWordmark() {
+  const introRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (wordmarkIntroPlayed) {
+      root.removeAttribute("data-wordmark-play");
+      return;
+    }
+    const play = introRef.current;
+    if (!play || !root.hasAttribute("data-wordmark-play")) return;
+
+    const onEnd = (event: Event) => {
+      if (!(event instanceof AnimationEvent) || event.animationName !== "site-shell-wordmark-com") return;
+      wordmarkIntroPlayed = true;
+      root.removeAttribute("data-wordmark-play");
+      play.removeEventListener("animationend", onEnd);
+    };
+    play.addEventListener("animationend", onEnd);
+    return () => play.removeEventListener("animationend", onEnd);
+  }, []);
+
+  return (
+    <a aria-label={wordmarkLabel} className="site-shell-wordmark snicol-bar" href="/"><WordmarkText /><WordmarkIntro introRef={introRef} /></a>
   );
 }
 
@@ -72,6 +119,7 @@ export function SiteShell({
 
   return (
     <div className="site-shell">
+      <SiteBackdrop />
       <header className="site-shell-bar">
         <div className="site-frame">
           <SiteWordmark />

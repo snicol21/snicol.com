@@ -8,7 +8,6 @@ import { catalog } from "@/content/catalog";
 const designPaths = new Set([
   "/",
   "/motion",
-  "/wasatch",
   "/registry-proof",
   ...catalog.map((entry) => `/catalog/${entry.slug}`),
 ]);

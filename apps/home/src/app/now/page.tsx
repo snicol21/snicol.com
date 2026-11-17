@@ -1,4 +1,3 @@
-import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { siteRouteLabel } from "@snicol/ui/site-routes";
 import { sitePageMetadata } from "@snicol/ui/site-title";
 
@@ -29,7 +28,6 @@ export default function NowPage() {
           <p className="section-label">Last updated November 15, 2026</p>
           <h1>What I&apos;m building</h1>
           <p className="lede">A short list of what has my attention right now.</p>
-          <MediaFrame className="now-media" />
         </header>
         <div className="now-list">
           {entries.map((entry) => (

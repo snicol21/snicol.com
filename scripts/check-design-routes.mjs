@@ -14,7 +14,6 @@ await check("/design", 200, /The design catalog for @snicol\/ui/, /text\/html/);
 await check("/design/catalog/toggle-group", 200, /Toggle Group/, /text\/html/);
 await check("/design/registry-proof", 200, /Package import and local copy/, /text\/html/);
 await check("/design/motion", 200, /prefers-reduced-motion/, /text\/html/);
-await check("/design/wasatch", 200, /Wasatch mountains/, /text\/html/);
 const themedNotFound =
   /<main class="not-found">[\s\S]*?<h1>Page not found<\/h1>[\s\S]*?That page isn(?:'|&#39;|&#x27;)t here\. It may have moved, or the link has a typo\.[\s\S]*?<a [^>]*href="\/"[^>]*>Back to home<\/a>/;
 const missing = await fetch(new URL("/design/not-a-real-route", standaloneDesignOrigin));

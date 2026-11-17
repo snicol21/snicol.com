@@ -54,16 +54,6 @@ export default function DesignCatalog() {
           </Link>
         </section>
 
-        <section className="section" aria-labelledby="wasatch-title">
-          <div className="section-heading">
-            <h2 id="wasatch-title">Wasatch</h2>
-            <p>The home hero scene and the frame around it.</p>
-          </div>
-          <Link className="text-link snicol-link" href="/wasatch">
-            Open the Wasatch scene
-          </Link>
-        </section>
-
         <section className="section" aria-labelledby="components-title">
           <div className="section-heading">
             <h2 id="components-title">Component states</h2>

@@ -27,7 +27,6 @@ html[data-theme="dark"] .media-frame {
   border-radius: inherit;
 }
 
-.wasatch-svg,
 .motif-svg,
 .media-frame-photo {
   display: block;
@@ -68,50 +67,4 @@ circle.motif-near {
 
 .media-frame-photo {
   object-fit: cover;
-}
-
-.wasatch-sky {
-  fill: var(--snicol-illo-sky);
-}
-
-.wasatch-celestial[data-body="sun"] {
-  fill: var(--snicol-illo-sun);
-}
-
-.wasatch-celestial[data-body="moon"] {
-  fill: var(--foreground);
-}
-
-.wasatch-star {
-  fill: var(--brand-sun);
-}
-
-.wasatch-far {
-  fill: var(--snicol-illo-far);
-}
-
-.wasatch-near {
-  fill: var(--snicol-illo-near);
-}
-
-.wasatch-valley {
-  fill: var(--snicol-illo-ground);
-}
-
-.wasatch-celestial,
-.wasatch-skier {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.wasatch-skier {
-  fill: var(--brand-pop);
-  stroke: var(--brand-pop);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.wasatch-skier path {
-  fill: none;
 }

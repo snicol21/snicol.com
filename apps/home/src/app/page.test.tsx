@@ -111,16 +111,11 @@ test("Home opens with Spencer's intro and portal cards, without page-level shell
   }
 
   assert.equal(screen.queryByRole("contentinfo"), null);
-
-  const scene = screen.getByRole("img", { name: "Wasatch mountains" });
-  assert.equal(scene.getAttribute("data-media"), "illustration");
+  assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);
+  assert.equal(document.querySelector(".wasatch-scene, .wasatch-skier"), null);
   assert.ok(
     (intro.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
     "the portal cards follow the introduction",
-  );
-  assert.ok(
-    (list.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-    "the hero drawing follows the introduction and the portal cards",
   );
 });
 

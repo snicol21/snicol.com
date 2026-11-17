@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalog, getCatalogEntry } from "./catalog";
+import { catalogDescription, catalogDescriptions } from "./catalog-descriptions";
 
 test("every slug is unique", () => {
   const slugs = catalog.map((entry) => entry.slug);
@@ -28,6 +29,16 @@ test("every entry has a non-empty title and summary", () => {
   for (const entry of catalog) {
     assert.ok(entry.title.trim().length > 0, `${entry.slug} has an empty title`);
     assert.ok(entry.summary.trim().length > 0, `${entry.slug} has an empty summary`);
+  }
+});
+
+test("every catalog slug has a meta description", () => {
+  assert.deepEqual(
+    Object.keys(catalogDescriptions).sort(),
+    catalog.map((entry) => entry.slug).sort(),
+  );
+  for (const entry of catalog) {
+    assert.equal(catalogDescription(entry.slug).length > 0, true, entry.slug);
   }
 });
 

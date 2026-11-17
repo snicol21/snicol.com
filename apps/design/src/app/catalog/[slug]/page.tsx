@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@snicol/ui/components/ui/badge";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
+import { catalogDescription } from "@/content/catalog-descriptions";
 import { catalog, getCatalogEntry } from "@/content/catalog";
 import { ClientDemo } from "@/components/catalog-demos/client-demo";
 import { getStaticDemo } from "@/components/catalog-demos/static-demo";
@@ -15,8 +16,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const entry = getCatalogEntry(slug);
-  if (!entry) return sitePageMetadata("Not found");
-  return sitePageMetadata(entry.title);
+  if (!entry) return siteMetadata.sitePageMetadata("Not found");
+  return siteMetadata.sitePageMetadata(entry.title, {
+    description: catalogDescription(entry.slug),
+    path: `/design/catalog/${entry.slug}`,
+  });
 }
 
 const STATUS_LABEL = {

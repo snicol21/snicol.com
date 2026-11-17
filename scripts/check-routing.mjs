@@ -28,6 +28,7 @@ async function check(path, status, text, contentType) {
 function decodeText(value) {
   return value
     .replaceAll("&amp;", "&")
+    .replaceAll("&apos;", "'")
     .replaceAll("&#39;", "'")
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"');
@@ -42,7 +43,7 @@ function documentTitle(html) {
 function socialTitle(html, key) {
   const tags = html.match(/<meta\b[^>]*>/g) ?? [];
   const attr = key.startsWith("og:") ? "property" : "name";
-  const hits = tags.filter((tag) => tag.includes(`${attr}="${key}"`));
+  const hits = tags.filter((tag) => tag.match(new RegExp(`\\b${attr}="([^"]*)"`))?.[1] === key);
   assert.equal(hits.length, 1, `${key} found ${hits.length}: ${hits.join(" | ")}`);
   const content = hits[0].match(/\bcontent="([^"]*)"/)?.[1];
   assert.ok(content, `${key} is missing content`);
@@ -88,7 +89,7 @@ const resumeHtml = await resume.text();
 assertDocumentTitle(resumeHtml, "Resume | snicol.com", "/resume");
 assert.match(
   resumeHtml,
-  /Software engineer in Salt Lake City with more than a decade of experience building healthcare software/,
+  /I(?:'|&#39;|&#x27;)ve spent more than a decade building software in healthcare/,
 );
 assert.match(resumeHtml, /href="\/resume\.pdf"/);
 assert.doesNotMatch(resumeHtml, /href="\/work(?:\/|")/);
@@ -337,9 +338,75 @@ const pageTitles = [
   ["/design/catalog/tooltip", "Tooltip | snicol.com"],
 ];
 
+const pageDescriptions = new Map([
+  ["/", "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City."],
+  ["/portfolio", "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it."],
+  ["/design", "The design catalog for @snicol/ui. Tokens, type scale, motion, component states, and accessibility notes for the components behind snicol.com."],
+  ["/about", "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering."],
+  ["/now", "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform."],
+  ["/resume", "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst."],
+  ["/portfolio/automated-insights", "A Mayo Clinic Platform research app that turns plain-language requests into patient cohorts. Spencer leads three engineers and owns the front-end design."],
+  ["/portfolio/design-system", "A design system Spencer built from the ground up on React, Material UI, and Style Dictionary. Almost every Mayo Clinic Platform front end now uses it."],
+  ["/portfolio/admin-console", "The Mayo Clinic Platform app for managing users, organizations, groups, applications, and access, with auth on NextAuth and access control on SpiceDB."],
+  ["/portfolio/clabsi", "Health Catalyst work on central line infections. An algorithm cut manual chart reviews 90 to 95 percent, and a model helped cut infection rates 30 percent."],
+  ["/portfolio/hcposh", "HCPosh is a PowerShell module Spencer created at Health Catalyst. It generates data documentation and diagrams and supports source control for data marts."],
+  ["/portfolio/snicol-com", "How snicol.com is built. Home, Portfolio and Design are three small apps that share @snicol/ui for their colors, type, motion and top bar."],
+  ["/design/motion", "Motion in @snicol/ui: a 450ms spring, lift, a 34ms press, and the useBoop hook. Under reduced motion, transforms turn off and color changes stay."],
+  ["/design/registry-proof", "The packaged @snicol/ui Button next to a local copy made by the shadcn CLI. Check that both behave the same before changing registry output."],
+  ["/design/catalog/button", "The @snicol/ui Button. Default, secondary, outline, ghost, link, and destructive variants share one sizing and focus contract, with accessibility notes."],
+  ["/design/catalog/card", "The @snicol/ui Card has header, title, description, action, content, and footer parts that compose independently and render on the server."],
+  ["/design/catalog/badge", "The @snicol/ui Badge, a status or category marker in four variants. Every badge pairs color with a text label, so color never carries meaning alone."],
+  ["/design/catalog/separator", "The @snicol/ui Separator, a horizontal or vertical divider. It is decorative by default, so screen readers skip it unless it marks a real thematic break."],
+  ["/design/catalog/tabs", "The @snicol/ui Tabs switch between panels that share one region of the page. Arrow keys move between tabs, and the Tab key leaves the tab list in one stop."],
+  ["/design/catalog/toggle-group", "The @snicol/ui Toggle Group, a set of pressed toggles with roving focus. Arrow keys move focus without changing the selection. Space or Enter selects."],
+  ["/design/catalog/tooltip", "The @snicol/ui Tooltip shows supplemental information on hover or keyboard focus. It opens on focus as it does on hover, so it is never mouse-only."],
+]);
+
+assert.deepEqual([...pageDescriptions.keys()].sort(), [...sitemapPaths].sort());
+
+function socialImage(path) {
+  if (path === "/portfolio" || path.startsWith("/portfolio/")) return "https://snicol.com/portfolio/og-portfolio.png";
+  if (path === "/design" || path.startsWith("/design/")) return "https://snicol.com/design/og-design.png";
+  return "https://snicol.com/og-home.png";
+}
+
+function canonicalUrl(path) {
+  const url = new URL(path, "https://snicol.com");
+  // Next resolves a root openGraph URL to the origin, without the trailing slash the sitemap loc keeps.
+  return url.pathname === "/" ? url.origin : url.href;
+}
+
+const servedImages = new Set();
+
+async function assertSocialImage(absoluteUrl) {
+  assert.equal(absoluteUrl.startsWith("https://snicol.com/"), true, absoluteUrl);
+  if (servedImages.has(absoluteUrl)) return;
+  const pathname = new URL(absoluteUrl).pathname;
+  const response = await fetch(new URL(pathname, base));
+  assert.equal(response.status, 200, `${pathname} returned ${response.status}`);
+  assert.match(response.headers.get("content-type") ?? "", /^image\/png\b/, pathname);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  assert.equal(bytes[0], 0x89, `${pathname} PNG signature`);
+  assert.equal(String.fromCharCode(bytes[1], bytes[2], bytes[3]), "PNG", pathname);
+  servedImages.add(absoluteUrl);
+  console.log(`200 ${pathname}`);
+}
+
 for (const [path, title] of pageTitles) {
   const response = await fetch(new URL(path, base), { redirect: "manual" });
   assert.equal(response.status, 200, `${path} returned ${response.status}`);
-  assertDocumentTitle(await response.text(), title, path);
+  const html = await response.text();
+  assertDocumentTitle(html, title, path);
+  const description = pageDescriptions.get(path);
+  if (description) {
+    assert.equal(socialTitle(html, "description"), description, `${path} description`);
+    assert.equal(socialTitle(html, "og:description"), description, `${path} og:description`);
+    assert.equal(socialTitle(html, "twitter:description"), description, `${path} twitter:description`);
+    const image = socialImage(path);
+    assert.equal(socialTitle(html, "og:image"), image, `${path} og:image`);
+    assert.equal(socialTitle(html, "twitter:image"), image, `${path} twitter:image`);
+    assert.equal(socialTitle(html, "og:url"), canonicalUrl(path), `${path} og:url`);
+    await assertSocialImage(image);
+  }
   console.log(`title ${path}`);
 }

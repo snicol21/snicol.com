@@ -3,16 +3,29 @@ import type { ReactNode } from "react";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
+import { siteMetadata } from "@/site-metadata";
 import { PortfolioShell } from "./portfolio-shell";
 import "./globals.css";
 
 const titles = siteTitleConfig("Portfolio");
+const description =
+  "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it.";
 
 export const metadata: Metadata = {
+  metadataBase: siteMetadata.metadataBase,
   title: titles,
-  description: "Selected digital products and systems by Snicol.",
-  openGraph: { title: titles },
-  twitter: { title: titles },
+  description,
+  openGraph: {
+    ...siteMetadata.openGraph,
+    title: titles,
+    description,
+    url: new URL("/portfolio", siteMetadata.metadataBase).href,
+  },
+  twitter: {
+    ...siteMetadata.twitter,
+    title: titles,
+    description,
+  },
   icons: siteIcons,
 };
 

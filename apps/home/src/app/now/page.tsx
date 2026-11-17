@@ -1,8 +1,10 @@
 import { siteRouteLabel } from "@snicol/ui/site-routes";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
 
-export const metadata = sitePageMetadata("Now", {
-  description: "A short list of what has my attention right now.",
+export const metadata = siteMetadata.sitePageMetadata("Now", {
+  description:
+    "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform.",
+  path: "/now",
 });
 
 const entries = [

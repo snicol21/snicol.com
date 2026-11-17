@@ -1,10 +1,10 @@
 import { LoginPage } from "@snicol/auth/login-page";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
 import { signIn } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = sitePageMetadata("Login", {
+export const metadata = siteMetadata.sitePageMetadata("Login", {
   description: "Sign in to snicol.com.",
   robots: { index: false, follow: false },
 });

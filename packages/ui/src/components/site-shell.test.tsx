@@ -344,6 +344,7 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(bar, /position:\s*sticky;/);
   assert.match(bar, /top:\s*0;/);
   assert.match(bar, /background:\s*transparent;/);
+  assert.doesNotMatch(bar, /--snicol-wordmark-accent:\s*var\(--site-shell-sky-ink\)/);
   assert.match(bar, /-webkit-backdrop-filter:\s*blur\(16px\);/);
   assert.match(bar, /backdrop-filter:\s*blur\(16px\);/);
   assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);

@@ -74,7 +74,7 @@
   --backdrop-mid: color-mix(in srgb, var(--brand-sun) 32%, var(--snicol-brand-copper));
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 42%, var(--background));
   --backdrop-peak: color-mix(in srgb, var(--snicol-brand-copper) 36%, color-mix(in srgb, var(--brand-sun) 16%, var(--background)));
-  --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 52%, var(--background));
+  --backdrop-cactus: color-mix(in srgb, var(--backdrop-near) 50%, var(--backdrop-mid));
   --backdrop-snow: color-mix(in srgb, var(--background) 88%, var(--brand-sun));
   --backdrop-bird: var(--backdrop-mid);
   --backdrop-star: var(--foreground);

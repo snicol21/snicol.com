@@ -55,7 +55,6 @@
 .site-shell-bar:not([data-scrolled="true"]) {
   --foreground: var(--site-shell-sky-ink);
   --muted-foreground: var(--site-shell-sky-ink);
-  --snicol-wordmark-accent: var(--site-shell-sky-ink);
   --brand-pop: var(--site-shell-sky-mark);
 }
 

@@ -344,18 +344,18 @@ html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
   opacity: 0;
   transform: translate3d(var(--from-x, 0px), calc(var(--from-y, 0px) - 0.65em), 0) scale(0.92);
   transition:
-    transform 680ms var(--snicol-ease-out),
-    opacity 400ms var(--snicol-ease-out);
+    transform 240ms var(--snicol-ease-out),
+    opacity 240ms var(--snicol-ease-out);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="upper"] {
   opacity: 0;
-  transition: opacity 280ms 380ms var(--snicol-ease-out);
+  transition: opacity 220ms 420ms var(--snicol-ease-out);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="lower"] {
   opacity: 1;
-  transition: opacity 280ms 380ms var(--snicol-ease-out);
+  transition: opacity 220ms 420ms var(--snicol-ease-out);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-com-play {

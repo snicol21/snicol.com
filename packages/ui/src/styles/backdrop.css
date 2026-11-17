@@ -67,8 +67,8 @@
   --backdrop-far: color-mix(in srgb, var(--snicol-brand-copper) 55%, var(--background));
   --backdrop-mid: color-mix(in srgb, var(--brand-sun) 32%, var(--snicol-brand-copper));
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 42%, var(--background));
-  --backdrop-peak: color-mix(in srgb, var(--snicol-brand-copper) 24%, var(--background));
-  --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 78%, var(--foreground));
+  --backdrop-peak: color-mix(in srgb, var(--brand-sun) 54%, var(--background));
+  --backdrop-cactus: color-mix(in srgb, var(--brand-deep) 55%, var(--foreground));
   --backdrop-bird: color-mix(in srgb, var(--foreground) 55%, var(--background));
   --backdrop-star: var(--foreground);
 }
@@ -149,7 +149,11 @@
 }
 
 .site-backdrop-cactus {
-  fill: var(--backdrop-cactus);
+  fill: none;
+  stroke: var(--backdrop-cactus);
+  stroke-width: 16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .site-backdrop-far {
@@ -185,6 +189,7 @@ html[data-theme="dark"] .site-backdrop-ground {
   --backdrop-mid: color-mix(in srgb, var(--brand-deep) 36%, var(--background));
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
   --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
+  --backdrop-cactus: color-mix(in srgb, var(--brand-deep) 70%, var(--background));
   --backdrop-bird: color-mix(in srgb, var(--foreground) 70%, var(--background));
 }
 
@@ -206,6 +211,7 @@ html[data-theme="dark"] .site-backdrop-star {
     --backdrop-mid: color-mix(in srgb, var(--brand-deep) 36%, var(--background));
     --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
     --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
+    --backdrop-cactus: color-mix(in srgb, var(--brand-deep) 70%, var(--background));
     --backdrop-bird: color-mix(in srgb, var(--foreground) 70%, var(--background));
   }
 

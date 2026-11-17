@@ -49,7 +49,7 @@ function Ridges({ place }: { place: Place }) {
       <SceneFrame edge="bottom">
         <path
           className="site-backdrop-peak"
-          d="M0 62 L70 34 L120 52 L190 8 L260 46 L340 6 L420 44 L510 4 L600 42 L700 8 L790 40 L890 6 L980 38 L1080 10 L1160 36 L1200 28 V72 H0 Z"
+          d="M0 72 L86 14 L168 60 L248 36 L360 68 L760 66 L910 42 L1040 64 L1132 10 L1200 52 V96 H0 Z"
         />
         <path
           className="site-backdrop-far"
@@ -63,10 +63,11 @@ function Ridges({ place }: { place: Place }) {
           className="site-backdrop-near"
           d="M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z"
         />
-        <path
-          className="site-backdrop-cactus"
-          d="M1068 180V138H1036V92H1058V124H1068V78H1094V108H1122V70H1144V128H1094V180Z"
-        />
+        <g className="site-backdrop-cactus">
+          <path d="M980 180 V103" />
+          <path d="M980 168 C966 168 952 162 944 152 C938 144 938 138 940 132" />
+          <path d="M980 148 C998 146 1014 136 1022 124 C1028 114 1026 108 1022 102" />
+        </g>
       </SceneFrame>
     );
   }
@@ -82,14 +83,14 @@ function Ridges({ place }: { place: Place }) {
           [1124, 30, 1.1],
         ]}
       />
-      <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
       <path
         className="site-backdrop-peak"
-        d="M0 96 L54 58 L98 82 L156 24 L214 78 L252 58 L308 76 L410 20 L478 78 L552 14 L624 68 L702 22 L770 76 L848 18 L918 72 L996 26 L1064 80 L1136 30 L1200 64 V130 H0 Z"
+        d="M0 114 L48 62 L124 108 L168 22 L214 112 L420 108 L486 46 L650 104 L846 58 L968 110 L1056 18 L1172 98 L1200 74 V160 H0 Z"
       />
+      <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
       <g className="site-backdrop-birds">
-        <path d="M848 40c8 7 14 7 20 1c6 6 12 6 20-1" />
-        <path d="M940 60c5 5 9 5 13 1c4 4 8 4 13-1" />
+        <path d="M700 30c14 12 24 11 36 2c12 10 22 9 34-2" strokeWidth="2.8" />
+        <path d="M830 52c7 6 11 6 15 1c6 5 9 5 14-1" strokeWidth="1.5" />
       </g>
       <path
         className="site-backdrop-far"

@@ -203,14 +203,7 @@ Transform rules live in `@media (prefers-reduced-motion: no-preference)`. Under 
 
 ## Page backdrop
 
-`SiteShell` paints `SiteBackdrop` behind every page. The scene is decorative: `aria-hidden="true"` and `pointer-events: none`. It does not hover. A top band and a bottom band fade into `--background`. Light is a sunset. Dark uses the same drawing with the dark token values, so the sky reads as dusk. The drawing is CSS gradients and inline SVG. It uses `--snicol-brand-copper`, `--brand-sun`, `--brand-deep`, `--background`, and `--foreground`. It does not use a photo, a new font, or a new dependency.
-
-`?backdrop=1` and `?backdrop=2` select the two scenes. No param, `?backdrop=3`, or any other value shows scene 1. The head bootstrap sets `data-backdrop` on `html` before paint. Delete the unused scene, the `data-backdrop` rules in `src/styles/backdrop.css`, and the backdrop lines in `themeBootstrapScript` after one scene is chosen.
-
-| Scene | Idea |
-| --- | --- |
-| 1 | Layered ridges, a copper sun, and three birds. The bottom scene continues the ridges below the footer. |
-| 2 | A low sun over a shore with pines. The bottom scene is that shore, with trees and ripples, below the footer. |
+`SiteShell` paints `SiteBackdrop` behind every page. The scene is decorative: `aria-hidden="true"` and `pointer-events: none`. It does not hover. Layered ridges and a copper sun sit behind the header. Two birds of different sizes sit in the right third of that sky. The same ridges continue below the footer, after `--snicol-space-6` of clear background, and run to the page edge. Light is a sunset. The middle ridge uses `--brand-sun` mixed with copper. Dark uses the same drawing with the dark token values, including `--brand-deep` for that middle ridge, so the sky reads as dusk. The drawing is CSS gradients and inline SVG. It uses `--snicol-brand-copper`, `--brand-sun`, `--brand`, `--brand-deep`, `--background`, and `--foreground`. It does not use a photo, a new font, or a new dependency.
 
 ## Media frame
 

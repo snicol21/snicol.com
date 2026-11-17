@@ -5,11 +5,9 @@
   --backdrop-sun: var(--snicol-brand-copper);
   --backdrop-sun-glow: color-mix(in srgb, var(--brand-sun) 72%, var(--snicol-brand-copper));
   --backdrop-far: color-mix(in srgb, var(--snicol-brand-copper) 55%, var(--background));
-  --backdrop-mid: color-mix(in srgb, var(--brand-deep) 32%, var(--snicol-brand-copper));
+  --backdrop-mid: color-mix(in srgb, var(--brand-sun) 32%, var(--snicol-brand-copper));
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 42%, var(--background));
-  --backdrop-tree: color-mix(in srgb, var(--brand-deep) 55%, var(--background));
   --backdrop-bird: color-mix(in srgb, var(--foreground) 55%, var(--background));
-  --backdrop-ripple: color-mix(in srgb, var(--snicol-brand-copper) 45%, var(--background));
   --backdrop-star: var(--foreground);
 }
 
@@ -23,19 +21,6 @@
 .site-backdrop,
 .site-backdrop * {
   pointer-events: none;
-}
-
-.site-backdrop-concept {
-  display: none;
-}
-
-html[data-backdrop="1"] .site-backdrop-concept[data-concept="1"],
-html:not([data-backdrop]) .site-backdrop-concept[data-concept="1"] {
-  display: block;
-}
-
-html[data-backdrop="2"] .site-backdrop-concept[data-concept="2"] {
-  display: block;
 }
 
 .site-backdrop-edge {
@@ -56,16 +41,6 @@ html[data-backdrop="2"] .site-backdrop-concept[data-concept="2"] {
   );
   -webkit-mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%);
-}
-
-.site-backdrop-concept[data-concept="2"] .site-backdrop-edge[data-edge="top"] {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--brand-sun) 24%, var(--background)) 0%,
-    color-mix(in srgb, var(--brand-sun) 50%, var(--background)) 28%,
-    color-mix(in srgb, var(--snicol-brand-copper) 58%, var(--background)) 62%,
-    var(--background) 100%
-  );
 }
 
 .site-backdrop-ground {
@@ -106,21 +81,6 @@ html[data-backdrop="2"] .site-backdrop-concept[data-concept="2"] {
   fill: var(--backdrop-sun);
 }
 
-.site-backdrop-glow-core {
-  stop-color: var(--backdrop-sun-glow);
-  stop-opacity: 0.9;
-}
-
-.site-backdrop-glow-mid {
-  stop-color: var(--backdrop-sun-glow);
-  stop-opacity: 0.28;
-}
-
-.site-backdrop-glow-edge {
-  stop-color: var(--backdrop-sun-glow);
-  stop-opacity: 0;
-}
-
 .site-backdrop-far {
   fill: var(--backdrop-far);
 }
@@ -133,28 +93,12 @@ html[data-backdrop="2"] .site-backdrop-concept[data-concept="2"] {
   fill: var(--backdrop-near);
 }
 
-.site-backdrop-tree {
-  fill: var(--backdrop-tree);
-}
-
 .site-backdrop-birds {
   fill: none;
   stroke: var(--backdrop-bird);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.site-backdrop-ripples {
-  fill: none;
-  stroke: var(--backdrop-ripple);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-
-.site-backdrop-reflection {
-  opacity: 0.38;
 }
 
 .site-backdrop-star {
@@ -169,9 +113,7 @@ html[data-theme="dark"] .site-backdrop-ground {
   --backdrop-far: color-mix(in srgb, var(--brand) 40%, var(--background));
   --backdrop-mid: color-mix(in srgb, var(--brand-deep) 36%, var(--background));
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
-  --backdrop-tree: color-mix(in srgb, var(--brand-deep) 48%, var(--background));
   --backdrop-bird: color-mix(in srgb, var(--foreground) 70%, var(--background));
-  --backdrop-ripple: color-mix(in srgb, var(--snicol-brand-copper) 40%, var(--background));
 }
 
 html[data-theme="dark"] .site-backdrop-edge[data-edge="top"] {
@@ -179,16 +121,6 @@ html[data-theme="dark"] .site-backdrop-edge[data-edge="top"] {
     180deg,
     color-mix(in srgb, var(--brand-deep) 48%, var(--background)) 0%,
     color-mix(in srgb, var(--snicol-brand-copper) 32%, var(--background)) 48%,
-    var(--background) 100%
-  );
-}
-
-html[data-theme="dark"] .site-backdrop-concept[data-concept="2"] .site-backdrop-edge[data-edge="top"] {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--brand-deep) 34%, var(--background)) 0%,
-    color-mix(in srgb, var(--brand) 22%, var(--background)) 30%,
-    color-mix(in srgb, var(--snicol-brand-copper) 36%, var(--background)) 64%,
     var(--background) 100%
   );
 }
@@ -205,9 +137,7 @@ html[data-theme="dark"] .site-backdrop-star {
     --backdrop-far: color-mix(in srgb, var(--brand) 40%, var(--background));
     --backdrop-mid: color-mix(in srgb, var(--brand-deep) 36%, var(--background));
     --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
-    --backdrop-tree: color-mix(in srgb, var(--brand-deep) 48%, var(--background));
     --backdrop-bird: color-mix(in srgb, var(--foreground) 70%, var(--background));
-    --backdrop-ripple: color-mix(in srgb, var(--snicol-brand-copper) 40%, var(--background));
   }
 
   html:not([data-theme="light"]) .site-backdrop-edge[data-edge="top"] {
@@ -215,16 +145,6 @@ html[data-theme="dark"] .site-backdrop-star {
       180deg,
       color-mix(in srgb, var(--brand-deep) 48%, var(--background)) 0%,
       color-mix(in srgb, var(--snicol-brand-copper) 32%, var(--background)) 48%,
-      var(--background) 100%
-    );
-  }
-
-  html:not([data-theme="light"]) .site-backdrop-concept[data-concept="2"] .site-backdrop-edge[data-edge="top"] {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--brand-deep) 34%, var(--background)) 0%,
-      color-mix(in srgb, var(--brand) 22%, var(--background)) 30%,
-      color-mix(in srgb, var(--snicol-brand-copper) 36%, var(--background)) 64%,
       var(--background) 100%
     );
   }

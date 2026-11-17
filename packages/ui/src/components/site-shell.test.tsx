@@ -537,10 +537,8 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   const backdrop = document.querySelector(".site-backdrop");
   assert.ok(backdrop instanceof HTMLElement);
   assert.equal(backdrop.getAttribute("aria-hidden"), "true");
-  assert.deepEqual(
-    [...backdrop.querySelectorAll("[data-concept]")].map((node) => node.getAttribute("data-concept")),
-    ["1", "2"],
-  );
+  assert.equal(backdrop.querySelector("[data-concept]"), null);
+  assert.equal(backdrop.querySelector("[data-edge='top']"), backdrop.querySelector(".site-backdrop-edge"));
   assert.equal(backdrop.querySelector("img"), null);
   const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
   assert.equal(wordmark.textContent, "snicol.com");

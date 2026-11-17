@@ -229,7 +229,7 @@ async function assertBackdrop(label) {
       count: document.querySelectorAll(".site-backdrop").length,
       hidden: node.getAttribute("aria-hidden"),
       pointer: style.pointerEvents,
-      concepts: [...node.querySelectorAll("[data-concept]")].map((concept) => concept.getAttribute("data-concept")),
+      concepts: node.querySelectorAll("[data-concept]").length,
       images: node.querySelectorAll("img").length,
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -238,7 +238,7 @@ async function assertBackdrop(label) {
   assert.equal(backdrop.count, 1, `${label} should render one backdrop`);
   assert.equal(backdrop.hidden, "true", `${label} backdrop should be hidden from assistive tech`);
   assert.equal(backdrop.pointer, "none", `${label} backdrop should ignore the pointer`);
-  assert.deepEqual(backdrop.concepts, ["1", "2"], `${label} backdrop concepts changed`);
+  assert.equal(backdrop.concepts, 0, `${label} backdrop should be a single scene`);
   assert.equal(backdrop.images, 0, `${label} backdrop should not use images`);
   assert.ok(
     backdrop.scrollWidth <= backdrop.clientWidth,
@@ -248,31 +248,26 @@ async function assertBackdrop(label) {
 
 async function assertBottomSceneClearsFooter() {
   const widths = [1280, 390];
-  const concepts = [1, 2];
   for (const width of widths) {
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
-    for (const concept of concepts) {
-      await page.goto(new URL(`/?backdrop=${concept}`, origin).href, { waitUntil: "networkidle" });
-      const gap = await page.evaluate(() => {
-        const copy = document.querySelector(".site-footer-copy");
-        const scene = [...document.querySelectorAll(".site-backdrop-ground [data-edge='bottom']")].find(
-          (node) => getComputedStyle(node.parentElement).display !== "none",
-        );
-        const probe = document.createElement("div");
-        probe.style.position = "absolute";
-        probe.style.height = "var(--snicol-space-6)";
-        document.body.appendChild(probe);
-        const space = probe.getBoundingClientRect().height;
-        probe.remove();
-        const contentBottom = copy.getBoundingClientRect().bottom;
-        const sceneTop = scene.getBoundingClientRect().top;
-        return { clear: sceneTop - contentBottom, space };
-      });
-      assert.ok(
-        gap.clear + 0.5 >= gap.space,
-        `Concept ${concept} at ${width}px leaves ${gap.clear}px under the footer, need ${gap.space}px`,
-      );
-    }
+    await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+    const gap = await page.evaluate(() => {
+      const copy = document.querySelector(".site-footer-copy");
+      const scene = document.querySelector(".site-backdrop-ground [data-edge='bottom']");
+      const probe = document.createElement("div");
+      probe.style.position = "absolute";
+      probe.style.height = "var(--snicol-space-6)";
+      document.body.appendChild(probe);
+      const space = probe.getBoundingClientRect().height;
+      probe.remove();
+      const contentBottom = copy.getBoundingClientRect().bottom;
+      const sceneTop = scene.getBoundingClientRect().top;
+      return { clear: sceneTop - contentBottom, space };
+    });
+    assert.ok(
+      gap.clear + 0.5 >= gap.space,
+      `At ${width}px the ridges leave ${gap.clear}px under the footer, need ${gap.space}px`,
+    );
   }
 }
 

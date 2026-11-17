@@ -283,6 +283,7 @@ html[data-wordmark-play] .site-shell-wordmark {
   z-index: 2;
   --wordmark-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --wordmark-collapse: 700ms;
+  --wordmark-leave: 240ms;
   --wordmark-com: 360ms;
 }
 
@@ -336,7 +337,7 @@ html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
   transform: translate3d(var(--from-x, 0px), calc(var(--from-y, 0px) - 0.45em), 0);
   transition:
     transform var(--wordmark-collapse) var(--wordmark-ease),
-    opacity var(--wordmark-collapse) var(--wordmark-ease);
+    opacity var(--wordmark-leave) var(--wordmark-ease);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-com-play {

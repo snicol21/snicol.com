@@ -573,12 +573,13 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   assert.match(play, /position:\s*absolute/);
   assert.match(play, /--wordmark-ease:\s*cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
   assert.match(play, /--wordmark-collapse:\s*700ms/);
+  assert.match(play, /--wordmark-leave:\s*240ms/);
   assert.match(play, /--wordmark-com:\s*360ms/);
   assert.match(play, /transition:\s*transform var\(--wordmark-collapse\) var\(--wordmark-ease\);/);
-  assert.match(play, /opacity var\(--wordmark-collapse\) var\(--wordmark-ease\)/);
+  assert.match(play, /transform var\(--wordmark-collapse\) var\(--wordmark-ease\),\s*opacity var\(--wordmark-leave\) var\(--wordmark-ease\)/);
   assert.match(play, /opacity var\(--wordmark-com\) var\(--wordmark-ease\) var\(--wordmark-collapse\)/);
   assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0/);
-  assert.doesNotMatch(play, /data-case|120ms|240ms|420ms|540ms|680ms/);
+  assert.doesNotMatch(play, /data-case|120ms|420ms|540ms|680ms/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*animation:\s*none;/);

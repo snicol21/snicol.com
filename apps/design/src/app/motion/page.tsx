@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { snicolTheme } from "@snicol/ui";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
 import { MotionBoop } from "@/components/motion-boop";
 
-export const metadata = sitePageMetadata("Motion", {
-  description: "Spring tokens, lift, press, and the useBoop hook from @snicol/ui.",
+export const metadata = siteMetadata.sitePageMetadata("Motion", {
+  description:
+    "Motion in @snicol/ui: a 450ms spring, lift, a 34ms press, and the useBoop hook. Under reduced motion, transforms turn off and color changes stay.",
+  path: "/design/motion",
 });
 
 export default function MotionPage() {

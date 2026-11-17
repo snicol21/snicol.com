@@ -1,10 +1,11 @@
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
 
-export const metadata = sitePageMetadata("About", {
+export const metadata = siteMetadata.sitePageMetadata("About", {
   description:
-    "Spencer Nicol is a software engineer in Salt Lake City and Principal Platform Engineer at Mayo Clinic Platform.",
+    "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering.",
+  path: "/about",
 });
 
 type AboutPlaceholderKind = "photo" | "contact";

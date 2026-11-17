@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { Badge } from "@snicol/ui/components/ui/badge";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
+import { projectDescriptions } from "../../content/project-descriptions";
 import { workProject, workProjects } from "../../content/projects";
 
 export const dynamicParams = false;
@@ -18,8 +19,11 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const match = workProject(slug);
-  if (!match) return sitePageMetadata("Not found");
-  return sitePageMetadata(match.project.title, { description: match.project.summary });
+  if (!match) return siteMetadata.sitePageMetadata("Not found");
+  return siteMetadata.sitePageMetadata(match.project.title, {
+    description: projectDescriptions[match.project.slug],
+    path: `/portfolio/${match.project.slug}`,
+  });
 }
 
 export default async function WorkDetail({ params }: { params: Promise<{ slug: string }> }) {

@@ -4,6 +4,7 @@ import { readCurrentSession } from "@snicol/auth/require-session";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
+import { siteMetadata } from "@/site-metadata";
 import { HomeShell } from "./home-shell";
 import "./globals.css";
 
@@ -11,13 +12,24 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 const titles = siteTitleConfig("Spencer Nicol");
+const description =
+  "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City.";
 
 export const metadata: Metadata = {
+  metadataBase: siteMetadata.metadataBase,
   title: titles,
-  description:
-    "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
-  openGraph: { title: titles },
-  twitter: { title: titles },
+  description,
+  openGraph: {
+    ...siteMetadata.openGraph,
+    title: titles,
+    description,
+    url: new URL("/", siteMetadata.metadataBase).href,
+  },
+  twitter: {
+    ...siteMetadata.twitter,
+    title: titles,
+    description,
+  },
   icons: siteIcons,
 };
 

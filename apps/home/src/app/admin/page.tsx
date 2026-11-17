@@ -1,10 +1,10 @@
 import { requireSession } from "@snicol/auth/require-session";
 import { Button } from "@snicol/ui/components/ui/button";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = sitePageMetadata("Admin", {
+export const metadata = siteMetadata.sitePageMetadata("Admin", {
   robots: { index: false, follow: false },
 });
 

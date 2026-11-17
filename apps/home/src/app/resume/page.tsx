@@ -1,11 +1,12 @@
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
-import { sitePageMetadata } from "@snicol/ui/site-title";
+import { siteMetadata } from "@/site-metadata";
 
-export const metadata = sitePageMetadata("Resume", {
+export const metadata = siteMetadata.sitePageMetadata("Resume", {
   description:
-    "Spencer Nicol's resume. Software engineer in Salt Lake City with more than a decade of experience building healthcare software.",
+    "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.",
+  path: "/resume",
 });
 
 type ResumeRole = {

@@ -107,6 +107,13 @@ test("Resume renders the name and a Download PDF link without page-level shell c
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
     ["Contact", "Skills", "Summary", "Experience", "Education", "Publications", "Volunteering"],
   );
+  for (const card of document.querySelectorAll("[data-slot='card']")) {
+    assert.equal(card.tagName, "DIV");
+    assert.equal(card.classList.contains("snicol-lift"), false);
+    assert.equal(card.classList.contains("snicol-press"), false);
+  }
+  assert.match(screen.getByRole("link", { name: "spencer.nicol@gmail.com" }).className, /snicol-link/);
+  assert.match(download.className, /snicol-lift/);
 });
 
 test("the resume page is rendered by the shared site shell", () => {
@@ -123,5 +130,7 @@ test("the resume page is rendered by the shared site shell", () => {
   assert.match(css, /\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-6\);/);
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-layout\s*\{[^}]*grid-template-columns:/);
+  assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*grid-column:\s*1;/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*position:\s*sticky;/);
+  assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-main\s*\{[^}]*grid-column:\s*2;/);
 });

@@ -343,6 +343,12 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   const bar = shellCss.slice(shellCss.indexOf(".site-shell-bar"), shellCss.indexOf(".site-shell-wordmark"));
   assert.match(bar, /position:\s*sticky;/);
   assert.match(bar, /top:\s*0;/);
+  assert.match(bar, /background:\s*transparent;/);
+  assert.match(bar, /-webkit-backdrop-filter:\s*blur\(16px\);/);
+  assert.match(bar, /backdrop-filter:\s*blur\(16px\);/);
+  assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-bar::before\s*\{[^}]*transition:\s*none;/);
   assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
 });
 
@@ -557,6 +563,12 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.match(backdropCss, /\.site-backdrop-cactus\s*\{[^}]*stroke:\s*none;/);
   assert.doesNotMatch(backdropCss, /--backdrop-cactus:[^;]*brand-deep/);
   assert.match(backdropCss, /--backdrop-peak:\s*color-mix\(in srgb, var\(--snicol-brand-copper\) 36%/);
+  assert.match(
+    backdropCss,
+    /html\[data-theme="dark"\][\s\S]*--backdrop-cactus:\s*color-mix\(in srgb, var\(--snicol-brand-copper\) 22%, var\(--background\)\)/,
+  );
+  assert.match(backdropCss, /\.site-backdrop-snow\s*\{[^}]*fill:\s*var\(--backdrop-snow\);/);
+  assert.equal(document.querySelector(".site-backdrop-birds"), null);
   assert.equal(document.querySelector(".site-backdrop img, .site-backdrop-ground img"), null);
   cleanup();
 });

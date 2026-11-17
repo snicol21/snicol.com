@@ -6,6 +6,8 @@
   min-height: 100vh;
   flex-direction: column;
   isolation: isolate;
+  --site-shell-sky-ink: var(--foreground);
+  --site-shell-sky-mark: color-mix(in srgb, var(--brand-pop) 85%, black);
 }
 
 .site-frame {
@@ -32,13 +34,58 @@
   flex-direction: column;
 }
 
+.site-shell-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 12px;
+  pointer-events: none;
+}
+
 .site-shell-bar {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 1px solid var(--border);
-  background: var(--background);
+  border-bottom: 1px solid transparent;
+  background: transparent;
   white-space: nowrap;
+}
+
+.site-shell-bar:not([data-scrolled="true"]) {
+  --foreground: var(--site-shell-sky-ink);
+  --muted-foreground: var(--site-shell-sky-ink);
+  --snicol-wordmark-accent: var(--site-shell-sky-ink);
+  --brand-pop: var(--site-shell-sky-mark);
+}
+
+.site-shell-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--background) 74%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-shell-bar[data-scrolled="true"]::before {
+  opacity: 1;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+html[data-theme="dark"] .site-shell {
+  --site-shell-sky-ink: color-mix(in srgb, var(--foreground) 55%, white);
+  --site-shell-sky-mark: color-mix(in srgb, var(--brand-pop) 40%, white);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .site-shell {
+    --site-shell-sky-ink: color-mix(in srgb, var(--foreground) 55%, white);
+    --site-shell-sky-mark: color-mix(in srgb, var(--brand-pop) 40%, white);
+  }
 }
 
 .site-shell-bar .site-frame {

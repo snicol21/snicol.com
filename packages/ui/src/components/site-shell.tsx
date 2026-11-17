@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import type { SiteMenuEntry, SiteSection } from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
@@ -25,6 +25,23 @@ export type SiteShellProps = {
   session?: SiteSession;
   pathname?: string;
 };
+
+function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const bar = barRef.current;
+    const sentinel = sentinelRef.current;
+    if (!bar || !sentinel || typeof IntersectionObserver !== "function") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        bar.dataset.scrolled = entry.isIntersecting ? "false" : "true";
+      },
+      { threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [barRef, sentinelRef]);
+}
 
 function SiteWordmark() {
   return (
@@ -71,11 +88,15 @@ export function SiteShell({
 }: SiteShellProps) {
   const signedIn = useSiteSession(session);
   const accountCurrent = isAdminPath(pathname);
+  const barRef = useRef<HTMLElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useFrostedBar(barRef, sentinelRef);
 
   return (
     <div className="site-shell">
+      <div aria-hidden="true" className="site-shell-sentinel" ref={sentinelRef} />
       <SiteBackdrop place="sky" />
-      <header className="site-shell-bar">
+      <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
           <SiteWordmark />
           <SiteNav activeSection={activeSection} />

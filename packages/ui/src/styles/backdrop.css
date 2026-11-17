@@ -40,6 +40,12 @@
   initial-value: #9a3d1c;
 }
 
+@property --backdrop-snow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f7f1e4;
+}
+
 @property --backdrop-bird {
   syntax: "<color>";
   inherits: true;
@@ -68,8 +74,9 @@
   --backdrop-mid: color-mix(in srgb, var(--brand-sun) 32%, var(--snicol-brand-copper));
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 42%, var(--background));
   --backdrop-peak: color-mix(in srgb, var(--snicol-brand-copper) 36%, color-mix(in srgb, var(--brand-sun) 16%, var(--background)));
-  --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 36%, var(--background));
-  --backdrop-bird: color-mix(in srgb, var(--foreground) 55%, var(--background));
+  --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 52%, var(--background));
+  --backdrop-snow: color-mix(in srgb, var(--background) 88%, var(--brand-sun));
+  --backdrop-bird: var(--backdrop-mid);
   --backdrop-star: var(--foreground);
 }
 
@@ -93,13 +100,13 @@
 }
 
 .site-backdrop-edge[data-edge="top"] {
-  top: 4.25rem;
-  height: 9.5rem;
+  top: 0;
+  height: 13.75rem;
   --sky-top: color-mix(in srgb, var(--brand-sun) 42%, var(--background));
   --sky-mid: color-mix(in srgb, var(--snicol-brand-copper) 46%, var(--background));
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--background) 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%);
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-top) 30.9%, var(--sky-mid) 62.7%, var(--background) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 80.7%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 80.7%, transparent 100%);
 }
 
 .site-backdrop-ground {
@@ -128,7 +135,7 @@
 }
 
 .site-backdrop-edge[data-edge="top"] .site-backdrop-svg {
-  top: 0;
+  top: 4.25rem;
 }
 
 .site-backdrop-ground .site-backdrop-svg {
@@ -148,6 +155,10 @@
   fill: var(--backdrop-peak);
 }
 
+.site-backdrop-snow {
+  fill: var(--backdrop-snow);
+}
+
 .site-backdrop-cactus {
   fill: var(--backdrop-cactus);
   stroke: none;
@@ -165,14 +176,6 @@
   fill: var(--backdrop-near);
 }
 
-.site-backdrop-birds {
-  fill: none;
-  stroke: var(--backdrop-bird);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .site-backdrop-star {
   fill: var(--backdrop-star);
   opacity: 0;
@@ -187,7 +190,8 @@ html[data-theme="dark"] .site-backdrop-ground {
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
   --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
   --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 22%, var(--background));
-  --backdrop-bird: color-mix(in srgb, var(--foreground) 70%, var(--background));
+  --backdrop-snow: color-mix(in srgb, var(--foreground) 62%, var(--brand));
+  --backdrop-bird: var(--backdrop-peak);
 }
 
 html[data-theme="dark"] .site-backdrop-edge[data-edge="top"] {
@@ -209,7 +213,8 @@ html[data-theme="dark"] .site-backdrop-star {
     --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
     --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
     --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 22%, var(--background));
-    --backdrop-bird: color-mix(in srgb, var(--foreground) 70%, var(--background));
+    --backdrop-snow: color-mix(in srgb, var(--foreground) 62%, var(--brand));
+    --backdrop-bird: var(--backdrop-peak);
   }
 
   html:not([data-theme="light"]) .site-backdrop-edge[data-edge="top"] {

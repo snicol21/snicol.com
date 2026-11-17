@@ -73,75 +73,8 @@ export default function AboutPage() {
 
   return (
     <main className="resume about-page">
-      <div className="resume-column">
-        <header className="now-hero">
-          <p className="section-label">About</p>
-          <h1>Spencer Nicol</h1>
-          <p className="lede">
-            Software engineer with an eye for design and a passion for automation.
-          </p>
-          <aside className="font-hand home-aside">From Salt Lake City.</aside>
-          <p>
-            I&apos;ve spent more than a decade building software in healthcare, from
-            data architecture to full-stack web apps. I like finding simple answers
-            to complex problems, and letting the computer do the work it should. I
-            build design systems and front-end platforms at Mayo Clinic Platform.
-            Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
-            biggest fan on the soccer sideline. I still play indoor soccer too.
-            I&apos;m quick, just older and a little short on wind.
-          </p>
-          <p className="resume-contacts">
-            {pageLinks.map((link, index) => (
-              <span key={link.href}>
-                {index > 0 ? " · " : null}
-                <a className="snicol-link" href={link.href}>
-                  {link.label}
-                </a>
-              </span>
-            ))}
-          </p>
-          {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
-          {showPlaceholders ? (
-            <AboutPlaceholder
-              note="Add a photo of Spencer. The site has drawings and project motifs, and no portrait."
-              title="Photo"
-              todo="photo"
-            />
-          ) : null}
-        </header>
-
-        <div className="now-list">
-          <Card className="now-card">
-            <h2>Principal Platform Engineer</h2>
-            <p>Mayo Clinic Platform</p>
-            <p className="resume-meta">Sep 2024 to present · Remote</p>
-            <ul>
-              {currentRoleBullets.map((bullet) => (
-                <li key={bullet}>{bullet}</li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card className="now-card">
-            <h2>Education</h2>
-            {education.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </Card>
-
-          <Card className="now-card">
-            <h2>Volunteering</h2>
-            {volunteering.map((role) => (
-              <div className="resume-role-block" key={role.title}>
-                <h3 className="resume-role">
-                  <span className="resume-role-title">{role.title}</span>, {role.company}
-                </h3>
-                <p className="resume-meta">{role.meta}</p>
-                <p>{role.body}</p>
-              </div>
-            ))}
-          </Card>
-
+      <div className="resume-layout">
+        <aside className="resume-sidebar">
           <Card className="now-card">
             <h2>Contact</h2>
             <p className="resume-contacts">
@@ -163,6 +96,77 @@ export default function AboutPage() {
               />
             ) : null}
           </Card>
+        </aside>
+
+        <div className="resume-main">
+          <header className="now-hero">
+            <p className="section-label">About</p>
+            <h1>Spencer Nicol</h1>
+            <p className="lede">
+              Software engineer with an eye for design and a passion for automation.
+            </p>
+            <aside className="font-hand home-aside">From Salt Lake City.</aside>
+            <p>
+              I&apos;ve spent more than a decade building software in healthcare, from
+              data architecture to full-stack web apps. I like finding simple answers
+              to complex problems, and letting the computer do the work it should. I
+              build design systems and front-end platforms at Mayo Clinic Platform.
+              Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
+              biggest fan on the soccer sideline. I still play indoor soccer too.
+              I&apos;m quick, just older and a little short on wind.
+            </p>
+            <p className="resume-contacts">
+              {pageLinks.map((link, index) => (
+                <span key={link.href}>
+                  {index > 0 ? " · " : null}
+                  <a className="snicol-link" href={link.href}>
+                    {link.label}
+                  </a>
+                </span>
+              ))}
+            </p>
+            {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
+            {showPlaceholders ? (
+              <AboutPlaceholder
+                note="Add a photo of Spencer. The site has drawings and project motifs, and no portrait."
+                title="Photo"
+                todo="photo"
+              />
+            ) : null}
+          </header>
+
+          <div className="now-list">
+            <Card className="now-card">
+              <h2>Principal Platform Engineer</h2>
+              <p>Mayo Clinic Platform</p>
+              <p className="resume-meta">Sep 2024 to present · Remote</p>
+              <ul>
+                {currentRoleBullets.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            </Card>
+
+            <Card className="now-card">
+              <h2>Education</h2>
+              {education.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </Card>
+
+            <Card className="now-card">
+              <h2>Volunteering</h2>
+              {volunteering.map((role) => (
+                <div className="resume-role-block" key={role.title}>
+                  <h3 className="resume-role">
+                    <span className="resume-role-title">{role.title}</span>, {role.company}
+                  </h3>
+                  <p className="resume-meta">{role.meta}</p>
+                  <p>{role.body}</p>
+                </div>
+              ))}
+            </Card>
+          </div>
         </div>
       </div>
     </main>

@@ -253,7 +253,7 @@ body {
   min-width: 0;
 }
 
-.resume-sidebar .resume-contacts {
+.resume-sidebar ul.resume-contacts {
   display: grid;
   gap: var(--snicol-space-2);
   margin: 0;
@@ -399,9 +399,16 @@ body {
   }
 
   .resume-sidebar {
+    grid-column: 1;
+    grid-row: 1;
     position: sticky;
     top: 4.5rem;
     align-self: start;
+  }
+
+  .resume-main {
+    grid-column: 2;
+    grid-row: 1;
   }
 }
 

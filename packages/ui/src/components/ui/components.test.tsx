@@ -63,14 +63,14 @@ test("Button carries lift and press, and the link variant stays a text link", ()
   assert.equal(link.classList.contains("snicol-press"), false);
 });
 
-test("Card carries the shared lift and card shadow class", () => {
+test("Card is static and leaves lift and press to CardLink", () => {
   render(<Card>Note</Card>);
   const card = screen.getByText("Note");
   assert.equal(card.tagName, "DIV");
   assert.equal(card.getAttribute("data-slot"), "card");
-  assert.ok(card.classList.contains("snicol-lift"));
-  assert.ok(card.classList.contains("snicol-card"));
+  assert.equal(card.classList.contains("snicol-lift"), false);
   assert.equal(card.classList.contains("snicol-press"), false);
+  assert.ok(card.classList.contains("snicol-card"));
   assert.ok(card.classList.contains("border-border"));
 });
 

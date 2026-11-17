@@ -565,21 +565,30 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   cleanup();
 });
 
-test("the wordmark intro keeps the bar width and reduced motion stays on the final mark", () => {
+test("the wordmark intro stays lowercase, then shows snicol.com, and reduced motion stays on the final mark", () => {
   const play = motionCss.slice(
     motionCss.indexOf("html[data-wordmark-play] .site-shell-wordmark"),
     motionCss.indexOf("@media (prefers-reduced-motion: reduce)"),
   );
   assert.match(play, /position:\s*absolute/);
-  assert.match(play, /transition:\s*transform 680ms var\(--snicol-ease-out\)/);
-  assert.match(play, /opacity 240ms var\(--snicol-ease-out\)/);
-  assert.match(play, /opacity 120ms 420ms var\(--snicol-ease-out\)/);
-  assert.match(play, /opacity 120ms 540ms var\(--snicol-ease-out\)/);
-  assert.match(play, /transition:\s*opacity 200ms 680ms var\(--snicol-ease-out\)/);
+  assert.match(play, /--wordmark-ease:\s*cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
+  assert.match(play, /--wordmark-collapse:\s*700ms/);
+  assert.match(play, /--wordmark-leave:\s*240ms/);
+  assert.match(play, /--wordmark-com:\s*360ms/);
+  assert.match(play, /transition:\s*transform var\(--wordmark-collapse\) var\(--wordmark-ease\);/);
+  assert.match(play, /transform var\(--wordmark-collapse\) var\(--wordmark-ease\),\s*opacity var\(--wordmark-leave\) var\(--wordmark-ease\)/);
+  assert.match(play, /transition:\s*opacity var\(--wordmark-com\) var\(--wordmark-ease\) var\(--wordmark-collapse\);/);
+  const comGo = play.slice(play.indexOf("html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com"));
+  const comGoBlock = comGo.slice(0, comGo.indexOf("}"));
+  assert.match(comGoBlock, /transform:\s*none;/);
+  assert.doesNotMatch(comGoBlock, /translate|scale|0\.08em|position:\s*absolute/);
+  assert.doesNotMatch(play, /site-shell-wordmark-com-play/);
   assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0/);
+  assert.doesNotMatch(play, /data-case|120ms|420ms|540ms|680ms/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*animation:\s*none;/);
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*transition:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
 
   render(
@@ -590,10 +599,22 @@ test("the wordmark intro keeps the bar width and reduced motion stays on the fin
   const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
   const mark = wordmark.querySelector(".site-shell-mark");
   const bar = wordmark.closest(".site-shell-bar");
+  const intro = wordmark.querySelector(".site-shell-wordmark-play");
   assert.ok(mark instanceof HTMLElement);
   assert.equal(mark.textContent, "snicol.com");
+  assert.equal(wordmark.textContent, "snicol.com");
   assert.equal(mark.getAttribute("style"), null);
   assert.ok(bar instanceof HTMLElement);
+  assert.ok(intro instanceof HTMLElement);
+  assert.equal(intro.getAttribute("aria-hidden"), "true");
+  assert.equal(intro.textContent, "");
+  assert.equal(intro.querySelector("[data-case]"), null);
+  const glyphs = [...intro.querySelectorAll("[data-ch]")].map((node) => node.getAttribute("data-ch"));
+  assert.deepEqual(glyphs, ["s", "pencer\u00a0", "n", "icol"]);
+  assert.equal(mark.querySelector(".site-shell-wordmark-com")?.textContent, ".com");
+  for (const glyph of glyphs) {
+    assert.equal(glyph, glyph?.toLowerCase());
+  }
   assert.equal(document.documentElement.hasAttribute("data-wordmark-play"), false);
   cleanup();
 });

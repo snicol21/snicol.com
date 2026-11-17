@@ -1,8 +1,10 @@
+import type { Ref } from "react";
+
 export const wordmarkLabel = "snicol.com, home";
 
-export function WordmarkText() {
+export function WordmarkText({ markRef }: { markRef?: Ref<HTMLSpanElement> }) {
   return (
-    <span className="site-shell-mark">
+    <span className="site-shell-mark" ref={markRef}>
       <span className="site-shell-wordmark-s">s</span><span className="site-shell-wordmark-n">n</span><span className="site-shell-wordmark-icol">icol</span><span className="site-shell-wordmark-com">.com</span>
     </span>
   );

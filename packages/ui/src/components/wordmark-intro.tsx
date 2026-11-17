@@ -3,14 +3,12 @@
 import { useLayoutEffect, useRef } from "react";
 import { WordmarkText } from "./wordmark";
 
-const leavingLetters = ["p", "e", "n", "c", "e", "r"] as const;
-
-type WordmarkSlot = "s" | "n" | "icol";
+type WordmarkSlot = "s" | "nicol";
 
 let wordmarkIntroPlayed = false;
 
 function isSlot(value: string | undefined): value is WordmarkSlot {
-  return value === "s" || value === "n" || value === "icol";
+  return value === "s" || value === "nicol";
 }
 
 function isElement(value: unknown): value is HTMLElement {
@@ -35,17 +33,10 @@ function measureWordmark(play: HTMLElement, mark: HTMLElement, root: HTMLElement
   const com = play.querySelector("[data-motion='com']");
   const targets = {
     s: mark.querySelector(".site-shell-wordmark-s"),
-    n: mark.querySelector(".site-shell-wordmark-n"),
-    icol: mark.querySelector(".site-shell-wordmark-icol"),
+    nicol: mark.querySelector(".site-shell-wordmark-n"),
     com: mark.querySelector(".site-shell-wordmark-com"),
   };
-  if (
-    !isElement(com) ||
-    !isElement(targets.s) ||
-    !isElement(targets.n) ||
-    !isElement(targets.icol) ||
-    !isElement(targets.com)
-  ) {
+  if (!isElement(com) || !isElement(targets.s) || !isElement(targets.nicol) || !isElement(targets.com)) {
     return null;
   }
 
@@ -56,8 +47,7 @@ function measureWordmark(play: HTMLElement, mark: HTMLElement, root: HTMLElement
   const shift = Math.min(overflow, Math.max(0, origin.left - 8));
   const toX: Record<WordmarkSlot, number> = {
     s: localLeft(targets.s, origin.left),
-    n: localLeft(targets.n, origin.left),
-    icol: localLeft(targets.icol, origin.left),
+    nicol: localLeft(targets.nicol, origin.left),
   };
 
   for (const node of slides) {
@@ -141,19 +131,9 @@ export function WordmarkIntro() {
     <>
       <WordmarkText markRef={markRef} />
       <span aria-hidden="true" className="site-shell-wordmark-play" ref={playRef}>
-        <span className="site-shell-wordmark-slot site-shell-wordmark-s" data-motion="slide" data-slot="s">
-          <span data-case="upper" data-ch="S" />
-          <span data-case="lower" data-ch="s" />
-        </span>
-        {leavingLetters.map((letter, index) => (
-          <span data-ch={letter} data-motion="leave" key={`${letter}-${index}`} />
-        ))}
-        <span data-ch={"\u00a0"} data-motion="leave" />
-        <span className="site-shell-wordmark-slot site-shell-wordmark-n" data-motion="slide" data-slot="n">
-          <span data-case="upper" data-ch="N" />
-          <span data-case="lower" data-ch="n" />
-        </span>
-        <span className="site-shell-wordmark-icol" data-ch="icol" data-motion="slide" data-slot="icol" />
+        <span className="site-shell-wordmark-s" data-ch="s" data-motion="slide" data-slot="s" />
+        <span data-ch={"pencer\u00a0"} data-motion="leave" />
+        <span data-motion="slide" data-slot="nicol"><span className="site-shell-wordmark-n" data-ch="n" /><span className="site-shell-wordmark-icol" data-ch="icol" /></span>
         <span className="site-shell-wordmark-com site-shell-wordmark-com-play" data-ch=".com" data-motion="com" />
       </span>
     </>

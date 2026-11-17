@@ -281,6 +281,9 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 
 html[data-wordmark-play] .site-shell-wordmark {
   z-index: 2;
+  --wordmark-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wordmark-collapse: 700ms;
+  --wordmark-com: 360ms;
 }
 
 html[data-wordmark-play] .site-shell-wordmark-play {
@@ -303,18 +306,6 @@ html[data-wordmark-play] .site-shell-mark {
   content: attr(data-ch);
 }
 
-.site-shell-wordmark-slot {
-  display: inline-grid;
-}
-
-.site-shell-wordmark-slot > span {
-  grid-area: 1 / 1;
-}
-
-.site-shell-wordmark-slot > [data-case="lower"] {
-  opacity: 0;
-}
-
 .site-shell-wordmark-play [data-motion="leave"] {
   display: inline-block;
 }
@@ -324,7 +315,7 @@ html[data-wordmark-play] .site-shell-mark {
   top: 0;
   left: 0;
   opacity: 0;
-  transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
+  transform: translate3d(var(--to-x, 0px), calc(var(--from-y, 0px) + 0.08em), 0);
 }
 
 html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="slide"],
@@ -337,30 +328,23 @@ html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="leave"] {
 
 html[data-wordmark-go] .site-shell-wordmark-play [data-motion="slide"] {
   transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
-  transition: transform 680ms var(--snicol-ease-out);
+  transition: transform var(--wordmark-collapse) var(--wordmark-ease);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
   opacity: 0;
-  transform: translate3d(var(--from-x, 0px), calc(var(--from-y, 0px) - 0.65em), 0) scale(0.92);
+  transform: translate3d(var(--from-x, 0px), calc(var(--from-y, 0px) - 0.45em), 0);
   transition:
-    transform 240ms var(--snicol-ease-out),
-    opacity 240ms var(--snicol-ease-out);
-}
-
-html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="upper"] {
-  opacity: 0;
-  transition: opacity 120ms 420ms var(--snicol-ease-out);
-}
-
-html[data-wordmark-go] .site-shell-wordmark-slot > [data-case="lower"] {
-  opacity: 1;
-  transition: opacity 120ms 540ms var(--snicol-ease-out);
+    transform var(--wordmark-collapse) var(--wordmark-ease),
+    opacity var(--wordmark-collapse) var(--wordmark-ease);
 }
 
 html[data-wordmark-go] .site-shell-wordmark-com-play {
   opacity: 1;
-  transition: opacity 200ms 680ms var(--snicol-ease-out);
+  transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
+  transition:
+    opacity var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse),
+    transform var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse);
 }
 
 .site-backdrop,

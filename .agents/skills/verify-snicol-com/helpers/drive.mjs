@@ -88,6 +88,83 @@ async function waitForThemePaint(preference) {
   }, expected);
 }
 
+async function readBarGlass() {
+  return page.locator(".site-shell-bar").evaluate((bar) => {
+    const style = getComputedStyle(bar);
+    const glass = getComputedStyle(bar, "::before");
+    const parse = (value) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#000";
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const luminance = (rgb) => {
+      const lin = (channel) => {
+        const s = channel / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      const [r, g, b] = rgb.map(lin);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (foreground, background) => {
+      if (!foreground || !background) return 0;
+      const hi = Math.max(luminance(foreground), luminance(background));
+      const lo = Math.min(luminance(foreground), luminance(background));
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const sky = parse(getComputedStyle(document.querySelector(".site-backdrop-edge[data-edge='top']")).getPropertyValue("--sky-bar"));
+    const link = bar.querySelector(".site-shell-route:not([data-active='true'])");
+    return {
+      scrolled: bar.getAttribute("data-scrolled"),
+      background: style.backgroundColor,
+      borderColor: style.borderBottomColor,
+      borderWidth: style.borderBottomWidth,
+      glassOpacity: glass.opacity,
+      glassBackground: glass.backgroundColor,
+      blur: glass.backdropFilter || glass.webkitBackdropFilter,
+      height: Math.round(bar.getBoundingClientRect().height),
+      wordContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark")).color), sky),
+      copperContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark-s")).color), sky),
+      iconContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-theme-toggle")).color), sky),
+      linkContrast: link ? ratio(parse(getComputedStyle(link).color), sky) : null,
+    };
+  });
+}
+
+async function assertBarGlass(label) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => {
+    const bar = document.querySelector(".site-shell-bar");
+    return bar && bar.getAttribute("data-scrolled") === "false";
+  });
+  const top = await readBarGlass();
+  assert.equal(top.glassOpacity, "0", `${label} bar should be clear at the top`);
+  assert.equal(top.background, "rgba(0, 0, 0, 0)", `${label} bar should have no fill at the top`);
+  assert.equal(top.borderColor, "rgba(0, 0, 0, 0)", `${label} bar should have no border at the top`);
+  assert.equal(top.blur, "none", `${label} bar should not blur the scene at the top`);
+  assert.ok(top.wordContrast >= 4.5, `${label} wordmark contrast ${top.wordContrast.toFixed(2)} is below AA`);
+  assert.ok(top.copperContrast >= 4.5, `${label} copper s contrast ${top.copperContrast.toFixed(2)} is below AA`);
+  assert.ok(top.iconContrast >= 4.5, `${label} icon contrast ${top.iconContrast.toFixed(2)} is below AA`);
+  if (top.linkContrast !== null) {
+    assert.ok(top.linkContrast >= 4.5, `${label} link contrast ${top.linkContrast.toFixed(2)} is below AA`);
+  }
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.waitForFunction(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled") === "true");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".site-shell-bar"), "::before").opacity === "1");
+  const scrolled = await readBarGlass();
+  assert.equal(scrolled.glassOpacity, "1", `${label} bar should frost after scroll`);
+  assert.match(String(scrolled.blur), /blur\(/, `${label} frosted bar should blur`);
+  assert.notEqual(scrolled.glassBackground, "rgba(0, 0, 0, 0)", `${label} frosted bar should use a token fill`);
+  assert.equal(scrolled.height, top.height, `${label} bar height changed when the glass appeared`);
+  assert.equal(scrolled.borderWidth, top.borderWidth, `${label} bar border width changed when the glass appeared`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled") === "false");
+}
+
 async function assertPhoneBar() {
   const layout = await page.locator(".site-shell-bar").evaluate((bar) => {
     const wordmark = bar.querySelector(".site-shell-wordmark").getBoundingClientRect();
@@ -345,6 +422,7 @@ async function drivePortfolio() {
   await page.goto(indexUrl.href, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
   await assertBackdrop("Portfolio");
+  await assertBarGlass("Portfolio");
 
   const expectedText = [
     "snicol.com",
@@ -607,13 +685,48 @@ async function drivePortfolio() {
   }
 }
 
+async function assertWordmarkKeepsTheBar() {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(new URL("/", origin).href, { waitUntil: "domcontentloaded" });
+  const samples = await page.evaluate(async () => {
+    const frames = [];
+    const start = performance.now();
+    while (performance.now() - start < 2200) {
+      const nav = document.querySelector(".site-shell-nav");
+      const wordmark = document.querySelector(".site-shell-wordmark");
+      if (
+        nav instanceof HTMLElement &&
+        wordmark instanceof HTMLElement &&
+        getComputedStyle(wordmark).fontFamily.includes("Bricolage")
+      ) {
+        frames.push({
+          nav: nav.getBoundingClientRect().left,
+          mark: wordmark.getBoundingClientRect().width,
+          play: document.documentElement.hasAttribute("data-wordmark-play"),
+        });
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    }
+    return frames;
+  });
+  assert.ok(samples.length > 10, "the wordmark bar sample was empty");
+  assert.ok(samples.some((sample) => sample.play), "the wordmark intro did not play");
+  const first = samples[0];
+  for (const sample of samples) {
+    assert.ok(Math.abs(sample.nav - first.nav) <= 1, `top bar nav shifted during the wordmark intro: ${first.nav} to ${sample.nav}`);
+    assert.ok(Math.abs(sample.mark - first.mark) <= 1, `wordmark width changed during the intro: ${first.mark} to ${sample.mark}`);
+  }
+}
+
 async function driveHomePortfolio() {
+  await assertWordmarkKeepsTheBar();
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
   const heading = page.getByRole("heading", {
     name: "I build design systems and front-end platforms at Mayo Clinic Platform.",
   });
   await heading.waitFor();
   await assertBackdrop("Home");
+  await assertBarGlass("Home");
 
   const expectedText = [
     "snicol.com",
@@ -1137,6 +1250,7 @@ async function driveDesign() {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(new URL("/design", origin).href, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  await assertBarGlass("Design");
   const animations = await page.evaluate(() =>
     document.getAnimations().map((animation) => animation.animationName ?? "unnamed"),
   );

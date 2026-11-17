@@ -203,6 +203,57 @@ async function assertResumeFrame(path, title) {
   return desktop.frameWidth;
 }
 
+async function assertAboutReadingOrder() {
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    "light",
+    "About screenshots should be in the light theme",
+  );
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 812 });
+    const order = await page.evaluate(() => {
+      const h1 = document.querySelector("h1");
+      const h2 = document.querySelector("h2");
+      const header = document.querySelector(".resume-header");
+      const layout = document.querySelector(".resume-layout");
+      const sidebar = document.querySelector(".resume-sidebar");
+      const main = document.querySelector(".resume-main");
+      const items = [...document.querySelectorAll(".resume-sidebar ul.resume-contacts > li")].map((item) =>
+        item.textContent.trim(),
+      );
+      return {
+        h1First: document.querySelector("h1, h2") === h1,
+        h1FollowedByH2: (h1.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+        h1InMain: main.contains(h1),
+        listTag: document.querySelector(".resume-sidebar .resume-contacts")?.tagName,
+        items,
+        headerFullWidth: Math.abs(header.getBoundingClientRect().width - layout.getBoundingClientRect().width) < 2,
+        topsAlign: Math.abs(sidebar.getBoundingClientRect().top - main.getBoundingClientRect().top) < 2,
+        nameBeforeContact: h1.getBoundingClientRect().bottom <= sidebar.getBoundingClientRect().top + 1,
+      };
+    });
+    assert.equal(order.h1First, true, `/about h1 should precede every h2 at ${width}px`);
+    assert.equal(order.h1FollowedByH2, true, `/about h1 should come before the first h2 at ${width}px`);
+    assert.equal(order.h1InMain, false, `/about h1 should sit above the columns at ${width}px`);
+    assert.equal(order.listTag, "UL", `/about contacts should be a list at ${width}px`);
+    assert.deepEqual(order.items, [
+      "spencer.nicol@gmail.com",
+      "linkedin.com/in/snicol21",
+      "github.com/snicol21",
+    ]);
+    if (width === 1280) {
+      assert.equal(order.headerFullWidth, true, "the About header should span the frame at 1280px");
+      assert.equal(order.topsAlign, true, "Contact should align with the main column at 1280px");
+    } else {
+      assert.equal(order.nameBeforeContact, true, "the name should come before Contact at 375px");
+    }
+    await page.screenshot({
+      path: `/opt/cursor/artifacts/row60b-about-${width}.png`,
+      fullPage: true,
+    });
+  }
+}
+
 await context.tracing.start({ screenshots: true, snapshots: true });
 try {
   if (feature === "design") {
@@ -837,6 +888,7 @@ async function driveHomePortfolio() {
   const resumeFrameWidth = await assertResumeFrame("/resume", "Resume | snicol.com");
   const aboutFrameWidth = await assertResumeFrame("/about", "About | snicol.com");
   assert.equal(aboutFrameWidth, resumeFrameWidth, "About and Resume should share the frame width");
+  await assertAboutReadingOrder();
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
   await heading.waitFor();
 
@@ -874,7 +926,10 @@ async function driveHomePortfolio() {
   await catalogRow.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
   const rowBefore = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
   await catalogRow.hover();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(
+    (before) => getComputedStyle(document.querySelector(".catalog-row")).backgroundColor !== before,
+    rowBefore,
+  );
   const rowAfter = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
   assert.notEqual(rowBefore, rowAfter, "A catalog row should tint on hover");
   const staticCard = page.locator("[data-slot='card']").first();

@@ -100,7 +100,7 @@
   --backdrop-peak: color-mix(in srgb, var(--snicol-brand-copper) 36%, color-mix(in srgb, var(--brand-sun) 16%, var(--background)));
   --backdrop-cactus: color-mix(in srgb, var(--backdrop-near) 50%, var(--backdrop-mid));
   --backdrop-shade: color-mix(in srgb, var(--snicol-brand-copper) 40%, var(--backdrop-cactus));
-  --backdrop-mesa: color-mix(in srgb, var(--backdrop-far) 50%, var(--backdrop-mid));
+  --backdrop-mesa: color-mix(in srgb, var(--backdrop-far) 62%, var(--backdrop-mid));
   --backdrop-cloud: color-mix(in srgb, var(--background) 78%, var(--backdrop-snow));
   --backdrop-rib: color-mix(in srgb, var(--backdrop-cactus) 80%, black);
   --backdrop-snow: color-mix(in srgb, var(--background) 88%, var(--brand-sun));
@@ -264,7 +264,7 @@ html[data-theme="dark"] .site-backdrop-ground {
   --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
   --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
   --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 22%, var(--background));
-  --backdrop-mesa: color-mix(in srgb, var(--backdrop-mid) 72%, var(--background));
+  --backdrop-mesa: color-mix(in srgb, var(--backdrop-mid) 78%, var(--backdrop-snow));
   --backdrop-snow: color-mix(in srgb, var(--foreground) 62%, var(--brand));
   --backdrop-bird: var(--backdrop-peak);
 }
@@ -307,7 +307,7 @@ html[data-theme="dark"] .site-backdrop-cloud {
     --backdrop-near: color-mix(in srgb, var(--snicol-brand-copper) 34%, var(--background));
     --backdrop-peak: color-mix(in srgb, var(--brand) 16%, var(--background));
     --backdrop-cactus: color-mix(in srgb, var(--snicol-brand-copper) 22%, var(--background));
-    --backdrop-mesa: color-mix(in srgb, var(--backdrop-mid) 72%, var(--background));
+    --backdrop-mesa: color-mix(in srgb, var(--backdrop-mid) 78%, var(--backdrop-snow));
     --backdrop-snow: color-mix(in srgb, var(--foreground) 62%, var(--brand));
     --backdrop-bird: var(--backdrop-peak);
   }

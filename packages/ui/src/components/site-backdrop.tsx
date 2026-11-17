@@ -111,32 +111,23 @@ function Ridges({ place }: { place: Place }) {
       <SceneFrame edge="bottom">
         <path
           className="site-backdrop-peak"
-          d="M0 56 L24 18 L46 40 L88 -44 L112 -12 L148 -36 L186 10 L240 36 L290 48 L338 -24 L366 2 L412 -46 L448 -16 L486 -38 L534 -48 L572 -20 L620 -42 L668 -4 L724 -46 L768 -22 L820 -40 L878 -8 L934 -44 L980 -18 L1036 -38 L1092 -10 L1148 -34 L1200 8 V150 H0 Z"
+          d="M0 72 C50 64 100 56 150 50 L196 2 L248 48 C320 40 390 54 450 46 L512 -2 L580 44 C660 36 740 50 830 40 L912 4 L978 42 C1060 36 1140 48 1200 42 V150 H0 Z"
         />
         <g className="site-backdrop-snow">
-          <path d="M88 -44 L78 -23 L83 -19 L88 -27 L93 -19 L99 -27 L104 -23 Z" />
-          <path d="M148 -36 L131 -24 L136 -22 L141 -27 L147 -22 L152 -27 L158 -24 Z" />
-          <path d="M412 -46 L401 -34 L406 -32 L411 -36 L416 -32 L421 -36 L426 -34 Z" />
-          <path d="M620 -42 L599 -32 L606 -31 L612 -34 L619 -31 L625 -34 L632 -32 Z" />
-          <path d="M724 -46 L710 -35 L717 -34 L723 -37 L730 -34 L737 -37 L743 -35 Z" />
-          <path d="M820 -40 L797 -32 L804 -31 L812 -33 L819 -31 L827 -33 L835 -32 Z" />
-          <path d="M934 -44 L920 -35 L926 -33 L932 -37 L938 -33 L944 -37 L950 -35 Z" />
-          <path d="M1148 -34 L1124 -23 L1131 -22 L1139 -25 L1146 -22 L1154 -25 L1161 -23 Z" />
+          <path d="M186 16 L190 12 L196 2 L202 14 L208 10 L214 18 Z" />
+          <path d="M500 14 L506 8 L512 -2 L518 10 L524 6 L530 16 Z" />
+          <path d="M900 18 L906 12 L912 4 L918 14 L924 10 L932 20 Z" />
         </g>
         <path
           className="site-backdrop-far"
           d="M0 78C110 78 160 36 270 46C390 58 440 22 560 34C690 48 750 18 880 32C1000 46 1080 28 1200 40V180H0Z"
         />
-        <g className="site-backdrop-mesa">
-          <path d="M64 104 L76 46 L176 46 L188 104 Z" />
-          <path d="M448 110 L462 52 L608 52 L622 110 Z" />
-        </g>
         <path
           className="site-backdrop-mid"
           d="M0 108C140 108 210 72 340 84C490 98 560 58 720 74C880 90 960 62 1100 78C1160 86 1184 96 1200 92V180H0Z"
         />
-        <Cloud x={180} y={-4} />
-        <Cloud scale={0.8} x={820} y={-12} />
+        <Cloud scale={0.75} x={330} y={-28} />
+        <Cloud scale={0.7} x={690} y={-24} />
         <g className="site-backdrop-prop">
           <Saguaro cx={210} base={132} scale={0.32} />
           <Saguaro cx={540} base={128} scale={0.28} />
@@ -152,7 +143,7 @@ function Ridges({ place }: { place: Place }) {
         />
         <Saguaro cx={860} base={166} scale={0.96} />
         <g className="site-backdrop-prop">
-          <path className="site-backdrop-agave" d="M760 170 L736 124 L754 158 L758 112 L768 152 L778 112 L782 158 L800 124 Z" />
+          <path className="site-backdrop-agave" d="M748 172 L708 164 L742 170 L714 156 L740 168 L724 150 L738 166 L736 146 L744 166 L756 144 L750 166 L770 150 L756 168 L780 158 L760 170 L788 166 L752 172 Z" />
           <g className="site-backdrop-grass">
             <path d="M800 172 Q803 158 798 152 M800 172 Q794 156 797 148 M800 172 Q808 158 806 150" />
             <path d="M990 170 Q993 158 988 152 M990 170 Q985 156 988 148" />
@@ -184,26 +175,19 @@ function Ridges({ place }: { place: Place }) {
           [1180, 34, 1.1],
         ]}
       />
-      <path className="site-backdrop-moon" d="M1036 24 A12 12 0 1 0 1036 48 A8 8 0 1 1 1036 24 Z" />
-      <Cloud x={90} y={34} />
-      <Cloud scale={0.85} x={560} y={22} />
-      <Cloud scale={0.7} x={900} y={40} />
+      <Cloud x={340} y={22} />
+      <Cloud scale={0.8} x={680} y={18} />
+      <Cloud scale={0.7} x={1124} y={30} />
       <path
         className="site-backdrop-peak"
-        d="M0 168 L70 158 L104 48 L132 16 L158 62 L190 132 L214 146 L332 140 L358 86 L384 108 L422 24 L454 62 L492 40 L528 12 L566 50 L598 22 L640 76 L682 16 L718 48 L756 28 L802 10 L838 44 L876 20 L922 68 L968 18 L1008 46 L1048 12 L1088 38 L1132 18 L1168 52 L1200 88 V190 H0 Z"
+        d="M0 150 C40 140 80 118 112 96 L136 32 L168 94 C210 128 280 140 340 126 C390 108 450 86 478 74 L512 22 L552 76 C630 98 720 86 800 94 C870 78 940 66 980 58 L1024 18 L1068 64 C1120 84 1160 94 1200 98 V190 H0 Z"
       />
       <g className="site-backdrop-snow">
-        <path d="M132 16 L122 28 L125 30 L129 25 L132 30 L135 25 L139 28 Z" />
-        <path d="M422 24 L413 45 L418 49 L423 41 L429 49 L434 41 L440 45 Z" />
-        <path d="M528 12 L516 22 L520 23 L524 20 L529 23 L533 20 L538 22 Z" />
-        <path d="M598 22 L583 36 L588 38 L593 33 L598 38 L603 33 L609 36 Z" />
-        <path d="M682 16 L672 31 L677 34 L682 28 L688 34 L693 28 L699 31 Z" />
-        <path d="M802 10 L780 19 L786 20 L793 17 L799 20 L805 17 L811 19 Z" />
-        <path d="M876 20 L857 32 L863 34 L869 30 L875 34 L881 30 L888 32 Z" />
-        <path d="M968 18 L957 31 L962 33 L968 28 L974 33 L980 28 L986 31 Z" />
-        <path d="M1048 12 L1038 21 L1043 22 L1047 19 L1052 22 L1056 19 L1061 21 Z" />
-        <path d="M1132 18 L1113 27 L1119 28 L1124 25 L1130 28 L1135 25 L1141 27 Z" />
+        <path d="M126 46 L130 40 L136 32 L142 42 L148 38 L156 48 Z" />
+        <path d="M500 38 L506 30 L512 22 L518 32 L524 28 L532 40 Z" />
+        <path d="M1012 34 L1018 26 L1024 18 L1030 28 L1036 24 L1044 36 Z" />
       </g>
+      <path className="site-backdrop-moon" d="M748 20 A12 12 0 1 0 748 44 A8 12 0 1 1 748 20 Z" />
       <Sun cx={250} cy={72} id="site-backdrop-glow" r={28} />
       <path
         className="site-backdrop-far"

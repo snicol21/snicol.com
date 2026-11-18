@@ -281,10 +281,14 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 
 html[data-wordmark-play] .site-shell-wordmark {
   z-index: 2;
-  --wordmark-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --wordmark-collapse: 700ms;
-  --wordmark-leave: 240ms;
-  --wordmark-com: 360ms;
+  --wordmark-ease: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  --wordmark-hold: 600ms;
+  --wordmark-step: 80ms;
+  --wordmark-fade: 80ms;
+  --wordmark-close: 270ms;
+  --wordmark-count: 6;
+  --wordmark-collapse: calc((var(--wordmark-count) - 1) * var(--wordmark-step) + var(--wordmark-fade) + var(--wordmark-close));
+  --wordmark-com: 150ms;
 }
 
 html[data-wordmark-play] .site-shell-wordmark-play {
@@ -322,23 +326,22 @@ html[data-wordmark-measured] .site-shell-wordmark-play [data-motion="leave"] {
   transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0);
 }
 
-html[data-wordmark-go] .site-shell-wordmark-play [data-motion="slide"] {
-  transform: translate3d(var(--to-x, 0px), var(--from-y, 0px), 0);
-  transition: transform var(--wordmark-collapse) var(--wordmark-ease);
-}
+html[data-wordmark-play] .site-shell-wordmark-play [data-i="0"] { --leave-i: 0; }
+html[data-wordmark-play] .site-shell-wordmark-play [data-i="1"] { --leave-i: 1; }
+html[data-wordmark-play] .site-shell-wordmark-play [data-i="2"] { --leave-i: 2; }
+html[data-wordmark-play] .site-shell-wordmark-play [data-i="3"] { --leave-i: 3; }
+html[data-wordmark-play] .site-shell-wordmark-play [data-i="4"] { --leave-i: 4; }
+html[data-wordmark-play] .site-shell-wordmark-play [data-i="5"] { --leave-i: 5; }
 
 html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
   opacity: 0;
-  transform: translate3d(var(--from-x, 0px), calc(var(--from-y, 0px) - 0.45em), 0);
-  transition:
-    transform var(--wordmark-collapse) var(--wordmark-ease),
-    opacity var(--wordmark-leave) var(--wordmark-ease);
+  transition: opacity var(--wordmark-fade) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--leave-i) * var(--wordmark-step));
 }
 
 html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com {
   opacity: 1;
   transform: none;
-  transition: opacity var(--wordmark-com) var(--wordmark-ease) var(--wordmark-collapse);
+  transition: opacity var(--wordmark-com) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--wordmark-collapse));
 }
 
 .site-backdrop,

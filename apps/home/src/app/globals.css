@@ -479,6 +479,34 @@ body {
   margin-top: var(--snicol-space-2);
 }
 
+@media (max-width: 47.999rem) {
+  .about-page .resume-layout {
+    gap: var(--snicol-space-4);
+  }
+
+  .about-page .resume-sidebar,
+  .about-page .resume-main,
+  .about-page .now-hero {
+    display: contents;
+  }
+
+  .about-page .about-photos {
+    order: 1;
+  }
+
+  .about-page .resume-sidebar > .portrait-card {
+    order: 2;
+  }
+
+  .about-page .now-hero > .resume-contacts {
+    order: 3;
+  }
+
+  .about-page .now-list {
+    order: 4;
+  }
+}
+
 @media (min-width: 64rem) {
   .resume-layout {
     grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);

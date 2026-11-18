@@ -211,6 +211,10 @@ test("About reuses the resume frame, columns, and sticky sidebar", () => {
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*position:\s*sticky;/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-main\s*\{[^}]*grid-column:\s*2;/);
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.about-photos\s*\{[^}]*order:\s*1;/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.resume-sidebar > \.portrait-card\s*\{[^}]*order:\s*2;/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.now-hero > \.resume-contacts\s*\{[^}]*order:\s*3;/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.now-list\s*\{[^}]*order:\s*4;/);
 });
 
 test("production hides the Spencer placeholders and keeps the public contact line", () => {

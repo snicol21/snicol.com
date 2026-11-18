@@ -282,13 +282,13 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 html[data-wordmark-play] .site-shell-wordmark {
   z-index: 2;
   --wordmark-ease: cubic-bezier(0.45, 0.05, 0.55, 0.95);
-  --wordmark-hold: 1100ms;
-  --wordmark-step: 150ms;
-  --wordmark-fade: 150ms;
-  --wordmark-close: var(--snicol-duration-spring);
+  --wordmark-hold: 600ms;
+  --wordmark-step: 80ms;
+  --wordmark-fade: 80ms;
+  --wordmark-close: 270ms;
   --wordmark-count: 6;
   --wordmark-collapse: calc((var(--wordmark-count) - 1) * var(--wordmark-step) + var(--wordmark-fade) + var(--wordmark-close));
-  --wordmark-com: 200ms;
+  --wordmark-com: 150ms;
 }
 
 html[data-wordmark-play] .site-shell-wordmark-play {

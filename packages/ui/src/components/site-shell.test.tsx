@@ -573,18 +573,18 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   );
   assert.match(play, /position:\s*absolute/);
   assert.match(play, /--wordmark-ease:\s*cubic-bezier\(0\.45,\s*0\.05,\s*0\.55,\s*0\.95\)/);
-  assert.match(play, /--wordmark-hold:\s*1100ms/);
-  assert.match(play, /--wordmark-step:\s*150ms/);
-  assert.match(play, /--wordmark-fade:\s*150ms/);
-  assert.match(play, /--wordmark-close:\s*var\(--snicol-duration-spring\);/);
+  assert.match(play, /--wordmark-hold:\s*600ms/);
+  assert.match(play, /--wordmark-step:\s*80ms/);
+  assert.match(play, /--wordmark-fade:\s*80ms/);
+  assert.match(play, /--wordmark-close:\s*270ms/);
   assert.match(play, /--wordmark-count:\s*6;/);
   assert.match(
     play,
     /--wordmark-collapse:\s*calc\(\(var\(--wordmark-count\) - 1\) \* var\(--wordmark-step\) \+ var\(--wordmark-fade\) \+ var\(--wordmark-close\)\);/,
   );
-  assert.match(play, /--wordmark-com:\s*200ms/);
+  assert.match(play, /--wordmark-com:\s*150ms/);
   const hold = Number(play.match(/--wordmark-hold:\s*(\d+)ms/)?.[1]);
-  assert.ok(hold >= 1000 && hold <= 1200, `hold ${hold}ms is outside about 1.1s`);
+  assert.ok(hold >= 500 && hold <= 700, `hold ${hold}ms is outside about 0.6s`);
   assert.equal(
     play.includes('html[data-wordmark-go] .site-shell-wordmark-play [data-motion="slide"]'),
     false,
@@ -644,13 +644,13 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
 });
 
 test("a leaving glyph is gone before the next glyph enters its box, and nothing leaves the baseline", () => {
-  const pace = { hold: 1100, step: 150, fade: 150, close: 450, com: 200 };
+  const pace = { hold: 600, step: 80, fade: 80, close: 270, com: 150 };
   assert.ok(springValue(0.58) > 1, "the spring curve should overshoot once");
   assert.equal(closeProgress(0.58), 1);
   assert.ok(comOpacity(wordmarkMotionEnd(6, pace) - 1, 6, pace) === 0);
   assert.equal(comOpacity(wordmarkMotionEnd(6, pace) + pace.com, 6, pace), 1);
   const total = wordmarkMotionEnd(6, pace) + pace.com;
-  assert.ok(total >= 2500 && total <= 2700, `intro total ${total}ms is outside 2.5s to 2.7s`);
+  assert.ok(total >= 1300 && total <= 1500, `intro total ${total}ms is outside 1.3s to 1.5s`);
   const widths = [10, 9, 11, 8, 7, 12];
   const shift = 19;
   const sWidth = 8;

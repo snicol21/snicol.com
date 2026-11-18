@@ -13,7 +13,7 @@ const compiled = transpileModule(source, {
     target: ScriptTarget.ES2022,
   },
 }).outputText;
-const { themeBootstrapScript, themeStorageKey } = await import(
+const { themeBootstrapScript, themeStorageKey, wordmarkSessionKey } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
 
@@ -41,6 +41,21 @@ test("wordmark intro arms only when the reader allows motion", () => {
     assert.equal(dom.window.document.documentElement.hasAttribute("data-wordmark-play"), !reduce);
     dom.window.close();
   }
+});
+
+test("wordmark intro plays once per session on the same origin", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+    runScripts: "outside-only",
+    url: "http://localhost/",
+  });
+  dom.window.matchMedia = () => ({ matches: false });
+  dom.window.eval(themeBootstrapScript);
+  assert.equal(dom.window.document.documentElement.hasAttribute("data-wordmark-play"), true);
+  assert.equal(dom.window.sessionStorage.getItem(wordmarkSessionKey), "1");
+  dom.window.document.documentElement.removeAttribute("data-wordmark-play");
+  dom.window.eval(themeBootstrapScript);
+  assert.equal(dom.window.document.documentElement.hasAttribute("data-wordmark-play"), false);
+  dom.window.close();
 });
 
 test("theme bootstrap leaves the system preference to CSS media queries", () => {

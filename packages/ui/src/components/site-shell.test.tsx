@@ -31,7 +31,7 @@ const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes } = await import("../site-routes");
 const { SiteShell } = await import("./site-shell");
-const { packedX } = await import("./wordmark-intro");
+const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOffset, packedX, springValue, wordmarkClickStays, wordmarkFrames, wordmarkMotionEnd } = await import("./wordmark-intro");
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const shellCss = readFileSync(new URL("../styles/site-shell.css", import.meta.url), "utf8");
@@ -573,24 +573,25 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   );
   assert.match(play, /position:\s*absolute/);
   assert.match(play, /--wordmark-ease:\s*cubic-bezier\(0\.45,\s*0\.05,\s*0\.55,\s*0\.95\)/);
-  assert.match(play, /--wordmark-hold:\s*1400ms/);
-  assert.match(play, /--wordmark-step:\s*200ms/);
-  assert.match(play, /--wordmark-leave:\s*500ms/);
+  assert.match(play, /--wordmark-hold:\s*1100ms/);
+  assert.match(play, /--wordmark-step:\s*150ms/);
+  assert.match(play, /--wordmark-fade:\s*150ms/);
+  assert.match(play, /--wordmark-close:\s*var\(--snicol-duration-spring\);/);
   assert.match(play, /--wordmark-count:\s*6;/);
   assert.match(
     play,
-    /--wordmark-collapse:\s*calc\(\(var\(--wordmark-count\) - 1\) \* var\(--wordmark-step\) \+ var\(--wordmark-leave\)\);/,
+    /--wordmark-collapse:\s*calc\(\(var\(--wordmark-count\) - 1\) \* var\(--wordmark-step\) \+ var\(--wordmark-fade\) \+ var\(--wordmark-close\)\);/,
   );
-  assert.match(play, /--wordmark-com:\s*400ms/);
+  assert.match(play, /--wordmark-com:\s*200ms/);
   const hold = Number(play.match(/--wordmark-hold:\s*(\d+)ms/)?.[1]);
-  assert.ok(hold >= 1200 && hold <= 1500, `hold ${hold}ms is outside 1.2s to 1.5s`);
+  assert.ok(hold >= 1000 && hold <= 1200, `hold ${hold}ms is outside about 1.1s`);
   assert.equal(
     play.includes('html[data-wordmark-go] .site-shell-wordmark-play [data-motion="slide"]'),
     false,
   );
   assert.match(
     play,
-    /transition:\s*opacity var\(--wordmark-leave\) var\(--wordmark-ease\) calc\(var\(--wordmark-hold\) \+ var\(--leave-i\) \* var\(--wordmark-step\)\);/,
+    /transition:\s*opacity var\(--wordmark-fade\) var\(--wordmark-ease\) calc\(var\(--wordmark-hold\) \+ var\(--leave-i\) \* var\(--wordmark-step\)\);/,
   );
   assert.match(
     play,
@@ -642,25 +643,88 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   cleanup();
 });
 
-test("later letters stay with nicol until those letters themselves leave", () => {
-  const pace = { hold: 1400, step: 200, leave: 500 };
-  const widths = [10, 10, 10, 10, 10, 10];
-  const shift = 4;
-  const nicolFrom = 120;
-  const nicolTo = 64;
-  const end = pace.hold + (widths.length - 1) * pace.step + pace.leave;
+test("a leaving glyph is gone before the next glyph enters its box, and nothing leaves the baseline", () => {
+  const pace = { hold: 1100, step: 150, fade: 150, close: 450, com: 200 };
+  assert.ok(springValue(0.58) > 1, "the spring curve should overshoot once");
+  assert.equal(closeProgress(0.58), 1);
+  assert.ok(comOpacity(wordmarkMotionEnd(6, pace) - 1, 6, pace) === 0);
+  assert.equal(comOpacity(wordmarkMotionEnd(6, pace) + pace.com, 6, pace), 1);
+  const total = wordmarkMotionEnd(6, pace) + pace.com;
+  assert.ok(total >= 2500 && total <= 2700, `intro total ${total}ms is outside 2.5s to 2.7s`);
+  const widths = [10, 9, 11, 8, 7, 12];
+  const shift = 19;
+  const sWidth = 8;
+  const sFrom = 0;
+  const letterFrom: number[] = [];
+  let cursor = sWidth;
+  for (const width of widths) {
+    letterFrom.push(cursor);
+    cursor += width;
+  }
+  const nicolFrom = cursor;
+  const sTo = sFrom + shift;
+  const nicolTo = nicolFrom + shift - widths.reduce((sum, width) => sum + width, 0);
+  const left = (index: number | "s" | "nicol", time: number) => {
+    if (index === "s") return packedX(time, sFrom, widths, 0, shift, pace, sTo);
+    if (index === "nicol") return packedX(time, nicolFrom, widths, widths.length, shift, pace, nicolTo);
+    return packedX(time, letterFrom[index] ?? 0, widths, index, shift, pace);
+  };
+  const end = wordmarkMotionEnd(widths.length, pace);
   assert.equal(packedX(0, nicolFrom, widths, widths.length, shift, pace, nicolTo), nicolFrom);
-  assert.equal(packedX(pace.hold, nicolFrom, widths, widths.length, shift, pace, nicolTo), nicolFrom);
   assert.equal(packedX(end, nicolFrom, widths, widths.length, shift, pace, nicolTo), nicolTo);
-  const early = pace.hold + 400;
-  const rEarly = packedX(early, 100, widths, 5, shift, pace) - 100;
-  const nicolEarly = packedX(early, nicolFrom, widths, widths.length, shift, pace, nicolTo) - nicolFrom;
-  assert.ok(Math.abs(rEarly - nicolEarly) < 0.01, `r moved ${rEarly} and nicol moved ${nicolEarly} before r left`);
-  const mid = pace.hold + 5 * pace.step + pace.leave / 2;
-  const extra = packedX(mid, nicolFrom, widths, widths.length, shift, pace, nicolTo)
-    - nicolFrom
-    - (packedX(mid, 100, widths, 5, shift, pace) - 100);
-  assert.ok(extra < 0 && extra > -10, `nicol closed ${extra}px of r while r was still leaving`);
+  assert.equal(packedX(end, sFrom, widths, 0, shift, pace, sTo), sTo);
+
+  for (let time = 0; time <= end; time += 10) {
+    for (let index = 0; index < widths.length; index += 1) {
+      const opacity = leavingOpacity(time, index, pace);
+      if (opacity <= 0.02) continue;
+      assert.equal(
+        packOffset(time, widths, index + 1, pace) - packOffset(time, widths, index, pace),
+        0,
+        `letter ${index} still at opacity ${opacity} while its gap is already closing at ${time}ms`,
+      );
+      const mine = left(index, time);
+      const next = index + 1 < widths.length ? left(index + 1, time) : left("nicol", time);
+      assert.ok(
+        next + 0.05 >= mine + (widths[index] ?? 0),
+        `letter ${index} overlaps the next glyph at ${time}ms`,
+      );
+    }
+    const firstOpacity = leavingOpacity(time, 0, pace);
+    if (firstOpacity > 0.02) {
+      assert.ok(left(0, time) + 0.05 >= left("s", time) + sWidth, `s overlaps p at ${time}ms`);
+    }
+  }
+
+  const frames = wordmarkFrames(12, 30, widths, 3, shift, pace);
+  for (const frame of frames) {
+    assert.match(String(frame.transform), /, 30px, 0\)$/);
+  }
+});
+
+test("a plain click on the current page replays the wordmark, and other clicks still navigate", () => {
+  assert.equal(isPlainWordmarkClick({ button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, detail: 1 }), true);
+  assert.equal(isPlainWordmarkClick({ button: 0, metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, detail: 1 }), false);
+  assert.equal(isPlainWordmarkClick({ button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, detail: 0 }), false);
+  assert.equal(wordmarkClickStays("/", "", "/", "http://localhost/"), true);
+  assert.equal(wordmarkClickStays("/portfolio", "", "/", "http://localhost/portfolio"), false);
+
+  render(<SiteShell activeSection="home">{null}</SiteShell>);
+  const link = screen.getByRole("link", { name: "snicol.com, home" });
+  const plain = new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0, detail: 1 });
+  link.dispatchEvent(plain);
+  assert.equal(plain.defaultPrevented, true);
+  assert.equal(link.getAttribute("href"), "/");
+  cleanup();
+
+  setReducedMotion(true);
+  render(<SiteShell activeSection="home">{null}</SiteShell>);
+  const reducedLink = screen.getByRole("link", { name: "snicol.com, home" });
+  const reducedClick = new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0, detail: 1 });
+  reducedLink.dispatchEvent(reducedClick);
+  assert.equal(reducedClick.defaultPrevented, false);
+  cleanup();
+  setReducedMotion(false);
 });
 
 test("a failed or unreadable session check stays signed out", async () => {

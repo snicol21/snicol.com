@@ -282,12 +282,13 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 html[data-wordmark-play] .site-shell-wordmark {
   z-index: 2;
   --wordmark-ease: cubic-bezier(0.45, 0.05, 0.55, 0.95);
-  --wordmark-hold: 1400ms;
-  --wordmark-step: 200ms;
-  --wordmark-leave: 500ms;
+  --wordmark-hold: 1100ms;
+  --wordmark-step: 150ms;
+  --wordmark-fade: 150ms;
+  --wordmark-close: var(--snicol-duration-spring);
   --wordmark-count: 6;
-  --wordmark-collapse: calc((var(--wordmark-count) - 1) * var(--wordmark-step) + var(--wordmark-leave));
-  --wordmark-com: 400ms;
+  --wordmark-collapse: calc((var(--wordmark-count) - 1) * var(--wordmark-step) + var(--wordmark-fade) + var(--wordmark-close));
+  --wordmark-com: 200ms;
 }
 
 html[data-wordmark-play] .site-shell-wordmark-play {
@@ -334,7 +335,7 @@ html[data-wordmark-play] .site-shell-wordmark-play [data-i="5"] { --leave-i: 5; 
 
 html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
   opacity: 0;
-  transition: opacity var(--wordmark-leave) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--leave-i) * var(--wordmark-step));
+  transition: opacity var(--wordmark-fade) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--leave-i) * var(--wordmark-step));
 }
 
 html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com {

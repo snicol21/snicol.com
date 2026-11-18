@@ -364,14 +364,15 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
   const darkAlphas = [...tokenCss.matchAll(/--snicol-bar-alpha:\s*(\d+)%;/g)].slice(1).map((match) => Number(match[1]));
   assert.equal(lightAlpha, 64);
-  assert.deepEqual(darkAlphas, [68, 68]);
+  assert.deepEqual(darkAlphas, [78, 78]);
   assert.ok(lightAlpha >= 55 && lightAlpha <= 70);
   for (const darkAlpha of darkAlphas) {
-    assert.ok(darkAlpha >= 55 && darkAlpha <= 70);
-    assert.ok(Math.abs(darkAlpha - lightAlpha) <= 5);
+    assert.ok(darkAlpha >= 74);
   }
   assert.match(lightTokens, /--snicol-bar-blur:\s*28px;/);
   assert.match(lightTokens, /--snicol-bar-saturate:\s*1\.8;/);
+  assert.equal(tokenCss.match(/--snicol-bar-saturate:\s*1\.2;/g)?.length, 2);
+  assert.doesNotMatch(lightTokens, /--snicol-bar-saturate:\s*1\.2;/);
   assert.match(lightTokens, /--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.7\);/);
   assert.equal(tokenCss.match(/--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.34\);/g)?.length, 2);
   assert.equal(tokenCss.match(/--snicol-bar-blur:/g)?.length, 1);

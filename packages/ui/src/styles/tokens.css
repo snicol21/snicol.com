@@ -143,7 +143,8 @@
   --status-caution: #ffd184;
   --status-negative: #ffa1c6;
   --page-light: #2e3037;
-  --snicol-bar-alpha: 68%;
+  --snicol-bar-alpha: 78%;
+  --snicol-bar-saturate: 1.2;
   --snicol-bar-sheen: rgb(255 255 255 / 0.34);
 }
 }
@@ -188,7 +189,8 @@
     --status-caution: #ffd184;
     --status-negative: #ffa1c6;
     --page-light: #2e3037;
-    --snicol-bar-alpha: 68%;
+    --snicol-bar-alpha: 78%;
+    --snicol-bar-saturate: 1.2;
     --snicol-bar-sheen: rgb(255 255 255 / 0.34);
   }
 }

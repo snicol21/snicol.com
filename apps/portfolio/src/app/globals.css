@@ -33,8 +33,30 @@ body {
 }
 
 .portfolio-header {
-  max-width: 760px;
+  display: flex;
+  align-items: center;
+  gap: var(--snicol-space-6);
+  max-width: 60rem;
   padding: clamp(56px, 8vw, 104px) 0 clamp(52px, 7vw, 84px);
+}
+
+.portfolio-intro {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 760px;
+}
+
+.portfolio-portrait {
+  width: 7.5rem;
+  flex: none;
+  transform: rotate(2deg);
+}
+
+.portrait-card {
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .portfolio-mark {
@@ -269,12 +291,19 @@ h1 {
   margin-top: 22px;
 }
 
+@media (min-width: 640px) {
+  .portfolio-portrait {
+    width: 11.25rem;
+  }
+}
+
 @media (max-width: 640px) {
   .portfolio-shell {
     padding-block: 22px 28px;
   }
 
   .portfolio-header {
+    align-items: flex-start;
     padding: 56px 0 60px;
   }
 

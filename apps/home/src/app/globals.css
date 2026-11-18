@@ -34,6 +34,36 @@ body {
   gap: var(--snicol-space-6);
 }
 
+.hero-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--snicol-space-4);
+  min-width: 0;
+}
+
+.hero-intro-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--snicol-space-6);
+}
+
+.hero-avatar {
+  width: var(--snicol-space-16);
+  height: var(--snicol-space-16);
+  flex: none;
+  border-radius: var(--snicol-radius-pill);
+  box-shadow: 0 0 0 2px var(--border);
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+.portrait-card {
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 .hero h1,
 .lede,
 .portal,
@@ -160,13 +190,95 @@ body {
   font-weight: var(--snicol-font-weight-medium);
 }
 
-.about-placeholder-photo {
-  width: 100%;
-  min-height: 12rem;
+.about-bio,
+.about-personal,
+.now-layout,
+.now-photos,
+.not-found-scene {
+  display: grid;
+  min-width: 0;
+  gap: var(--snicol-space-4);
+}
+
+.about-personal-copy {
+  margin: 0;
+}
+
+.not-found-scene {
+  align-items: center;
+  justify-items: start;
+}
+
+.not-found-photo {
+  width: min(100%, 12rem);
+}
+
+.not-found p.not-found-line {
+  display: block;
+  min-width: 0;
+  max-width: 28rem;
+}
+
+.now-layout {
+  max-width: 65ch;
+}
+
+.now-photos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .about-page .now-card {
   min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .not-found-scene {
+    grid-template-columns: 9rem minmax(0, 24rem);
+  }
+
+  .not-found-photo {
+    width: 100%;
+  }
+}
+
+@media (min-width: 50rem) {
+  .about-personal {
+    grid-template-columns: 11rem minmax(0, 1fr) 11rem;
+    grid-template-areas: "fishing copy stadium";
+    align-items: center;
+  }
+
+  .about-photo-fishing {
+    grid-area: fishing;
+  }
+
+  .about-photo-stadium {
+    grid-area: stadium;
+  }
+
+  .about-personal-copy {
+    grid-area: copy;
+  }
+}
+
+@media (min-width: 64rem) {
+  .now-layout {
+    max-width: none;
+    grid-template-columns: minmax(0, 38rem) minmax(16rem, 1fr);
+    align-items: start;
+    gap: var(--snicol-space-6);
+  }
+
+  .now-hero,
+  .now-list {
+    grid-column: 1;
+  }
+
+  .now-photos {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
 }
 
 @media (min-width: 640px) {

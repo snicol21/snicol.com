@@ -1,4 +1,6 @@
 import { siteRouteLabel } from "@snicol/ui/site-routes";
+import { FramedPhoto } from "@/components/framed-photo";
+import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
 export const metadata = siteMetadata.sitePageMetadata("Now", {
@@ -22,15 +24,21 @@ const entries = [
   },
 ] as const;
 
+const nowPhotoSizes = "(min-width: 64rem) 14rem, calc((100vw - 4rem) / 2)";
+
 export default function NowPage() {
   return (
     <main className="resume">
-      <div className="resume-column">
+      <div className="now-layout">
         <header className="now-hero">
           <p className="section-label">Last updated November 15, 2026</p>
           <h1>What I&apos;m building</h1>
           <p className="lede">A short list of what has my attention right now.</p>
         </header>
+        <div className="now-photos">
+          <FramedPhoto photo={homePortraits.cardshow} sizes={nowPhotoSizes} />
+          <FramedPhoto photo={homePortraits.pumpkin} sizes={nowPhotoSizes} />
+        </div>
         <div className="now-list">
           {entries.map((entry) => (
             <article className="now-card" key={entry.href}>

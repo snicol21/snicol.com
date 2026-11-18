@@ -1,4 +1,6 @@
 import { CardLink } from "@snicol/ui/components/ui/card";
+import { Image } from "@/components/site-image";
+import { homePortraits } from "@/content/portraits";
 
 type PortalCard =
   | {
@@ -50,10 +52,23 @@ export default function Home() {
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
-          <p className="section-label">Spencer Nicol</p>
-          <h1 id="home-title">
-            I build design systems and front-end platforms at Mayo Clinic Platform.
-          </h1>
+          <div className="hero-intro">
+            <Image
+              alt={homePortraits.gym.alt}
+              className="hero-avatar"
+              height={64}
+              priority
+              sizes="64px"
+              src={homePortraits.gym.src}
+              width={64}
+            />
+            <div className="hero-intro-copy">
+              <p className="section-label">Spencer Nicol</p>
+              <h1 id="home-title">
+                I build design systems and front-end platforms at Mayo Clinic Platform.
+              </h1>
+            </div>
+          </div>
           <p className="lede">
             Off the clock I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
             biggest fan on the soccer sideline. I still play indoor soccer too, just

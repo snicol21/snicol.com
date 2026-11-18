@@ -102,7 +102,12 @@ test("About uses the shared page frame and only marks missing personal content",
       assert.equal(card.classList.contains("snicol-press"), false);
     }
 
-    const bio = screen.getByText(/I've spent more than a decade/);
+    const splitAt = intro.indexOf(" Off the clock");
+    const workBio = intro.slice(0, splitAt);
+    const personalBio = intro.slice(splitAt + 1);
+    assert.equal(screen.getByText(workBio).textContent, workBio);
+    assert.equal(screen.getByText(personalBio).textContent, personalBio);
+    const bio = screen.getByText(workBio);
     const resumeLink = screen.getByRole("link", { name: "See my resume" });
     assert.ok(
       (bio.compareDocumentPosition(resumeLink) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
@@ -146,12 +151,28 @@ test("About uses the shared page frame and only marks missing personal content",
       "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
     );
 
-    assert.equal(screen.getByText(intro).textContent, intro);
+    for (const [name, src] of [
+      ["Illustration of Spencer with his family beside a lake in autumn", "spencer_family_cartoon.jpg"],
+      ["Illustration of Spencer and his son laughing over a fish on a dock", "spencer_fishing_cartoon.jpg"],
+      ["Illustration of Spencer and his son at a soccer stadium", "spencer_stadium_cartoon.jpg"],
+    ] as const) {
+      const image = screen.getByRole("img", { name });
+      assert.equal(image.getAttribute("alt"), name);
+      assert.match(image.getAttribute("src") ?? "", new RegExp(src));
+    }
+    assert.equal(
+      screen.getByRole("img", { name: "Illustration of Spencer with his family beside a lake in autumn" }).getAttribute("loading"),
+      null,
+    );
+    assert.equal(
+      screen.getByRole("img", { name: "Illustration of Spencer and his son at a soccer stadium" }).getAttribute("loading"),
+      "lazy",
+    );
 
     const placeholders = container.querySelectorAll("[data-todo='spencer']");
     assert.deepEqual(
       [...placeholders].map((node) => node.getAttribute("data-placeholder")),
-      ["contact", "photo"],
+      ["contact"],
     );
     for (const placeholder of placeholders) {
       assert.match(placeholder.textContent ?? "", /TODO\(spencer\)/);
@@ -189,7 +210,9 @@ test("production hides the Spencer placeholders and keeps the public contact lin
     assert.equal(container.querySelectorAll("[data-todo='spencer']").length, 0);
     assert.equal(screen.queryByText("TODO(spencer)"), null);
     assert.equal(screen.queryByText("Personal intro"), null);
-    assert.equal(screen.getByText(intro).textContent, intro);
+    const splitAt = intro.indexOf(" Off the clock");
+    assert.equal(screen.getByText(intro.slice(0, splitAt)).textContent, intro.slice(0, splitAt));
+    assert.equal(screen.getByText(intro.slice(splitAt + 1)).textContent, intro.slice(splitAt + 1));
     assert.equal(screen.queryByText("Photo"), null);
     assert.equal(screen.queryByText("Preferred contact"), null);
     const contact = screen.getByRole("heading", { name: "Contact", level: 2 }).closest("[data-slot='card']");

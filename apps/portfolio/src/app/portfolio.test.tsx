@@ -89,6 +89,13 @@ test("the portfolio lists the six cards and drops the seed mark", () => {
     "/automated-insights",
   );
   assert.equal(document.querySelector("img[src*='seed-mark']"), null);
+  const suit = screen.getByRole("img", {
+    name: "Illustration of Spencer winking in a suit, jacket over his shoulder",
+  });
+  assert.equal(suit.getAttribute("alt"), "Illustration of Spencer winking in a suit, jacket over his shoulder");
+  assert.match(decodeURIComponent(suit.getAttribute("src") ?? ""), /\/portfolio\/spencer_suit_cartoon\.jpg/);
+  assert.equal(suit.closest("a"), null);
+  assert.equal(suit.getAttribute("loading"), "lazy");
   const primary = screen.getByRole("navigation", { name: "Primary" });
   assert.equal(primary.querySelector('a[aria-current="page"]')?.textContent, "Portfolio");
 });

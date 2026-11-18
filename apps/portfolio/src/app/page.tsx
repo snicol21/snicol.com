@@ -1,18 +1,42 @@
 import Link from "next/link";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { Image } from "@/components/site-image";
+import { Card } from "@snicol/ui/components/ui/card";
 import { Separator } from "@snicol/ui/components/ui/separator";
 import { workProjects } from "../content/projects";
+
+const suitPortrait = {
+  // Portfolio public files are served under basePath. next/image fetches this path.
+  src: "/portfolio/spencer_suit_cartoon.jpg",
+  width: 864,
+  height: 1152,
+  alt: "Illustration of Spencer winking in a suit, jacket over his shoulder",
+} as const;
 
 export default function Portfolio() {
   return (
     <main className="portfolio-shell">
       <header className="portfolio-header">
-        <p className="section-label">Selected portfolio</p>
-        <h1>Useful things, made with care.</h1>
-        <p className="lede">
-          A small selection of digital products and systems shaped around
-          people, not process.
-        </p>
+        <div className="portfolio-intro">
+          <p className="section-label">Selected portfolio</p>
+          <h1>Useful things, made with care.</h1>
+          <p className="lede">
+            A small selection of digital products and systems shaped around
+            people, not process.
+          </p>
+        </div>
+        <div className="portfolio-portrait">
+          <Card className="portrait-card gap-0 overflow-hidden p-0">
+            <Image
+              alt={suitPortrait.alt}
+              height={suitPortrait.height}
+              sizes="(min-width: 40rem) 180px, 120px"
+              src={suitPortrait.src}
+              style={{ display: "block", width: "100%", height: "auto" }}
+              width={suitPortrait.width}
+            />
+          </Card>
+        </div>
       </header>
 
       <section className="projects" aria-labelledby="projects-title">

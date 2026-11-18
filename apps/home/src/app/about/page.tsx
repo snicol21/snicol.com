@@ -1,5 +1,7 @@
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
+import { FramedPhoto } from "@/components/framed-photo";
+import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
 export const metadata = siteMetadata.sitePageMetadata("About", {
@@ -8,24 +10,16 @@ export const metadata = siteMetadata.sitePageMetadata("About", {
   path: "/about",
 });
 
-type AboutPlaceholderKind = "photo" | "contact";
-
 function AboutPlaceholder({
-  todo,
   title,
   note,
 }: {
   /** TODO(spencer): replace this placeholder with the real content. */
-  todo: AboutPlaceholderKind;
   title: string;
   note: string;
 }) {
   return (
-    <aside
-      className={todo === "photo" ? "about-placeholder about-placeholder-photo" : "about-placeholder"}
-      data-placeholder={todo}
-      data-todo="spencer"
-    >
+    <aside className="about-placeholder" data-placeholder="contact" data-todo="spencer">
       <p className="section-label">TODO(spencer)</p>
       <p className="about-placeholder-title">{title}</p>
       <p>{note}</p>
@@ -83,6 +77,12 @@ export default function AboutPage() {
           </p>
         </div>
       </header>
+      <FramedPhoto
+        className="about-lead"
+        photo={homePortraits.family}
+        priority
+        sizes="(min-width: 70rem) 67rem, calc(100vw - 3rem)"
+      />
       <div className="resume-layout">
         <aside className="resume-sidebar">
           <Card className="now-card">
@@ -101,7 +101,6 @@ export default function AboutPage() {
               <AboutPlaceholder
                 note="Name the contact method Spencer wants people to use. Email, LinkedIn, and GitHub are already public on the resume."
                 title="Preferred contact"
-                todo="contact"
               />
             ) : null}
           </Card>
@@ -110,15 +109,31 @@ export default function AboutPage() {
         <div className="resume-main">
           <div className="now-hero">
             <aside className="font-hand home-aside">From Salt Lake City.</aside>
-            <p>
-              I&apos;ve spent more than a decade building software in healthcare, from
-              data architecture to full-stack web apps. I like finding simple answers
-              to complex problems, and letting the computer do the work it should. I
-              build design systems and front-end platforms at Mayo Clinic Platform.
-              Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
-              biggest fan on the soccer sideline. I still play indoor soccer too.
-              I&apos;m quick, just older and a little short on wind.
-            </p>
+            <div className="about-bio">
+              <p>
+                I&apos;ve spent more than a decade building software in healthcare, from
+                data architecture to full-stack web apps. I like finding simple answers
+                to complex problems, and letting the computer do the work it should. I
+                build design systems and front-end platforms at Mayo Clinic Platform.
+              </p>
+              <div className="about-personal">
+                <p className="about-personal-copy">
+                  Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
+                  biggest fan on the soccer sideline. I still play indoor soccer too.
+                  I&apos;m quick, just older and a little short on wind.
+                </p>
+                <FramedPhoto
+                  className="about-photo about-photo-fishing"
+                  photo={homePortraits.fishing}
+                  sizes="(min-width: 50rem) 11rem, calc(100vw - 3rem)"
+                />
+                <FramedPhoto
+                  className="about-photo about-photo-stadium"
+                  photo={homePortraits.stadium}
+                  sizes="(min-width: 50rem) 11rem, calc(100vw - 3rem)"
+                />
+              </div>
+            </div>
             <p className="resume-contacts">
               {pageLinks.map((link, index) => (
                 <span key={link.href}>
@@ -129,14 +144,6 @@ export default function AboutPage() {
                 </span>
               ))}
             </p>
-            {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
-            {showPlaceholders ? (
-              <AboutPlaceholder
-                note="Add a photo of Spencer. The site has drawings and project motifs, and no portrait."
-                title="Photo"
-                todo="photo"
-              />
-            ) : null}
           </div>
 
           <div className="now-list">

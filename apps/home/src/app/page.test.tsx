@@ -110,6 +110,14 @@ test("Home opens with Spencer's intro and portal cards, without page-level shell
     assert.equal(link.parentElement?.tagName, "LI");
   }
 
+  const avatar = screen.getByRole("img", {
+    name: "Illustration of Spencer in a gym, glancing to the side",
+  });
+  assert.equal(avatar.getAttribute("alt"), "Illustration of Spencer in a gym, glancing to the side");
+  assert.match(avatar.getAttribute("src") ?? "", /spencer_gym_cartoon\.jpg/);
+  assert.equal(avatar.getAttribute("loading"), null);
+  assert.equal(avatar.closest("[data-slot='card']"), null);
+
   assert.equal(screen.queryByRole("contentinfo"), null);
   assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);
   assert.equal(document.querySelector(".wasatch-scene, .wasatch-skier"), null);

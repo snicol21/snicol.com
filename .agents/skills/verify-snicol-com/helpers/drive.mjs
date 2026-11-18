@@ -807,7 +807,7 @@ async function driveHomePortfolio() {
   assert.equal(await page.title(), "Spencer Nicol | snicol.com");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
-    "Spencer Nicol is a software engineer in Salt Lake City with an eye for design and a passion for automation.",
+    "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City.",
   );
   const portal = page.locator("ul.portal");
   assert.equal(await portal.getByRole("link", { name: "Portfolio" }).getAttribute("href"), "/portfolio");

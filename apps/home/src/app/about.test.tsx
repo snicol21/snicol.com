@@ -102,7 +102,8 @@ test("About uses the shared page frame and only marks missing personal content",
       assert.equal(card.classList.contains("snicol-press"), false);
     }
 
-    const bio = screen.getByText(/I've spent more than a decade/);
+    assert.equal(screen.getByText(intro).textContent, intro);
+    const bio = screen.getByText(intro);
     const resumeLink = screen.getByRole("link", { name: "See my resume" });
     assert.ok(
       (bio.compareDocumentPosition(resumeLink) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
@@ -146,12 +147,28 @@ test("About uses the shared page frame and only marks missing personal content",
       "Managed ward leaders' calendars with Calendly and started a booking site so members could schedule their own appointments.",
     );
 
-    assert.equal(screen.getByText(intro).textContent, intro);
+    for (const [name, src] of [
+      ["Illustration of Spencer with his family beside a lake in autumn", "spencer_family_cartoon.jpg"],
+      ["Illustration of Spencer and his son laughing over a fish on a dock", "spencer_fishing_cartoon.jpg"],
+      ["Illustration of Spencer and his son at a soccer stadium", "spencer_stadium_cartoon.jpg"],
+    ] as const) {
+      const image = screen.getByRole("img", { name });
+      assert.equal(image.getAttribute("alt"), name);
+      assert.match(image.getAttribute("src") ?? "", new RegExp(src));
+    }
+    assert.equal(
+      screen.getByRole("img", { name: "Illustration of Spencer with his family beside a lake in autumn" }).getAttribute("loading"),
+      null,
+    );
+    assert.equal(
+      screen.getByRole("img", { name: "Illustration of Spencer and his son at a soccer stadium" }).getAttribute("loading"),
+      "lazy",
+    );
 
     const placeholders = container.querySelectorAll("[data-todo='spencer']");
     assert.deepEqual(
       [...placeholders].map((node) => node.getAttribute("data-placeholder")),
-      ["contact", "photo"],
+      ["contact"],
     );
     for (const placeholder of placeholders) {
       assert.match(placeholder.textContent ?? "", /TODO\(spencer\)/);

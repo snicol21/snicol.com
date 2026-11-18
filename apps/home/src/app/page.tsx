@@ -1,4 +1,6 @@
 import { CardLink } from "@snicol/ui/components/ui/card";
+import { Image } from "@/components/site-image";
+import { homePortraits } from "@/content/portraits";
 
 type PortalCard =
   | {
@@ -50,7 +52,18 @@ export default function Home() {
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
-          <p className="section-label">Spencer Nicol</p>
+          <div className="hero-eyebrow">
+            <Image
+              alt={homePortraits.gym.alt}
+              className="hero-avatar"
+              height={48}
+              priority
+              sizes="48px"
+              src={homePortraits.gym.src}
+              width={48}
+            />
+            <p className="section-label">Spencer Nicol</p>
+          </div>
           <h1 id="home-title">
             I build design systems and front-end platforms at Mayo Clinic Platform.
           </h1>

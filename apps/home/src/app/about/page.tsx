@@ -1,5 +1,7 @@
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
+import { FramedPhoto } from "@/components/framed-photo";
+import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
 export const metadata = siteMetadata.sitePageMetadata("About", {
@@ -8,24 +10,16 @@ export const metadata = siteMetadata.sitePageMetadata("About", {
   path: "/about",
 });
 
-type AboutPlaceholderKind = "photo" | "contact";
-
 function AboutPlaceholder({
-  todo,
   title,
   note,
 }: {
   /** TODO(spencer): replace this placeholder with the real content. */
-  todo: AboutPlaceholderKind;
   title: string;
   note: string;
 }) {
   return (
-    <aside
-      className={todo === "photo" ? "about-placeholder about-placeholder-photo" : "about-placeholder"}
-      data-placeholder={todo}
-      data-todo="spencer"
-    >
+    <aside className="about-placeholder" data-placeholder="contact" data-todo="spencer">
       <p className="section-label">TODO(spencer)</p>
       <p className="about-placeholder-title">{title}</p>
       <p>{note}</p>
@@ -83,6 +77,13 @@ export default function AboutPage() {
           </p>
         </div>
       </header>
+      <FramedPhoto
+        framed
+        className="about-lead"
+        photo={homePortraits.family}
+        priority
+        sizes="(min-width: 70rem) 67rem, calc(100vw - 3rem)"
+      />
       <div className="resume-layout">
         <aside className="resume-sidebar">
           <Card className="now-card">
@@ -101,7 +102,6 @@ export default function AboutPage() {
               <AboutPlaceholder
                 note="Name the contact method Spencer wants people to use. Email, LinkedIn, and GitHub are already public on the resume."
                 title="Preferred contact"
-                todo="contact"
               />
             ) : null}
           </Card>
@@ -119,6 +119,16 @@ export default function AboutPage() {
               biggest fan on the soccer sideline. I still play indoor soccer too.
               I&apos;m quick, just older and a little short on wind.
             </p>
+            <div className="about-photos">
+              <FramedPhoto
+                photo={homePortraits.fishing}
+                sizes="(min-width: 40rem) 24rem, calc(100vw - 3rem)"
+              />
+              <FramedPhoto
+                photo={homePortraits.stadium}
+                sizes="(min-width: 40rem) 24rem, calc(100vw - 3rem)"
+              />
+            </div>
             <p className="resume-contacts">
               {pageLinks.map((link, index) => (
                 <span key={link.href}>
@@ -129,14 +139,6 @@ export default function AboutPage() {
                 </span>
               ))}
             </p>
-            {/* TODO(spencer): a photo. The site has no portrait. Hidden when VERCEL_ENV is production. */}
-            {showPlaceholders ? (
-              <AboutPlaceholder
-                note="Add a photo of Spencer. The site has drawings and project motifs, and no portrait."
-                title="Photo"
-                todo="photo"
-              />
-            ) : null}
           </div>
 
           <div className="now-list">

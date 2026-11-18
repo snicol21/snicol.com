@@ -34,6 +34,55 @@ body {
   gap: var(--snicol-space-6);
 }
 
+.hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--snicol-space-3);
+  min-width: 0;
+}
+
+.hero-avatar {
+  width: var(--snicol-space-12);
+  height: var(--snicol-space-12);
+  flex: none;
+  border-radius: var(--snicol-radius-pill);
+  box-shadow: 0 0 0 2px var(--border);
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+.portrait-card {
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.portrait-frame {
+  position: relative;
+  width: 100%;
+}
+
+.about-lead {
+  display: block;
+}
+
+.about-lead .portrait-frame {
+  aspect-ratio: 16 / 9;
+}
+
+.portrait-frame-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about-lead .portrait-frame-img {
+  object-position: center 28%;
+}
+
 .hero h1,
 .lede,
 .portal,
@@ -160,13 +209,75 @@ body {
   font-weight: var(--snicol-font-weight-medium);
 }
 
-.about-placeholder-photo {
-  width: 100%;
-  min-height: 12rem;
+.about-photos,
+.now-layout,
+.now-photos,
+.not-found-scene {
+  display: grid;
+  min-width: 0;
+  gap: var(--snicol-space-4);
+}
+
+.not-found-scene {
+  align-items: center;
+  justify-items: start;
+}
+
+.not-found-photo {
+  width: min(100%, 12rem);
+}
+
+.not-found p.not-found-line {
+  display: block;
+  min-width: 0;
+  max-width: 36rem;
+  text-wrap: balance;
+}
+
+.now-layout {
+  max-width: 65ch;
+}
+
+.now-photos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .about-page .now-card {
   min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .about-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .not-found-scene {
+    grid-template-columns: 9rem minmax(0, 36rem);
+  }
+
+  .not-found-photo {
+    width: 100%;
+  }
+}
+
+@media (min-width: 64rem) {
+  .now-layout {
+    max-width: none;
+    grid-template-columns: minmax(0, 38rem) minmax(16rem, 1fr);
+    align-items: start;
+    gap: var(--snicol-space-6);
+  }
+
+  .now-hero,
+  .now-list {
+    grid-column: 1;
+  }
+
+  .now-photos {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
 }
 
 @media (min-width: 640px) {

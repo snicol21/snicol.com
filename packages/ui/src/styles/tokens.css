@@ -91,6 +91,9 @@
   --snicol-ease-spring: linear(0, 0.42 16%, 0.86 38%, 1.04 58%, 0.997 80%, 1);
   --snicol-brand-copper: #b4461f;
   --snicol-wordmark-accent: var(--snicol-brand-copper);
+  --snicol-bar-alpha: 92%;
+  --snicol-bar-blur: 16px;
+  --snicol-bar-fill: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
   /* Previous names. They still resolve. standard follows ease-out. */
   --snicol-motion-duration-instant: 0ms;
   --snicol-motion-duration-fast: 120ms;

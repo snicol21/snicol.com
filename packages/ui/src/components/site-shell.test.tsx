@@ -346,8 +346,15 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(bar, /top:\s*0;/);
   assert.match(bar, /background:\s*transparent;/);
   assert.doesNotMatch(bar, /--snicol-wordmark-accent:\s*var\(--site-shell-sky-ink\)/);
-  assert.match(bar, /-webkit-backdrop-filter:\s*blur\(16px\);/);
-  assert.match(bar, /backdrop-filter:\s*blur\(16px\);/);
+  assert.match(bar, /-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\);/);
+  assert.match(bar, /backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\);/);
+  assert.match(bar, /background:\s*var\(--snicol-bar-fill\);/);
+  assert.doesNotMatch(shellCss, /74%/);
+  const tokenCss = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
+  assert.match(tokenCss, /--snicol-bar-alpha:\s*92%;/);
+  assert.match(tokenCss, /--snicol-bar-blur:\s*16px;/);
+  assert.match(tokenCss, /--snicol-bar-fill:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
+  assert.equal(tokenCss.match(/--snicol-bar-alpha:/g)?.length, 1);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
   assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));

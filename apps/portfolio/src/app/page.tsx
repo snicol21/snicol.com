@@ -30,7 +30,7 @@ export default function Portfolio() {
             <Image
               alt={suitPortrait.alt}
               height={suitPortrait.height}
-              sizes="(min-width: 40rem) 180px, 120px"
+              sizes="(min-width: 640px) 180px, 160px"
               src={suitPortrait.src}
               style={{ display: "block", width: "100%", height: "auto" }}
               width={suitPortrait.width}

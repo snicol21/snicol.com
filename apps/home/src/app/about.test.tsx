@@ -102,12 +102,8 @@ test("About uses the shared page frame and only marks missing personal content",
       assert.equal(card.classList.contains("snicol-press"), false);
     }
 
-    const splitAt = intro.indexOf(" Off the clock");
-    const workBio = intro.slice(0, splitAt);
-    const personalBio = intro.slice(splitAt + 1);
-    assert.equal(screen.getByText(workBio).textContent, workBio);
-    assert.equal(screen.getByText(personalBio).textContent, personalBio);
-    const bio = screen.getByText(workBio);
+    assert.equal(screen.getByText(intro).textContent, intro);
+    const bio = screen.getByText(intro);
     const resumeLink = screen.getByRole("link", { name: "See my resume" });
     assert.ok(
       (bio.compareDocumentPosition(resumeLink) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
@@ -210,9 +206,7 @@ test("production hides the Spencer placeholders and keeps the public contact lin
     assert.equal(container.querySelectorAll("[data-todo='spencer']").length, 0);
     assert.equal(screen.queryByText("TODO(spencer)"), null);
     assert.equal(screen.queryByText("Personal intro"), null);
-    const splitAt = intro.indexOf(" Off the clock");
-    assert.equal(screen.getByText(intro.slice(0, splitAt)).textContent, intro.slice(0, splitAt));
-    assert.equal(screen.getByText(intro.slice(splitAt + 1)).textContent, intro.slice(splitAt + 1));
+    assert.equal(screen.getByText(intro).textContent, intro);
     assert.equal(screen.queryByText("Photo"), null);
     assert.equal(screen.queryByText("Preferred contact"), null);
     const contact = screen.getByRole("heading", { name: "Contact", level: 2 }).closest("[data-slot='card']");

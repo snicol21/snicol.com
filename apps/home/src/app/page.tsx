@@ -52,23 +52,21 @@ export default function Home() {
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
-          <div className="hero-intro">
+          <div className="hero-eyebrow">
             <Image
               alt={homePortraits.gym.alt}
               className="hero-avatar"
-              height={64}
+              height={48}
               priority
-              sizes="64px"
+              sizes="48px"
               src={homePortraits.gym.src}
-              width={64}
+              width={48}
             />
-            <div className="hero-intro-copy">
-              <p className="section-label">Spencer Nicol</p>
-              <h1 id="home-title">
-                I build design systems and front-end platforms at Mayo Clinic Platform.
-              </h1>
-            </div>
+            <p className="section-label">Spencer Nicol</p>
           </div>
+          <h1 id="home-title">
+            I build design systems and front-end platforms at Mayo Clinic Platform.
+          </h1>
           <p className="lede">
             Off the clock I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
             biggest fan on the soccer sideline. I still play indoor soccer too, just

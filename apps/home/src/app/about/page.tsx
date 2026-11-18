@@ -78,6 +78,7 @@ export default function AboutPage() {
         </div>
       </header>
       <FramedPhoto
+        framed
         className="about-lead"
         photo={homePortraits.family}
         priority
@@ -109,30 +110,24 @@ export default function AboutPage() {
         <div className="resume-main">
           <div className="now-hero">
             <aside className="font-hand home-aside">From Salt Lake City.</aside>
-            <div className="about-bio">
-              <p>
-                I&apos;ve spent more than a decade building software in healthcare, from
-                data architecture to full-stack web apps. I like finding simple answers
-                to complex problems, and letting the computer do the work it should. I
-                build design systems and front-end platforms at Mayo Clinic Platform.
-              </p>
-              <div className="about-personal">
-                <p className="about-personal-copy">
-                  Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
-                  biggest fan on the soccer sideline. I still play indoor soccer too.
-                  I&apos;m quick, just older and a little short on wind.
-                </p>
-                <FramedPhoto
-                  className="about-photo about-photo-fishing"
-                  photo={homePortraits.fishing}
-                  sizes="(min-width: 50rem) 11rem, calc(100vw - 3rem)"
-                />
-                <FramedPhoto
-                  className="about-photo about-photo-stadium"
-                  photo={homePortraits.stadium}
-                  sizes="(min-width: 50rem) 11rem, calc(100vw - 3rem)"
-                />
-              </div>
+            <p>
+              I&apos;ve spent more than a decade building software in healthcare, from
+              data architecture to full-stack web apps. I like finding simple answers
+              to complex problems, and letting the computer do the work it should. I
+              build design systems and front-end platforms at Mayo Clinic Platform.
+              Off the clock, I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
+              biggest fan on the soccer sideline. I still play indoor soccer too.
+              I&apos;m quick, just older and a little short on wind.
+            </p>
+            <div className="about-photos">
+              <FramedPhoto
+                photo={homePortraits.fishing}
+                sizes="(min-width: 40rem) 24rem, calc(100vw - 3rem)"
+              />
+              <FramedPhoto
+                photo={homePortraits.stadium}
+                sizes="(min-width: 40rem) 24rem, calc(100vw - 3rem)"
+              />
             </div>
             <p className="resume-contacts">
               {pageLinks.map((link, index) => (

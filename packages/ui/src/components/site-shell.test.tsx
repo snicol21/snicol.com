@@ -36,6 +36,7 @@ const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOff
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const shellCss = readFileSync(new URL("../styles/site-shell.css", import.meta.url), "utf8");
 const motionCss = readFileSync(new URL("../styles/motion.css", import.meta.url), "utf8");
+const tokenCss = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
 
 let reducedMotion = false;
 const reducedListeners = new Set<(event: Event) => void>();
@@ -346,9 +347,34 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(bar, /top:\s*0;/);
   assert.match(bar, /background:\s*transparent;/);
   assert.doesNotMatch(bar, /--snicol-wordmark-accent:\s*var\(--site-shell-sky-ink\)/);
-  assert.match(bar, /-webkit-backdrop-filter:\s*blur\(16px\);/);
-  assert.match(bar, /backdrop-filter:\s*blur\(16px\);/);
+  const frost = bar.slice(bar.indexOf(".site-shell-bar::before"), bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'));
+  assert.match(frost, /opacity:\s*0;/);
+  assert.doesNotMatch(frost, /backdrop-filter|box-shadow|linear-gradient/);
+  const scrolled = bar.slice(bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'), bar.indexOf("@supports not"));
+  assert.match(scrolled, /opacity:\s*1;/);
+  assert.match(scrolled, /linear-gradient\(to bottom, var\(--snicol-bar-sheen\), transparent 12px\)/);
+  assert.match(scrolled, /color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\)/);
+  assert.match(scrolled, /box-shadow:\s*inset 0 1px 0 var\(--snicol-bar-sheen\);/);
+  assert.match(scrolled, /-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(scrolled, /backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
+  assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)[\s\S]*color-mix\(in srgb, var\(--background\) 92%, transparent\)/);
+  assert.doesNotMatch(shellCss, /74%/);
+  const lightTokens = tokenCss.slice(0, tokenCss.indexOf("@media screen {"));
+  const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
+  const darkAlphas = [...tokenCss.matchAll(/--snicol-bar-alpha:\s*(\d+)%;/g)].slice(1).map((match) => Number(match[1]));
+  assert.equal(lightAlpha, 64);
+  assert.deepEqual(darkAlphas, [68, 68]);
+  assert.ok(lightAlpha >= 55 && lightAlpha <= 70);
+  for (const darkAlpha of darkAlphas) {
+    assert.ok(darkAlpha >= 55 && darkAlpha <= 70);
+    assert.ok(Math.abs(darkAlpha - lightAlpha) <= 5);
+  }
+  assert.match(lightTokens, /--snicol-bar-blur:\s*28px;/);
+  assert.match(lightTokens, /--snicol-bar-saturate:\s*1\.8;/);
+  assert.match(lightTokens, /--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.7\);/);
+  assert.equal(tokenCss.match(/--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.34\);/g)?.length, 2);
+  assert.equal(tokenCss.match(/--snicol-bar-blur:/g)?.length, 1);
   assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.site-shell-bar::before\s*\{[^}]*transition:\s*none;/);

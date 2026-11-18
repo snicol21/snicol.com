@@ -80,6 +80,10 @@
   --snicol-shadow-subtle: 0 1px 2px rgb(17 20 26 / 0.08);
   --snicol-shadow-raised: 0 12px 32px rgb(17 20 26 / 0.14);
   --snicol-shadow-glow: 0 0 24px rgb(17 20 26 / 0.2);
+  --snicol-bar-alpha: 64%;
+  --snicol-bar-blur: 28px;
+  --snicol-bar-saturate: 1.8;
+  --snicol-bar-sheen: rgb(255 255 255 / 0.7);
   --snicol-ease-out: cubic-bezier(0.3, 0.7, 0.4, 1);
   --snicol-ease-out-pop: cubic-bezier(0.3, 0.7, 0.4, 1.5);
   --snicol-duration-press: 34ms;
@@ -139,6 +143,8 @@
   --status-caution: #ffd184;
   --status-negative: #ffa1c6;
   --page-light: #2e3037;
+  --snicol-bar-alpha: 68%;
+  --snicol-bar-sheen: rgb(255 255 255 / 0.34);
 }
 }
 
@@ -182,5 +188,7 @@
     --status-caution: #ffd184;
     --status-negative: #ffa1c6;
     --page-light: #2e3037;
+    --snicol-bar-alpha: 68%;
+    --snicol-bar-sheen: rgb(255 255 255 / 0.34);
   }
 }

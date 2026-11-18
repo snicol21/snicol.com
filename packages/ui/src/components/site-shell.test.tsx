@@ -31,6 +31,7 @@ const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes } = await import("../site-routes");
 const { SiteShell } = await import("./site-shell");
+const { packedX } = await import("./wordmark-intro");
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const shellCss = readFileSync(new URL("../styles/site-shell.css", import.meta.url), "utf8");
@@ -571,19 +572,39 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
     motionCss.indexOf("@media (prefers-reduced-motion: reduce)"),
   );
   assert.match(play, /position:\s*absolute/);
-  assert.match(play, /--wordmark-ease:\s*cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
-  assert.match(play, /--wordmark-collapse:\s*700ms/);
-  assert.match(play, /--wordmark-leave:\s*240ms/);
-  assert.match(play, /--wordmark-com:\s*360ms/);
-  assert.match(play, /transition:\s*transform var\(--wordmark-collapse\) var\(--wordmark-ease\);/);
-  assert.match(play, /transform var\(--wordmark-collapse\) var\(--wordmark-ease\),\s*opacity var\(--wordmark-leave\) var\(--wordmark-ease\)/);
-  assert.match(play, /transition:\s*opacity var\(--wordmark-com\) var\(--wordmark-ease\) var\(--wordmark-collapse\);/);
+  assert.match(play, /--wordmark-ease:\s*cubic-bezier\(0\.45,\s*0\.05,\s*0\.55,\s*0\.95\)/);
+  assert.match(play, /--wordmark-hold:\s*1400ms/);
+  assert.match(play, /--wordmark-step:\s*200ms/);
+  assert.match(play, /--wordmark-leave:\s*500ms/);
+  assert.match(play, /--wordmark-count:\s*6;/);
+  assert.match(
+    play,
+    /--wordmark-collapse:\s*calc\(\(var\(--wordmark-count\) - 1\) \* var\(--wordmark-step\) \+ var\(--wordmark-leave\)\);/,
+  );
+  assert.match(play, /--wordmark-com:\s*400ms/);
+  const hold = Number(play.match(/--wordmark-hold:\s*(\d+)ms/)?.[1]);
+  assert.ok(hold >= 1200 && hold <= 1500, `hold ${hold}ms is outside 1.2s to 1.5s`);
+  assert.equal(
+    play.includes('html[data-wordmark-go] .site-shell-wordmark-play [data-motion="slide"]'),
+    false,
+  );
+  assert.match(
+    play,
+    /transition:\s*opacity var\(--wordmark-leave\) var\(--wordmark-ease\) calc\(var\(--wordmark-hold\) \+ var\(--leave-i\) \* var\(--wordmark-step\)\);/,
+  );
+  assert.match(
+    play,
+    /transition:\s*opacity var\(--wordmark-com\) var\(--wordmark-ease\) calc\(var\(--wordmark-hold\) \+ var\(--wordmark-collapse\)\);/,
+  );
+  for (let index = 0; index < 6; index += 1) {
+    assert.match(play, new RegExp(String.raw`\[data-i="${index}"\]\s*\{\s*--leave-i:\s*${index};`));
+  }
   const comGo = play.slice(play.indexOf("html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com"));
   const comGoBlock = comGo.slice(0, comGo.indexOf("}"));
   assert.match(comGoBlock, /transform:\s*none;/);
   assert.doesNotMatch(comGoBlock, /translate|scale|0\.08em|position:\s*absolute/);
   assert.doesNotMatch(play, /site-shell-wordmark-com-play/);
-  assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0/);
+  assert.doesNotMatch(play, /max-width|letter-spacing|@keyframes|margin|padding|width:\s*0|infinite/);
   assert.doesNotMatch(play, /data-case|120ms|420ms|540ms|680ms/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
@@ -610,13 +631,36 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   assert.equal(intro.textContent, "");
   assert.equal(intro.querySelector("[data-case]"), null);
   const glyphs = [...intro.querySelectorAll("[data-ch]")].map((node) => node.getAttribute("data-ch"));
-  assert.deepEqual(glyphs, ["s", "pencer\u00a0", "n", "icol"]);
+  assert.deepEqual(glyphs, ["s", "p", "e", "n", "c", "e", "r", "\u00a0", "n", "icol"]);
+  const leaveIndex = [...intro.querySelectorAll("[data-motion='leave']")].map((node) => node.getAttribute("data-i"));
+  assert.deepEqual(leaveIndex, ["0", "1", "2", "3", "4", "5", "5"]);
   assert.equal(mark.querySelector(".site-shell-wordmark-com")?.textContent, ".com");
   for (const glyph of glyphs) {
     assert.equal(glyph, glyph?.toLowerCase());
   }
   assert.equal(document.documentElement.hasAttribute("data-wordmark-play"), false);
   cleanup();
+});
+
+test("later letters stay with nicol until those letters themselves leave", () => {
+  const pace = { hold: 1400, step: 200, leave: 500 };
+  const widths = [10, 10, 10, 10, 10, 10];
+  const shift = 4;
+  const nicolFrom = 120;
+  const nicolTo = 64;
+  const end = pace.hold + (widths.length - 1) * pace.step + pace.leave;
+  assert.equal(packedX(0, nicolFrom, widths, widths.length, shift, pace, nicolTo), nicolFrom);
+  assert.equal(packedX(pace.hold, nicolFrom, widths, widths.length, shift, pace, nicolTo), nicolFrom);
+  assert.equal(packedX(end, nicolFrom, widths, widths.length, shift, pace, nicolTo), nicolTo);
+  const early = pace.hold + 400;
+  const rEarly = packedX(early, 100, widths, 5, shift, pace) - 100;
+  const nicolEarly = packedX(early, nicolFrom, widths, widths.length, shift, pace, nicolTo) - nicolFrom;
+  assert.ok(Math.abs(rEarly - nicolEarly) < 0.01, `r moved ${rEarly} and nicol moved ${nicolEarly} before r left`);
+  const mid = pace.hold + 5 * pace.step + pace.leave / 2;
+  const extra = packedX(mid, nicolFrom, widths, widths.length, shift, pace, nicolTo)
+    - nicolFrom
+    - (packedX(mid, 100, widths, 5, shift, pace) - 100);
+  assert.ok(extra < 0 && extra > -10, `nicol closed ${extra}px of r while r was still leaving`);
 });
 
 test("a failed or unreadable session check stays signed out", async () => {

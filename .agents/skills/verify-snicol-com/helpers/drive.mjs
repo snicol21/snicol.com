@@ -691,7 +691,7 @@ async function assertWordmarkKeepsTheBar() {
   const samples = await page.evaluate(async () => {
     const frames = [];
     const start = performance.now();
-    while (performance.now() - start < 2200) {
+    while (performance.now() - start < 4800) {
       const nav = document.querySelector(".site-shell-nav");
       const wordmark = document.querySelector(".site-shell-wordmark");
       if (

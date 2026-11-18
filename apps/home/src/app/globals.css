@@ -42,13 +42,21 @@ body {
 }
 
 .hero-avatar {
+  display: block;
   width: var(--snicol-space-12);
   height: var(--snicol-space-12);
   flex: none;
+  overflow: hidden;
   border-radius: var(--snicol-radius-pill);
   box-shadow: 0 0 0 2px var(--border);
+}
+
+.hero-avatar img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: center 12%;
+  object-position: center;
+  transform: scale(1.06);
 }
 
 .portrait-card {
@@ -469,6 +477,34 @@ body {
 
 .resume li + li {
   margin-top: var(--snicol-space-2);
+}
+
+@media (max-width: 47.999rem) {
+  .about-page .resume-layout {
+    gap: var(--snicol-space-4);
+  }
+
+  .about-page .resume-sidebar,
+  .about-page .resume-main,
+  .about-page .now-hero {
+    display: contents;
+  }
+
+  .about-page .about-photos {
+    order: 1;
+  }
+
+  .about-page .resume-sidebar > .portrait-card {
+    order: 2;
+  }
+
+  .about-page .now-hero > .resume-contacts {
+    order: 3;
+  }
+
+  .about-page .now-list {
+    order: 4;
+  }
 }
 
 @media (min-width: 64rem) {

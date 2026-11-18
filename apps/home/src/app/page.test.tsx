@@ -111,12 +111,22 @@ test("Home opens with Spencer's intro and portal cards, without page-level shell
   }
 
   const avatar = screen.getByRole("img", {
-    name: "Illustration of Spencer in a gym, glancing to the side",
+    name: "Illustration of Spencer in a black cap, looking surprised",
   });
-  assert.equal(avatar.getAttribute("alt"), "Illustration of Spencer in a gym, glancing to the side");
-  assert.match(avatar.getAttribute("src") ?? "", /spencer_gym_cartoon\.jpg/);
+  assert.equal(avatar.getAttribute("alt"), "Illustration of Spencer in a black cap, looking surprised");
+  assert.match(avatar.getAttribute("src") ?? "", /spencer_profile_cartoon\.jpg/);
+  assert.equal(avatar.getAttribute("width"), "48");
+  assert.equal(avatar.getAttribute("height"), "48");
   assert.equal(avatar.getAttribute("loading"), null);
   assert.equal(avatar.closest("[data-slot='card']"), null);
+  assert.equal(avatar.closest(".hero-avatar")?.tagName, "SPAN");
+  const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.hero-avatar\s*\{[^}]*width:\s*var\(--snicol-space-12\)/);
+  assert.match(css, /\.hero-avatar\s*\{[^}]*height:\s*var\(--snicol-space-12\)/);
+  assert.match(css, /\.hero-avatar\s*\{[^}]*border-radius:\s*var\(--snicol-radius-pill\)/);
+  assert.match(css, /\.hero-avatar\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
+  assert.match(css, /\.hero-avatar img\s*\{[^}]*object-fit:\s*cover/);
+  assert.match(css, /\.hero-avatar img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
 
   assert.equal(screen.queryByRole("contentinfo"), null);
   assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);

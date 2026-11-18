@@ -53,15 +53,16 @@ export default function Home() {
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
           <div className="hero-eyebrow">
-            <Image
-              alt={homePortraits.gym.alt}
-              className="hero-avatar"
-              height={48}
-              priority
-              sizes="48px"
-              src={homePortraits.gym.src}
-              width={48}
-            />
+            <span className="hero-avatar">
+              <Image
+                alt={homePortraits.profile.alt}
+                height={48}
+                priority
+                sizes="48px"
+                src={homePortraits.profile.src}
+                width={48}
+              />
+            </span>
             <p className="section-label">Spencer Nicol</p>
           </div>
           <h1 id="home-title">

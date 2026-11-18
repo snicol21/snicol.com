@@ -1,7 +1,18 @@
 const landscape = { width: 1152, height: 864 } as const;
 const portrait = { width: 864, height: 1152 } as const;
+const square = { width: 1024, height: 1024 } as const;
 
 export const homePortraits = {
+  profile: {
+    src: "/spencer_profile_cartoon.jpg",
+    alt: "Illustration of Spencer in a black cap, looking surprised",
+    ...square,
+  },
+  couple: {
+    src: "/spencer_couple_cartoon.jpg",
+    alt: "Illustration of Spencer and his wife standing together",
+    ...portrait,
+  },
   gym: {
     src: "/spencer_gym_cartoon.jpg",
     alt: "Illustration of Spencer in a gym, glancing to the side",

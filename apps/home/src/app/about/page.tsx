@@ -105,6 +105,10 @@ export default function AboutPage() {
               />
             ) : null}
           </Card>
+          <FramedPhoto
+            photo={homePortraits.couple}
+            sizes="(min-width: 64rem) 18rem, calc(100vw - 3rem)"
+          />
         </aside>
 
         <div className="resume-main">

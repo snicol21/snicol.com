@@ -151,11 +151,26 @@ test("About uses the shared page frame and only marks missing personal content",
       ["Illustration of Spencer with his family beside a lake in autumn", "spencer_family_cartoon.jpg"],
       ["Illustration of Spencer and his son laughing over a fish on a dock", "spencer_fishing_cartoon.jpg"],
       ["Illustration of Spencer and his son at a soccer stadium", "spencer_stadium_cartoon.jpg"],
+      ["Illustration of Spencer and his wife standing together", "spencer_couple_cartoon.jpg"],
     ] as const) {
       const image = screen.getByRole("img", { name });
       assert.equal(image.getAttribute("alt"), name);
       assert.match(image.getAttribute("src") ?? "", new RegExp(src));
     }
+    const couple = screen.getByRole("img", {
+      name: "Illustration of Spencer and his wife standing together",
+    });
+    assert.ok(sidebar.contains(couple));
+    assert.equal(couple.closest(".resume-main"), null);
+    const contactCard = screen.getByRole("heading", { name: "Contact", level: 2 }).closest("[data-slot='card']");
+    assert.ok(contactCard);
+    assert.ok(
+      (contactCard.compareDocumentPosition(couple) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      "the couple illustration follows the contact card",
+    );
+    assert.equal(couple.getAttribute("width"), "864");
+    assert.equal(couple.getAttribute("height"), "1152");
+    assert.equal(couple.getAttribute("loading"), "lazy");
     assert.equal(
       screen.getByRole("img", { name: "Illustration of Spencer with his family beside a lake in autumn" }).getAttribute("loading"),
       null,
@@ -196,6 +211,10 @@ test("About reuses the resume frame, columns, and sticky sidebar", () => {
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*position:\s*sticky;/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-main\s*\{[^}]*grid-column:\s*2;/);
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.about-photos\s*\{[^}]*order:\s*1;/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.resume-sidebar > \.portrait-card\s*\{[^}]*order:\s*2;/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.now-hero > \.resume-contacts\s*\{[^}]*order:\s*3;/);
+  assert.match(css, /@media \(max-width: 47\.999rem\)[\s\S]*\.about-page \.now-list\s*\{[^}]*order:\s*4;/);
 });
 
 test("production hides the Spencer placeholders and keeps the public contact line", () => {
@@ -215,6 +234,11 @@ test("production hides the Spencer placeholders and keeps the public contact lin
       ["spencer.nicol@gmail.com", "linkedin.com/in/snicol21", "github.com/snicol21"],
     );
     assert.equal(contact?.querySelector("p.resume-contacts"), null);
+    const couple = screen.getByRole("img", {
+      name: "Illustration of Spencer and his wife standing together",
+    });
+    assert.match(couple.getAttribute("src") ?? "", /spencer_couple_cartoon\.jpg/);
+    assert.ok(container.querySelector(".resume-sidebar")?.contains(couple));
     assert.equal(
       screen.getByRole("link", { name: "See my resume" }).getAttribute("href"),
       "/resume",

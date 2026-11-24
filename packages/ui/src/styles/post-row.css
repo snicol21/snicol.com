@@ -128,11 +128,11 @@
 }
 
 .post-row-chevron:nth-child(2) {
-  left: 0.65em;
+  left: 1em;
 }
 
 .post-row-chevron:nth-child(3) {
-  left: 1.15em;
+  left: 1.45em;
 }
 
 .post-row:focus-visible {
@@ -195,7 +195,7 @@
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .post-row-trail {
-    width: 2.2em;
+    width: 2.5em;
   }
 
   .post-row-chevron {

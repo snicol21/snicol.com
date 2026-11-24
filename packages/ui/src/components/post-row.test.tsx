@@ -121,6 +121,9 @@ test("the shared row stylesheet clamps, trails, and adds no tokens", () => {
   assert.match(css, /outline-offset:\s*4px/);
   assert.match(css, /border-radius:\s*var\(--snicol-radius-md\)/);
   assert.match(css, /transform:\s*translateX\(var\(--snicol-space-1\)\)/);
+  assert.match(css, /\.post-row-chevron:nth-child\(2\)\s*\{[^}]*left:\s*1em/);
+  assert.match(css, /\.post-row-chevron:nth-child\(3\)\s*\{[^}]*left:\s*1\.45em/);
+  assert.match(css, /\.post-row-trail\s*\{[^}]*width:\s*2\.5em/);
   assert.match(css, /transition-duration:\s*var\(--snicol-duration-color-enter\)/);
   assert.match(css, /transition-delay:\s*50ms/);
   assert.match(css, /transition-delay:\s*100ms/);

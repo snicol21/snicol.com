@@ -23,6 +23,10 @@ body {
   padding-bottom: var(--snicol-space-8);
 }
 
+.blog .post-list {
+  max-width: var(--snicol-measure);
+}
+
 .blog-article {
   display: grid;
   width: 100%;

@@ -10,4 +10,5 @@ test("the blog index uses the shared post row and drops the old list gap", () =>
   assert.match(page, /readingMinutes\(post\.content\)/);
   assert.doesNotMatch(page, /blog-entry|blog-list|blog-tags/);
   assert.doesNotMatch(css, /\.blog-list|\.blog-entry|\.blog-excerpt/);
+  assert.match(css, /\.blog \.post-list\s*\{[^}]*max-width:\s*var\(--snicol-measure\)/);
 });

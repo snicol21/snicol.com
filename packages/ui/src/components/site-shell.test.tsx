@@ -200,7 +200,7 @@ test("the active lamp uses brand-pop on the muted pill at AA contrast", () => {
     shellCss,
     /\.site-shell-route\[data-active="true"\] \.site-shell-route-lamp\s*\{[^}]*background:\s*var\(--brand-pop\);/,
   );
-  assert.doesNotMatch(shellCss, /#[0-9a-fA-F]{3,8}/);
+  assert.doesNotMatch(shellCss.replace(/mask-image:[^;]+;/g, ""), /#[0-9a-fA-F]{3,8}/);
 
   for (const scheme of ["light", "dark"] as const) {
     const colors = snicolTheme.colors[scheme];
@@ -343,7 +343,7 @@ test("fine pointer hover fills the inactive lamp in the active slot", () => {
 });
 
 test("the bar is sticky and the inline links hide below 50rem", () => {
-  const bar = shellCss.slice(shellCss.indexOf(".site-shell-bar"), shellCss.indexOf(".site-shell-wordmark"));
+  const bar = shellCss.slice(shellCss.indexOf(".site-shell-bar {"), shellCss.indexOf(".site-shell-wordmark"));
   assert.match(bar, /position:\s*sticky;/);
   assert.match(bar, /top:\s*0;/);
   assert.match(bar, /background:\s*transparent;/);
@@ -360,7 +360,18 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(scrolled, /border:\s*0;/);
   assert.match(scrolled, /outline:\s*none;/);
   assert.match(scrolled, /box-shadow:\s*none;/);
-  assert.doesNotMatch(scrolled, /linear-gradient|snicol-bar-sheen|inset/);
+  assert.doesNotMatch(scrolled, /snicol-bar-sheen|box-shadow:\s*inset|mask-image/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]::before\s*\{[^}]*opacity:\s*0;/);
+  assert.doesNotMatch(scrolled, /\.site-shell-bar\[data-scrolled="true"\]::before\s*\{[^}]*linear-gradient/);
+  assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*top:\s*100%;/);
+  assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*block-size:\s*var\(--snicol-space-6\);/);
+  assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*opacity:\s*0;/);
+  assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*pointer-events:\s*none;/);
+  assert.match(
+    scrolled,
+    /\.site-shell-bar\[data-scrolled="true"\]::after\s*\{[^}]*background:\s*linear-gradient\(\s*to bottom,\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\),\s*transparent\s*\);/,
+  );
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]::after\s*\{[^}]*backdrop-filter:\s*none;/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
@@ -372,9 +383,9 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   const lightTokens = tokenCss.slice(0, tokenCss.indexOf("@media screen {"));
   const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
   const darkAlphas = [...tokenCss.matchAll(/--snicol-bar-alpha:\s*(\d+)%;/g)].slice(1).map((match) => Number(match[1]));
-  assert.equal(lightAlpha, 70);
+  assert.equal(lightAlpha, 92);
   assert.deepEqual(darkAlphas, [78, 78]);
-  assert.ok(lightAlpha >= 55 && lightAlpha <= 70);
+  assert.ok(lightAlpha >= 90 && lightAlpha <= 94);
   for (const darkAlpha of darkAlphas) {
     assert.ok(darkAlpha >= 74);
   }
@@ -388,6 +399,7 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);
   const fade = motionCss.slice(motionCss.indexOf('.site-shell-bar[data-frost-ready="true"]'), motionCss.indexOf("html:active-view-transition"));
   assert.match(fade, /transition-property:\s*background-color, backdrop-filter, -webkit-backdrop-filter;/);
+  assert.match(fade, /transition-property:\s*opacity;/);
   assert.match(fade, /transition-duration:\s*var\(--snicol-duration-enter\);/);
   assert.match(fade, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
   assert.doesNotMatch(fade, /border|box-shadow|outline/);

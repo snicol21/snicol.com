@@ -46,11 +46,11 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
 
     let disarmFrame = 0;
     const disarmThemeFade = () => {
-      bar.dataset.themeFreeze = "true";
+      bar.style.transition = "none";
       cancelAnimationFrame(disarmFrame);
       disarmFrame = requestAnimationFrame(() => {
         disarmFrame = requestAnimationFrame(() => {
-          delete bar.dataset.themeFreeze;
+          bar.style.transition = "";
         });
       });
     };
@@ -90,7 +90,7 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
       cancelAnimationFrame(disarmFrame);
       cancelAnimationFrame(scrollFrame);
       delete bar.dataset.frostReady;
-      delete bar.dataset.themeFreeze;
+      bar.style.transition = "";
     };
   }, [barRef, sentinelRef]);
 }
@@ -148,7 +148,6 @@ export function SiteShell({
     <div className="site-shell">
       <div aria-hidden="true" className="site-shell-sentinel" ref={sentinelRef} />
       <SiteBackdrop place="sky" />
-      <div aria-hidden="true" className="site-shell-glass" />
       <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
           <SiteWordmark />

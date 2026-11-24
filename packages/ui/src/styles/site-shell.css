@@ -43,32 +43,6 @@
   pointer-events: none;
 }
 
-.site-shell-glass {
-  position: sticky;
-  top: 0;
-  z-index: 19;
-  block-size: calc(var(--snicol-bar-height) + 20px);
-  margin-bottom: calc((var(--snicol-bar-height) + 20px) * -1);
-  border: 0;
-  background: transparent;
-  pointer-events: none;
-}
-
-.site-shell:has(.site-shell-bar[data-scrolled="true"]) .site-shell-glass {
-  border: 0;
-  outline: none;
-  box-shadow: none;
-  background: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
-  backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-}
-
 .site-shell-bar {
   position: sticky;
   top: 0;
@@ -97,7 +71,7 @@
   z-index: -1;
   inset: 0;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--background) 82%, transparent);
+  background: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -112,12 +86,31 @@
   backdrop-filter: none;
 }
 
+.site-shell-bar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  block-size: var(--snicol-space-6);
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .site-shell-bar[data-scrolled="true"]::after {
   border: 0;
   outline: none;
   box-shadow: none;
-  background: none;
-  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent),
+    transparent
+  );
+  opacity: 1;
+  pointer-events: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -126,11 +119,13 @@
   border: 0;
   outline: none;
   box-shadow: none;
-  background: transparent;
+  background: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
+  backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
 }
 
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .site-shell:has(.site-shell-bar[data-scrolled="true"]) .site-shell-glass {
+  .site-shell-bar[data-scrolled="true"] {
     background: color-mix(in srgb, var(--background) 92%, transparent);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

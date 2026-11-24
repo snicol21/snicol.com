@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { chromium } from "playwright";
 
 const standaloneDesignOrigin = process.env.DESIGN_ORIGIN ?? "http://127.0.0.1:43103";
 
@@ -38,3 +39,74 @@ assert.ok(asset, "Expected a /design-scoped CSS asset link on the overview page"
 await check(asset, 200, null, /text\/css/);
 
 console.log("Design app base path, nested catalog route, asset, and 404 verified");
+
+function designPath(href) {
+  if (!href?.startsWith("/")) return null;
+  const path = href.split(/[?#]/)[0];
+  if (path === "/design" || path.startsWith("/design/")) return path;
+  if (path === "/motion" || path === "/registry-proof" || path.startsWith("/catalog/")) return `/design${path}`;
+  return null;
+}
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("snicol-design-theme", "light");
+    window.sessionStorage.setItem("snicol-wordmark-seen", "1");
+  });
+  await page.goto(new URL("/design", standaloneDesignOrigin).href, { waitUntil: "load" });
+  const hrefs = await page.locator("a[href]").evaluateAll((anchors) =>
+    anchors.map((anchor) => anchor.getAttribute("href")),
+  );
+  const paths = [...new Set(["/design", ...hrefs.map(designPath).filter(Boolean)])];
+  const titled = [];
+
+  for (const path of paths) {
+    await page.goto(new URL(path, standaloneDesignOrigin).href, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const metrics = await page.evaluate(() => {
+      const title = document.getElementById("catalog-title");
+      if (!title) return null;
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const box = title.getBoundingClientRect();
+      const doc = document.documentElement;
+      return {
+        text: title.textContent,
+        lineCount: range.getClientRects().length,
+        titleWidth: box.width,
+        titleScrollWidth: title.scrollWidth,
+        titleClientWidth: title.clientWidth,
+        scrollWidth: doc.scrollWidth,
+        clientWidth: doc.clientWidth,
+        fontSize: getComputedStyle(title).fontSize,
+        whiteSpace: getComputedStyle(title).whiteSpace,
+      };
+    });
+    if (!metrics) continue;
+    titled.push(path);
+    assert.equal(metrics.whiteSpace, "nowrap", `${path} catalog title wraps`);
+    assert.equal(metrics.lineCount, 1, `${path} catalog title is ${metrics.lineCount} lines: ${metrics.text}`);
+    assert.ok(
+      metrics.titleScrollWidth <= metrics.titleClientWidth,
+      `${path} catalog title overflows its box: ${metrics.titleScrollWidth} > ${metrics.titleClientWidth}`,
+    );
+    assert.ok(
+      metrics.titleWidth <= metrics.clientWidth,
+      `${path} catalog title is wider than the viewport: ${metrics.titleWidth} > ${metrics.clientWidth}`,
+    );
+    assert.ok(
+      metrics.scrollWidth <= metrics.clientWidth,
+      `${path} overflows at 375px: ${metrics.scrollWidth} > ${metrics.clientWidth}`,
+    );
+    console.log(
+      `${path} catalog title 1 line, ${metrics.fontSize}, ${Math.round(metrics.titleWidth)}px in ${metrics.clientWidth}px`,
+    );
+  }
+
+  assert.ok(titled.length > 0, "No Design page rendered #catalog-title");
+  console.log(`Catalog title stays on one line at 375px on ${titled.join(", ")}`);
+} finally {
+  await browser.close();
+}

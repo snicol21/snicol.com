@@ -30,16 +30,29 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
   useEffect(() => {
     const bar = barRef.current;
     const sentinel = sentinelRef.current;
-    if (!bar || !sentinel || typeof IntersectionObserver !== "function") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        bar.dataset.scrolled = entry.isIntersecting ? "false" : "true";
-      },
-      { threshold: 0 },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
+    if (!bar || !sentinel) return;
+
+    const update = () => {
+      bar.dataset.scrolled = sentinel.getBoundingClientRect().top < 0 ? "true" : "false";
+    };
+
+    update();
+    const observer =
+      typeof IntersectionObserver === "function"
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (!entry) return;
+              bar.dataset.scrolled = entry.isIntersecting ? "false" : "true";
+            },
+            { threshold: 0 },
+          )
+        : undefined;
+    observer?.observe(sentinel);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", update);
+    };
   }, [barRef, sentinelRef]);
 }
 

@@ -19,7 +19,8 @@ body {
   min-width: 0;
   justify-items: start;
   gap: var(--snicol-space-6);
-  padding-block: var(--snicol-space-8);
+  padding-top: 4rem;
+  padding-bottom: var(--snicol-space-8);
 }
 
 .blog-article {
@@ -145,18 +146,28 @@ body {
   line-height: var(--snicol-line-height-tight);
 }
 
+.blog-body {
+  overflow: visible;
+  --blog-ul-marker: disc;
+  --blog-ol-marker: decimal;
+}
+
 .blog-body ul,
 .blog-body ol {
   margin: 0 0 var(--snicol-space-4);
-  padding-inline-start: 1.25rem;
+  padding-left: 1.25rem;
 }
 
 .blog-body ul {
-  list-style: disc;
+  list-style-type: var(--blog-ul-marker, disc);
 }
 
 .blog-body ol {
-  list-style: decimal;
+  list-style-type: var(--blog-ol-marker, decimal);
+}
+
+.blog-body li {
+  display: list-item;
 }
 
 .blog-body li::marker {
@@ -164,9 +175,10 @@ body {
 }
 
 .blog-body pre,
-.blog-body code {
+.blog-body code,
+.blog-body pre code {
   font-variant-ligatures: none;
-  font-feature-settings: "calt" 0, "liga" 0;
+  font-feature-settings: "liga" 0, "calt" 0;
 }
 
 .blog-code {

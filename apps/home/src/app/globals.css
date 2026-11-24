@@ -243,7 +243,7 @@ body {
 }
 
 .now-layout {
-  max-width: 65ch;
+  max-width: var(--snicol-measure);
 }
 
 .now-photos {
@@ -322,7 +322,7 @@ body {
 .resume-column {
   display: grid;
   /* Reading measure inside the shared 70rem frame, aligned to its start edge. */
-  max-width: 65ch;
+  max-width: var(--snicol-measure);
   gap: var(--snicol-space-8);
 }
 
@@ -488,6 +488,25 @@ body {
 
 .resume .portal li::marker {
   content: "";
+}
+
+.resume .admin-links {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.resume .admin-links > li {
+  display: flex;
+}
+
+.resume .admin-links .portal-card {
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 80rem) {
+  .resume .admin-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 47.999rem) {

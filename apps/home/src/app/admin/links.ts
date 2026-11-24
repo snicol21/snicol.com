@@ -1,5 +1,5 @@
 export const adminLinks = [
-  { href: "/notes", title: "Notes", hint: "Notes are not here yet." },
-  { href: "/journal", title: "Journal", hint: "Journal is not here yet." },
-  { href: "/cms", title: "CMS", hint: "Posts, media, and drafts." },
+  { href: "/notes", title: "Notes", hint: "Private notes, with pins and tags." },
+  { href: "/journal", title: "Journal", hint: "Private journal, grouped by date." },
+  { href: "/cms", title: "CMS", hint: "Edit blog posts in Payload." },
 ] as const;

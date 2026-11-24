@@ -243,7 +243,8 @@ assert.equal(blogResponse.headers.get("location"), null, "/blog sent a Location 
 assert.match(blogResponse.headers.get("content-type") ?? "", /text\/html/, "/blog");
 const blog = await blogResponse.text();
 assert.match(blog, /<h1[^>]*>Blog<\/h1>/);
-assert.match(blog, /Nothing published yet|FAKE DEMO: The quick brown fox files a post/);
+assert.match(blog, /No posts yet\.|FAKE DEMO: The quick brown fox files a post/);
+assert.doesNotMatch(blog, /Nothing published yet|Posts from the work/);
 assert.doesNotMatch(blog, /FAKE DEMO DRAFT/);
 assert.doesNotMatch(blog, /href="\/blog"/);
 assert.doesNotMatch(blog, />Blog<\/a>/);

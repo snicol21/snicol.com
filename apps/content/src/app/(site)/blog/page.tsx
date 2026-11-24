@@ -6,25 +6,24 @@ export default async function BlogPage() {
   const posts = await publishedPosts();
   return (
     <main className="blog">
-      <header className="blog-header">
-        <h1>Blog</h1>
-        <p className="blog-lede">Posts from the work.</p>
-      </header>
+      <h1>Blog</h1>
       {posts.length === 0 ? (
-        <section className="blog-empty">
-          <p className="section-label">Empty</p>
-          <h2>Nothing published yet</h2>
-          <p>When a post is published, it will show up here.</p>
-        </section>
+        <p className="blog-empty">No posts yet.</p>
       ) : (
         <ul className="blog-list">
           {posts.map((post) => {
             const published = formatPublishedAt(post.publishedAt);
             return (
               <li key={post.slug}>
-                <a className="blog-card" href={`/blog/${post.slug}`}>
+                <a className="blog-entry" href={`/blog/${post.slug}`}>
+                  {published ? (
+                    <time className="blog-date" dateTime={post.publishedAt ?? undefined}>
+                      {published}
+                    </time>
+                  ) : (
+                    <span className="blog-date" />
+                  )}
                   <h2>{post.title}</h2>
-                  {published ? <p className="blog-meta">{published}</p> : null}
                   <p className="blog-excerpt">{post.excerpt}</p>
                 </a>
               </li>

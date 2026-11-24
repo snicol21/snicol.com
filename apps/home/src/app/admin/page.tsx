@@ -17,22 +17,22 @@ export default async function AdminPage() {
       <div className="resume-column">
         <h1>Admin</h1>
         <p>Signed in as Spencer</p>
-        <form action="/logout" method="post">
-          <Button type="submit" variant="outline">
-            Sign out
-          </Button>
-        </form>
-        <ul className="portal">
-          {adminLinks.map((link) => (
-            <li key={link.href}>
-              <CardLink className="portal-card" href={link.href}>
-                <h2>{link.title}</h2>
-                <p>{link.hint}</p>
-              </CardLink>
-            </li>
-          ))}
-        </ul>
       </div>
+      <ul className="portal admin-links">
+        {adminLinks.map((link) => (
+          <li key={link.href}>
+            <CardLink className="portal-card" href={link.href}>
+              <h2>{link.title}</h2>
+              <p>{link.hint}</p>
+            </CardLink>
+          </li>
+        ))}
+      </ul>
+      <form action="/logout" method="post">
+        <Button type="submit" variant="outline">
+          Sign out
+        </Button>
+      </form>
     </main>
   );
 }

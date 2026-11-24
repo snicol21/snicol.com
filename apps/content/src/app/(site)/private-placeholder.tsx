@@ -2,9 +2,7 @@ export function PrivatePlaceholder({ title, copy }: { title: string; copy: strin
   return (
     <main className="blog">
       <h1>{title}</h1>
-      <section className="blog-empty">
-        <p>{copy}</p>
-      </section>
+      <p className="blog-empty">{copy}</p>
     </main>
   );
 }

@@ -29,7 +29,7 @@ pnpm check:routes
 
 Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, `/login`, the signed-out `/admin` redirect, `/blog`, and the signed-out `/cms` redirect. Content needs a local Postgres database before `pnpm dev`, because its dev and build scripts run `payload migrate`.
 
-Home, portfolio, and design share one frame from `@snicol/ui`. `.site-frame` is 70rem wide and centered, and the header, the page, and the footer all use it, so their edges line up. Prose inside that frame stays at 65ch, aligned to the same start edge.
+Home, portfolio, and design share one frame from `@snicol/ui`. `.site-frame` is 70rem wide and centered, and the header, the page, and the footer all use it, so their edges line up. Prose inside that frame stays at `--snicol-measure` (65ch), aligned to the same start edge.
 
 ## Sign-in
 

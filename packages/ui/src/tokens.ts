@@ -68,7 +68,9 @@ export const snicolTheme = {
       text: '"IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
       display: '"Bricolage Grotesque Variable", "Bricolage Grotesque", "Snicol Display Fallback", ui-sans-serif, system-ui, sans-serif',
       hand: '"Caveat Variable", Caveat, cursive',
+      mono: 'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
     },
+    measure: "65ch",
     sizes: {
       xs: "0.75rem",
       sm: "0.875rem",

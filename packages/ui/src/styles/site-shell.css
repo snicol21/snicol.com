@@ -47,6 +47,8 @@
   position: sticky;
   top: 0;
   z-index: 20;
+  align-self: flex-start;
+  width: 100%;
   border-bottom: 1px solid transparent;
   background: transparent;
   white-space: nowrap;

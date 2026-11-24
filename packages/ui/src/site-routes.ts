@@ -1,12 +1,14 @@
 const routeLabels = {
   home: "Home",
   work: "Portfolio",
+  blog: "Blog",
   design: "Design",
 } as const;
 
 export const siteRoutes = [
   { id: "home", label: routeLabels.home, path: "/" },
   { id: "work", label: routeLabels.work, path: "/portfolio" },
+  { id: "blog", label: routeLabels.blog, path: "/blog" },
   { id: "design", label: routeLabels.design, path: "/design" },
 ] as const satisfies ReadonlyArray<{
   readonly id: string;
@@ -28,21 +30,15 @@ export const siteMenuRoutes = [
 
 export const signInRoute = { id: "sign-in", label: "Sign in", path: "/login" } as const;
 
-/** Published on the resume and about pages. There is no public X profile in the repo. */
-const siteFooterLabels = {
-  home: routeLabels.home,
-  work: routeLabels.work,
-  design: routeLabels.design,
-  about: "About",
-  now: "Now",
-  resume: "Resume",
-} as const satisfies Record<(typeof siteMenuRoutes)[number]["id"], string>;
-
-export const siteFooterRoutes = siteMenuRoutes.map((route) => ({
-  id: route.id,
-  label: siteFooterLabels[route.id],
-  path: route.path,
-}));
+/** The footer keeps its own list. It does not follow the top bar. */
+export const siteFooterRoutes = [
+  { id: "home", label: routeLabels.home, path: "/" },
+  { id: "work", label: routeLabels.work, path: "/portfolio" },
+  { id: "design", label: routeLabels.design, path: "/design" },
+  { id: "about", label: "About", path: "/about" },
+  { id: "now", label: "Now", path: "/now" },
+  { id: "resume", label: "Resume", path: "/resume" },
+] as const;
 
 export const siteContacts = [
   { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },

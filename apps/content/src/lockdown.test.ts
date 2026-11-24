@@ -41,6 +41,60 @@ test("anonymous REST returns published posts only and GraphQL is not the access 
   try {
   await payload.db.migrate();
 
+  const { publishBigOPost } = await import("./content/big-o-post");
+  await publishBigOPost(payload);
+  const migrated = await payload.find({
+    collection: "posts",
+    depth: 0,
+    draft: true,
+    limit: 1,
+    overrideAccess: true,
+    where: { slug: { equals: "big-o-notation" } },
+  });
+  assert.equal(migrated.docs.length, 1);
+  const article = migrated.docs[0];
+  if (!article) throw new Error("missing Big O post");
+  assert.equal(article.title, "Big O Notation");
+  assert.equal(article.author, "Spencer Nicol");
+  assert.equal(article._status, "published");
+  assert.equal(article.publishedAt, "2023-03-29T00:00:00.000Z");
+  const headings: string[] = [];
+  const code: string[] = [];
+  const bullets: string[] = [];
+  const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+  const plain = (node: unknown): string => {
+    if (!isRecord(node)) return "";
+    if (typeof node.text === "string") return node.text;
+    return Array.isArray(node.children) ? node.children.map(plain).join("") : "";
+  };
+  const visit = (node: unknown) => {
+    if (!isRecord(node)) return;
+    if (node.type === "heading" && node.tag === "h2") headings.push(plain(node));
+    if (node.type === "listitem") bullets.push(plain(node));
+    if (node.type === "block" && isRecord(node.fields) && node.fields.blockType === "Code" && typeof node.fields.code === "string") {
+      code.push(node.fields.code);
+    }
+    if (Array.isArray(node.children)) {
+      for (const child of node.children) visit(child);
+    }
+  };
+  visit("root" in article.content && article.content.root ? article.content.root : article.content);
+  assert.ok(headings.includes("Constant Time Complexity"));
+  assert.ok(bullets.includes("The number of operations is constant."));
+  assert.equal(code.filter((block) => block.includes("public static int add(int a, int b)")).length, 1);
+  assert.equal(code.length, 5);
+
+  await payload.update({
+    collection: "posts",
+    id: article.id,
+    draft: false,
+    overrideAccess: true,
+    data: { title: "Edited in the CMS" },
+  });
+  assert.equal(await publishBigOPost(payload), "exists");
+  const kept = await payload.findByID({ collection: "posts", id: article.id, draft: true, overrideAccess: true });
+  assert.equal(kept.title, "Edited in the CMS");
+
   const existing = await payload.find({
     collection: "posts",
     depth: 0,

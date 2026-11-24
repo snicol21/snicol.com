@@ -79,6 +79,7 @@ test("the home 404 keeps the route links and shows the unimpressed gym card", ()
     [
       ["Home", "/"],
       ["Portfolio", "/portfolio"],
+      ["Blog", "/blog"],
       ["Design", "/design"],
     ],
   );

@@ -451,10 +451,11 @@ async function drivePortfolio() {
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
-  assert.equal(await primaryNavigation.getByRole("link").count(), 3);
+  assert.equal(await primaryNavigation.getByRole("link").count(), 4);
   for (const [label, path] of [
     ["Home", "/"],
     ["Portfolio", "/portfolio"],
+    ["Blog", "/blog"],
     ["Design", "/design"],
   ]) {
     assert.equal(
@@ -784,10 +785,11 @@ async function driveHomePortfolio() {
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
-  assert.equal(await primaryNavigation.getByRole("link").count(), 3);
+  assert.equal(await primaryNavigation.getByRole("link").count(), 4);
   for (const [label, path] of [
     ["Home", "/"],
     ["Portfolio", "/portfolio"],
+    ["Blog", "/blog"],
     ["Design", "/design"],
   ]) {
     assert.equal(
@@ -857,7 +859,7 @@ async function driveHomePortfolio() {
 
   await page.locator("body").focus();
   const focusOrder = [];
-  for (let index = 0; index < 4; index += 1) {
+  for (let index = 0; index < 5; index += 1) {
     await page.keyboard.press("Tab");
     focusOrder.push(
       await page.evaluate(() => {
@@ -870,6 +872,7 @@ async function driveHomePortfolio() {
     "snicol.com",
     "Home",
     "Portfolio",
+    "Blog",
     "Design",
   ]);
   await page.screenshot({ path: resolve(evidenceDir, "home-keyboard.png"), fullPage: true });
@@ -885,6 +888,7 @@ async function driveHomePortfolio() {
   for (const [label, path] of [
     ["Home", "/"],
     ["Portfolio", "/portfolio"],
+    ["Blog", "/blog"],
     ["Design", "/design"],
     ["About", "/about"],
     ["Now", "/now"],
@@ -1334,7 +1338,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await primaryNavigation.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Home", "Portfolio", "Design"], "Route labels or order changed");
+    assert.deepEqual(labels, ["Home", "Portfolio", "Blog", "Design"], "Route labels or order changed");
     const currentRoutes = primaryNavigation.locator('[aria-current="page"]');
     assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
     assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
@@ -1344,7 +1348,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Home", "Portfolio", "Design", "About", "Now", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Home", "Portfolio", "Blog", "Design", "About", "Now", "Resume", "Sign in"]);
     const currentRoutes = menu.locator('[aria-current="page"]');
     assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
     assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);

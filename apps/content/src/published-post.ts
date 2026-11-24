@@ -7,6 +7,7 @@ export type PublishedPost = {
   readonly title: string;
   readonly excerpt: string;
   readonly publishedAt: string | null;
+  readonly author: string | null;
   readonly tags: readonly string[];
   readonly cover: { readonly url: string; readonly alt: string } | null;
   readonly content: Post["content"];
@@ -43,11 +44,13 @@ export function toPublishedPost(doc: unknown): PublishedPost | undefined {
     ? doc.tags.filter((tag): tag is string => typeof tag === "string" && tag.length > 0)
     : [];
   const publishedAt = typeof doc.publishedAt === "string" ? doc.publishedAt : null;
+  const author = typeof doc.author === "string" && doc.author.length > 0 ? doc.author : null;
   return {
     slug: doc.slug,
     title: doc.title,
     excerpt: doc.excerpt,
     publishedAt,
+    author,
     tags,
     cover: coverFrom(doc.cover),
     content: doc.content,

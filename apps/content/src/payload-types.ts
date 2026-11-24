@@ -161,6 +161,7 @@ export interface Post {
   title: string;
   slug: string;
   excerpt: string;
+  author?: string | null;
   content: {
     root: {
       type: string;
@@ -299,6 +300,7 @@ export interface PostsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   excerpt?: T;
+  author?: T;
   content?: T;
   publishedAt?: T;
   tags?: T;

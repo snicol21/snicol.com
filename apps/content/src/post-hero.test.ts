@@ -8,6 +8,7 @@ const css = readFileSync(new URL("./app/(site)/globals.css", import.meta.url), "
 test("the post hero shows the shared scene and ends on the divider", () => {
   assert.match(page, /<SiteBackdrop place="divider" \/>/);
   assert.match(css, /\.post-hero-layout\s*\{[^}]*grid-template-rows:\s*auto 1fr auto;/);
+  assert.match(css, /\.post-hero-layout\s*\{[^}]*row-gap:\s*var\(--snicol-space-8\);/);
   assert.match(
     css,
     /min-height:\s*clamp\(28rem,\s*calc\(100svh - var\(--snicol-bar-height\)\),\s*60rem\)/,

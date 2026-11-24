@@ -76,9 +76,6 @@ function Divider() {
           <GroundRidges />
           <path className="site-backdrop-cutout" d={dividerCutout} />
         </svg>
-        <svg aria-hidden="true" className="site-backdrop-lizard" focusable="false" viewBox="0 0 48 20">
-          <path d="M2 12C8 14 10 8 18 8C24 8 26 5 34 7C42 9 46 13 40 14C34 15 26 14 22 14L20 20L17 14L12 20L9 14C4 16 1 14 2 12Z" />
-        </svg>
       </div>
     </div>
   );

@@ -163,23 +163,6 @@
   fill: var(--background);
 }
 
-.site-backdrop-lizard {
-  position: absolute;
-  bottom: 33%;
-  left: calc(76% - 0.625rem);
-  width: 1.25rem;
-  height: auto;
-  fill: var(--backdrop-bird);
-  pointer-events: none;
-}
-
-@media (min-width: 80rem) {
-  .site-backdrop-lizard {
-    left: calc(76% - 0.875rem);
-    width: 1.75rem;
-  }
-}
-
 .site-backdrop-sun {
   fill: var(--backdrop-sun);
 }
@@ -257,8 +240,7 @@ html[data-theme="dark"] .site-backdrop-star {
   .site-backdrop,
   .site-backdrop-ground,
   .site-backdrop-divider,
-  .site-backdrop-divider-slot,
-  .site-backdrop-lizard {
+  .site-backdrop-divider-slot {
     display: none;
   }
 }

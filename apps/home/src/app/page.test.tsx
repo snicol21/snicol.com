@@ -187,6 +187,7 @@ test("Home lists the newest published posts and links each title to its post", a
           _status: "published",
           slug: "fake-demo-older",
           title: "FAKE DEMO: Older note",
+          excerpt: "   ",
           publishedAt: "2023-03-29T00:00:00.000Z",
         },
         {
@@ -199,7 +200,21 @@ test("Home lists the newest published posts and links each title to its post", a
           _status: "published",
           slug: "fake-demo-newer",
           title: "FAKE DEMO: Newer note",
+          excerpt: "FAKE DEMO excerpt that stays out of the link name.",
           publishedAt: "2025-11-24T00:00:00.000Z",
+          content: {
+            root: {
+              type: "root",
+              children: [
+                {
+                  type: "paragraph",
+                  children: [{ type: "text", text: "one two three", version: 1 }],
+                  version: 1,
+                },
+              ],
+              version: 1,
+            },
+          },
         },
       ],
     }),
@@ -216,36 +231,53 @@ test("Home lists the newest published posts and links each title to its post", a
   assert.equal(section.querySelector("h2")?.id, "latest-writing-title");
   assert.equal(section.querySelector("h2")?.textContent, "Latest writing");
 
-  const rows = Array.from(section.querySelectorAll(".latest-writing-row"));
+  const rows = Array.from(section.querySelectorAll(".post-row"));
   assert.deepEqual(
     rows.map((row) => row.getAttribute("href")),
     ["/blog/fake-demo-newer", "/blog/fake-demo-older"],
   );
+  for (const row of rows) {
+    assert.equal(row.tagName, "A");
+    assert.equal(row.querySelectorAll("a").length, 0);
+  }
   assert.equal(screen.queryByRole("link", { name: "FAKE DEMO DRAFT: Hidden" }), null);
-  const newer = screen.getByRole("link", { name: "FAKE DEMO: Newer note" });
-  const older = screen.getByRole("link", { name: "FAKE DEMO: Older note" });
+  const newer = screen.getByRole("link", { name: "FAKE DEMO: Newer note Read post" });
+  const older = screen.getByRole("link", { name: "FAKE DEMO: Older note Read post" });
   assert.equal(older.querySelector("time")?.textContent, "Mar 29, 2023");
   assert.equal(older.querySelector("time")?.getAttribute("datetime"), "2023-03-29T00:00:00.000Z");
-  assert.equal(older.querySelector("time")?.getAttribute("aria-hidden"), "true");
+  assert.equal(older.querySelector("time")?.getAttribute("aria-hidden"), null);
+  assert.equal(older.querySelector(".post-row-excerpt"), null);
+  assert.equal(older.getAttribute("aria-describedby"), null);
+  assert.equal(older.querySelector(".post-row-reading"), null);
+  assert.equal(newer.querySelector(".post-title")?.tagName, "H3");
   assert.equal(newer.querySelector(".post-title")?.textContent, "FAKE DEMO: Newer note");
   assert.match(newer.querySelector(".post-title")?.getAttribute("style") ?? "", /view-transition-name:\s*post-title-fake-demo-newer/);
+  assert.equal(newer.querySelector(".post-row-excerpt")?.textContent, "FAKE DEMO excerpt that stays out of the link name.");
+  assert.equal(newer.querySelector(".post-row-reading")?.textContent, "1 min read");
+  assert.equal(section.querySelectorAll("h2").length, 1);
+  assert.equal(section.textContent?.includes("Category"), false);
+  assert.equal(section.querySelector(".blog-tags"), null);
   const allPosts = screen.getByRole("link", { name: "All posts" });
   assert.equal(allPosts.getAttribute("href"), "/blog");
   assert.match(allPosts.className, /\bblog-back\b/);
   assert.match(allPosts.className, /\bsnicol-link\b/);
   assert.equal(allPosts.closest(".latest-writing"), section);
-  assert.equal(section.querySelector(".blog-excerpt, .latest-writing-excerpt"), null);
 
   const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+  const rowCss = readFileSync(new URL("../../../../packages/ui/src/styles/post-row.css", import.meta.url), "utf8");
+  const themeCss = readFileSync(new URL("../../../../packages/ui/src/styles/theme.css", import.meta.url), "utf8");
+  assert.match(themeCss, /@import "\.\/post-row\.css";/);
   assert.match(css, /\.latest-writing\s*\{[^}]*margin-top:\s*var\(--snicol-space-12\)/);
   assert.match(css, /\.latest-writing\s*\{[^}]*max-width:\s*var\(--snicol-measure\)/);
+  assert.match(css, /\.latest-writing\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)/);
   assert.match(css, /min-width:\s*80rem\)\s*\{[^}]*\.latest-writing\s*\{[^}]*margin-top:\s*var\(--snicol-space-16\)/);
   assert.match(css, /\.latest-writing h2\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
   assert.match(css, /\.latest-writing h2\s*\{[^}]*font-size:\s*var\(--snicol-text-2xl\)/);
-  assert.match(css, /\.latest-writing \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-lg\)/);
-  assert.match(css, /\.latest-writing \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
-  assert.match(css, /grid-template-columns:\s*8rem minmax\(0,\s*1fr\)/);
-  assert.match(css, /\.latest-writing-list > li \+ li\s*\{[^}]*border-top:\s*1px solid var\(--border\)/);
+  assert.doesNotMatch(css, /\.latest-writing-row|\.latest-writing-list/);
+  assert.match(rowCss, /\.post-row \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-lg\)/);
+  assert.match(rowCss, /\.post-row \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
+  assert.match(rowCss, /grid-template-columns:\s*8rem minmax\(0,\s*1fr\)/);
+  assert.match(rowCss, /\.post-list > li \+ li\s*\{[^}]*border-top:\s*1px solid var\(--border\)/);
 });
 
 test("portal card motion classes are the shared ones reduced motion already pins", () => {

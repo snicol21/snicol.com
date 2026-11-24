@@ -1,4 +1,5 @@
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
+import { readingMinutes } from "@snicol/ui/reading-time";
 import { siteOrigin } from "@snicol/ui/site-title";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -10,6 +11,8 @@ export type LatestPost = {
   readonly slug: string;
   readonly title: string;
   readonly publishedAt: string;
+  readonly excerpt: string;
+  readonly readingMinutes: number | undefined;
 };
 
 type LoadLatestPostsOptions = {
@@ -29,6 +32,8 @@ function publishedPostsUrl(): string {
   url.searchParams.set("where[_status][equals]", "published");
   url.searchParams.set("select[title]", "true");
   url.searchParams.set("select[slug]", "true");
+  url.searchParams.set("select[excerpt]", "true");
+  url.searchParams.set("select[content]", "true");
   url.searchParams.set("select[publishedAt]", "true");
   url.searchParams.set("select[_status]", "true");
   return url.href;
@@ -40,7 +45,13 @@ function latestPost(doc: unknown): LatestPost | undefined {
   if (typeof doc.title !== "string" || doc.title.trim().length === 0) return undefined;
   if (typeof doc.slug !== "string" || !slugPattern.test(doc.slug)) return undefined;
   if (typeof doc.publishedAt !== "string" || formatPublishedDate(doc.publishedAt) === null) return undefined;
-  return { slug: doc.slug, title: doc.title, publishedAt: doc.publishedAt };
+  return {
+    slug: doc.slug,
+    title: doc.title,
+    publishedAt: doc.publishedAt,
+    excerpt: typeof doc.excerpt === "string" ? doc.excerpt : "",
+    readingMinutes: readingMinutes(doc.content),
+  };
 }
 
 function latestPosts(payload: unknown): readonly LatestPost[] | undefined {

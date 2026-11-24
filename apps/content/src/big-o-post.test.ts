@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { readingMinutes } from "@snicol/ui/reading-time";
 import { bigOMarkdown, bigOPost } from "./content/big-o-post";
 
 const source = readFileSync(new URL("./content/big-o-notation.md", import.meta.url), "utf8");
@@ -28,4 +29,25 @@ test("the Big O source stays verbatim and the excerpt is the given sentence", ()
   assert.equal(source.includes("## Why Understanding Algorithm Efficiency Matters"), true);
   assert.equal(source.includes("```java"), true);
   assert.equal(source.includes("- The number of operations is constant."), true);
+});
+
+test("Big O prose is 1,860 words, which is a 9 min read", () => {
+  const prose = source.replace(/```[\s\S]*?```/g, " ").replace(/^#+\s+/gm, "").replace(/^- /gm, "");
+  assert.equal(prose.match(/\S+/g)?.length, 1860);
+  assert.equal(
+    readingMinutes({
+      root: {
+        type: "root",
+        children: [
+          {
+            type: "paragraph",
+            children: [{ type: "text", text: prose, version: 1 }],
+            version: 1,
+          },
+        ],
+        version: 1,
+      },
+    }),
+    9,
+  );
 });

@@ -37,17 +37,21 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
     };
 
     update();
-    // Paint the first state before the fade exists, so load does not animate.
-    void bar.offsetWidth;
-    bar.dataset.frostReady = "true";
+    // Two frames so the first scroll state paints before the fade exists. A reflow read is stripped in production.
+    let armFrame = requestAnimationFrame(() => {
+      armFrame = requestAnimationFrame(() => {
+        bar.dataset.frostReady = "true";
+      });
+    });
 
     let disarmFrame = 0;
     const disarmThemeFade = () => {
       bar.style.transition = "none";
-      void bar.offsetWidth;
       cancelAnimationFrame(disarmFrame);
       disarmFrame = requestAnimationFrame(() => {
-        bar.style.transition = "";
+        disarmFrame = requestAnimationFrame(() => {
+          bar.style.transition = "";
+        });
       });
     };
     const ThemeObserver = window.MutationObserver;
@@ -68,13 +72,23 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
           )
         : undefined;
     observer?.observe(sentinel);
-    window.addEventListener("scroll", update, { passive: true });
+    let scrollFrame = 0;
+    const onScroll = () => {
+      if (scrollFrame !== 0) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        update();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer?.disconnect();
-      window.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", onScroll);
       themeObserver?.disconnect();
       colorScheme?.removeEventListener("change", disarmThemeFade);
+      cancelAnimationFrame(armFrame);
       cancelAnimationFrame(disarmFrame);
+      cancelAnimationFrame(scrollFrame);
       delete bar.dataset.frostReady;
       bar.style.transition = "";
     };

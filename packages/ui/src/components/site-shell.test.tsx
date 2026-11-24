@@ -398,11 +398,27 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
 });
 
-test("the bar arms its fade in the same turn as the first scroll state", () => {
+test("the bar arms its fade on the second frame after the first scroll state", async () => {
+  const shellSource = readFileSync(new URL("./site-shell.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(shellSource, /offsetWidth/);
+  assert.match(
+    shellSource,
+    /armFrame = requestAnimationFrame\(\(\) => \{\s*bar\.dataset\.frostReady = "true";/,
+  );
+  assert.match(
+    shellSource,
+    /bar\.style\.transition = "none";\s*cancelAnimationFrame\(disarmFrame\);\s*disarmFrame = requestAnimationFrame\(\(\) => \{\s*disarmFrame = requestAnimationFrame\(\(\) => \{\s*bar\.style\.transition = "";/,
+  );
+
   render(<SiteShell activeSection="home">{null}</SiteShell>);
   const bar = document.querySelector(".site-shell-bar");
   assert.ok(bar instanceof HTMLElement);
   assert.equal(bar.getAttribute("data-scrolled"), "false");
+  assert.equal(bar.getAttribute("data-frost-ready"), null);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   assert.equal(bar.getAttribute("data-frost-ready"), "true");
   cleanup();
 });

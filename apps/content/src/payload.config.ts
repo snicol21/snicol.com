@@ -42,7 +42,6 @@ export default buildConfig({
   admin: {
     components: {
       afterLogin: ["/admin/login-fallback#CmsLoginFallback"],
-      afterNavLinks: ["/admin/site-links#CmsSiteLinks"],
       beforeDashboard: ["/admin/intro#CmsIntro"],
       graphics: {
         Icon: "/admin/graphics#CmsIcon",
@@ -51,7 +50,8 @@ export default buildConfig({
       logout: {
         Button: "/admin/sign-out#CmsSignOut",
       },
-      providers: ["/admin/site-theme-sync#SiteThemeSync"],
+      Nav: "/admin/collection-nav#CmsNav",
+      providers: ["/admin/site-theme-sync#SiteThemeSync", "/admin/cms-shell#CmsShell"],
     },
     importMap: {
       baseDir: path.resolve(dirname),

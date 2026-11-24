@@ -3,11 +3,12 @@ import { readdir, readFile } from "node:fs/promises";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "node:test";
+import { cmsMenuLinks } from "./collection-nav";
+import { shellMode } from "./shell-mode";
 import { CmsIcon, CmsLogo } from "./graphics";
 import { CmsIntro } from "./intro";
 import { CmsLoginFallback } from "./login-fallback";
 import { CmsSignOut } from "./sign-out";
-import { CmsSiteLinks } from "./site-links";
 import {
   payloadChoiceForPreference,
   preferenceForPayloadChoice,
@@ -45,12 +46,7 @@ test("the dashboard intro links the blog phrase", () => {
   );
 });
 
-test("site links sit after the collections and sign out posts to home", () => {
-  const links = html(createElement(CmsSiteLinks));
-  assert.match(links, /class="snicol-cms-site-links"/);
-  assert.match(links, /<a href="\/">Back to snicol.com<\/a>/);
-  assert.match(links, /<a href="\/admin">Admin hub<\/a>/);
-  assert.ok(links.indexOf("Back to snicol.com") < links.indexOf("Admin hub"));
+test("sign out posts home", () => {
   const signOut = html(createElement(CmsSignOut));
   assert.match(signOut, /<form class="snicol-cms-sign-out" action="\/logout" method="post">/);
   assert.match(signOut, /<button type="submit">Sign out<\/button>/);
@@ -61,6 +57,20 @@ test("the login fallback explains the missing account", () => {
   assert.match(markup, /You&#x27;re signed in, but the CMS couldn&#x27;t load your account\./);
   assert.match(markup, /<a href="\/cms">Try again<\/a>/);
   assert.match(markup, /<a href="\/">Back to snicol.com<\/a>/);
+});
+
+test("the menu can reach home and the admin hub, and the editor hides the footer", () => {
+  assert.deepEqual(
+    cmsMenuLinks.map((link) => [link.label, link.href]),
+    [
+      ["Back to snicol.com", "/"],
+      ["Admin hub", "/admin"],
+    ],
+  );
+  assert.equal(shellMode("/cms"), "page");
+  assert.equal(shellMode("/cms/collections/posts"), "page");
+  assert.equal(shellMode("/cms/collections/posts/2"), "editor");
+  assert.equal(shellMode("/cms/login"), "login");
 });
 
 test("theme choices map system to auto in both directions", () => {

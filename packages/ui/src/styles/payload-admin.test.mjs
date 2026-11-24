@@ -64,6 +64,10 @@ const layer = layerBlock(css);
 const root = rootBlock(layer);
 const vars = declarations(root);
 
+test("the admin root stays at the browser default so rem tokens match the site", () => {
+  assert.match(css, /html:root\s*\{\s*font-size:\s*100%;\s*\}/);
+});
+
 test("payload admin imports the shared font, token, and wordmark styles", () => {
   assert.match(css, /@import\s+"\.\/fonts\.css";/);
   assert.match(css, /@import\s+"\.\/tokens\.css";/);
@@ -78,12 +82,14 @@ test("payload variables live only in the payload layer on :root", () => {
   assert.doesNotMatch(layerWithoutRoot, declaration);
 });
 
-test("class selectors are the cms components and the wordmark only", () => {
+test("class selectors are the cms components or the site shell, never Payload chrome", () => {
+  const payloadChrome = ["nav", "btn", "card", "app-header", "template-default", "doc-controls", "radio-group"];
   const names = classSelectors(css);
   assert.ok(names.length > 0);
   for (const name of names) {
-    const allowed = name.startsWith("snicol-cms-") || name.startsWith("site-shell-wordmark");
+    const allowed = name.startsWith("snicol-cms-") || name.startsWith("site-shell-") || name === "site-frame";
     assert.equal(allowed, true, `.${name}`);
+    assert.equal(payloadChrome.includes(name), false, `.${name}`);
   }
 });
 

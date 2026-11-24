@@ -7,6 +7,11 @@
   navigation: none;
 }
 
+/* Payload sets the root to 13px, so 4rem would be 52px. The site root is the browser default, and the bar token is 4rem. */
+html:root {
+  font-size: 100%;
+}
+
 @layer payload {
   :root {
     --font-body: var(--snicol-font-text);
@@ -131,33 +136,6 @@
     object-fit: contain;
   }
 
-  .snicol-cms-site-links {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-    inline-size: 100%;
-    gap: var(--snicol-space-2);
-    margin-block: var(--snicol-space-4);
-    border-block-start: 1px solid var(--border);
-    padding-block-start: var(--snicol-space-4);
-  }
-
-  .snicol-cms-site-links a {
-    display: flex;
-    align-items: center;
-    min-block-size: 44px;
-    color: var(--muted-foreground);
-    font-size: var(--snicol-text-sm);
-    line-height: normal;
-    text-decoration: none;
-  }
-
-  .snicol-cms-site-links a:hover,
-  .snicol-cms-site-links a:focus-visible {
-    color: var(--foreground);
-    text-decoration: underline;
-  }
-
   .snicol-cms-sign-out {
     align-self: stretch;
     inline-size: 100%;
@@ -228,5 +206,21 @@
   .snicol-cms-login-fallback a:hover,
   .snicol-cms-login-fallback a:focus-visible {
     color: var(--foreground);
+  }
+
+  /*
+    DefaultTemplate always paints its own header and hamburger. The Nav slot
+    replaces the left nav, and no documented slot removes those two nodes.
+    The list title is also a header, so this reaches only the first header in
+    the template wrap. Document controls stick to the viewport top, under the
+    site bar, and no slot moves them.
+  */
+  .snicol-cms-shell .site-frame > div > div > div:last-child > header:first-child,
+  .snicol-cms-shell .site-frame [id="nav-toggler"] {
+    display: none;
+  }
+
+  .snicol-cms-shell .site-frame [class~="doc-controls"] {
+    top: var(--snicol-bar-height);
   }
 }

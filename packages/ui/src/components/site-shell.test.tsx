@@ -280,6 +280,13 @@ test("the route lamp fades in place and does not transform", async () => {
   cleanup();
 });
 
+test("the footer can stay off without dropping the bar", () => {
+  render(<SiteShell footer={false}>{null}</SiteShell>);
+  assert.equal(screen.queryByRole("contentinfo"), null);
+  assert.ok(screen.getByRole("navigation", { name: "Primary" }));
+  cleanup();
+});
+
 test("the footer lists the site routes, published contacts, and copyright inside the shared frame", () => {
   render(<SiteShell activeSection="home" pathname="/">{null}</SiteShell>);
   assert.equal(document.querySelectorAll(".site-frame").length, 3);

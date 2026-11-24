@@ -25,13 +25,14 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { CmsNav as CmsNav_4cc07099d10df08c53ea2e7263b88d87 } from '../../../admin/collection-nav'
 import { CmsSignOut as CmsSignOut_71925662047add68c45ce8100601323f } from '../../../admin/sign-out'
 import { CmsIcon as CmsIcon_5ab6c8c2e4a4eac151adeb977454f709 } from '../../../admin/graphics'
 import { CmsLogo as CmsLogo_5ab6c8c2e4a4eac151adeb977454f709 } from '../../../admin/graphics'
 import { CmsLoginFallback as CmsLoginFallback_9dda3e9095367753421e3fb875999a05 } from '../../../admin/login-fallback'
-import { CmsSiteLinks as CmsSiteLinks_0a895ab5f76980234ee84dd08cf8b29c } from '../../../admin/site-links'
 import { CmsIntro as CmsIntro_b42ac62a88748c738656d288b61ee74b } from '../../../admin/intro'
 import { SiteThemeSync as SiteThemeSync_4bbfdf6ab786726d7a6ff0163909bf6a } from '../../../admin/site-theme-sync'
+import { CmsShell as CmsShell_8fae8f5498f1d59d5bfdfbff54aadd7f } from '../../../admin/cms-shell'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -64,13 +65,14 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/admin/collection-nav#CmsNav": CmsNav_4cc07099d10df08c53ea2e7263b88d87,
   "/admin/sign-out#CmsSignOut": CmsSignOut_71925662047add68c45ce8100601323f,
   "/admin/graphics#CmsIcon": CmsIcon_5ab6c8c2e4a4eac151adeb977454f709,
   "/admin/graphics#CmsLogo": CmsLogo_5ab6c8c2e4a4eac151adeb977454f709,
   "/admin/login-fallback#CmsLoginFallback": CmsLoginFallback_9dda3e9095367753421e3fb875999a05,
-  "/admin/site-links#CmsSiteLinks": CmsSiteLinks_0a895ab5f76980234ee84dd08cf8b29c,
   "/admin/intro#CmsIntro": CmsIntro_b42ac62a88748c738656d288b61ee74b,
   "/admin/site-theme-sync#SiteThemeSync": SiteThemeSync_4bbfdf6ab786726d7a6ff0163909bf6a,
+  "/admin/cms-shell#CmsShell": CmsShell_8fae8f5498f1d59d5bfdfbff54aadd7f,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

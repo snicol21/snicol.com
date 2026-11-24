@@ -50,7 +50,7 @@ test("blob uploads cannot wrap the admin unless the handler is in the import map
   for (const path of components) {
     assert.ok(source.includes(path), `${path} is missing from the import map`);
   }
-  assert.equal(config.admin?.components?.Nav, undefined);
+  assert.equal(config.admin?.components?.Nav, "/admin/collection-nav#CmsNav");
   assert.equal(config.admin?.components?.views, undefined);
   assert.equal(config.admin?.meta?.titleSuffix, "| snicol.com");
   assert.equal(config.admin?.meta?.defaultOGImageType, "off");

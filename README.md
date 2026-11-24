@@ -1,6 +1,6 @@
 # Snicol local routing slice
 
-This pnpm workspace has three independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Design owns `/design` and its descendants. Portfolio owns `/portfolio` and its descendants, including `/portfolio/automated-insights`. The local gateway on port 3002 applies those rules without changing request paths. Next.js returns 404 for paths the owning app does not define. `/work` is one of those paths.
+This pnpm workspace has four independent Next.js apps and a shared `@snicol/ui` package for semantic design tokens and styles. Home owns `/`. Design owns `/design` and its descendants. Portfolio owns `/portfolio` and its descendants, including `/portfolio/automated-insights`. Content owns `/blog`, `/notes`, `/journal`, and `/cms`. The local gateway on port 3002 applies those rules without changing request paths. Next.js returns 404 for paths the owning app does not define. `/work` is one of those paths.
 
 ## Shared UI components
 
@@ -17,7 +17,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3002. Home, portfolio, and design also run independently on ports 3000, 3001, and 3003. Navigate between apps using ordinary anchors so each app loads its own document and assets. Portfolio and design use base paths that match their public route prefixes.
+Open http://localhost:3002. Home, portfolio, design, and content also run independently on ports 3000, 3001, 3003, and 3004. Navigate between apps using ordinary anchors so each app loads its own document and assets. Portfolio and design use base paths that match their public route prefixes. Content keeps its public paths at the root and serves Next assets from `/content-static`.
 
 ```sh
 pnpm lint
@@ -27,7 +27,7 @@ pnpm build
 pnpm check:routes
 ```
 
-Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, `/login`, and the signed-out `/admin` redirect.
+Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, `/login`, the signed-out `/admin` redirect, `/blog`, and the signed-out `/cms` redirect. Content needs a local Postgres database before `pnpm dev`, because its dev and build scripts run `payload migrate`.
 
 Home, portfolio, and design share one frame from `@snicol/ui`. `.site-frame` is 70rem wide and centered, and the header, the page, and the footer all use it, so their edges line up. Prose inside that frame stays at 65ch, aligned to the same start edge.
 
@@ -35,7 +35,28 @@ Home, portfolio, and design share one frame from `@snicol/ui`. `.site-frame` is 
 
 Home serves `/login`, `/logout`, `/admin`, and `GET /api/session`. The password check, session cookie, and route gate live in `@snicol/auth`. Run `pnpm auth:hash` and `pnpm auth:secret`, then copy the values into `apps/home/.env.local`. The format and the Vercel variables are in `packages/auth/README.md`.
 
-`GET /api/session` returns `{"signedIn":true}` or `{"signedIn":false}` and sets `Cache-Control: no-store`. Home reads the cookie in its layout and passes that boolean into the shared bar. That layout is dynamic, so a prerender cannot freeze the signed-out bar. Portfolio and Design ask the same path from the browser. They do not read the secret. A signed-in visit to `/login` redirects to the safe `next` path, or to `/admin`. The bar shows an Account link to `/admin` and a Sign out form only after that check succeeds.
+`GET /api/session` returns `{"signedIn":true}` or `{"signedIn":false}` and sets `Cache-Control: no-store`. Home reads the cookie in its layout and passes that boolean into the shared bar. That layout is dynamic, so a prerender cannot freeze the signed-out bar. Portfolio and Design ask the same path from the browser. They do not read the secret. A signed-in visit to `/login` redirects to the safe `next` path, or to `/admin`. The bar shows an Account link to `/admin` and a Sign out form only after that check succeeds. `/cms` is a safe `next` path, so a signed-out visit returns to the Payload admin after sign-in.
+
+## Content
+
+`apps/content` is the Payload 3 app. It deploys as its own Vercel project, `snicol-com-content`, and the proxy forwards `/blog`, `/notes`, `/journal`, `/cms`, and `/content-static` to it. The planned production origin is `https://snicol-com-content.vercel.app`.
+
+`/blog` and `/blog/[slug]` are public. `/notes` and `/journal` are signed-in placeholders. `/cms` is the Payload admin and `/cms/api` is its REST API. GraphQL is disabled. There is no Blog link in the top bar or the footer.
+
+Payload does not ask for a second password. A custom strategy reads the `snicol_session` cookie through `@snicol/auth` and maps that session to a Payload user in `identityFromSession`. Spencer's session is the admin role. The other roles are editor and viewer. Signed out, `/cms` redirects to `/login?next=%2Fcms`.
+
+Anonymous REST can read published posts and nothing else. Drafts stay off that response. Users, media, and writes return 403. The public pages read published posts through one query that filters on `_status: published`.
+
+Posts use Lexical rich text, drafts, a slug, an excerpt, `publishedAt`, tags, and a cover image. Media uses Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, and local disk when it is not. The running app uses the pooled `DATABASE_URL`. `payload migrate` uses `DATABASE_URL_UNPOOLED` when that variable is set, and falls back to `DATABASE_URL` locally. `push` is off in every environment. Migrations in `apps/content/src/migrations` run from the content build. Content does not read `NEON_AUTH_BASE_URL` or `VITE_NEON_AUTH_URL`.
+
+Preview deployments seed two obviously fake posts, one published and one draft. Production and local development do not. The env names are in `apps/content/.env.example`: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PAYLOAD_SECRET`, `SNICOL_AUTH_SECRET`, `SNICOL_AUTH_COOKIE_DOMAIN`, and `BLOB_READ_WRITE_TOKEN`. Content reads the database URLs, `PAYLOAD_SECRET`, and `SNICOL_AUTH_SECRET`. Home still owns the password hash and the cookie domain. Leave `SNICOL_AUTH_COOKIE_DOMAIN` unset for a host-only cookie. Set it to `.snicol.com` on Home in production when the cookie should be sent to `snicol.com`.
+
+The Vercel project `snicol-com-content` needs:
+
+- Root Directory `apps/content`, with the workspace install still able to see `packages/ui`, `packages/auth`, and the lockfile.
+- Node.js 24.x. The repo allows 22.23.5 or later.
+- Build command `pnpm --filter content build`, which runs `payload migrate` and then `next build`. `DATABASE_URL_UNPOOLED` and `PAYLOAD_SECRET` have to be present at build time. Runtime uses `DATABASE_URL`.
+- The same env names as `apps/content/.env.example`. Do not enable Drizzle push.
 
 ## Production gateway
 
@@ -45,7 +66,8 @@ The [Vercel standalone proxy pattern](https://vercel.com/kb/guide/how-can-i-serv
 HOME_ORIGIN=https://snicol-com-home.vercel.app \
 PORTFOLIO_ORIGIN=https://snicol-com-portfolio.vercel.app \
 DESIGN_ORIGIN=https://snicol-com-design.vercel.app \
+CONTENT_ORIGIN=https://snicol-com-content.vercel.app \
 pnpm config:vercel
 ```
 
-`scripts/routes.mjs` defines route order, prefix, local port, and required deployment origin names. The generator retains `/design` and `/portfolio` in forwarded paths, matching each app's base path. It fails if origins are missing. The `snicol-com-proxy` Vercel project deploys only `apps/proxy`. The local gateway proxies HTTP and WebSocket requests, but it does not emulate Vercel's edge runtime, deployment domain, or production image optimization.
+`scripts/routes.mjs` defines route order, prefixes, local port, and required deployment origin names. The generator retains `/design` and `/portfolio` in forwarded paths, matching each app's base path. Content paths are forwarded whole. It fails if origins are missing. The `snicol-com-proxy` Vercel project deploys only `apps/proxy`. The local gateway proxies HTTP and WebSocket requests, but it does not emulate Vercel's edge runtime, deployment domain, or production image optimization.

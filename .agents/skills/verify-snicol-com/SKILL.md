@@ -13,17 +13,17 @@ Set one run ID for the full session:
 export SNICOL_VERIFY_RUN_ID="verify-$(date +%Y%m%d-%H%M%S)"
 ```
 
-Two runs can coexist when they use different IDs and ports. Override the defaults with `SNICOL_HOME_PORT`, `SNICOL_PORTFOLIO_PORT`, `SNICOL_PROXY_PORT`, and `SNICOL_DESIGN_PORT`.
+Two runs can coexist when they use different IDs and ports. Override the defaults with `SNICOL_HOME_PORT`, `SNICOL_PORTFOLIO_PORT`, `SNICOL_PROXY_PORT`, `SNICOL_DESIGN_PORT`, and `SNICOL_CONTENT_PORT`.
 
 ## Launch
 
-Start the home app, portfolio app, design app, and local proxy. The helper returns only after all four HTTP checks pass.
+Start the home app, portfolio app, design app, content app, and local proxy. Content runs `payload migrate` first, so `apps/content/.env.local` needs `DATABASE_URL`, `PAYLOAD_SECRET`, and `SNICOL_AUTH_SECRET`. The helper returns only after all five HTTP checks pass.
 
 ```sh
 ./.agents/skills/verify-snicol-com/helpers/lifecycle.mjs launch
 ```
 
-The default URLs are `http://127.0.0.1:43100/`, `http://127.0.0.1:43101/portfolio`, `http://127.0.0.1:43102/`, and `http://127.0.0.1:43103/design`. Use the proxy URL for release-level browser checks against all public routes. Use the design origin for app-isolated checks.
+The default URLs are `http://127.0.0.1:43100/`, `http://127.0.0.1:43101/portfolio`, `http://127.0.0.1:43102/`, `http://127.0.0.1:43103/design`, and `http://127.0.0.1:43104/blog`. Use the proxy URL for release-level browser checks against all public routes. Use the design origin for app-isolated checks.
 
 For a portfolio browser run without development HMR, build first and start its production server:
 
@@ -47,7 +47,7 @@ Run this before driving the browser when a page or request looks wrong:
 ./.agents/skills/verify-snicol-com/helpers/lifecycle.mjs doctor
 ```
 
-It reads this run's PID and port metadata, checks that each recorded process is alive, requests both apps and the proxy, and matches source-grounded headings. A healthy result prints the run ID and all three ports.
+It reads this run's PID and port metadata, checks that each recorded process is alive, requests each app and the proxy, and matches source-grounded headings. A healthy result prints the run ID and the home, portfolio, proxy, design, and content ports.
 
 ## Drive
 

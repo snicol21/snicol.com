@@ -19,6 +19,46 @@
       "destination": "https://snicol-com-portfolio.vercel.app/portfolio/:path*"
     },
     {
+      "source": "/blog",
+      "destination": "https://snicol-com-content.vercel.app/blog"
+    },
+    {
+      "source": "/blog/:path*",
+      "destination": "https://snicol-com-content.vercel.app/blog/:path*"
+    },
+    {
+      "source": "/notes",
+      "destination": "https://snicol-com-content.vercel.app/notes"
+    },
+    {
+      "source": "/notes/:path*",
+      "destination": "https://snicol-com-content.vercel.app/notes/:path*"
+    },
+    {
+      "source": "/journal",
+      "destination": "https://snicol-com-content.vercel.app/journal"
+    },
+    {
+      "source": "/journal/:path*",
+      "destination": "https://snicol-com-content.vercel.app/journal/:path*"
+    },
+    {
+      "source": "/cms",
+      "destination": "https://snicol-com-content.vercel.app/cms"
+    },
+    {
+      "source": "/cms/:path*",
+      "destination": "https://snicol-com-content.vercel.app/cms/:path*"
+    },
+    {
+      "source": "/content-static",
+      "destination": "https://snicol-com-content.vercel.app/content-static"
+    },
+    {
+      "source": "/content-static/:path*",
+      "destination": "https://snicol-com-content.vercel.app/content-static/:path*"
+    },
+    {
       "source": "/",
       "destination": "https://snicol-com-home.vercel.app/"
     },

@@ -2,5 +2,9 @@ User-Agent: *
 Allow: /
 Disallow: /login
 Disallow: /admin
+Disallow: /cms
+Disallow: /notes
+Disallow: /journal
 Disallow: /api
 Sitemap: https://snicol.com/sitemap.xml
+Sitemap: https://snicol.com/blog/sitemap.xml

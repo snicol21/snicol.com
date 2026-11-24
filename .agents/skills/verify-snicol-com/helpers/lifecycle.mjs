@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const runId = process.env.SNICOL_VERIFY_RUN_ID ?? "manual";
@@ -17,6 +17,7 @@ const ports = {
   portfolio: readPort("SNICOL_PORTFOLIO_PORT", 43101),
   proxy: readPort("SNICOL_PROXY_PORT", 43102),
   design: readPort("SNICOL_DESIGN_PORT", 43103),
+  content: readPort("SNICOL_CONTENT_PORT", 43104),
 };
 const portfolioMode = process.env.SNICOL_PORTFOLIO_MODE ?? "development";
 assert(
@@ -93,11 +94,13 @@ async function inspect(state) {
   const portfolio = await fetchText(`http://127.0.0.1:${state.ports.portfolio}/portfolio`);
   const gateway = await fetchText(`http://127.0.0.1:${state.ports.proxy}/`);
   const design = await fetchText(`http://127.0.0.1:${state.ports.design}/design`);
+  const content = await fetchText(`http://127.0.0.1:${state.ports.content}/blog`);
   assert.match(home, /I build design systems and front-end platforms at Mayo Clinic Platform\./);
   assert.match(portfolio, /Useful things, made with care\./);
   assert.match(gateway, /I build design systems and front-end platforms at Mayo Clinic Platform\./);
   assert.match(design, /The design catalog for @snicol\/ui/);
-  return `healthy run=${state.runId} home=${state.ports.home} portfolio=${state.ports.portfolio} proxy=${state.ports.proxy} design=${state.ports.design}`;
+  assert.match(content, /<h1[^>]*>Blog<\/h1>/);
+  return `healthy run=${state.runId} home=${state.ports.home} portfolio=${state.ports.portfolio} proxy=${state.ports.proxy} design=${state.ports.design} content=${state.ports.content}`;
 }
 
 async function waitUntilHealthy(state) {
@@ -136,10 +139,18 @@ async function launch() {
     const portfolioCommand = portfolioMode === "production" ? "start" : "dev";
     processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", portfolioCommand, "-p", String(ports.portfolio)]));
     processes.push(start("design", "pnpm", ["--filter", "design", "exec", "next", "dev", "-p", String(ports.design)]));
+    const migrated = spawnSync("pnpm", ["--filter", "content", "exec", "payload", "migrate"], {
+      cwd: root,
+      env: process.env,
+      stdio: "inherit",
+    });
+    assert.equal(migrated.status, 0, "content payload migrate failed");
+    processes.push(start("content", "pnpm", ["--filter", "content", "exec", "next", "dev", "-p", String(ports.content)]));
     processes.push(start("proxy", "node", ["scripts/proxy.mjs"], {
       HOME_PORT: String(ports.home),
       PORTFOLIO_PORT: String(ports.portfolio),
       DESIGN_PORT: String(ports.design),
+      CONTENT_PORT: String(ports.content),
       PROXY_PORT: String(ports.proxy),
     }));
     writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`);

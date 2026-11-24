@@ -479,6 +479,17 @@ body {
   margin-top: var(--snicol-space-2);
 }
 
+.resume .portal,
+.resume .portal li + li {
+  margin-top: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.resume .portal li::marker {
+  content: "";
+}
+
 @media (max-width: 47.999rem) {
   .about-page .resume-layout {
     gap: var(--snicol-space-4);

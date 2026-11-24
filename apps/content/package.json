@@ -1,0 +1,44 @@
+{
+  "name": "content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "payload migrate && next dev",
+    "build": "payload migrate && next build",
+    "start": "next start",
+    "payload": "payload",
+    "migrate": "payload migrate",
+    "generate": "payload generate:types && payload generate:importmap",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test --test-force-exit src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.94.1",
+    "@payloadcms/next": "3.94.1",
+    "@payloadcms/richtext-lexical": "3.94.1",
+    "@payloadcms/storage-vercel-blob": "3.94.1",
+    "@payloadcms/ui": "3.94.1",
+    "@snicol/auth": "workspace:*",
+    "@snicol/ui": "workspace:*",
+    "graphql": "^16.11.0",
+    "next": "16.4.6",
+    "payload": "3.94.1",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "babel-plugin-react-compiler": "1.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

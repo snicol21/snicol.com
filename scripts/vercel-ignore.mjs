@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,6 +16,7 @@ const appWatchPaths = {
   ],
   "apps/portfolio": ["apps/portfolio", "packages/ui", ...shared],
   "apps/design": ["apps/design", "packages/ui", ...shared],
+  "apps/content": ["apps/content", "packages/ui", "packages/auth", ...shared],
   "apps/proxy": ["apps/proxy", ...shared],
 };
 

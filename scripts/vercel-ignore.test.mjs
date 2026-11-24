@@ -93,7 +93,7 @@ test("a failed fetch builds", () => {
 });
 
 test("home watches the auth package and the other apps do not", () => {
-  for (const app of ["apps/home", "apps/portfolio", "apps/design", "apps/proxy"]) {
+  for (const app of ["apps/home", "apps/portfolio", "apps/design", "apps/proxy", "apps/content"]) {
     assert.equal(watchPaths(app).includes(".vercelignore"), true);
     assert.equal(watchPaths(app).includes("pnpm-lock.yaml"), true);
     assert.equal(watchPaths(app).includes("package.json"), true);
@@ -102,6 +102,9 @@ test("home watches the auth package and the other apps do not", () => {
   assert.equal(watchPaths("apps/home").includes("packages/ui"), true);
   assert.equal(watchPaths("apps/home").includes("apps/portfolio/src/content/projects.ts"), true);
   assert.equal(watchPaths("apps/home").includes("apps/design/src/content/catalog.ts"), true);
+  assert.equal(watchPaths("apps/content").includes("packages/auth"), true);
+  assert.equal(watchPaths("apps/content").includes("packages/ui"), true);
+  assert.equal(watchPaths("apps/content").includes("apps/content"), true);
   assert.equal(watchPaths("apps/portfolio").includes("packages/auth"), false);
   assert.equal(watchPaths("apps/portfolio").includes("packages/ui"), true);
   assert.equal(watchPaths("apps/design").includes("packages/auth"), false);

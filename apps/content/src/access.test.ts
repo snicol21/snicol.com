@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  adminOnly,
+  canDeletePosts,
+  canEditPosts,
+  canReadVersions,
+  postsReadAccess,
+  usersReadAccess,
+} from "./access";
+
+const admin = { id: "1", roles: ["admin"] };
+const editor = { id: "2", roles: ["editor"] };
+const viewer = { id: "3", roles: ["viewer"] };
+
+test("anonymous post reads are published only", () => {
+  assert.deepEqual(postsReadAccess(null), { _status: { equals: "published" } });
+  assert.deepEqual(postsReadAccess(undefined), { _status: { equals: "published" } });
+  assert.deepEqual(postsReadAccess({ roles: [] }), { _status: { equals: "published" } });
+  assert.equal(canEditPosts(null), false);
+  assert.equal(canDeletePosts(null), false);
+  assert.equal(canReadVersions(null), false);
+  assert.equal(usersReadAccess(null), false);
+});
+
+test("roles grant post access and keep viewers from writing", () => {
+  assert.equal(postsReadAccess(admin), true);
+  assert.equal(postsReadAccess(editor), true);
+  assert.equal(postsReadAccess(viewer), true);
+  assert.equal(canEditPosts(editor), true);
+  assert.equal(canEditPosts(viewer), false);
+  assert.equal(canDeletePosts(admin), true);
+  assert.equal(canDeletePosts(editor), false);
+  assert.equal(canReadVersions(viewer), true);
+  assert.equal(adminOnly(editor), false);
+  assert.deepEqual(usersReadAccess(viewer), { id: { equals: "3" } });
+  assert.equal(usersReadAccess(admin), true);
+});

@@ -5,7 +5,7 @@ import { afterEach, test } from "node:test";
 import { NextRequest } from "next/server";
 import { readAuthConfig } from "./config";
 import { authenticate, failureDelayMs, logoutResponse } from "./http";
-import { sessionGate } from "./gate";
+import { sessionGate, verifiedSessionGate } from "./gate";
 import { loginView, signedInDestination } from "./login-view";
 import { sessionStatusResponse } from "./session-status";
 import { safeNextPath } from "./next-path";
@@ -18,6 +18,7 @@ import {
   sessionMaxAgeSeconds,
   signSession,
 } from "./session";
+import { verifiedSession } from "./verified-session";
 
 const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "SNICOL_AUTH_COOKIE_DOMAIN", "NODE_ENV"] as const;
 const savedEnv = new Map<string, string | undefined>(envKeys.map((key) => [key, process.env[key]]));
@@ -281,6 +282,7 @@ test("GET /api/session reports only signedIn and does not store the response", a
 
 test("a signed-in visit to /login redirects to a safe next path", () => {
   assert.equal(signedInDestination({}, true), "/admin");
+  assert.equal(signedInDestination({ next: "/cms" }, true), "/cms");
   assert.equal(signedInDestination({ next: "/resume" }, true), "/resume");
   assert.equal(signedInDestination({ next: "/admin/notes?tab=1" }, true), "/admin/notes?tab=1");
   assert.equal(signedInDestination({ next: ["/portfolio"] }, true), "/portfolio");
@@ -312,6 +314,51 @@ test("auth:hash prints a scrypt hash and does not print the password", () => {
   assert.equal(result.stdout.includes(password), false);
   assert.equal(result.stderr.includes(password), false);
   assert.match(result.stdout.trim(), /^snicol-scrypt-v1\$16384\$8\$1\$32\$/);
+});
+
+test("verifiedSession trusts the cookie with the secret alone", () => {
+  clearAuthEnv();
+  process.env.SNICOL_AUTH_SECRET = secretHex;
+  const now = Date.now();
+  const secret = Buffer.from(secretHex, "hex");
+  const token = signSession(secret, now);
+  assert.equal(verifiedSession({ token, nowMs: now })?.subject, "spencer");
+  assert.equal(
+    verifiedSession({ cookieHeader: `theme=dark; ${sessionCookieName}=${token}; other=1`, nowMs: now })?.subject,
+    "spencer",
+  );
+  assert.equal(verifiedSession({ cookieHeader: `snicol_session_extra=${token}`, nowMs: now }), undefined);
+  const [payload, mac] = token.split(".");
+  assert.ok(payload && mac);
+  const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
+  assert.equal(verifiedSession({ token: `${payload}.${flipped}`, nowMs: now }), undefined);
+  delete process.env.SNICOL_AUTH_SECRET;
+  assert.equal(verifiedSession({ token, nowMs: now }), undefined);
+});
+
+test("verifiedSessionGate allows a protected path only with a valid cookie", () => {
+  clearAuthEnv();
+  process.env.SNICOL_AUTH_SECRET = secretHex;
+  const now = Date.now();
+  const token = signSession(Buffer.from(secretHex, "hex"), now);
+  const prefixes = ["/cms", "/notes", "/journal"] as const;
+  assert.deepEqual(verifiedSessionGate({ pathname: "/blog", token: undefined, nowMs: now, prefixes }), {
+    kind: "allow",
+  });
+  assert.deepEqual(verifiedSessionGate({ pathname: "/cms", token: undefined, nowMs: now, prefixes }), {
+    kind: "redirect",
+    location: "/login?next=%2Fcms",
+  });
+  assert.deepEqual(verifiedSessionGate({ pathname: "/cms", token, nowMs: now, prefixes }), { kind: "allow" });
+  assert.deepEqual(verifiedSessionGate({ pathname: "/notes/today", token: undefined, nowMs: now, prefixes }), {
+    kind: "redirect",
+    location: "/login?next=%2Fnotes%2Ftoday",
+  });
+  delete process.env.SNICOL_AUTH_SECRET;
+  assert.deepEqual(sessionGate({ pathname: "/cms", token, nowMs: now, prefixes }), {
+    kind: "redirect",
+    location: "/login?next=%2Fcms",
+  });
 });
 
 function readHash(encoded: string) {

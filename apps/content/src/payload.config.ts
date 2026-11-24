@@ -67,16 +67,16 @@ export default buildConfig({
     if (!shouldSeedContent(process.env)) return;
     await seedDemoContent(payload);
   },
-  plugins: blobToken
-    ? [
-        vercelBlobStorage({
-          clientUploads: true,
-          collections: { media: true },
-          enabled: true,
-          token: blobToken,
-        }),
-      ]
-    : [],
+  // Always register. Without the client handler in the import map, the admin provider
+  // drops the dashboard whenever a token enables uploads.
+  plugins: [
+    vercelBlobStorage({
+      clientUploads: true,
+      collections: { media: true },
+      enabled: Boolean(blobToken),
+      token: blobToken,
+    }),
+  ],
   routes: {
     admin: "/cms",
     api: "/cms/api",

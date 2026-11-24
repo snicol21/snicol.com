@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RichText } from "@payloadcms/richtext-lexical/react";
 import { formatPublishedAt, publishedPostBySlug } from "@/posts";
+import { BlogBody } from "../blog-body";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,12 @@ export default async function BlogPostPage({ params }: Args) {
           All posts
         </Link>
         <h1>{post.title}</h1>
-        {published ? <p className="blog-meta">{published}</p> : null}
+        {published || post.author ? (
+          <p className="blog-meta">
+            {published ? <time dateTime={post.publishedAt ?? undefined}>{published}</time> : null}
+            {post.author ? <span>{post.author}</span> : null}
+          </p>
+        ) : null}
         {post.tags.length > 0 ? (
           <ul className="blog-tags">
             {post.tags.map((tag) => (
@@ -46,7 +51,7 @@ export default async function BlogPostPage({ params }: Args) {
           <img alt={post.cover.alt} className="blog-cover" src={post.cover.url} />
         ) : null}
         <div className="blog-prose">
-          <RichText data={post.content} />
+          <BlogBody content={post.content} />
         </div>
       </article>
     </main>

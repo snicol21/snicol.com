@@ -1,10 +1,10 @@
 # Home
 
-The home page introduces Spencer and links into Portfolio, Design, Now, and About. It shares the instrument bar for Home, Portfolio, and Design routes.
+The home page introduces Spencer and links into Portfolio, Design, Now, and About. It shares the instrument bar for Home, Portfolio, Blog, and Design.
 
 ## Sub-features
 
-- Shared navigation with the `snicol.com` wordmark, inline Home, Portfolio, and Design routes at wide widths, and a site menu for About, Now, Resume, and Sign in.
+- Shared navigation with the `snicol.com` wordmark, inline Home, Portfolio, Blog, and Design routes at wide widths, and a site menu for About, Now, Resume, and Sign in.
 - The introduction `I build design systems and front-end platforms at Mayo Clinic Platform.`
 - The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.

@@ -24,6 +24,7 @@ body {
 
 .blog-article {
   display: grid;
+  width: 100%;
   min-width: 0;
   justify-items: start;
   gap: var(--snicol-space-3);
@@ -48,6 +49,12 @@ body {
 .blog-excerpt,
 .blog-meta {
   color: var(--muted-foreground);
+}
+
+.blog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--snicol-space-3);
 }
 
 .blog-empty {
@@ -126,7 +133,40 @@ body {
 }
 
 .blog-prose {
+  width: 100%;
+  min-width: 0;
   font-size: var(--snicol-text-base);
+}
+
+.blog-prose h2 {
+  margin-block: var(--snicol-space-6) var(--snicol-space-3);
+  font-size: var(--snicol-text-2xl);
+  font-weight: var(--snicol-font-weight-medium);
+  line-height: var(--snicol-line-height-tight);
+}
+
+.blog-prose ul {
+  margin: 0 0 var(--snicol-space-4);
+  padding-left: 1.25rem;
+}
+
+.blog-code {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 var(--snicol-space-4);
+  padding: var(--snicol-space-4);
+  overflow-x: auto;
+  border-radius: var(--snicol-radius-md);
+  background: var(--muted);
+  color: var(--foreground);
+  font-family: var(--snicol-font-mono);
+  font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-normal);
+  white-space: pre;
+}
+
+.blog-code code {
+  font-family: inherit;
 }
 
 .blog-prose p {

@@ -33,7 +33,7 @@ after(() => {
   dom.window.close();
 });
 
-test("NotFound shows the heading and one line of links to Home, Portfolio, and Design", () => {
+test("NotFound shows the heading and one line of links to Home, Portfolio, Blog, and Design", () => {
   render(<NotFound />);
 
   const page = screen.getByRole("main");
@@ -46,10 +46,11 @@ test("NotFound shows the heading and one line of links to Home, Portfolio, and D
     [
       ["Home", "/"],
       ["Portfolio", "/portfolio"],
+      ["Blog", "/blog"],
       ["Design", "/design"],
     ],
   );
-  assert.equal(line.textContent, "HomePortfolioDesign");
+  assert.equal(line.textContent, "HomePortfolioBlogDesign");
   assert.equal(screen.queryByRole("link", { name: "Back to home" }), null);
   assert.equal(page.querySelector("[data-slot='button']"), null);
 });

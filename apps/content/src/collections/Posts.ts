@@ -44,6 +44,7 @@ export const Posts: CollectionConfig = {
         typeof value === "string" && slugPattern.test(value) ? true : "Use lowercase letters, numbers, and hyphens.",
     },
     { name: "excerpt", type: "textarea", required: true },
+    { name: "author", type: "text" },
     { name: "content", type: "richText", required: true },
     {
       name: "publishedAt",

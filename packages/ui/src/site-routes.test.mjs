@@ -16,12 +16,13 @@ const { siteRoutes, siteMenuRoutes, signInRoute, siteFooterRoutes, siteContacts,
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
 
-test("siteRoutes registers exactly home, work, and design with their labels and public paths", () => {
+test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
   assert.deepEqual(
     siteRoutes.map(({ id, label, path }) => ({ id, label, path })),
     [
       { id: "home", label: "Home", path: "/" },
       { id: "work", label: "Portfolio", path: "/portfolio" },
+      { id: "blog", label: "Blog", path: "/blog" },
       { id: "design", label: "Design", path: "/design" },
     ],
   );
@@ -38,6 +39,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
     [
       { id: "home", label: "Home", path: "/" },
       { id: "work", label: "Portfolio", path: "/portfolio" },
+      { id: "blog", label: "Blog", path: "/blog" },
       { id: "design", label: "Design", path: "/design" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },
@@ -48,11 +50,19 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
   assert.equal(siteMenuRoutes.some((route) => route.path === "/login" || route.path === "/admin"), false);
 });
 
-test("the footer uses the menu paths, names Portfolio for work, and only the published contacts", () => {
+test("the footer keeps its list and does not add Blog", () => {
   assert.deepEqual(
     siteFooterRoutes.map(({ id, path }) => ({ id, path })),
-    siteMenuRoutes.map(({ id, path }) => ({ id, path })),
+    [
+      { id: "home", path: "/" },
+      { id: "work", path: "/portfolio" },
+      { id: "design", path: "/design" },
+      { id: "about", path: "/about" },
+      { id: "now", path: "/now" },
+      { id: "resume", path: "/resume" },
+    ],
   );
+  assert.equal(siteFooterRoutes.some((route) => route.path === "/blog"), false);
   assert.equal(siteFooterRoutes.find((route) => route.id === "work")?.label, "Portfolio");
   assert.deepEqual(siteContacts, [
     { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },

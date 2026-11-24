@@ -159,8 +159,12 @@ test("exactly one primary route carries aria-current for each valid activeSectio
     assert.equal(current[0]?.textContent, activeRoute.label);
     const footer = screen.getByRole("navigation", { name: "Footer" });
     const footerCurrent = [...footer.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
-    assert.equal(footerCurrent.length, 1, activeRoute.id);
-    assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
+    if (activeRoute.id === "blog") {
+      assert.equal(footerCurrent.length, 0, activeRoute.id);
+    } else {
+      assert.equal(footerCurrent.length, 1, activeRoute.id);
+      assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
+    }
     cleanup();
   }
 
@@ -398,7 +402,7 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assert.equal(menu.id, menuId);
   assert.equal(document.activeElement, menu.querySelector("a"));
   const hrefs = [...menu.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-  assert.deepEqual(hrefs, ["/", "/portfolio", "/design", "/about", "/now", "/resume", "/login"]);
+  assert.deepEqual(hrefs, ["/", "/portfolio", "/blog", "/design", "/about", "/now", "/resume", "/login"]);
   assert.equal(hrefs.includes("/admin"), false);
   assert.equal(menu.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
   assert.equal(screen.queryByRole("link", { name: "Admin" }), null);
@@ -415,7 +419,7 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   const withExtra = screen.getByRole("navigation", { name: "Site menu" });
   assert.deepEqual(
     [...withExtra.querySelectorAll("a")].map((link) => link.getAttribute("href")),
-    ["/", "/portfolio", "/design", "/about", "/now", "/resume", "/admin", "/login"],
+    ["/", "/portfolio", "/blog", "/design", "/about", "/now", "/resume", "/admin", "/login"],
   );
   cleanup();
 });
@@ -503,7 +507,7 @@ test("a known signed-in session shows Account and Sign out, and hides Sign in", 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     const menu = screen.getByRole("navigation", { name: "Site menu" });
     const hrefs = [...menu.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    assert.deepEqual(hrefs, ["/", "/portfolio", "/design", "/about", "/now", "/resume", "/admin"]);
+    assert.deepEqual(hrefs, ["/", "/portfolio", "/blog", "/design", "/about", "/now", "/resume", "/admin"]);
     assert.equal(hrefs.includes("/login"), false);
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");

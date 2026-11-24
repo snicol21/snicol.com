@@ -193,6 +193,7 @@ console.log("200 /robots.txt");
 const sitemapPaths = [
   "/",
   "/portfolio",
+  "/blog",
   "/design",
   "/about",
   "/now",
@@ -243,11 +244,10 @@ assert.equal(blogResponse.headers.get("location"), null, "/blog sent a Location 
 assert.match(blogResponse.headers.get("content-type") ?? "", /text\/html/, "/blog");
 const blog = await blogResponse.text();
 assert.match(blog, /<h1[^>]*>Blog<\/h1>/);
-assert.match(blog, /No posts yet\.|FAKE DEMO: The quick brown fox files a post/);
+assert.match(blog, /No posts yet\.|Big O Notation|FAKE DEMO: The quick brown fox files a post/);
 assert.doesNotMatch(blog, /Nothing published yet|Posts from the work/);
 assert.doesNotMatch(blog, /FAKE DEMO DRAFT/);
-assert.doesNotMatch(blog, /href="\/blog"/);
-assert.doesNotMatch(blog, />Blog<\/a>/);
+assert.match(blog, /class="site-shell-route[^"]*"[^>]*>[\s\S]*?Portfolio[\s\S]*?Blog[\s\S]*?Design/);
 console.log("200 /blog");
 const missingPost = await fetch(new URL("/blog/not-a-real-post", base), { redirect: "manual" });
 assert.equal(missingPost.status, 404, `/blog/not-a-real-post returned ${missingPost.status}`);
@@ -388,6 +388,7 @@ console.log("Cross-app anchors, project link, and next/image asset path verified
 
 const pageTitles = [
   ["/", "Spencer Nicol | snicol.com"],
+  ["/blog", "Blog | snicol.com"],
   ["/about", "About | snicol.com"],
   ["/now", "Now | snicol.com"],
   ["/resume", "Resume | snicol.com"],
@@ -413,6 +414,7 @@ const pageTitles = [
 
 const pageDescriptions = new Map([
   ["/", "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City."],
+  ["/blog", "Posts by Spencer Nicol."],
   ["/portfolio", "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it."],
   ["/design", "The design catalog for @snicol/ui. Tokens, type scale, motion, component states, and accessibility notes for the components behind snicol.com."],
   ["/about", "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering."],

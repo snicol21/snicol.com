@@ -352,14 +352,14 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(frost, /opacity:\s*0;/);
   assert.doesNotMatch(frost, /backdrop-filter|box-shadow|linear-gradient/);
   const scrolled = bar.slice(bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'), bar.indexOf("@supports not"));
-  assert.match(scrolled, /opacity:\s*1;/);
+  assert.match(scrolled, /opacity:\s*0;/);
   assert.match(scrolled, /border:\s*0;/);
   assert.match(scrolled, /outline:\s*none;/);
   assert.match(scrolled, /box-shadow:\s*none;/);
   assert.doesNotMatch(scrolled, /linear-gradient|snicol-bar-sheen|inset/);
-  assert.match(scrolled, /background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
-  assert.match(scrolled, /-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
-  assert.match(scrolled, /backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(shellCss, /block-size:\s*var\(--snicol-bar-height\);/);
   assert.match(tokenCss, /--snicol-bar-height:\s*3\.5rem;/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);

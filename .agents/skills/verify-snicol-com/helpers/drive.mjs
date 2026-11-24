@@ -134,7 +134,7 @@ async function readBarGlass() {
       glassBoxShadow: glass.boxShadow,
       afterContent: after.content,
       afterBoxShadow: after.boxShadow,
-      blur: glass.backdropFilter || glass.webkitBackdropFilter,
+      blur: style.backdropFilter || style.webkitBackdropFilter || glass.backdropFilter || glass.webkitBackdropFilter,
       height: Math.round(bar.getBoundingClientRect().height),
       wordContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark")).color), sky),
       copperContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark-s")).color), sky),
@@ -161,13 +161,17 @@ async function assertBarGlass(label) {
   if (top.linkContrast !== null) {
     assert.ok(top.linkContrast >= 4.5, `${label} link contrast ${top.linkContrast.toFixed(2)} is below AA`);
   }
-  await page.evaluate(() => window.scrollTo(0, 400));
-  await page.waitForFunction(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled") === "true");
-  await page.waitForFunction(() => getComputedStyle(document.querySelector(".site-shell-bar"), "::before").opacity === "1");
+  await page.mouse.move(240, 320);
+  await page.mouse.wheel(0, 700);
+  await page.waitForFunction(() => {
+    const bar = document.querySelector(".site-shell-bar");
+    const blur = getComputedStyle(bar).backdropFilter || getComputedStyle(bar).webkitBackdropFilter || "";
+    return bar?.getAttribute("data-scrolled") === "true" && blur.includes("blur");
+  });
   const scrolled = await readBarGlass();
-  assert.equal(scrolled.glassOpacity, "1", `${label} bar should frost after scroll`);
+  assert.equal(scrolled.glassOpacity, "0", `${label} the old pseudo layer should stay clear`);
   assert.match(String(scrolled.blur), /blur\(/, `${label} frosted bar should blur`);
-  assert.notEqual(scrolled.glassBackground, "rgba(0, 0, 0, 0)", `${label} frosted bar should use a token fill`);
+  assert.notEqual(scrolled.background, "rgba(0, 0, 0, 0)", `${label} frosted bar should use a token fill`);
   assert.equal(scrolled.glassBackgroundImage, "none", `${label} frosted bar should not paint a highlight`);
   assert.equal(scrolled.height, top.height, `${label} bar height changed when the glass appeared`);
   assert.equal(top.borderWidth, "1px", `${label} resting bar keeps its transparent edge`);

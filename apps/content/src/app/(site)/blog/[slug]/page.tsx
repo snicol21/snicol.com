@@ -50,7 +50,7 @@ export default async function BlogPostPage({ params }: Args) {
           // eslint-disable-next-line @next/next/no-img-element
           <img alt={post.cover.alt} className="blog-cover" src={post.cover.url} />
         ) : null}
-        <div className="blog-prose">
+        <div className="blog-prose blog-body">
           <BlogBody content={post.content} />
         </div>
       </article>

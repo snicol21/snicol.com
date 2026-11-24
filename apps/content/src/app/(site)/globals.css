@@ -145,9 +145,28 @@ body {
   line-height: var(--snicol-line-height-tight);
 }
 
-.blog-prose ul {
+.blog-body ul,
+.blog-body ol {
   margin: 0 0 var(--snicol-space-4);
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
+}
+
+.blog-body ul {
+  list-style: disc;
+}
+
+.blog-body ol {
+  list-style: decimal;
+}
+
+.blog-body li::marker {
+  color: var(--foreground);
+}
+
+.blog-body pre,
+.blog-body code {
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0, "liga" 0;
 }
 
 .blog-code {

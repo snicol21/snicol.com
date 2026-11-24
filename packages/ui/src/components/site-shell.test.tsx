@@ -372,9 +372,9 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   const lightTokens = tokenCss.slice(0, tokenCss.indexOf("@media screen {"));
   const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
   const darkAlphas = [...tokenCss.matchAll(/--snicol-bar-alpha:\s*(\d+)%;/g)].slice(1).map((match) => Number(match[1]));
-  assert.equal(lightAlpha, 70);
+  assert.equal(lightAlpha, 94);
   assert.deepEqual(darkAlphas, [78, 78]);
-  assert.ok(lightAlpha >= 55 && lightAlpha <= 70);
+  assert.ok(lightAlpha >= 90 && lightAlpha <= 96);
   for (const darkAlpha of darkAlphas) {
     assert.ok(darkAlpha >= 74);
   }

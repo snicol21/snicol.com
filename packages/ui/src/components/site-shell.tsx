@@ -37,6 +37,26 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
     };
 
     update();
+    // Paint the first state before the fade exists, so load does not animate.
+    void bar.offsetWidth;
+    bar.dataset.frostReady = "true";
+
+    let disarmFrame = 0;
+    const disarmThemeFade = () => {
+      bar.style.transition = "none";
+      void bar.offsetWidth;
+      cancelAnimationFrame(disarmFrame);
+      disarmFrame = requestAnimationFrame(() => {
+        bar.style.transition = "";
+      });
+    };
+    const ThemeObserver = window.MutationObserver;
+    const themeObserver = typeof ThemeObserver === "function" ? new ThemeObserver(disarmThemeFade) : undefined;
+    themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const colorScheme =
+      typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : undefined;
+    colorScheme?.addEventListener("change", disarmThemeFade);
+
     const observer =
       typeof IntersectionObserver === "function"
         ? new IntersectionObserver(
@@ -52,6 +72,11 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
     return () => {
       observer?.disconnect();
       window.removeEventListener("scroll", update);
+      themeObserver?.disconnect();
+      colorScheme?.removeEventListener("change", disarmThemeFade);
+      cancelAnimationFrame(disarmFrame);
+      delete bar.dataset.frostReady;
+      bar.style.transition = "";
     };
   }, [barRef, sentinelRef]);
 }

@@ -347,7 +347,11 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(bar, /position:\s*sticky;/);
   assert.match(bar, /top:\s*0;/);
   assert.match(bar, /background:\s*transparent;/);
+  const resting = bar.slice(bar.indexOf(".site-shell-bar {"), bar.indexOf(".site-shell-bar:not"));
+  assert.match(resting, /background:\s*transparent;/);
+  assert.doesNotMatch(resting, /backdrop-filter|box-shadow|color-mix/);
   assert.doesNotMatch(bar, /--snicol-wordmark-accent:\s*var\(--site-shell-sky-ink\)/);
+  assert.doesNotMatch(shellCss, /--snicol-bar-frost/);
   const frost = bar.slice(bar.indexOf(".site-shell-bar::before"), bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'));
   assert.match(frost, /opacity:\s*0;/);
   assert.doesNotMatch(frost, /backdrop-filter|box-shadow|linear-gradient/);
@@ -382,9 +386,25 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.equal(tokenCss.match(/--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.34\);/g)?.length, 2);
   assert.equal(tokenCss.match(/--snicol-bar-blur:/g)?.length, 1);
   assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);
+  const fade = motionCss.slice(motionCss.indexOf('.site-shell-bar[data-frost-ready="true"]'), motionCss.indexOf("html:active-view-transition"));
+  assert.match(fade, /transition-property:\s*background-color, backdrop-filter, -webkit-backdrop-filter;/);
+  assert.match(fade, /transition-duration:\s*var\(--snicol-duration-enter\);/);
+  assert.match(fade, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
+  assert.doesNotMatch(fade, /border|box-shadow|outline/);
+  assert.match(motionCss, /html:active-view-transition \.site-shell-bar\s*\{[^}]*transition:\s*none;/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.site-shell-bar::before\s*\{[^}]*transition:\s*none;/);
+  assert.match(reduced, /\.site-shell-bar\[data-frost-ready="true"\]\s*\{[^}]*transition:\s*none;/);
   assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
+});
+
+test("the bar arms its fade in the same turn as the first scroll state", () => {
+  render(<SiteShell activeSection="home">{null}</SiteShell>);
+  const bar = document.querySelector(".site-shell-bar");
+  assert.ok(bar instanceof HTMLElement);
+  assert.equal(bar.getAttribute("data-scrolled"), "false");
+  assert.equal(bar.getAttribute("data-frost-ready"), "true");
+  cleanup();
 });
 
 test("the menu lists public routes, keeps Sign in last, and hides private links", async () => {

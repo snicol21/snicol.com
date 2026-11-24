@@ -46,11 +46,11 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
 
     let disarmFrame = 0;
     const disarmThemeFade = () => {
-      bar.style.transition = "none";
+      bar.dataset.themeFreeze = "true";
       cancelAnimationFrame(disarmFrame);
       disarmFrame = requestAnimationFrame(() => {
         disarmFrame = requestAnimationFrame(() => {
-          bar.style.transition = "";
+          delete bar.dataset.themeFreeze;
         });
       });
     };
@@ -90,7 +90,7 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
       cancelAnimationFrame(disarmFrame);
       cancelAnimationFrame(scrollFrame);
       delete bar.dataset.frostReady;
-      bar.style.transition = "";
+      delete bar.dataset.themeFreeze;
     };
   }, [barRef, sentinelRef]);
 }

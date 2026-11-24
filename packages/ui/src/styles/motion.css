@@ -369,13 +369,14 @@ html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com {
   transition: opacity 180ms var(--snicol-ease-out);
 }
 
-.site-shell-bar[data-frost-ready="true"] {
+.site-shell-bar[data-frost-ready="true"]::before {
   transition-property: background-color, backdrop-filter, -webkit-backdrop-filter;
   transition-duration: var(--snicol-duration-enter);
   transition-timing-function: var(--snicol-ease-out);
 }
 
-html:active-view-transition .site-shell-bar {
+.site-shell-bar[data-theme-freeze="true"]::before,
+html:active-view-transition .site-shell-bar::before {
   transition: none;
 }
 
@@ -430,7 +431,7 @@ html:active-view-transition .site-shell-bar {
     transition: none;
   }
 
-  .site-shell-bar[data-frost-ready="true"] {
+  .site-shell-bar[data-frost-ready="true"]::before {
     transition: none;
   }
 

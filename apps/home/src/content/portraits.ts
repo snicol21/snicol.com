@@ -43,4 +43,9 @@ export const homePortraits = {
     alt: "Illustration of Spencer and his wife in a pumpkin patch",
     ...landscape,
   },
+  desk: {
+    src: "/spencer_desk_cartoon.jpg",
+    alt: "Illustration of Spencer working at a laptop at his desk at home",
+    ...landscape,
+  },
 } as const;

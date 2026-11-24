@@ -5,6 +5,7 @@ import {
   canDeletePosts,
   canEditPosts,
   canReadVersions,
+  mediaReadAccess,
   postsReadAccess,
   usersReadAccess,
 } from "./access";
@@ -12,6 +13,14 @@ import {
 const admin = { id: "1", roles: ["admin"] };
 const editor = { id: "2", roles: ["editor"] };
 const viewer = { id: "3", roles: ["viewer"] };
+
+test("anonymous visitors can read a media file and not the media collection", () => {
+  assert.deepEqual(mediaReadAccess({ req: { user: null }, isReadingStaticFile: true }), {
+    id: { exists: true },
+  });
+  assert.equal(mediaReadAccess({ req: { user: null } }), false);
+  assert.equal(mediaReadAccess({ req: { user: admin }, isReadingStaticFile: true }), true);
+});
 
 test("anonymous post reads are published only", () => {
   assert.deepEqual(postsReadAccess(null), { _status: { equals: "published" } });

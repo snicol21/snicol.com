@@ -129,8 +129,9 @@ body {
   width: min(100%, 40rem);
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  margin-bottom: var(--snicol-space-4);
   border: 1px solid var(--border);
-  border-radius: var(--snicol-radius-lg);
+  border-radius: var(--radius-xl);
 }
 
 .blog-prose {

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CollectionConfig } from "payload";
-import { adminOnly, canEditPosts, hasContentRole, contentRoles } from "../access";
+import { adminOnly, canEditPosts, mediaReadAccess } from "../access";
 
 const mediaDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../media");
 
@@ -10,7 +10,7 @@ export const Media: CollectionConfig = {
   access: {
     create: ({ req }) => canEditPosts(req.user),
     delete: ({ req }) => adminOnly(req.user),
-    read: ({ req }) => hasContentRole(req.user, contentRoles),
+    read: (args) => mediaReadAccess(args),
     update: ({ req }) => canEditPosts(req.user),
   },
   upload: {

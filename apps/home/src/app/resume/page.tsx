@@ -1,6 +1,8 @@
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
+import { FramedPhoto } from "@/components/framed-photo";
+import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
 export const metadata = siteMetadata.sitePageMetadata("Resume", {
@@ -185,6 +187,10 @@ export default function ResumePage() {
               ))}
             </ul>
           </Card>
+          <FramedPhoto
+            photo={homePortraits.desk}
+            sizes="(min-width: 64rem) 18rem, calc(100vw - 3rem)"
+          />
           <Card className="now-card">
             <h2 id="resume-skills">Skills</h2>
             <p className="resume-skills">{skills}</p>

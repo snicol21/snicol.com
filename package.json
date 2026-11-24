@@ -2,6 +2,9 @@
   "name": "snicol.com",
   "private": true,
   "packageManager": "pnpm@10.19.0",
+  "engines": {
+    "node": ">=22.23.5"
+  },
   "scripts": {
     "dev": "concurrently --kill-others -n home,portfolio,design,proxy \"pnpm --filter home exec next dev -p 3000\" \"pnpm --filter portfolio exec next dev -p 3001\" \"pnpm --filter design exec next dev -p 3003\" \"node scripts/proxy.mjs\"",
     "lint": "pnpm -r lint",

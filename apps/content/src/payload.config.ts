@@ -69,8 +69,12 @@ export default buildConfig({
   },
   // Always register. Without the client handler in the import map, the admin provider
   // drops the dashboard whenever a token enables uploads.
+  // alwaysInsertFields keeps prefix and _objectKey on media when the token is unset.
+  // Production selects _objectKey as soon as the token enables the adapter. A migration
+  // created without those fields leaves the column missing, and every media read 500s.
   plugins: [
     vercelBlobStorage({
+      alwaysInsertFields: true,
       clientUploads: true,
       collections: { media: true },
       enabled: Boolean(blobToken),

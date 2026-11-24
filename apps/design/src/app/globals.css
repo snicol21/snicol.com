@@ -49,12 +49,29 @@ body {
   padding-bottom: 40px;
 }
 
+.hero:has(#catalog-title) {
+  max-width: none;
+}
+
 .hero h1 {
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
   font-size: clamp(2.25rem, 4.5vw, 3.25rem);
   font-weight: 500;
   margin: 0 0 12px;
+}
+
+#catalog-title {
+  font-size: clamp(var(--snicol-text-2xl), 4.6875vw, 3.25rem);
+  white-space: nowrap;
+}
+
+@media (max-width: 22.99em) {
+  #catalog-title {
+    white-space: normal;
+    text-wrap: balance;
+    font-size: var(--snicol-text-3xl);
+  }
 }
 
 .hero p {

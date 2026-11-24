@@ -115,7 +115,8 @@ html[data-theme="dark"] .site-shell {
     --site-shell-sky-mark: color-mix(in srgb, var(--brand-pop) 40%, white);
   }
 
-  html:not([data-theme="light"]) .site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s {
+  html:not([data-theme="light"]) .site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s,
+  html:not([data-theme="light"]) .site-shell-bar[data-scrolled="true"] .site-shell-wordmark-s {
     color: var(--snicol-brand-copper);
   }
 }
@@ -155,11 +156,13 @@ html[data-theme="dark"] .site-shell {
   color: var(--snicol-wordmark-accent);
 }
 
-.site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s {
+.site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s,
+.site-shell-bar[data-scrolled="true"] .site-shell-wordmark-s {
   color: color-mix(in srgb, var(--snicol-brand-copper) 62%, black);
 }
 
-html[data-theme="dark"] .site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s {
+html[data-theme="dark"] .site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s,
+html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordmark-s {
   color: var(--snicol-brand-copper);
 }
 
@@ -443,6 +446,10 @@ html[data-theme="dark"] .site-shell-bar:not([data-scrolled="true"]) .site-shell-
 }
 
 @media (max-width: 50rem) {
+  :root {
+    --snicol-bar-height: calc(2.25rem + var(--snicol-space-3) * 2 + 1px);
+  }
+
   .site-frame {
     padding-inline: var(--snicol-space-4);
   }

@@ -361,14 +361,14 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(shellCss, /block-size:\s*var\(--snicol-bar-height\);/);
-  assert.match(tokenCss, /--snicol-bar-height:\s*3\.5rem;/);
+  assert.match(tokenCss, /--snicol-bar-height:\s*4rem;/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)[\s\S]*color-mix\(in srgb, var\(--background\) 92%, transparent\)/);
   assert.doesNotMatch(shellCss, /74%/);
   const lightTokens = tokenCss.slice(0, tokenCss.indexOf("@media screen {"));
   const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
   const darkAlphas = [...tokenCss.matchAll(/--snicol-bar-alpha:\s*(\d+)%;/g)].slice(1).map((match) => Number(match[1]));
-  assert.equal(lightAlpha, 64);
+  assert.equal(lightAlpha, 70);
   assert.deepEqual(darkAlphas, [78, 78]);
   assert.ok(lightAlpha >= 55 && lightAlpha <= 70);
   for (const darkAlpha of darkAlphas) {

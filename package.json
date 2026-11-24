@@ -6,11 +6,11 @@
     "node": ">=22.23.5"
   },
   "scripts": {
-    "dev": "concurrently --kill-others -n home,portfolio,design,proxy \"pnpm --filter home exec next dev -p 3000\" \"pnpm --filter portfolio exec next dev -p 3001\" \"pnpm --filter design exec next dev -p 3003\" \"node scripts/proxy.mjs\"",
+    "dev": "concurrently --kill-others -n home,portfolio,design,content,proxy \"pnpm --filter home exec next dev -p 3000\" \"pnpm --filter portfolio exec next dev -p 3001\" \"pnpm --filter design exec next dev -p 3003\" \"pnpm --filter content exec payload migrate && pnpm --filter content exec next dev -p 3004\" \"node scripts/proxy.mjs\"",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
-    "test": "pnpm --filter @snicol/ui test && pnpm --filter @snicol/auth test && pnpm --filter home test && pnpm --filter portfolio test && pnpm --filter design test && node --test scripts/*.test.mjs",
+    "test": "pnpm --filter @snicol/ui test && pnpm --filter @snicol/auth test && pnpm --filter home test && pnpm --filter portfolio test && pnpm --filter design test && pnpm --filter content test && node --test scripts/*.test.mjs",
     "auth:hash": "pnpm --filter @snicol/auth exec node --import tsx ./scripts/hash.mjs",
     "auth:secret": "node packages/auth/scripts/secret.mjs",
     "check:routes": "node scripts/check-routing.mjs",

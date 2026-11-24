@@ -84,7 +84,7 @@ const expectedKeys = {
     ],
   },
   typography: {
-    families: ["text", "display", "hand"],
+    families: ["text", "display", "hand", "mono"],
     sizes: ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"],
     weights: ["regular", "medium", "semibold", "bold"],
     lineHeights: ["tight", "normal", "relaxed"],
@@ -222,6 +222,9 @@ test("semantic values match CSS variables and Tailwind v4 theme aliases", () => 
   assert.match(tokenCss, /--font-sans:\s*var\(--snicol-font-text\);/);
   assert.match(tokenCss, /--font-display:\s*var\(--snicol-font-display\);/);
   assert.match(tokenCss, /--font-hand:\s*var\(--snicol-font-hand\);/);
+  assert.match(tokenCss, /--font-mono:\s*var\(--snicol-font-mono\);/);
+  assert.equal(snicolTheme.typography.measure, "65ch");
+  assertCssValue(tokenCss, "--snicol-measure", "65ch");
   assert.doesNotMatch(source, /Newsreader/);
   assert.doesNotMatch(tokenCss, /Newsreader/);
   assert.match(themeCss, /@utility duration-\*\s*\{\s*transition-duration:\s*--value\(--duration-\*\);\s*\}/);

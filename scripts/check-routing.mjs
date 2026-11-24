@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { owner } from "./routes.mjs";
 
 const base = process.env.ROUTING_ORIGIN ?? "http://localhost:3002";
 
@@ -12,7 +13,7 @@ function assertIconLink(html, page, { rel, href, attr }) {
   });
   assert.equal(hits.length, 1, `${page} ${rel} ${href} found ${hits.length}: ${hits.join(" | ")}`);
   const prefixed = links.filter((tag) =>
-    /href="\/(?:portfolio|design)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-)/.test(tag),
+    /href="\/(?:portfolio|design|content-static)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-)/.test(tag),
   );
   assert.equal(prefixed.length, 0, `${page} prefixed an icon href: ${prefixed.join(" | ")}`);
 }
@@ -112,9 +113,7 @@ const themedNotFound = new RegExp(
 
 function servedByHome(path) {
   const pathname = new URL(path, "http://localhost").pathname;
-  return !["/design", "/portfolio"].some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return owner(pathname).name === "home";
 }
 
 async function checkPage(path, text) {
@@ -152,7 +151,7 @@ async function checkNotFound(path, options = {}) {
   assertDocumentTitle(html, "Not found | snicol.com", path);
   assert.doesNotMatch(html, /aria-current="page"/, `${path} marks a current nav item`);
   if (servedByHome(path)) {
-    const asset = html.match(/href="(\/(?:(?:design|portfolio)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
+    const asset = html.match(/href="(\/(?:(?:design|portfolio|content-static)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
     assert.ok(asset?.startsWith("/_next/"), `${path} did not reach Home (${asset ?? "no stylesheet"})`);
   }
   console.log(options.maxSeconds === undefined ? `404 ${path}` : `404 ${path} in ${seconds.toFixed(2)}s`);
@@ -187,7 +186,7 @@ assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);
 assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robots.txt");
 assert.equal(
   await robots.text(),
-  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /api\nSitemap: https://snicol.com/sitemap.xml\n",
+  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /cms\nDisallow: /notes\nDisallow: /journal\nDisallow: /api\nSitemap: https://snicol.com/sitemap.xml\nSitemap: https://snicol.com/blog/sitemap.xml\n",
 );
 console.log("200 /robots.txt");
 
@@ -238,6 +237,80 @@ await check("/login", 200, /<h1[^>]*>Sign in<\/h1>/, /text\/html/);
 await checkRedirect("/admin", 307, "/login?next=%2Fadmin");
 await checkRedirect("/admin/notes", 307, "/login?next=%2Fadmin%2Fnotes");
 
+const blogResponse = await fetch(new URL("/blog", base), { redirect: "manual" });
+assert.equal(blogResponse.status, 200, `/blog returned ${blogResponse.status}`);
+assert.equal(blogResponse.headers.get("location"), null, "/blog sent a Location header");
+assert.match(blogResponse.headers.get("content-type") ?? "", /text\/html/, "/blog");
+const blog = await blogResponse.text();
+assert.match(blog, /<h1[^>]*>Blog<\/h1>/);
+assert.match(blog, /No posts yet\.|FAKE DEMO: The quick brown fox files a post/);
+assert.doesNotMatch(blog, /Nothing published yet|Posts from the work/);
+assert.doesNotMatch(blog, /FAKE DEMO DRAFT/);
+assert.doesNotMatch(blog, /href="\/blog"/);
+assert.doesNotMatch(blog, />Blog<\/a>/);
+console.log("200 /blog");
+const missingPost = await fetch(new URL("/blog/not-a-real-post", base), { redirect: "manual" });
+assert.equal(missingPost.status, 404, `/blog/not-a-real-post returned ${missingPost.status}`);
+assert.equal(missingPost.headers.get("location"), null, "/blog/not-a-real-post sent a Location header");
+const missingPostHtml = await missingPost.text();
+assert.match(missingPostHtml, /Page not found/);
+assert.match(missingPostHtml, /Home/);
+assert.match(missingPostHtml, /Portfolio/);
+assert.match(missingPostHtml, /Design/);
+console.log("404 /blog/not-a-real-post");
+await checkRedirect("/cms", 307, "/login?next=%2Fcms");
+await checkRedirect("/notes", 307, "/login?next=%2Fnotes");
+await checkRedirect("/journal", 307, "/login?next=%2Fjournal");
+
+const rss = await fetch(new URL("/blog/rss.xml", base));
+assert.equal(rss.status, 200, `/blog/rss.xml returned ${rss.status}`);
+assert.match(rss.headers.get("content-type") ?? "", /xml/, "/blog/rss.xml");
+const rssXml = await rss.text();
+assert.match(rssXml, /<rss version="2\.0">/);
+assert.match(rssXml, /<channel>/);
+assert.doesNotMatch(rssXml, /FAKE DEMO DRAFT/);
+console.log("200 /blog/rss.xml");
+
+const blogSitemap = await fetch(new URL("/blog/sitemap.xml", base));
+assert.equal(blogSitemap.status, 200, `/blog/sitemap.xml returned ${blogSitemap.status}`);
+assert.match(blogSitemap.headers.get("content-type") ?? "", /xml/, "/blog/sitemap.xml");
+const blogSitemapXml = await blogSitemap.text();
+assert.match(blogSitemapXml, /<urlset[^>]*xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/);
+assert.match(blogSitemapXml, /<loc>https:\/\/snicol.com\/blog<\/loc>/);
+assert.doesNotMatch(blogSitemapXml, /fake-demo-draft-unsent/);
+console.log("200 /blog/sitemap.xml");
+
+const anonymousPosts = await fetch(new URL("/cms/api/posts?draft=true", base));
+assert.equal(anonymousPosts.status, 200, `/cms/api/posts returned ${anonymousPosts.status}`);
+assert.match(anonymousPosts.headers.get("content-type") ?? "", /json/, "/cms/api/posts");
+const anonymousPostsBody = await anonymousPosts.text();
+assert.match(anonymousPostsBody, /"docs"\s*:/);
+assert.doesNotMatch(anonymousPostsBody, /"_status"\s*:\s*"draft"/);
+assert.doesNotMatch(anonymousPostsBody, /FAKE DEMO DRAFT/);
+console.log("200 /cms/api/posts");
+
+const anonymousUsers = await fetch(new URL("/cms/api/users", base));
+assert.equal(anonymousUsers.status, 403, `/cms/api/users returned ${anonymousUsers.status}`);
+console.log("403 /cms/api/users");
+
+const anonymousWrite = await fetch(new URL("/cms/api/posts", base), {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: "{}",
+});
+assert.equal(anonymousWrite.status, 403, `POST /cms/api/posts returned ${anonymousWrite.status}`);
+console.log("403 POST /cms/api/posts");
+
+await check("/cms/api/graphql", 404);
+await check("/cms/api/graphql-playground", 404);
+const graphqlPost = await fetch(new URL("/cms/api/graphql", base), {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: '{"query":"{ __typename }"}',
+});
+assert.equal(graphqlPost.status, 404, `POST /cms/api/graphql returned ${graphqlPost.status}`);
+console.log("404 /cms/api/graphql");
+
 await check("/favicon.ico", 200, null, /^image\/(?:x-icon|vnd\.microsoft\.icon)\b/);
 await check("/favicon.svg", 200, /prefers-color-scheme:\s*dark/, /^image\/svg\+xml\b/);
 await check("/favicon-32.png", 200, null, /^image\/png\b/);
@@ -266,7 +339,7 @@ console.log("200 /site.webmanifest");
 const home = await (await fetch(new URL("/", base))).text();
 const design = await (await fetch(new URL("/design", base))).text();
 const portfolio = await (await fetch(new URL("/portfolio", base))).text();
-for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", design]]) {
+for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", design], ["/blog", blog]]) {
   const iconTags = (html.match(/<link\b[^>]*>/g) ?? []).filter((tag) =>
     /\brel="(?:shortcut icon|icon|apple-touch-icon|manifest)"/.test(tag),
   );
@@ -290,7 +363,7 @@ for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", 
   });
   assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
 }
-console.log("Icon links on /, /portfolio, and /design use root-absolute hrefs");
+console.log("Icon links on /, /portfolio, /design, and /blog use root-absolute hrefs");
 assert.match(home, /href="\/portfolio"/);
 assert.doesNotMatch(home, /href="\/work(?:\/|")/);
 assert.doesNotMatch(portfolio, /href="\/work(?:\/|")/);
@@ -306,8 +379,8 @@ assert.doesNotMatch(design, /href="\/admin"/);
 assert.match(portfolio, /href="\/"/);
 assert.match(portfolio, /href="\/portfolio\/automated-insights"/);
 assert.doesNotMatch(portfolio, /seed-mark\.svg/);
-for (const [html, prefix] of [[home, "/"], [design, "/design/"], [portfolio, "/portfolio/"]]) {
-  const asset = html.match(/href="(\/(?:(?:design|portfolio)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
+for (const [html, prefix] of [[home, "/"], [design, "/design/"], [portfolio, "/portfolio/"], [blog, "/content-static/"]]) {
+  const asset = html.match(/href="(\/(?:(?:design|portfolio|content-static)\/)?_next\/static\/[^"]+\.css)"/)?.[1];
   assert.ok(asset?.startsWith(prefix), `CSS asset must use ${prefix}`);
   await check(asset, 200, null, /text\/css/);
 }

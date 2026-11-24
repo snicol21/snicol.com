@@ -16,9 +16,17 @@
       "types": "./src/login-view.ts",
       "default": "./src/login-view.ts"
     },
+    "./gate": {
+      "types": "./src/gate.ts",
+      "default": "./src/gate.ts"
+    },
     "./proxy": {
       "types": "./src/proxy.ts",
       "default": "./src/proxy.ts"
+    },
+    "./session": {
+      "types": "./src/verified-session.ts",
+      "default": "./src/verified-session.ts"
     },
     "./require-session": {
       "types": "./src/require-session.ts",

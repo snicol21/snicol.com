@@ -1,0 +1,87 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { postgresAdapter } from "@payloadcms/db-postgres";
+import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
+import { siteOrigin } from "@snicol/ui/site-title";
+import { buildConfig } from "payload";
+import sharp from "sharp";
+import { databaseSettings } from "./db";
+import { Media } from "./collections/Media";
+import { Posts } from "./collections/Posts";
+import { Users } from "./collections/Users";
+import { seedDemoContent } from "./seed";
+import { shouldSeedContent } from "./seed-policy";
+
+const filename = fileURLToPath(import.meta.url);
+const dirname = path.dirname(filename);
+const database = databaseSettings(process.env);
+
+function allowedOrigins(env: NodeJS.ProcessEnv): string[] {
+  const origins = new Set<string>([siteOrigin]);
+  if (env.VERCEL_URL) origins.add(`https://${env.VERCEL_URL}`);
+  if (env.VERCEL_BRANCH_URL) origins.add(`https://${env.VERCEL_BRANCH_URL}`);
+  if (env.VERCEL_PROJECT_PRODUCTION_URL) origins.add(`https://${env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  if (env.NODE_ENV !== "production") {
+    origins.add("http://localhost:3002");
+    origins.add("http://localhost:3004");
+    origins.add("http://127.0.0.1:3002");
+    origins.add("http://127.0.0.1:3004");
+  }
+  return [...origins];
+}
+
+const secret = process.env.PAYLOAD_SECRET?.trim();
+if (!secret) throw new Error("PAYLOAD_SECRET is required");
+
+const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+const origins = allowedOrigins(process.env);
+
+export default buildConfig({
+  admin: {
+    importMap: {
+      baseDir: path.resolve(dirname),
+      importMapFile: path.resolve(dirname, "app/(payload)/cms/importMap.js"),
+    },
+    meta: {
+      titleSuffix: " | snicol.com",
+    },
+    theme: "all",
+    user: Users.slug,
+  },
+  collections: [Users, Media, Posts],
+  cors: origins,
+  csrf: origins,
+  db: postgresAdapter({
+    migrationDir: path.resolve(dirname, "migrations"),
+    pool: { connectionString: database.connectionString },
+    push: database.push,
+  }),
+  editor: lexicalEditor(),
+  graphQL: {
+    disable: true,
+  },
+  onInit: async (payload) => {
+    if (!shouldSeedContent(process.env)) return;
+    await seedDemoContent(payload);
+  },
+  plugins: blobToken
+    ? [
+        vercelBlobStorage({
+          clientUploads: true,
+          collections: { media: true },
+          enabled: true,
+          token: blobToken,
+        }),
+      ]
+    : [],
+  routes: {
+    admin: "/cms",
+    api: "/cms/api",
+  },
+  secret,
+  sharp,
+  typescript: {
+    outputFile: path.resolve(dirname, "payload-types.ts"),
+  },
+});

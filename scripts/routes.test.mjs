@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { owner, rewrites } from "./routes.mjs";
+import { contentAssetPrefix, owner, rewrites } from "./routes.mjs";
 
 const portfolioSlugs = [
   "automated-insights",
@@ -51,18 +51,42 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/admin/notes").name, "home");
   assert.equal(owner("/api").name, "home");
   assert.equal(owner("/api/session").name, "home");
+  assert.equal(owner("/blog").name, "content");
+  assert.equal(owner("/blog/fake-demo-quick-brown-fox").name, "content");
+  assert.equal(owner("/blog/rss.xml").name, "content");
+  assert.equal(owner("/blog/sitemap.xml").name, "content");
+  assert.equal(owner("/notes").name, "content");
+  assert.equal(owner("/journal").name, "content");
+  assert.equal(owner("/cms").name, "content");
+  assert.equal(owner("/cms/api/posts").name, "content");
+  assert.equal(owner("/content-static/_next/static/chunk.js").name, "content");
+  assert.equal(owner("/blogger").name, "home");
+  assert.equal(owner("/notes-app").name, "home");
+  assert.equal(owner("/cms-admin").name, "home");
+  assert.equal(owner("/content").name, "home");
 });
 
 test("Vercel forwards exact and nested paths to each app without stripping basePath", () => {
   assert.deepEqual(rewrites({
     DESIGN_ORIGIN: "https://design.example.org",
     PORTFOLIO_ORIGIN: "https://portfolio.example.org",
+    CONTENT_ORIGIN: "https://content.example.org",
     HOME_ORIGIN: "https://home.example.org",
   }), [
     { source: "/design", destination: "https://design.example.org/design" },
     { source: "/design/:path*", destination: "https://design.example.org/design/:path*" },
     { source: "/portfolio", destination: "https://portfolio.example.org/portfolio" },
     { source: "/portfolio/:path*", destination: "https://portfolio.example.org/portfolio/:path*" },
+    { source: "/blog", destination: "https://content.example.org/blog" },
+    { source: "/blog/:path*", destination: "https://content.example.org/blog/:path*" },
+    { source: "/notes", destination: "https://content.example.org/notes" },
+    { source: "/notes/:path*", destination: "https://content.example.org/notes/:path*" },
+    { source: "/journal", destination: "https://content.example.org/journal" },
+    { source: "/journal/:path*", destination: "https://content.example.org/journal/:path*" },
+    { source: "/cms", destination: "https://content.example.org/cms" },
+    { source: "/cms/:path*", destination: "https://content.example.org/cms/:path*" },
+    { source: "/content-static", destination: "https://content.example.org/content-static" },
+    { source: "/content-static/:path*", destination: "https://content.example.org/content-static/:path*" },
     { source: "/", destination: "https://home.example.org/" },
     { source: "/:path*", destination: "https://home.example.org/:path*" },
   ]);
@@ -77,12 +101,19 @@ test("committed proxy config is the generated production rewrites and has no red
   assert.deepEqual(committed, {
     $schema: "https://openapi.vercel.sh/vercel.json",
     ignoreCommand: 'node "$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs" apps/proxy',
-    rewrites: rewrites({
+    rewrites:     rewrites({
       DESIGN_ORIGIN: "https://snicol-com-design.vercel.app",
       PORTFOLIO_ORIGIN: "https://snicol-com-portfolio.vercel.app",
+      CONTENT_ORIGIN: "https://snicol-com-content.vercel.app",
       HOME_ORIGIN: "https://snicol-com-home.vercel.app",
     }),
   });
+});
+
+test("the content asset prefix is the one Next serves", async () => {
+  const config = await readFile(new URL("../apps/content/next.config.ts", import.meta.url), "utf8");
+  assert.equal(contentAssetPrefix, "/content-static");
+  assert.match(config, /assetPrefix:\s*"\/content-static"/);
 });
 
 test("generation rejects missing or path-bearing origins", () => {

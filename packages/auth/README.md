@@ -30,9 +30,11 @@ The cookie name is `snicol_session`. It is `HttpOnly`, `SameSite=Lax`, `Path=/`,
 
 - `@snicol/auth/login-page` renders the sign-in page. Pass the app's sign-in server action. When a session is already present, it redirects to the safe `next` path. With no `next`, an unsafe `next`, or a `next` of `/login`, the destination is `/admin`.
 - `@snicol/auth/http` exports `authenticate` and `logoutResponse`.
-- `@snicol/auth/require-session` exports `requireSession` for server components and route handlers. It redirects to `/login` when the session is missing. `readCurrentSession` returns the session, or `undefined` when the cookie is missing, invalid, or the env is not configured.
+- `@snicol/auth/require-session` exports `requireSession` for server components and route handlers. It redirects to `/login` when the session is missing. `readCurrentSession` returns the session, or `undefined` when the cookie is missing, invalid, or the env is not configured. `readVerifiedSession` and `requireVerifiedSession` check the cookie with the secret only.
 - `@snicol/auth/session-status` exports `sessionStatusResponse`. Home's `GET /api/session` returns that response: `{"signedIn":true}` or `{"signedIn":false}`, with `Cache-Control: no-store`.
-- `@snicol/auth/proxy` exports `protectPrefixes` for the Next.js `proxy.ts` file.
+- `@snicol/auth/session` exports `verifiedSession`. It checks `snicol_session` with `SNICOL_AUTH_SECRET` and does not read the password hash. Content uses it so Payload can trust the Home session.
+- `@snicol/auth/gate` exports `verifiedSessionGate` for that check in a Next.js `proxy.ts` file.
+- `@snicol/auth/proxy` exports `protectPrefixes` for the Next.js `proxy.ts` file. Home's gate still requires the password hash.
 
 Protect a path in both places. Next.js can skip `proxy.ts` for a server action, so the page or handler calls `requireSession` as well.
 

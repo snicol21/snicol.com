@@ -1,6 +1,6 @@
 import http from "node:http";
 import proxy from "http-proxy";
-import { owner } from "./routes.mjs";
+import { owner, routes } from "./routes.mjs";
 
 function port(name, fallback) {
   const value = Number(process.env[name] ?? fallback);
@@ -11,11 +11,11 @@ function port(name, fallback) {
 }
 
 const ports = {
-  home: port("HOME_PORT", 3000),
-  portfolio: port("PORTFOLIO_PORT", 3001),
-  design: port("DESIGN_PORT", 3003),
   proxy: port("PROXY_PORT", 3002),
 };
+for (const route of routes) {
+  ports[route.name] = port(`${route.name.toUpperCase()}_PORT`, route.port);
+}
 
 const gateway = proxy.createProxyServer({ ws: true });
 gateway.on("error", (error, _request, response) => {

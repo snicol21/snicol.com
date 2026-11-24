@@ -1,0 +1,51 @@
+/*
+  Payload admin tokens follow the site stylesheet.
+  Site colors live on --background and the other tokens in @snicol/ui/styles.css.
+  html[data-theme="dark"] flips those tokens, and these variables point at them.
+*/
+:root,
+html[data-theme="dark"] {
+  --font-body: var(--snicol-font-text);
+  --font-serif: var(--snicol-font-display);
+  --theme-bg: var(--background);
+  --theme-text: var(--foreground);
+  --theme-input-bg: var(--card);
+  --theme-overlay: color-mix(in srgb, var(--foreground) 40%, transparent);
+  --theme-elevation-0: var(--background);
+  --theme-elevation-50: var(--muted);
+  --theme-elevation-100: var(--secondary);
+  --theme-elevation-150: var(--border);
+  --theme-elevation-200: var(--border);
+  --theme-elevation-250: color-mix(in srgb, var(--foreground) 24%, var(--background));
+  --theme-elevation-300: color-mix(in srgb, var(--foreground) 32%, var(--background));
+  --theme-elevation-350: color-mix(in srgb, var(--foreground) 40%, var(--background));
+  --theme-elevation-400: var(--muted-foreground);
+  --theme-elevation-450: var(--muted-foreground);
+  --theme-elevation-500: color-mix(in srgb, var(--foreground) 55%, var(--background));
+  --theme-elevation-550: color-mix(in srgb, var(--foreground) 62%, var(--background));
+  --theme-elevation-600: color-mix(in srgb, var(--foreground) 70%, var(--background));
+  --theme-elevation-650: color-mix(in srgb, var(--foreground) 76%, var(--background));
+  --theme-elevation-700: color-mix(in srgb, var(--foreground) 82%, var(--background));
+  --theme-elevation-750: color-mix(in srgb, var(--foreground) 88%, var(--background));
+  --theme-elevation-800: var(--foreground);
+  --theme-elevation-850: var(--foreground);
+  --theme-elevation-900: var(--foreground);
+  --theme-elevation-950: var(--foreground);
+  --theme-elevation-1000: var(--foreground);
+  --theme-success-50: color-mix(in srgb, var(--status-positive) 14%, var(--background));
+  --theme-success-500: var(--status-positive);
+  --theme-error-50: color-mix(in srgb, var(--destructive) 14%, var(--background));
+  --theme-error-400: var(--destructive);
+  --theme-error-500: var(--destructive);
+  --theme-warning-50: color-mix(in srgb, var(--status-caution) 16%, var(--background));
+  --theme-warning-500: var(--status-caution);
+  --style-radius-s: var(--snicol-radius-sm);
+  --style-radius-m: var(--snicol-radius-md);
+  --style-radius-l: var(--snicol-radius-lg);
+}
+
+html,
+body,
+#app {
+  font-family: var(--snicol-font-text);
+}

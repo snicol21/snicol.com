@@ -99,6 +99,7 @@ h3 {
   --font-sans: var(--snicol-font-text);
   --font-display: var(--snicol-font-display);
   --font-hand: var(--snicol-font-hand);
+  --font-mono: var(--snicol-font-mono);
   --text-xs: var(--snicol-text-xs);
   --text-sm: var(--snicol-text-sm);
   --text-base: var(--snicol-text-base);

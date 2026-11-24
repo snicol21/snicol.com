@@ -311,6 +311,19 @@ test("the wordmark accent is copper", () => {
   assert.doesNotMatch(tokenCss, /data-snicol-scheme|data-wordmark/);
 });
 
+test("the scene and the hero divider share one height token in both themes", () => {
+  assert.match(tokenCss, /--snicol-scene-height:\s*13\.75rem;/);
+  assert.match(tokenCss, /--snicol-hero-divider-height:\s*4rem;/);
+  assert.equal(tokenCss.match(/--snicol-scene-height:/g)?.length, 1);
+  assert.equal(tokenCss.match(/--snicol-hero-divider-height:/g)?.length, 2);
+  const screenDark = tokenCss.indexOf("@media screen {");
+  const wide = tokenCss.indexOf("@media (min-width: 80rem)");
+  const darkOnly = tokenCss.slice(screenDark, wide);
+  assert.equal(darkOnly.includes("--snicol-scene-height"), false);
+  assert.equal(darkOnly.includes("--snicol-hero-divider-height"), false);
+  assert.match(tokenCss, /@media \(min-width: 80rem\)\s*\{\s*:root\s*\{\s*--snicol-hero-divider-height:\s*6rem;\s*\}/);
+});
+
 test("print keeps the light color tokens", () => {
   const screenDark = tokenCss.indexOf("@media screen {");
   const schemeDark = tokenCss.indexOf("@media screen and (prefers-color-scheme: dark)");

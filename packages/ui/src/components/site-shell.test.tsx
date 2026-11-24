@@ -360,7 +360,9 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(scrolled, /border:\s*0;/);
   assert.match(scrolled, /outline:\s*none;/);
   assert.match(scrolled, /box-shadow:\s*none;/);
-  assert.doesNotMatch(scrolled, /linear-gradient|snicol-bar-sheen|inset/);
+  assert.doesNotMatch(scrolled, /snicol-bar-sheen|inset/);
+  assert.match(scrolled, /mask-image:\s*linear-gradient\(to bottom, black 0, black calc\(100% - 20px\), transparent 100%\)/);
+  assert.match(scrolled, /-webkit-mask-image:\s*linear-gradient\(to bottom, black 0, black calc\(100% - 20px\), transparent 100%\)/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);

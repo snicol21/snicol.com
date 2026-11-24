@@ -94,6 +94,12 @@
   background: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
   -webkit-backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
   backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
+  -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0, black calc(100% - 20px), transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
 }
 
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {

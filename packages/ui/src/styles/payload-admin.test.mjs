@@ -72,6 +72,14 @@ test("payload admin imports the shared font, token, and wordmark styles", () => 
   assert.match(css, /@import\s+"\.\/fonts\.css";/);
   assert.match(css, /@import\s+"\.\/tokens\.css";/);
   assert.match(css, /@import\s+"\.\/site-shell\.css";/);
+  assert.match(css, /@import\s+"\.\/motion\.css";/);
+});
+
+test("cms content starts below the scene", () => {
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.site-shell-main \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*\}/,
+  );
 });
 
 test("payload variables live only in the payload layer on :root", () => {

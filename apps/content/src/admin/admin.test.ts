@@ -28,14 +28,8 @@ test("the header icon names the dashboard and loads from the site origin", () =>
   assert.match(markup, /class="snicol-cms-icon"/);
 });
 
-test("the logo is the wordmark and links home", () => {
-  const markup = html(createElement(CmsLogo));
-  assert.match(markup, /class="snicol-cms-logo"/);
-  assert.match(markup, /href="\/"/);
-  assert.match(markup, /aria-label="snicol.com, home"/);
-  assert.match(markup, /class="site-shell-wordmark-s"/);
-  assert.match(markup, />s</);
-  assert.match(markup, />\.com</);
+test("the login logo does not repeat the bar wordmark", () => {
+  assert.equal(html(createElement(CmsLogo)), "");
 });
 
 test("the dashboard intro links the blog phrase", () => {

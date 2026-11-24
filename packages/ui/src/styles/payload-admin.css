@@ -1,6 +1,7 @@
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./site-shell.css";
+@import "./motion.css";
 
 /* site-shell.css opts the whole document into view transitions. The admin stays still. */
 @view-transition {
@@ -10,6 +11,11 @@
 /* Payload sets the root to 13px, so 4rem would be 52px. The site root is the browser default, and the bar token is 4rem. */
 html:root {
   font-size: 100%;
+}
+
+/* The public page's 6.5rem gap ends before the hills. This keeps the admin below the scene. */
+.snicol-cms-shell .site-shell-main {
+  padding-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
 }
 
 @layer payload {
@@ -120,12 +126,6 @@ html:root {
   textarea:focus-visible {
     outline: var(--accessibility-outline);
     outline-offset: var(--accessibility-outline-offset);
-  }
-
-  .snicol-cms-logo,
-  .snicol-cms-logo .site-shell-wordmark,
-  .snicol-cms-logo span {
-    font-size: var(--snicol-text-2xl);
   }
 
   .snicol-cms-icon {

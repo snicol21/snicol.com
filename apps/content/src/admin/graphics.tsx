@@ -1,12 +1,8 @@
 import { siteOrigin } from "@snicol/ui/site-title";
-import { WordmarkLink } from "../../../../packages/ui/src/components/wordmark";
 
+/** The site bar already shows the wordmark. Payload's login slot stays empty. */
 export function CmsLogo() {
-  return (
-    <div className="snicol-cms-logo">
-      <WordmarkLink className="site-shell-wordmark" />
-    </div>
-  );
+  return null;
 }
 
 export function CmsIcon() {

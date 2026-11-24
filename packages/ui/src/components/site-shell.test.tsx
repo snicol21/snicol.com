@@ -681,6 +681,17 @@ test("the divider reuses the ground ridges and reserves the height token", () =>
   assert.match(backdropCss, /\.site-backdrop-divider-slot\s*\{[^}]*height:\s*var\(--snicol-hero-divider-height\);/);
   assert.match(backdropCss, /\.site-backdrop-divider\s*\{[^}]*height:\s*var\(--snicol-hero-divider-height\);/);
   assert.match(backdropCss, /\.site-backdrop-cutout\s*\{[^}]*fill:\s*var\(--background\);/);
+  const lizard = document.querySelector(".site-backdrop-lizard");
+  assert.equal(lizard?.getAttribute("aria-hidden"), "true");
+  assert.equal(lizard?.parentElement, document.querySelector(".site-backdrop-divider"));
+  assert.equal(svg.contains(lizard), false);
+  assert.notEqual(lizard?.getAttribute("preserveAspectRatio"), "none");
+  const lizardCommands = lizard?.querySelector("path")?.getAttribute("d")?.match(/[A-Za-z]/g) ?? [];
+  assert.ok(lizardCommands.length > 0 && lizardCommands.length <= 12, `lizard uses ${lizardCommands.length} commands`);
+  assert.match(backdropCss, /\.site-backdrop-lizard\s*\{[^}]*width:\s*1\.25rem;/);
+  assert.match(backdropCss, /\.site-backdrop-lizard\s*\{[^}]*fill:\s*var\(--backdrop-bird\);/);
+  assert.match(backdropCss, /@media \(min-width: 80rem\)\s*\{[^}]*\.site-backdrop-lizard\s*\{[^}]*width:\s*1\.75rem;/);
+  assert.match(backdropCss, /@media print[\s\S]*\.site-backdrop-lizard\s*\{[^}]*display:\s*none;/);
   assert.doesNotMatch(backdropCss, /100vw/);
   assert.match(backdropCss, /\.site-backdrop-divider,\s*\.site-backdrop-divider \*\s*\{[^}]*transition:\s*none;/);
   assert.match(tokenCss, /--snicol-hero-divider-height:\s*4rem;/);

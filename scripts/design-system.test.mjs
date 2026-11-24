@@ -83,6 +83,10 @@ test("shared stylesheet owns the faces and apps do not load fonts themselves", a
   assert.match(catalogTitle, /white-space:\s*nowrap/);
   assert.match(catalogTitle, /font-size:\s*clamp\(var\(--snicol-text-2xl\),\s*4\.6875vw,\s*3\.25rem\)/);
   assert.match(designStyles, /\.hero:has\(#catalog-title\)\s*\{[^}]*max-width:\s*none;/);
+  assert.match(
+    designStyles,
+    /@media \(max-width:\s*22\.99em\)\s*\{[\s\S]*?#catalog-title\s*\{[^}]*white-space:\s*normal;[^}]*text-wrap:\s*balance;[^}]*font-size:\s*var\(--snicol-text-3xl\);/,
+  );
 
   for (const appRoot of appRoots) {
     const files = await sourceFiles(appRoot);

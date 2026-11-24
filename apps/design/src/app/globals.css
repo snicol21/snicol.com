@@ -66,6 +66,14 @@ body {
   white-space: nowrap;
 }
 
+@media (max-width: 22.99em) {
+  #catalog-title {
+    white-space: normal;
+    text-wrap: balance;
+    font-size: var(--snicol-text-3xl);
+  }
+}
+
 .hero p {
   max-width: 540px;
   color: var(--muted-foreground);

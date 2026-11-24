@@ -48,6 +48,12 @@ function designPath(href) {
   return null;
 }
 
+const titleWidths = [320, 360, 375];
+
+function expectedTitleLines(width) {
+  return width < 23 * 16 ? ["The design catalog", "for @snicol/ui"] : ["The design catalog for @snicol/ui"];
+}
+
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
@@ -62,51 +68,88 @@ try {
   const paths = [...new Set(["/design", ...hrefs.map(designPath).filter(Boolean)])];
   const titled = [];
 
-  for (const path of paths) {
-    await page.goto(new URL(path, standaloneDesignOrigin).href, { waitUntil: "load" });
-    await page.evaluate(() => document.fonts.ready);
-    const metrics = await page.evaluate(() => {
-      const title = document.getElementById("catalog-title");
-      if (!title) return null;
-      const range = document.createRange();
-      range.selectNodeContents(title);
-      const box = title.getBoundingClientRect();
-      const doc = document.documentElement;
-      return {
-        text: title.textContent,
-        lineCount: range.getClientRects().length,
-        titleWidth: box.width,
-        titleScrollWidth: title.scrollWidth,
-        titleClientWidth: title.clientWidth,
-        scrollWidth: doc.scrollWidth,
-        clientWidth: doc.clientWidth,
-        fontSize: getComputedStyle(title).fontSize,
-        whiteSpace: getComputedStyle(title).whiteSpace,
-      };
-    });
-    if (!metrics) continue;
-    titled.push(path);
-    assert.equal(metrics.whiteSpace, "nowrap", `${path} catalog title wraps`);
-    assert.equal(metrics.lineCount, 1, `${path} catalog title is ${metrics.lineCount} lines: ${metrics.text}`);
-    assert.ok(
-      metrics.titleScrollWidth <= metrics.titleClientWidth,
-      `${path} catalog title overflows its box: ${metrics.titleScrollWidth} > ${metrics.titleClientWidth}`,
-    );
-    assert.ok(
-      metrics.titleWidth <= metrics.clientWidth,
-      `${path} catalog title is wider than the viewport: ${metrics.titleWidth} > ${metrics.clientWidth}`,
-    );
-    assert.ok(
-      metrics.scrollWidth <= metrics.clientWidth,
-      `${path} overflows at 375px: ${metrics.scrollWidth} > ${metrics.clientWidth}`,
-    );
-    console.log(
-      `${path} catalog title 1 line, ${metrics.fontSize}, ${Math.round(metrics.titleWidth)}px in ${metrics.clientWidth}px`,
-    );
+  for (const width of titleWidths) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const path of paths) {
+      await page.goto(new URL(path, standaloneDesignOrigin).href, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const metrics = await page.evaluate(() => {
+        const title = document.getElementById("catalog-title");
+        if (!title) return null;
+        const style = getComputedStyle(title);
+        const textNode = [...title.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+        const text = textNode?.textContent ?? "";
+        const lines = [];
+        let start = 0;
+        let currentTop = null;
+        if (textNode) {
+          for (let index = 0; index < text.length; index += 1) {
+            const charRange = document.createRange();
+            charRange.setStart(textNode, index);
+            charRange.setEnd(textNode, index + 1);
+            const rect = charRange.getClientRects()[0];
+            if (!rect) continue;
+            if (currentTop === null) currentTop = rect.top;
+            if (Math.abs(rect.top - currentTop) > 1) {
+              lines.push(text.slice(start, index).trim());
+              start = index;
+              currentTop = rect.top;
+            }
+          }
+          lines.push(text.slice(start).trim());
+        }
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        const doc = document.documentElement;
+        return {
+          lines: lines.filter(Boolean),
+          lineWidths: [...range.getClientRects()].map((rect) => rect.width),
+          titleScrollWidth: title.scrollWidth,
+          titleClientWidth: title.clientWidth,
+          scrollWidth: doc.scrollWidth,
+          clientWidth: doc.clientWidth,
+          fontSize: style.fontSize,
+          whiteSpace: style.whiteSpace,
+          textWrap: style.textWrap,
+        };
+      });
+      if (!metrics) continue;
+      if (!titled.includes(path)) titled.push(path);
+      const lines = expectedTitleLines(width);
+      const label = `${path} at ${width}px`;
+      assert.deepEqual(metrics.lines, lines, `${label} lines`);
+      assert.equal(
+        metrics.lines.filter((line) => line.includes("@snicol/ui")).length,
+        1,
+        `${label} splits @snicol/ui`,
+      );
+      assert.equal(metrics.whiteSpace, width < 23 * 16 ? "normal" : "nowrap", label);
+      assert.equal(metrics.textWrap, width < 23 * 16 ? "balance" : "nowrap", label);
+      assert.equal(metrics.fontSize, width < 23 * 16 ? "32px" : "24px", label);
+      assert.ok(
+        metrics.titleScrollWidth <= metrics.titleClientWidth,
+        `${label} title overflows its column: ${metrics.titleScrollWidth} > ${metrics.titleClientWidth}`,
+      );
+      for (const lineWidth of metrics.lineWidths) {
+        assert.ok(
+          lineWidth <= metrics.titleClientWidth,
+          `${label} line is wider than its column: ${lineWidth} > ${metrics.titleClientWidth}`,
+        );
+      }
+      assert.ok(
+        metrics.scrollWidth <= metrics.clientWidth,
+        `${label} page overflows: ${metrics.scrollWidth} > ${metrics.clientWidth}`,
+      );
+      console.log(
+        `${label}: ${metrics.lines.length} line(s), ${metrics.fontSize}, column ${metrics.titleClientWidth}px, lines ${metrics.lineWidths
+          .map((lineWidth) => Math.round(lineWidth))
+          .join("/")}px, scroll ${metrics.scrollWidth}/${metrics.clientWidth}`,
+      );
+    }
   }
 
   assert.ok(titled.length > 0, "No Design page rendered #catalog-title");
-  console.log(`Catalog title stays on one line at 375px on ${titled.join(", ")}`);
+  console.log(`Catalog title fits at 320, 360, and 375 on ${titled.join(", ")}`);
 } finally {
   await browser.close();
 }

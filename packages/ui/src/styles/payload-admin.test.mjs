@@ -75,11 +75,16 @@ test("payload admin imports the shared font, token, and wordmark styles", () => 
   assert.match(css, /@import\s+"\.\/motion\.css";/);
 });
 
-test("cms content starts below the scene", () => {
+test("cms content starts below the scene and keeps the blog gap above the footer", () => {
   assert.match(
     css,
-    /\.snicol-cms-shell \.site-shell-main \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*\}/,
+    /\.snicol-cms-shell \.site-shell-main \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*padding-bottom:\s*var\(--snicol-space-8\);\s*\}/,
   );
+  assert.match(
+    css,
+    /@media \(max-width: 40rem\) \{\s*\.snicol-cms-shell \.site-shell-main \{\s*padding-bottom:\s*var\(--snicol-space-6\);\s*\}/,
+  );
+  assert.match(css, /\.snicol-cms-shell \.site-frame > div > div:last-child \{\s*min-height:\s*0;\s*\}/);
 });
 
 test("payload variables live only in the payload layer on :root", () => {
@@ -95,7 +100,12 @@ test("class selectors are the cms components or the site shell, never Payload ch
   const names = classSelectors(css);
   assert.ok(names.length > 0);
   for (const name of names) {
-    const allowed = name.startsWith("snicol-cms-") || name.startsWith("site-shell-") || name === "site-frame";
+    const allowed =
+      name.startsWith("snicol-cms-") ||
+      name.startsWith("site-shell-") ||
+      name === "site-shell" ||
+      name === "site-frame" ||
+      name === "site-footer";
     assert.equal(allowed, true, `.${name}`);
     assert.equal(payloadChrome.includes(name), false, `.${name}`);
   }
@@ -108,7 +118,7 @@ test("theme variables point at the site tokens", () => {
     ["--font-mono", "var(--snicol-font-mono)"],
     ["--theme-bg", "var(--background)"],
     ["--theme-text", "var(--foreground)"],
-    ["--theme-input-bg", "var(--card)"],
+    ["--theme-input-bg", "var(--background)"],
     ["--theme-overlay", "color-mix(in srgb, var(--background) 72%, transparent)"],
     ["--theme-border-color", "var(--border)"],
     ["--theme-elevation-0", "var(--background)"],
@@ -132,11 +142,11 @@ test("theme variables point at the site tokens", () => {
     ["--theme-elevation-900", "var(--foreground)"],
     ["--theme-elevation-950", "var(--foreground)"],
     ["--theme-elevation-1000", "var(--foreground)"],
-    ["--style-radius-s", "var(--snicol-radius-sm)"],
-    ["--style-radius-m", "var(--snicol-radius-md)"],
+    ["--style-radius-s", "var(--snicol-radius-md)"],
+    ["--style-radius-m", "var(--snicol-space-3)"],
     ["--style-radius-l", "var(--snicol-radius-lg)"],
     ["--accessibility-outline", "2px solid var(--ring)"],
-    ["--accessibility-outline-offset", "2px"],
+    ["--accessibility-outline-offset", "3px"],
   ]);
 
   const steps = [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950];
@@ -159,4 +169,48 @@ test("theme variables point at the site tokens", () => {
   for (const [name, value] of expected) {
     assert.equal(vars.get(name), value, name);
   }
+});
+
+test("payload internals are only these attribute selectors", () => {
+  const used = [...new Set([...css.matchAll(/\[class~="([^"]+)"\]/g)].map((match) => match[1]))].sort();
+  const allowed = [
+    "ContentEditable__root",
+    "LexicalEditorTheme__paragraph",
+    "btn",
+    "btn--icon-only",
+    "btn--style-icon-label",
+    "btn--style-none",
+    "btn--style-pill",
+    "btn--style-primary",
+    "btn--style-secondary",
+    "btn--style-subtle",
+    "btn--style-tab",
+    "card",
+    "checkbox",
+    "code-editor",
+    "collection-list__list-selection",
+    "collection-list__list-selection-actions",
+    "doc-controls",
+    "doc-controls__content",
+    "doc-controls__controls",
+    "doc-controls__divider",
+    "doc-controls__label",
+    "doc-controls__meta",
+    "doc-controls__value",
+    "doc-controls__wrapper",
+    "drawer__content",
+    "drawer__header__close",
+    "field-label",
+    "fixed-toolbar",
+    "payload-richtext-code-block",
+    "payload-settings",
+    "popup__content",
+    "rs__control",
+    "sort-column",
+    "sort-column__label",
+    "table",
+    "toolbar-popup__button",
+    "toolbar-popup__dropdown",
+  ];
+  assert.deepEqual(used, allowed);
 });

@@ -90,6 +90,33 @@ test("public posts keep published documents and drop drafts", () => {
   );
 });
 
+test("cover urls stay on the media file path or the blob host", () => {
+  const coverUrl = (url: string) =>
+    toPublishedPost({
+      _status: "published",
+      title: "FAKE DEMO: Cover url",
+      slug: "fake-demo-cover-url",
+      excerpt: "FAKE DEMO.",
+      content,
+      cover: { url, alt: "cover", width: 1600, height: 900 },
+    })?.cover;
+
+  assert.equal(coverUrl("/cms/api/media/file/big-o-notation-cover.jpg")?.url, "/cms/api/media/file/big-o-notation-cover.jpg");
+  assert.equal(
+    coverUrl("https://example.public.blob.vercel-storage.com/cover.png")?.url,
+    "https://example.public.blob.vercel-storage.com/cover.png",
+  );
+  for (const url of [
+    "%2e%2e",
+    ".%2E",
+    "//evil.example/x.jpg",
+    "https://evil.example/x.jpg",
+    "/cms/api/media/file/%2e%2e/%2e%2e/users/me",
+  ]) {
+    assert.equal(coverUrl(url), null, url);
+  }
+});
+
 test("a post with a populated cover renders an img with that src and alt", () => {
   const post = toPublishedPost({
     _status: "published",

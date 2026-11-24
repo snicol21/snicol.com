@@ -38,12 +38,20 @@ function positiveSize(value: unknown): number | undefined {
   return value;
 }
 
+const mediaFilePath = /^\/(?:cms\/)?api\/media\/file\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
 function coverUrl(value: string): string | undefined {
-  if (value.startsWith("https://")) return value;
-  if (value.includes("..") || value.includes("?") || value.includes("#") || value.includes("\\")) return undefined;
-  if (value.startsWith("/cms/api/media/file/")) return value;
-  if (value.startsWith("/api/media/file/")) return `/cms${value}`;
-  return undefined;
+  if (value.startsWith("https://")) {
+    try {
+      if (new URL(value).hostname.endsWith(".public.blob.vercel-storage.com")) return value;
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  }
+  if (!mediaFilePath.test(value)) return undefined;
+  if (value.startsWith("/cms/")) return value;
+  return `/cms${value}`;
 }
 
 function coverFrom(value: unknown): PublishedPost["cover"] {

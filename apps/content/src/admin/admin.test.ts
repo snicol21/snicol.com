@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { test } from "node:test";
+import { CmsIcon, CmsLogo } from "./graphics";
+import { CmsIntro } from "./intro";
+import { CmsLoginFallback } from "./login-fallback";
+import { CmsSignOut } from "./sign-out";
+import { CmsSiteLinks } from "./site-links";
+import {
+  payloadChoiceForPreference,
+  preferenceForPayloadChoice,
+  sitePreferenceFromStored,
+} from "./theme-choice";
+
+function html(element: ReactElement): string {
+  return renderToStaticMarkup(element);
+}
+
+test("the header icon names the dashboard and loads from the site origin", () => {
+  const markup = html(createElement(CmsIcon));
+  assert.match(markup, /alt="CMS dashboard"/);
+  assert.match(markup, /src="https:\/\/snicol.com\/favicon.svg"/);
+  assert.match(markup, /width="18"/);
+  assert.match(markup, /height="18"/);
+  assert.match(markup, /class="snicol-cms-icon"/);
+});
+
+test("the logo is the wordmark and links home", () => {
+  const markup = html(createElement(CmsLogo));
+  assert.match(markup, /class="snicol-cms-logo"/);
+  assert.match(markup, /href="\/"/);
+  assert.match(markup, /aria-label="snicol.com, home"/);
+  assert.match(markup, /class="site-shell-wordmark-s"/);
+  assert.match(markup, />s</);
+  assert.match(markup, />\.com</);
+});
+
+test("the dashboard intro links the blog phrase", () => {
+  const markup = html(createElement(CmsIntro));
+  assert.equal(
+    markup,
+    '<p class="snicol-cms-intro">Write and edit blog posts here. Published posts appear on <a href="/blog">the Blog</a>.</p>',
+  );
+});
+
+test("site links sit after the collections and sign out posts to home", () => {
+  const links = html(createElement(CmsSiteLinks));
+  assert.match(links, /class="snicol-cms-site-links"/);
+  assert.match(links, /<a href="\/">Back to snicol.com<\/a>/);
+  assert.match(links, /<a href="\/admin">Admin hub<\/a>/);
+  assert.ok(links.indexOf("Back to snicol.com") < links.indexOf("Admin hub"));
+  const signOut = html(createElement(CmsSignOut));
+  assert.match(signOut, /<form class="snicol-cms-sign-out" action="\/logout" method="post">/);
+  assert.match(signOut, /<button type="submit">Sign out<\/button>/);
+});
+
+test("the login fallback explains the missing account", () => {
+  const markup = html(createElement(CmsLoginFallback));
+  assert.match(markup, /You&#x27;re signed in, but the CMS couldn&#x27;t load your account\./);
+  assert.match(markup, /<a href="\/cms">Try again<\/a>/);
+  assert.match(markup, /<a href="\/">Back to snicol.com<\/a>/);
+});
+
+test("theme choices map system to auto in both directions", () => {
+  assert.equal(sitePreferenceFromStored(null), "system");
+  assert.equal(sitePreferenceFromStored("nope"), "system");
+  assert.equal(payloadChoiceForPreference("system"), "auto");
+  assert.equal(payloadChoiceForPreference("dark"), "dark");
+  assert.equal(preferenceForPayloadChoice("auto"), "system");
+  assert.equal(preferenceForPayloadChoice("light"), "light");
+});
+
+async function sourceFiles(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) files.push(...(await sourceFiles(path)));
+    else if (/\.(?:css|ts|tsx|js)$/.test(entry.name) && !entry.name.includes("importMap") && !entry.name.includes(".test.")) {
+      files.push(path);
+    }
+  }
+  return files;
+}
+
+test("admin source keeps theme values out of the content app", async () => {
+  const layout = await readFile(new URL("../app/(payload)/layout.tsx", import.meta.url), "utf8");
+  const custom = await readFile(new URL("../app/(payload)/custom.css", import.meta.url), "utf8");
+  assert.doesNotMatch(layout, /@snicol\/ui\/styles\.css/);
+  assert.equal(custom.trim(), '@import "@snicol/ui/payload-admin.css";');
+  const files = [
+    ...(await sourceFiles(new URL("../app/(payload)", import.meta.url).pathname)),
+    ...(await sourceFiles(new URL(".", import.meta.url).pathname)),
+  ];
+  for (const file of files) {
+    const text = await readFile(file, "utf8");
+    assert.doesNotMatch(text, /#[0-9a-fA-F]{3,8}\b/, file);
+    assert.doesNotMatch(text, /color-mix/, file);
+    assert.doesNotMatch(text, /IBM Plex|Bricolage|Caveat/, file);
+  }
+});

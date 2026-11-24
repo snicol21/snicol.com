@@ -1,8 +1,6 @@
 import config from "@payload-config";
 import "@payloadcms/next/css";
 import { handleServerFunctions, RootLayout } from "@payloadcms/next/layouts";
-import { siteIcons } from "@snicol/ui/site-icons";
-import "@snicol/ui/styles.css";
 import type { ServerFunctionClient } from "payload";
 import React from "react";
 import { importMap } from "./cms/importMap.js";
@@ -28,7 +26,3 @@ const Layout = ({ children }: Args) => (
 );
 
 export default Layout;
-
-export const metadata = {
-  icons: siteIcons,
-};

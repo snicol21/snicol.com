@@ -18,6 +18,24 @@ function componentPath(component: unknown): string | undefined {
   return undefined;
 }
 
+function collectComponentPaths(value: unknown, paths: string[] = []): string[] {
+  if (typeof value === "string") {
+    paths.push(value);
+    return paths;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectComponentPaths(item, paths);
+    return paths;
+  }
+  if (typeof value === "object" && value !== null) {
+    if ("path" in value && typeof value.path === "string") paths.push(value.path);
+    else {
+      for (const nested of Object.values(value)) collectComponentPaths(nested, paths);
+    }
+  }
+  return paths;
+}
+
 test("blob uploads cannot wrap the admin unless the handler is in the import map", async () => {
   const { default: configPromise } = await import("./payload.config");
   const config = await configPromise;
@@ -28,4 +46,15 @@ test("blob uploads cannot wrap the admin unless the handler is in the import map
   for (const path of paths) {
     assert.ok(source.includes(path), `${path} is missing from the import map`);
   }
+  const components = collectComponentPaths(config.admin?.components);
+  for (const path of components) {
+    assert.ok(source.includes(path), `${path} is missing from the import map`);
+  }
+  assert.equal(config.admin?.components?.Nav, undefined);
+  assert.equal(config.admin?.components?.views, undefined);
+  assert.equal(config.admin?.meta?.titleSuffix, "| snicol.com");
+  assert.equal(config.admin?.meta?.defaultOGImageType, "off");
+  assert.equal(config.admin?.meta?.openGraph?.siteName, "snicol.com");
+  assert.deepEqual(config.admin?.meta?.robots, { follow: false, index: false });
+  assert.equal(config.admin?.theme, "all");
 });

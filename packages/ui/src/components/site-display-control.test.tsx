@@ -26,7 +26,7 @@ for (const [key, value] of Object.entries(globals)) {
 const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
-const { themeStorageKey } = await import("../theme");
+const { themeChangeEvent, themeStorageKey } = await import("../theme");
 const { SiteDisplayControl } = await import("./site-display-control");
 
 const colorSchemeQuery = "(prefers-color-scheme: dark)";
@@ -132,6 +132,17 @@ test("a stored system value stays unset until the toggle chooses the opposite ap
   await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
   assert.equal(window.localStorage.getItem(themeStorageKey), "light");
   assert.equal(document.documentElement.getAttribute("data-theme"), "light");
+});
+
+test("the shared theme event refreshes an open control", () => {
+  window.localStorage.setItem(themeStorageKey, "light");
+  render(<SiteDisplayControl />);
+  assert.equal(iconShown("sun"), "true");
+  act(() => {
+    window.localStorage.setItem(themeStorageKey, "dark");
+    window.dispatchEvent(new Event(themeChangeEvent));
+  });
+  assert.equal(iconShown("moon"), "true");
 });
 
 test("reads an already-stored preference back into the icon and the action name", () => {

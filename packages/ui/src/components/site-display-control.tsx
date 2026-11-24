@@ -1,11 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { themeStorageKey } from "../theme";
+import { themeChangeEvent, themeStorageKey } from "../theme";
 
 export type DisplayPreference = "system" | "light" | "dark";
-
-const THEME_EVENT = "snicol-design-theme-change";
 const colorSchemeQuery = "(prefers-color-scheme: dark)";
 
 type ThemeAppearance = "light" | "dark";
@@ -38,17 +36,17 @@ function subscribe(onStoreChange: () => void) {
     onStoreChange();
   };
   window.addEventListener("storage", handleStorage);
-  window.addEventListener(THEME_EVENT, onStoreChange);
+  window.addEventListener(themeChangeEvent, onStoreChange);
   return () => {
     window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(THEME_EVENT, onStoreChange);
+    window.removeEventListener(themeChangeEvent, onStoreChange);
   };
 }
 
 function setPreference(preference: DisplayPreference) {
   window.localStorage.setItem(themeStorageKey, preference);
   applyPreference(preference);
-  window.dispatchEvent(new Event(THEME_EVENT));
+  window.dispatchEvent(new Event(themeChangeEvent));
 }
 
 function subscribeColorScheme(onStoreChange: () => void) {

@@ -79,10 +79,12 @@
       "default": "./src/components/post-row.tsx"
     },
     "./fonts.css": "./src/styles/fonts.css",
-    "./site-shell.css": "./src/styles/site-shell.css"
+    "./tokens.css": "./src/styles/tokens.css",
+    "./site-shell.css": "./src/styles/site-shell.css",
+    "./payload-admin.css": "./src/styles/payload-admin.css"
   },
   "scripts": {
-    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs && node --import tsx --test src/format-published-date.test.ts src/reading-time.test.ts src/components/ui/components.test.tsx src/components/post-row.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/components/media-frame.test.tsx src/components/not-found.test.tsx src/components/login-panel.test.tsx src/use-boop.test.tsx",
+    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs src/styles/payload-admin.test.mjs && node --import tsx --test src/format-published-date.test.ts src/reading-time.test.ts src/components/ui/components.test.tsx src/components/post-row.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/components/media-frame.test.tsx src/components/not-found.test.tsx src/components/login-panel.test.tsx src/use-boop.test.tsx",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

@@ -1,4 +1,5 @@
 export const themeStorageKey = "snicol-design-theme";
+export const themeChangeEvent = "snicol-design-theme-change";
 export const wordmarkSessionKey = "snicol-wordmark-seen";
 
 export const themeBootstrapScript = `(function(){try{var stored=window.localStorage.getItem(${JSON.stringify(

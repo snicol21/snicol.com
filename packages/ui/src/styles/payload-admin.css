@@ -1,0 +1,232 @@
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./site-shell.css";
+
+/* site-shell.css opts the whole document into view transitions. The admin stays still. */
+@view-transition {
+  navigation: none;
+}
+
+@layer payload {
+  :root {
+    --font-body: var(--snicol-font-text);
+    --font-serif: var(--snicol-font-text);
+    --font-mono: var(--snicol-font-mono);
+
+    --theme-bg: var(--background);
+    --theme-text: var(--foreground);
+    --theme-input-bg: var(--card);
+    --theme-overlay: color-mix(in srgb, var(--background) 72%, transparent);
+    --theme-border-color: var(--border);
+
+    --theme-elevation-0: var(--background);
+    --theme-elevation-50: var(--card);
+    --theme-elevation-100: var(--secondary);
+    --theme-elevation-150: var(--border);
+    --theme-elevation-200: color-mix(in srgb, var(--foreground) 18%, var(--background));
+    --theme-elevation-250: color-mix(in srgb, var(--foreground) 24%, var(--background));
+    --theme-elevation-300: color-mix(in srgb, var(--foreground) 32%, var(--background));
+    --theme-elevation-350: color-mix(in srgb, var(--foreground) 40%, var(--background));
+    --theme-elevation-400: var(--muted-foreground);
+    --theme-elevation-450: var(--muted-foreground);
+    --theme-elevation-500: var(--muted-foreground);
+    --theme-elevation-550: color-mix(in srgb, var(--foreground) 62%, var(--background));
+    --theme-elevation-600: color-mix(in srgb, var(--foreground) 70%, var(--background));
+    --theme-elevation-650: color-mix(in srgb, var(--foreground) 76%, var(--background));
+    --theme-elevation-700: color-mix(in srgb, var(--foreground) 82%, var(--background));
+    --theme-elevation-750: color-mix(in srgb, var(--foreground) 88%, var(--background));
+    --theme-elevation-800: var(--foreground);
+    --theme-elevation-850: var(--foreground);
+    --theme-elevation-900: var(--foreground);
+    --theme-elevation-950: var(--foreground);
+    --theme-elevation-1000: var(--foreground);
+
+    --theme-success-50: color-mix(in srgb, var(--status-positive) 8%, var(--background));
+    --theme-success-100: color-mix(in srgb, var(--status-positive) 8%, var(--background));
+    --theme-success-150: color-mix(in srgb, var(--status-positive) 30%, var(--background));
+    --theme-success-200: color-mix(in srgb, var(--status-positive) 30%, var(--background));
+    --theme-success-250: color-mix(in srgb, var(--status-positive) 30%, var(--background));
+    --theme-success-300: color-mix(in srgb, var(--status-positive) 60%, var(--background));
+    --theme-success-350: color-mix(in srgb, var(--status-positive) 60%, var(--background));
+    --theme-success-400: color-mix(in srgb, var(--status-positive) 60%, var(--background));
+    --theme-success-450: color-mix(in srgb, var(--status-positive) 60%, var(--background));
+    --theme-success-500: var(--status-positive);
+    --theme-success-550: var(--status-positive);
+    --theme-success-600: var(--status-positive);
+    --theme-success-650: var(--foreground);
+    --theme-success-700: var(--foreground);
+    --theme-success-750: var(--foreground);
+    --theme-success-800: var(--foreground);
+    --theme-success-850: var(--foreground);
+    --theme-success-900: var(--foreground);
+    --theme-success-950: var(--foreground);
+
+    --theme-warning-50: color-mix(in srgb, var(--status-caution) 8%, var(--background));
+    --theme-warning-100: color-mix(in srgb, var(--status-caution) 8%, var(--background));
+    --theme-warning-150: color-mix(in srgb, var(--status-caution) 30%, var(--background));
+    --theme-warning-200: color-mix(in srgb, var(--status-caution) 30%, var(--background));
+    --theme-warning-250: color-mix(in srgb, var(--status-caution) 30%, var(--background));
+    --theme-warning-300: color-mix(in srgb, var(--status-caution) 60%, var(--background));
+    --theme-warning-350: color-mix(in srgb, var(--status-caution) 60%, var(--background));
+    --theme-warning-400: color-mix(in srgb, var(--status-caution) 60%, var(--background));
+    --theme-warning-450: color-mix(in srgb, var(--status-caution) 60%, var(--background));
+    --theme-warning-500: var(--status-caution);
+    --theme-warning-550: var(--status-caution);
+    --theme-warning-600: var(--status-caution);
+    --theme-warning-650: var(--foreground);
+    --theme-warning-700: var(--foreground);
+    --theme-warning-750: var(--foreground);
+    --theme-warning-800: var(--foreground);
+    --theme-warning-850: var(--foreground);
+    --theme-warning-900: var(--foreground);
+    --theme-warning-950: var(--foreground);
+
+    --theme-error-50: color-mix(in srgb, var(--status-negative) 8%, var(--background));
+    --theme-error-100: color-mix(in srgb, var(--status-negative) 8%, var(--background));
+    --theme-error-150: color-mix(in srgb, var(--status-negative) 30%, var(--background));
+    --theme-error-200: color-mix(in srgb, var(--status-negative) 30%, var(--background));
+    --theme-error-250: color-mix(in srgb, var(--status-negative) 30%, var(--background));
+    --theme-error-300: color-mix(in srgb, var(--status-negative) 60%, var(--background));
+    --theme-error-350: color-mix(in srgb, var(--status-negative) 60%, var(--background));
+    --theme-error-400: color-mix(in srgb, var(--status-negative) 60%, var(--background));
+    --theme-error-450: color-mix(in srgb, var(--status-negative) 60%, var(--background));
+    --theme-error-500: var(--status-negative);
+    --theme-error-550: var(--status-negative);
+    --theme-error-600: var(--status-negative);
+    --theme-error-650: var(--foreground);
+    --theme-error-700: var(--foreground);
+    --theme-error-750: var(--foreground);
+    --theme-error-800: var(--foreground);
+    --theme-error-850: var(--foreground);
+    --theme-error-900: var(--foreground);
+    --theme-error-950: var(--foreground);
+
+    --style-radius-s: var(--snicol-radius-sm);
+    --style-radius-m: var(--snicol-radius-md);
+    --style-radius-l: var(--snicol-radius-lg);
+    --accessibility-outline: 2px solid var(--ring);
+    --accessibility-outline-offset: 2px;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: var(--accessibility-outline);
+    outline-offset: var(--accessibility-outline-offset);
+  }
+
+  .snicol-cms-logo,
+  .snicol-cms-logo .site-shell-wordmark,
+  .snicol-cms-logo span {
+    font-size: var(--snicol-text-2xl);
+  }
+
+  .snicol-cms-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+  }
+
+  .snicol-cms-site-links {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    inline-size: 100%;
+    gap: var(--snicol-space-2);
+    margin-block: var(--snicol-space-4);
+    border-block-start: 1px solid var(--border);
+    padding-block-start: var(--snicol-space-4);
+  }
+
+  .snicol-cms-site-links a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--muted-foreground);
+    font-size: var(--snicol-text-sm);
+    line-height: normal;
+    text-decoration: none;
+  }
+
+  .snicol-cms-site-links a:hover,
+  .snicol-cms-site-links a:focus-visible {
+    color: var(--foreground);
+    text-decoration: underline;
+  }
+
+  .snicol-cms-sign-out {
+    align-self: stretch;
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  .snicol-cms-sign-out button {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: var(--snicol-text-sm);
+    line-height: normal;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .snicol-cms-sign-out button:hover,
+  .snicol-cms-sign-out button:focus-visible {
+    color: var(--foreground);
+  }
+
+  .snicol-cms-intro {
+    max-width: var(--snicol-measure);
+    margin-bottom: var(--snicol-space-6);
+    color: var(--muted-foreground);
+    font-size: var(--snicol-text-base);
+    line-height: normal;
+  }
+
+  .snicol-cms-intro a {
+    color: inherit;
+    text-underline-offset: 0.15em;
+  }
+
+  .snicol-cms-login-fallback {
+    display: grid;
+    justify-items: center;
+    gap: var(--snicol-space-4);
+    max-width: var(--snicol-measure);
+    margin-inline: auto;
+    color: var(--foreground);
+    font-size: var(--snicol-text-base);
+    line-height: normal;
+    text-align: center;
+  }
+
+  .snicol-cms-login-fallback p {
+    margin: 0;
+  }
+
+  .snicol-cms-login-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--snicol-space-4);
+  }
+
+  .snicol-cms-login-fallback a {
+    color: var(--muted-foreground);
+  }
+
+  .snicol-cms-login-fallback a:hover,
+  .snicol-cms-login-fallback a:focus-visible {
+    color: var(--foreground);
+  }
+}

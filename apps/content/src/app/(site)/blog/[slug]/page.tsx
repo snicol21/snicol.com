@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatPublishedAt, publishedPostBySlug } from "@/posts";
+import { formatPublishedDate } from "@snicol/ui/format-published-date";
+import { postTitleTransitionName } from "@snicol/ui/post-title";
+import { publishedPostBySlug } from "@/posts";
+import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +16,31 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { slug } = await params;
   const post = await publishedPostBySlug(slug);
   if (!post) return { title: "Not found" };
+  const description = post.excerpt.length > 0 ? post.excerpt : undefined;
+  const path = `/blog/${post.slug}`;
   return {
     title: post.title,
-    description: post.excerpt,
+    description,
+    alternates: {
+      canonical: path,
+      types: {
+        "application/rss+xml": "/blog/rss.xml",
+      },
+    },
+    openGraph: {
+      title: post.title,
+      description,
+      url: new URL(path, siteMetadata.metadataBase).href,
+      type: "article",
+      siteName: siteMetadata.openGraph.siteName,
+      images: [...siteMetadata.openGraph.images],
+    },
+    twitter: {
+      card: siteMetadata.twitter.card,
+      title: post.title,
+      description,
+      images: [...siteMetadata.twitter.images],
+    },
   };
 }
 
@@ -24,33 +48,55 @@ export default async function BlogPostPage({ params }: Args) {
   const { slug } = await params;
   const post = await publishedPostBySlug(slug);
   if (!post) notFound();
-  const published = formatPublishedAt(post.publishedAt);
+  const published = formatPublishedDate(post.publishedAt);
   return (
     <main className="blog">
       <article className="blog-article">
-        <Link className="blog-back snicol-link" href="/blog">
-          All posts
-        </Link>
-        <h1>{post.title}</h1>
-        {published || post.author ? (
-          <p className="blog-meta">
-            {published ? <time dateTime={post.publishedAt ?? undefined}>{published}</time> : null}
-            {post.author ? <span>{post.author}</span> : null}
-          </p>
-        ) : null}
-        {post.tags.length > 0 ? (
-          <ul className="blog-tags">
-            {post.tags.map((tag) => (
-              <li key={tag}>{tag}</li>
-            ))}
-          </ul>
-        ) : null}
-        {post.cover ? (
-          // The cover is an absolute Blob URL. The image optimizer path is not served by this app.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img alt={post.cover.alt} className="blog-cover" src={post.cover.url} />
-        ) : null}
-        <div className="blog-prose blog-body">
+        <header className="post-hero">
+          {/* A plain anchor forces a full load so the title morph can run. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="blog-back snicol-link" href="/blog">
+            All posts
+          </a>
+          <div className="post-hero-copy">
+            {published || post.author ? (
+              <p className="blog-meta">
+                {published ? <time dateTime={post.publishedAt ?? undefined}>{published}</time> : null}
+                {post.author ? <span>{post.author}</span> : null}
+              </p>
+            ) : null}
+            <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
+              {post.title}
+            </h1>
+            {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
+          </div>
+          <a className="post-hero-cue snicol-link" href="#content">
+            <span className="post-hero-cue-label">Start reading</span>
+            <svg className="post-hero-cue-arrow" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 3v8.5M4.25 8.25 8 12l3.75-3.75"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </a>
+        </header>
+        <div className="blog-prose blog-body" id="content" tabIndex={-1}>
+          {post.tags.length > 0 ? (
+            <ul className="blog-tags">
+              {post.tags.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+          ) : null}
+          {post.cover ? (
+            // The cover is an absolute Blob URL. The image optimizer path is not served by this app.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt={post.cover.alt} className="blog-cover" src={post.cover.url} />
+          ) : null}
           <BlogBody content={post.content} />
         </div>
       </article>

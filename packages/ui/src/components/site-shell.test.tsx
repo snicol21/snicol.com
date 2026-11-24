@@ -159,12 +159,8 @@ test("exactly one primary route carries aria-current for each valid activeSectio
     assert.equal(current[0]?.textContent, activeRoute.label);
     const footer = screen.getByRole("navigation", { name: "Footer" });
     const footerCurrent = [...footer.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
-    if (activeRoute.id === "blog") {
-      assert.equal(footerCurrent.length, 0, activeRoute.id);
-    } else {
-      assert.equal(footerCurrent.length, 1, activeRoute.id);
-      assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
-    }
+    assert.equal(footerCurrent.length, 1, activeRoute.id);
+    assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
     cleanup();
   }
 
@@ -296,6 +292,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
     [
       ["Home", "/"],
       ["Portfolio", "/portfolio"],
+      ["Blog", "/blog"],
       ["Design", "/design"],
       ["About", "/about"],
       ["Now", "/now"],
@@ -355,19 +352,23 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(frost, /opacity:\s*0;/);
   assert.doesNotMatch(frost, /backdrop-filter|box-shadow|linear-gradient/);
   const scrolled = bar.slice(bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'), bar.indexOf("@supports not"));
-  assert.match(scrolled, /opacity:\s*1;/);
-  assert.match(scrolled, /linear-gradient\(to bottom, var\(--snicol-bar-sheen\), transparent 12px\)/);
-  assert.match(scrolled, /color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\)/);
-  assert.match(scrolled, /box-shadow:\s*inset 0 1px 0 var\(--snicol-bar-sheen\);/);
-  assert.match(scrolled, /-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
-  assert.match(scrolled, /backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(scrolled, /opacity:\s*0;/);
+  assert.match(scrolled, /border:\s*0;/);
+  assert.match(scrolled, /outline:\s*none;/);
+  assert.match(scrolled, /box-shadow:\s*none;/);
+  assert.doesNotMatch(scrolled, /linear-gradient|snicol-bar-sheen|inset/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(shellCss, /block-size:\s*var\(--snicol-bar-height\);/);
+  assert.match(tokenCss, /--snicol-bar-height:\s*4rem;/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)[\s\S]*color-mix\(in srgb, var\(--background\) 92%, transparent\)/);
   assert.doesNotMatch(shellCss, /74%/);
   const lightTokens = tokenCss.slice(0, tokenCss.indexOf("@media screen {"));
   const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
   const darkAlphas = [...tokenCss.matchAll(/--snicol-bar-alpha:\s*(\d+)%;/g)].slice(1).map((match) => Number(match[1]));
-  assert.equal(lightAlpha, 64);
+  assert.equal(lightAlpha, 70);
   assert.deepEqual(darkAlphas, [78, 78]);
   assert.ok(lightAlpha >= 55 && lightAlpha <= 70);
   for (const darkAlpha of darkAlphas) {
@@ -794,4 +795,32 @@ test("a failed or unreadable session check stays signed out", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("page transitions opt in from the site shell and stay off for the CMS", () => {
+  const payloadLayout = readFileSync(
+    new URL("../../../../apps/content/src/app/(payload)/layout.tsx", import.meta.url),
+    "utf8",
+  );
+  const siteStyles = [
+    "apps/home/src/app/globals.css",
+    "apps/portfolio/src/app/globals.css",
+    "apps/design/src/app/globals.css",
+    "apps/content/src/app/(site)/globals.css",
+  ];
+  for (const file of siteStyles) {
+    const source = readFileSync(new URL(`../../../../${file}`, import.meta.url), "utf8");
+    assert.match(source, /@import "@snicol\/ui\/site-shell\.css"/, file);
+  }
+  assert.doesNotMatch(payloadLayout, /site-shell\.css/);
+  assert.match(shellCss, /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{\s*navigation: auto;\s*\}/);
+  assert.doesNotMatch(tokenCss, /@view-transition/);
+  assert.doesNotMatch(motionCss, /@view-transition/);
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /::view-transition-group\(\*\),\s*::view-transition-old\(\*\),\s*::view-transition-new\(\*\)\s*\{[^}]*animation:\s*none;/);
+  assert.match(shellCss, /::view-transition-old\(root\)\s*\{[^}]*var\(--snicol-duration-color-enter\)/);
+  assert.match(shellCss, /::view-transition-new\(root\)\s*\{[^}]*var\(--snicol-duration-enter\)/);
+  assert.match(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*var\(--snicol-duration-spring\)/);
+  assert.match(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*var\(--snicol-ease-out\)/);
+  assert.doesNotMatch(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*snicol-ease-spring/);
 });

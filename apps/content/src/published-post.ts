@@ -56,15 +56,3 @@ export function toPublishedPost(doc: unknown): PublishedPost | undefined {
     content: doc.content,
   };
 }
-
-export function formatPublishedAt(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-    year: "numeric",
-  }).format(date);
-}

@@ -118,14 +118,23 @@ async function readBarGlass() {
     };
     const sky = parse(getComputedStyle(document.querySelector(".site-backdrop-edge[data-edge='top']")).getPropertyValue("--sky-bar"));
     const link = bar.querySelector(".site-shell-route:not([data-active='true'])");
+    const after = getComputedStyle(bar, "::after");
     return {
       scrolled: bar.getAttribute("data-scrolled"),
       background: style.backgroundColor,
       borderColor: style.borderBottomColor,
       borderWidth: style.borderBottomWidth,
+      outlineStyle: style.outlineStyle,
+      boxShadow: style.boxShadow,
       glassOpacity: glass.opacity,
       glassBackground: glass.backgroundColor,
-      blur: glass.backdropFilter || glass.webkitBackdropFilter,
+      glassBackgroundImage: glass.backgroundImage,
+      glassBorderWidth: glass.borderBottomWidth,
+      glassOutlineStyle: glass.outlineStyle,
+      glassBoxShadow: glass.boxShadow,
+      afterContent: after.content,
+      afterBoxShadow: after.boxShadow,
+      blur: style.backdropFilter || style.webkitBackdropFilter || glass.backdropFilter || glass.webkitBackdropFilter,
       height: Math.round(bar.getBoundingClientRect().height),
       wordContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark")).color), sky),
       copperContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark-s")).color), sky),
@@ -152,17 +161,60 @@ async function assertBarGlass(label) {
   if (top.linkContrast !== null) {
     assert.ok(top.linkContrast >= 4.5, `${label} link contrast ${top.linkContrast.toFixed(2)} is below AA`);
   }
-  await page.evaluate(() => window.scrollTo(0, 400));
-  await page.waitForFunction(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled") === "true");
-  await page.waitForFunction(() => getComputedStyle(document.querySelector(".site-shell-bar"), "::before").opacity === "1");
+  await page.mouse.move(240, 320);
+  await page.mouse.wheel(0, 700);
+  await page.waitForFunction(() => {
+    const bar = document.querySelector(".site-shell-bar");
+    const blur = getComputedStyle(bar).backdropFilter || getComputedStyle(bar).webkitBackdropFilter || "";
+    return bar?.getAttribute("data-scrolled") === "true" && blur.includes("blur");
+  });
   const scrolled = await readBarGlass();
-  assert.equal(scrolled.glassOpacity, "1", `${label} bar should frost after scroll`);
+  assert.equal(scrolled.glassOpacity, "0", `${label} the old pseudo layer should stay clear`);
   assert.match(String(scrolled.blur), /blur\(/, `${label} frosted bar should blur`);
-  assert.notEqual(scrolled.glassBackground, "rgba(0, 0, 0, 0)", `${label} frosted bar should use a token fill`);
+  assert.notEqual(scrolled.background, "rgba(0, 0, 0, 0)", `${label} frosted bar should use a token fill`);
+  assert.equal(scrolled.glassBackgroundImage, "none", `${label} frosted bar should not paint a highlight`);
   assert.equal(scrolled.height, top.height, `${label} bar height changed when the glass appeared`);
-  assert.equal(scrolled.borderWidth, top.borderWidth, `${label} bar border width changed when the glass appeared`);
+  assert.equal(top.borderWidth, "1px", `${label} resting bar keeps its transparent edge`);
+  assert.equal(scrolled.borderWidth, "0px", `${label} scrolled bar should have no border`);
+  assert.equal(scrolled.outlineStyle, "none", `${label} scrolled bar should have no outline`);
+  assert.equal(scrolled.boxShadow, "none", `${label} scrolled bar should have no box-shadow`);
+  assert.equal(scrolled.glassBorderWidth, "0px", `${label} scrolled glass should have no border`);
+  assert.equal(scrolled.glassOutlineStyle, "none", `${label} scrolled glass should have no outline`);
+  assert.equal(scrolled.glassBoxShadow, "none", `${label} scrolled glass should have no box-shadow`);
+  assert.equal(scrolled.afterBoxShadow, "none", `${label} scrolled bar ::after should have no box-shadow`);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForFunction(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled") === "false");
+}
+
+async function assertFooterBlogLink() {
+  const links = await page.getByRole("navigation", { name: "Footer" }).getByRole("link").evaluateAll((nodes) =>
+    nodes.map((node) => [node.textContent.trim(), node.getAttribute("href")]),
+  );
+  assert.deepEqual(links, [
+    ["Home", "/"],
+    ["Portfolio", "/portfolio"],
+    ["Blog", "/blog"],
+    ["Design", "/design"],
+    ["About", "/about"],
+    ["Now", "/now"],
+    ["Resume", "/resume"],
+  ]);
+}
+
+async function assertPostHero() {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(new URL("/blog/big-o-notation", origin).href, { waitUntil: "networkidle" });
+  const hero = await page.evaluate(() => {
+    const headings = [...document.querySelectorAll("h1")].map((heading) => heading.textContent.trim());
+    return {
+      headings,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  assert.deepEqual(hero.headings, ["Big O Notation"], "The post hero h1 should be the only h1");
+  assert(hero.scrollWidth <= hero.clientWidth, `Post hero overflows at 375px: ${JSON.stringify(hero)}`);
+  await assertFooterBlogLink();
 }
 
 async function assertPhoneBar() {
@@ -306,7 +358,7 @@ async function assertAboutReadingOrder() {
         items,
         headerFullWidth: Math.abs(header.getBoundingClientRect().width - layout.getBoundingClientRect().width) < 2,
         topsAlign: Math.abs(sidebar.getBoundingClientRect().top - main.getBoundingClientRect().top) < 2,
-        nameBeforeContact: h1.getBoundingClientRect().bottom <= sidebar.getBoundingClientRect().top + 1,
+        nameBeforeContact: h1.getBoundingClientRect().bottom <= (document.querySelector(".resume-contacts")?.getBoundingClientRect().top ?? 0) + 1,
       };
     });
     assert.equal(order.h1First, true, `/about h1 should precede every h2 at ${width}px`);
@@ -447,7 +499,7 @@ async function drivePortfolio() {
   assert.equal(await page.title(), "Portfolio | snicol.com");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
-    "Selected digital products and systems by Snicol.",
+    "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it.",
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
@@ -469,6 +521,7 @@ async function drivePortfolio() {
   assert.equal(await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"), "/");
   assert.equal(await themeToggle().count(), 1);
   assert.equal(await page.getByRole("radio").count(), 0);
+  await assertFooterBlogLink();
 
   const projectCard = page.getByRole("link", { name: /Automated Insights/ });
   assert.equal(await page.locator(".work-card").count(), 6);
@@ -806,6 +859,7 @@ async function driveHomePortfolio() {
   );
   assert.equal(await themeToggle().count(), 1);
   assert.equal(await page.getByRole("radio").count(), 0);
+  await assertFooterBlogLink();
   assert.equal(await page.title(), "Spencer Nicol | snicol.com");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
@@ -837,16 +891,20 @@ async function driveHomePortfolio() {
     });
     await noJavaScriptPage.getByRole("link", { name: "snicol.com, home", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
+    await noJavaScriptPage.waitForTimeout(500);
     const noJavaScriptNavigation = noJavaScriptPage.getByRole("navigation", { name: "Primary" });
     await noJavaScriptNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/portfolio", origin).href);
+    await noJavaScriptPage.waitForTimeout(500);
     await noJavaScriptPage.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
     await noJavaScriptPage.getByRole("navigation", { name: "Primary" })
       .getByRole("link", { name: "Home", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
+    await noJavaScriptPage.waitForTimeout(500);
     await noJavaScriptPage.getByRole("navigation", { name: "Primary" })
       .getByRole("link", { name: "Design", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/design", origin).href);
+    await noJavaScriptPage.waitForTimeout(500);
     await noJavaScriptPage.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
     await noJavaScriptPage.goBack({ waitUntil: "networkidle" });
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
@@ -1070,6 +1128,10 @@ async function driveHomePortfolio() {
     "Site display preference did not apply after returning from Design",
   );
   await page.screenshot({ path: resolve(evidenceDir, "home-cross-app.png"), fullPage: true });
+  await assertPostHero();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  await heading.waitFor();
   await assertBottomSceneClearsFooter();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
@@ -1300,6 +1362,11 @@ async function driveDesign() {
 }
 
 async function assertSharedShell(activeLabel, expectedGeometry = null) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => {
+    const bar = document.querySelector(".site-shell-bar");
+    return bar && bar.getAttribute("data-scrolled") !== "true";
+  });
   assert.equal(await page.getByRole("link", { name: "snicol.com, home", exact: true }).getAttribute("href"), "/");
   await assertBackdrop(activeLabel);
   assert.equal(await themeToggle().count(), 1, "Expected one theme toggle");
@@ -1354,6 +1421,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);
     await page.keyboard.press("Escape");
   }
+  await assertFooterBlogLink();
   return geometry;
 }
 

@@ -39,7 +39,7 @@
   --snicol-font-text: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --snicol-font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Snicol Display Fallback", ui-sans-serif, system-ui, sans-serif;
   --snicol-font-hand: "Caveat Variable", Caveat, cursive;
-  --snicol-font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --snicol-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --snicol-measure: 65ch;
   --font-sans: var(--snicol-font-text);
   --font-display: var(--snicol-font-display);
@@ -83,7 +83,8 @@
   --snicol-shadow-subtle: 0 1px 2px rgb(17 20 26 / 0.08);
   --snicol-shadow-raised: 0 12px 32px rgb(17 20 26 / 0.14);
   --snicol-shadow-glow: 0 0 24px rgb(17 20 26 / 0.2);
-  --snicol-bar-alpha: 64%;
+  --snicol-bar-height: 4rem;
+  --snicol-bar-alpha: 70%;
   --snicol-bar-blur: 28px;
   --snicol-bar-saturate: 1.8;
   --snicol-bar-sheen: rgb(255 255 255 / 0.7);

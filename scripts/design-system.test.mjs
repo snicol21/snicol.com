@@ -47,7 +47,9 @@ test("shared stylesheet owns the faces and apps do not load fonts themselves", a
   assert.match(fontsCss, /@import\s+"@fontsource-variable\/ibm-plex-sans\/wght\.css";/);
   assert.match(fontsCss, /@import\s+"@fontsource-variable\/bricolage-grotesque\/wght\.css";/);
   assert.match(fontsCss, /@import\s+"@fontsource-variable\/caveat\/wght\.css";/);
-  assert.doesNotMatch(fontsCss, /newsreader/i);
+  assert.match(fontsCss, /@import\s+"@fontsource\/ibm-plex-mono\/latin-400\.css";/);
+  assert.match(fontsCss, /@import\s+"@fontsource\/ibm-plex-mono\/latin-600\.css";/);
+  assert.doesNotMatch(fontsCss, /newsreader|fonts\.googleapis|fonts\.gstatic/i);
 
   const homeStyles = await readFile("apps/home/src/app/globals.css", "utf8");
   const homePage = await readFile("apps/home/src/app/page.tsx", "utf8");

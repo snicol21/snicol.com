@@ -9,7 +9,12 @@ export type PublishedPost = {
   readonly publishedAt: string | null;
   readonly author: string | null;
   readonly tags: readonly string[];
-  readonly cover: { readonly url: string; readonly alt: string } | null;
+  readonly cover: {
+    readonly url: string;
+    readonly alt: string;
+    readonly width: number;
+    readonly height: number;
+  } | null;
   readonly content: Post["content"];
 };
 
@@ -28,11 +33,27 @@ function isEditorState(value: unknown): value is Post["content"] {
   return true;
 }
 
+function positiveSize(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
+  return value;
+}
+
+function coverUrl(value: string): string | undefined {
+  if (value.startsWith("https://")) return value;
+  if (value.includes("..") || value.includes("?") || value.includes("#") || value.includes("\\")) return undefined;
+  if (value.startsWith("/cms/api/media/file/")) return value;
+  if (value.startsWith("/api/media/file/")) return `/cms${value}`;
+  return undefined;
+}
+
 function coverFrom(value: unknown): PublishedPost["cover"] {
   if (!isRecord(value)) return null;
-  if (typeof value.url !== "string" || !value.url.startsWith("https://")) return null;
-  if (typeof value.alt !== "string" || value.alt.length === 0) return null;
-  return { url: value.url, alt: value.alt };
+  if (typeof value.url !== "string" || typeof value.alt !== "string" || value.alt.length === 0) return null;
+  const url = coverUrl(value.url);
+  const width = positiveSize(value.width);
+  const height = positiveSize(value.height);
+  if (!url || width === undefined || height === undefined) return null;
+  return { url, alt: value.alt, width, height };
 }
 
 export function toPublishedPost(doc: unknown): PublishedPost | undefined {

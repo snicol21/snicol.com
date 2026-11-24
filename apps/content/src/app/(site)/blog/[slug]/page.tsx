@@ -5,6 +5,7 @@ import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { publishedPostBySlug } from "@/posts";
 import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
+import { BlogCover } from "../blog-cover";
 
 export const dynamic = "force-dynamic";
 
@@ -85,17 +86,13 @@ export default async function BlogPostPage({ params }: Args) {
           </a>
         </header>
         <div className="blog-prose blog-body" id="content" tabIndex={-1}>
+          {post.cover ? <BlogCover cover={post.cover} /> : null}
           {post.tags.length > 0 ? (
             <ul className="blog-tags">
               {post.tags.map((tag) => (
                 <li key={tag}>{tag}</li>
               ))}
             </ul>
-          ) : null}
-          {post.cover ? (
-            // The cover is an absolute Blob URL. The image optimizer path is not served by this app.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img alt={post.cover.alt} className="blog-cover" src={post.cover.url} />
           ) : null}
           <BlogBody content={post.content} />
         </div>

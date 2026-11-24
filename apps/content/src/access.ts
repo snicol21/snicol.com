@@ -18,6 +18,18 @@ export function hasContentRole(user: unknown, allowed: readonly ContentRole[]): 
   return allowed.some((role) => roles.includes(role));
 }
 
+export function mediaReadAccess(args: {
+  readonly isReadingStaticFile?: boolean;
+  readonly req: { readonly user?: unknown };
+}): true | false | { readonly id: { readonly exists: true } } {
+  if (hasContentRole(args.req.user, contentRoles)) return true;
+  // A bare true skips the file lookup. The blob handler then reads media
+  // without the static-file flag and the anonymous request fails. A Where
+  // loads the file, including its storage prefix.
+  if (args.isReadingStaticFile === true) return { id: { exists: true } };
+  return false;
+}
+
 export function postsReadAccess(user: unknown): true | { _status: { equals: "published" } } {
   if (hasContentRole(user, contentRoles)) return true;
   return { _status: { equals: "published" } };

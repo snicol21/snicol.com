@@ -98,8 +98,21 @@ test("Resume renders the name and a Download PDF link without page-level shell c
   const column = document.querySelector(".resume-main");
   assert.ok(sidebar instanceof HTMLElement);
   assert.ok(column instanceof HTMLElement);
-  assert.ok(sidebar.contains(screen.getByRole("heading", { name: "Contact", level: 2 })));
-  assert.ok(sidebar.contains(screen.getByRole("heading", { name: "Skills", level: 2 })));
+  const contact = screen.getByRole("heading", { name: "Contact", level: 2 });
+  const skills = screen.getByRole("heading", { name: "Skills", level: 2 });
+  assert.ok(sidebar.contains(contact));
+  assert.ok(sidebar.contains(skills));
+  const desk = screen.getByRole("img", {
+    name: "Illustration of Spencer working at a laptop at his desk at home",
+  });
+  assert.equal(desk.getAttribute("alt"), "Illustration of Spencer working at a laptop at his desk at home");
+  assert.match(desk.getAttribute("src") ?? "", /spencer_desk_cartoon\.jpg/);
+  assert.equal(desk.getAttribute("width"), "1152");
+  assert.equal(desk.getAttribute("height"), "864");
+  assert.ok(sidebar.contains(desk));
+  assert.equal(desk.closest(".resume-main"), null);
+  assert.ok((contact.compareDocumentPosition(desk) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+  assert.ok((desk.compareDocumentPosition(skills) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
   assert.ok(column.contains(screen.getByRole("heading", { name: "Summary", level: 2 })));
   assert.ok(column.contains(screen.getByRole("heading", { name: "Experience", level: 2 })));
   assert.ok(column.contains(screen.getByRole("heading", { name: "Education", level: 2 })));
@@ -133,4 +146,5 @@ test("the resume page is rendered by the shared site shell", () => {
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*grid-column:\s*1;/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-sidebar\s*\{[^}]*position:\s*sticky;/);
   assert.match(css, /@media \(min-width: 64rem\)[\s\S]*\.resume-main\s*\{[^}]*grid-column:\s*2;/);
+  assert.match(css, /@media print[\s\S]*\.resume \.portrait-card\s*\{[^}]*display:\s*none;/);
 });

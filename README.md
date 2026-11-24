@@ -10,7 +10,7 @@ Copy a component only when an app accepts ownership of a local fork and will mai
 
 ## Run locally
 
-Requires Node.js 20.9 or later and pnpm 10.
+Requires Node.js 22.23.5 or later and pnpm 10.
 
 ```sh
 pnpm install

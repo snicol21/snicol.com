@@ -30,6 +30,25 @@ for (const [key, value] of Object.entries(globals)) {
 const { cleanup, render, screen } = await import("@testing-library/react");
 const { default: Home } = await import("./page");
 
+function jsonFetch(body: unknown, status = 200): typeof fetch {
+  return async () =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+}
+
+async function renderHome(fetchImpl: typeof fetch) {
+  const previous = globalThis.fetch;
+  globalThis.fetch = fetchImpl;
+  try {
+    cleanup();
+    render(await Home());
+  } finally {
+    globalThis.fetch = previous;
+  }
+}
+
 after(() => {
   cleanup();
   for (const [key, value] of restore) {
@@ -69,8 +88,10 @@ const portalCards = [
   },
 ] as const;
 
-test("Home opens with Spencer's intro and portal cards, without page-level shell controls", () => {
-  render(<Home />);
+test("Home opens with Spencer's intro and portal cards, without page-level shell controls", async () => {
+  await renderHome(jsonFetch({ docs: [] }));
+  assert.equal(screen.queryByRole("heading", { name: "Latest writing" }), null);
+  assert.equal(document.querySelector(".latest-writing"), null);
 
   assert.equal(screen.queryByRole("navigation"), null);
   assert.equal(screen.queryByRole("radiogroup"), null);
@@ -135,6 +156,96 @@ test("Home opens with Spencer's intro and portal cards, without page-level shell
     (intro.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
     "the portal cards follow the introduction",
   );
+});
+
+test("Home hides Latest writing when the content source fails", async () => {
+  const previousError = console.error;
+  console.error = () => {};
+  try {
+    const failingFetch: typeof fetch = async () => {
+      throw new Error("offline");
+    };
+    await renderHome(failingFetch);
+    assert.equal(document.querySelector(".latest-writing"), null);
+    assert.equal(screen.queryByRole("heading", { name: "Latest writing" }), null);
+    assert.equal(screen.queryByText(/error|unavailable|couldn't|failed/i), null);
+    assert.equal(
+      screen.getByRole("heading", { level: 1 }).textContent,
+      "I build design systems and front-end platforms at Mayo Clinic Platform.",
+    );
+    assert.equal(screen.getAllByRole("link").length, portalCards.length);
+  } finally {
+    console.error = previousError;
+  }
+});
+
+test("Home lists the newest published posts and links each title to its post", async () => {
+  await renderHome(
+    jsonFetch({
+      docs: [
+        {
+          _status: "published",
+          slug: "fake-demo-older",
+          title: "FAKE DEMO: Older note",
+          publishedAt: "2023-03-29T00:00:00.000Z",
+        },
+        {
+          _status: "draft",
+          slug: "fake-demo-draft",
+          title: "FAKE DEMO DRAFT: Hidden",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+        },
+        {
+          _status: "published",
+          slug: "fake-demo-newer",
+          title: "FAKE DEMO: Newer note",
+          publishedAt: "2025-11-24T00:00:00.000Z",
+        },
+      ],
+    }),
+  );
+
+  const hero = document.querySelector(".hero");
+  const section = document.querySelector(".latest-writing");
+  assert.ok(hero);
+  assert.ok(section);
+  assert.notEqual(hero.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING, 0);
+  assert.equal(section.parentElement, hero.parentElement);
+  assert.equal(section.nextElementSibling, null);
+  assert.equal(section.getAttribute("aria-labelledby"), "latest-writing-title");
+  assert.equal(section.querySelector("h2")?.id, "latest-writing-title");
+  assert.equal(section.querySelector("h2")?.textContent, "Latest writing");
+
+  const rows = Array.from(section.querySelectorAll(".latest-writing-row"));
+  assert.deepEqual(
+    rows.map((row) => row.getAttribute("href")),
+    ["/blog/fake-demo-newer", "/blog/fake-demo-older"],
+  );
+  assert.equal(screen.queryByRole("link", { name: "FAKE DEMO DRAFT: Hidden" }), null);
+  const newer = screen.getByRole("link", { name: "FAKE DEMO: Newer note" });
+  const older = screen.getByRole("link", { name: "FAKE DEMO: Older note" });
+  assert.equal(older.querySelector("time")?.textContent, "Mar 29, 2023");
+  assert.equal(older.querySelector("time")?.getAttribute("datetime"), "2023-03-29T00:00:00.000Z");
+  assert.equal(older.querySelector("time")?.getAttribute("aria-hidden"), "true");
+  assert.equal(newer.querySelector(".post-title")?.textContent, "FAKE DEMO: Newer note");
+  assert.match(newer.querySelector(".post-title")?.getAttribute("style") ?? "", /view-transition-name:\s*post-title-fake-demo-newer/);
+  const allPosts = screen.getByRole("link", { name: "All posts" });
+  assert.equal(allPosts.getAttribute("href"), "/blog");
+  assert.match(allPosts.className, /\bblog-back\b/);
+  assert.match(allPosts.className, /\bsnicol-link\b/);
+  assert.equal(allPosts.closest(".latest-writing"), section);
+  assert.equal(section.querySelector(".blog-excerpt, .latest-writing-excerpt"), null);
+
+  const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.latest-writing\s*\{[^}]*margin-top:\s*var\(--snicol-space-12\)/);
+  assert.match(css, /\.latest-writing\s*\{[^}]*max-width:\s*var\(--snicol-measure\)/);
+  assert.match(css, /min-width:\s*80rem\)\s*\{[^}]*\.latest-writing\s*\{[^}]*margin-top:\s*var\(--snicol-space-16\)/);
+  assert.match(css, /\.latest-writing h2\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
+  assert.match(css, /\.latest-writing h2\s*\{[^}]*font-size:\s*var\(--snicol-text-2xl\)/);
+  assert.match(css, /\.latest-writing \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-lg\)/);
+  assert.match(css, /\.latest-writing \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
+  assert.match(css, /grid-template-columns:\s*8rem minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.latest-writing-list > li \+ li\s*\{[^}]*border-top:\s*1px solid var\(--border\)/);
 });
 
 test("portal card motion classes are the shared ones reduced motion already pins", () => {

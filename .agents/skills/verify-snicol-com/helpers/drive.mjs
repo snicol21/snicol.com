@@ -202,18 +202,50 @@ async function assertFooterBlogLink() {
 }
 
 async function assertPostHero() {
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto(new URL("/blog/big-o-notation", origin).href, { waitUntil: "networkidle" });
-  const hero = await page.evaluate(() => {
-    const headings = [...document.querySelectorAll("h1")].map((heading) => heading.textContent.trim());
-    return {
-      headings,
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    };
-  });
-  assert.deepEqual(hero.headings, ["Big O Notation"], "The post hero h1 should be the only h1");
-  assert(hero.scrollWidth <= hero.clientWidth, `Post hero overflows at 375px: ${JSON.stringify(hero)}`);
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 667 });
+    await page.goto(new URL("/blog/big-o-notation", origin).href, { waitUntil: "networkidle" });
+    const hero = await page.evaluate(() => {
+      const scene = document.querySelector(".site-backdrop-edge[data-edge='top']");
+      const slot = document.querySelector(".site-backdrop-divider-slot");
+      const svg = document.querySelector(".site-backdrop-divider svg");
+      const back = document.querySelector(".post-hero .blog-back");
+      const probe = document.createElement("div");
+      probe.style.position = "absolute";
+      probe.style.height = "var(--snicol-scene-height)";
+      document.body.appendChild(probe);
+      const sceneTokenPx = getComputedStyle(probe).height;
+      probe.style.height = "var(--snicol-hero-divider-height)";
+      const dividerTokenPx = getComputedStyle(probe).height;
+      probe.remove();
+      return {
+        headings: [...document.querySelectorAll("h1")].map((heading) => heading.textContent.trim()),
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        sceneHeight: scene ? getComputedStyle(scene).height : "",
+        sceneTokenPx,
+        slotHeight: slot ? getComputedStyle(slot).height : "",
+        dividerTokenPx,
+        backY: back ? back.getBoundingClientRect().top : null,
+        paths: svg ? svg.querySelectorAll("path").length : 0,
+        hidden: svg ? svg.getAttribute("aria-hidden") : null,
+        ratio: svg ? svg.getAttribute("preserveAspectRatio") : null,
+      };
+    });
+    assert.deepEqual(hero.headings, ["Big O Notation"], "The post hero h1 should be the only h1");
+    assert(hero.scrollWidth <= hero.clientWidth, `Post hero overflows at ${width}px: ${JSON.stringify(hero)}`);
+    assert.equal(hero.sceneHeight, hero.sceneTokenPx, `Scene height left the token at ${width}px`);
+    assert.equal(hero.slotHeight, hero.dividerTokenPx, `Divider height left the token at ${width}px`);
+    assert.equal(hero.paths, 4, `Divider should have four paths at ${width}px`);
+    assert.equal(hero.hidden, "true", "Divider SVG should be aria-hidden");
+    assert.equal(hero.ratio, "none", "Divider SVG should stretch without a fixed ratio");
+    assert.ok(
+      hero.backY !== null && Math.abs(hero.backY - 236) <= 2,
+      `All posts starts at y ${hero.backY} at ${width}px`,
+    );
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await assertBarGlass("Post");
   await assertFooterBlogLink();
 }
 

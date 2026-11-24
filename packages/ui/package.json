@@ -22,6 +22,10 @@
       "types": "./src/components/site-shell.tsx",
       "default": "./src/components/site-shell.tsx"
     },
+    "./components/site-backdrop": {
+      "types": "./src/components/site-backdrop.tsx",
+      "default": "./src/components/site-backdrop.tsx"
+    },
     "./components/not-found": {
       "types": "./src/components/not-found.tsx",
       "default": "./src/components/not-found.tsx"

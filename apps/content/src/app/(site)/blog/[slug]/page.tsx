@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { publishedPostBySlug } from "@/posts";
@@ -54,36 +55,39 @@ export default async function BlogPostPage({ params }: Args) {
     <main className="blog">
       <article className="blog-article">
         <header className="post-hero">
-          {/* A plain anchor forces a full load so the title morph can run. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className="blog-back snicol-link" href="/blog">
-            All posts
-          </a>
-          <div className="post-hero-copy">
-            {published || post.author ? (
-              <p className="blog-meta">
-                {published ? <time dateTime={post.publishedAt ?? undefined}>{published}</time> : null}
-                {post.author ? <span>{post.author}</span> : null}
-              </p>
-            ) : null}
-            <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
-              {post.title}
-            </h1>
-            {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
+          <div className="post-hero-layout">
+            {/* A plain anchor forces a full load so the title morph can run. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="blog-back snicol-link" href="/blog">
+              All posts
+            </a>
+            <div className="post-hero-copy">
+              {published || post.author ? (
+                <p className="blog-meta">
+                  {published ? <time dateTime={post.publishedAt ?? undefined}>{published}</time> : null}
+                  {post.author ? <span>{post.author}</span> : null}
+                </p>
+              ) : null}
+              <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
+                {post.title}
+              </h1>
+              {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
+            </div>
+            <a className="post-hero-cue snicol-link" href="#content">
+              <span className="post-hero-cue-label">Start reading</span>
+              <svg className="post-hero-cue-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M8 3v8.5M4.25 8.25 8 12l3.75-3.75"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </a>
           </div>
-          <a className="post-hero-cue snicol-link" href="#content">
-            <span className="post-hero-cue-label">Start reading</span>
-            <svg className="post-hero-cue-arrow" viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                d="M8 3v8.5M4.25 8.25 8 12l3.75-3.75"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </a>
+          <SiteBackdrop place="divider" />
         </header>
         <div className="blog-prose blog-body" id="content" tabIndex={-1}>
           {post.cover ? <BlogCover cover={post.cover} /> : null}

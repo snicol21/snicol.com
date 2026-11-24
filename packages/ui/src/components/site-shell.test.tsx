@@ -31,6 +31,7 @@ const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes } = await import("../site-routes");
 const { SiteShell } = await import("./site-shell");
+const { SiteBackdrop } = await import("./site-backdrop");
 const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOffset, packedX, springValue, wordmarkClickStays, wordmarkFrames, wordmarkMotionEnd } = await import("./wordmark-intro");
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
@@ -629,20 +630,63 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.equal(backdrop.querySelector("[data-concept]"), null);
   assert.equal(backdrop.querySelector("[data-edge='top']"), backdrop.querySelector(".site-backdrop-edge"));
   assert.equal(backdrop.querySelector("img"), null);
+  assert.equal(document.querySelector(".site-backdrop-divider"), null);
   const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
   assert.equal(wordmark.textContent, "snicol.com");
   const play = wordmark.querySelector(".site-shell-wordmark-play");
   assert.equal(play?.getAttribute("aria-hidden"), "true");
   assert.equal(play?.textContent, "");
   const backdropCss = readFileSync(new URL("../styles/backdrop.css", import.meta.url), "utf8");
-  assert.match(backdropCss, /\.site-backdrop,\s*\.site-backdrop-ground\s*\{[^}]*pointer-events:\s*none;/);
+  assert.match(
+    backdropCss,
+    /\.site-backdrop,\s*\.site-backdrop-ground,\s*\.site-backdrop-divider\s*\{[^}]*pointer-events:\s*none;/,
+  );
   assert.doesNotMatch(backdropCss, /:hover|cursor:/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
   assert.match(backdropCss, /--sky-top:\s*color-mix\(in srgb, var\(--brand-sun\) 42%/);
+  assert.match(backdropCss, /\.site-backdrop-edge\[data-edge="top"\]\s*\{[^}]*height:\s*var\(--snicol-scene-height\);/);
+  assert.doesNotMatch(backdropCss, /height:\s*13\.75rem/);
+  assert.match(tokenCss, /--snicol-scene-height:\s*13\.75rem;/);
   assert.match(motionCss, /transition-duration:\s*750ms;/);
   assert.match(reduced, /\.site-backdrop-edge\[data-edge="top"\][\s\S]*transition:\s*none;/);
+  assert.doesNotMatch(motionCss, /site-backdrop-divider/);
+  cleanup();
+});
+
+test("the divider reuses the ground ridges and reserves the height token", () => {
+  const backdropCss = readFileSync(new URL("../styles/backdrop.css", import.meta.url), "utf8");
+  render(<SiteBackdrop place="ground" />);
+  const ground = [...document.querySelectorAll(".site-backdrop-ground path")].map((path) => path.getAttribute("d"));
+  cleanup();
+  render(<SiteBackdrop place="divider" />);
+  const svg = document.querySelector(".site-backdrop-divider svg");
+  assert.equal(svg?.tagName.toLowerCase(), "svg");
+  assert.equal(svg.getAttribute("aria-hidden"), "true");
+  assert.equal(svg.getAttribute("focusable"), "false");
+  assert.equal(svg.getAttribute("preserveAspectRatio"), "none");
+  assert.equal(svg.getAttribute("viewBox"), "0 0 1200 180");
+  const paths = [...svg.querySelectorAll("path")];
+  assert.equal(paths.length, 4);
+  assert.deepEqual(
+    paths.slice(0, 3).map((path) => path.getAttribute("d")),
+    ground,
+  );
+  assert.deepEqual(
+    paths.map((path) => path.getAttribute("class")),
+    ["site-backdrop-far", "site-backdrop-mid", "site-backdrop-near", "site-backdrop-cutout"],
+  );
+  assert.equal(document.querySelector(".site-backdrop-divider")?.getAttribute("aria-hidden"), "true");
+  assert.match(backdropCss, /\.site-backdrop-divider-slot\s*\{[^}]*height:\s*var\(--snicol-hero-divider-height\);/);
+  assert.match(backdropCss, /\.site-backdrop-divider\s*\{[^}]*height:\s*var\(--snicol-hero-divider-height\);/);
+  assert.match(backdropCss, /\.site-backdrop-cutout\s*\{[^}]*fill:\s*var\(--background\);/);
+  assert.doesNotMatch(backdropCss, /100vw/);
+  assert.match(backdropCss, /\.site-backdrop-divider,\s*\.site-backdrop-divider \*\s*\{[^}]*transition:\s*none;/);
+  assert.match(tokenCss, /--snicol-hero-divider-height:\s*4rem;/);
+  assert.match(tokenCss, /@media \(min-width: 80rem\)\s*\{\s*:root\s*\{\s*--snicol-hero-divider-height:\s*6rem;\s*\}/);
+  const dividerRule = tokenCss.slice(tokenCss.indexOf("--snicol-hero-divider-height"));
+  assert.equal(dividerRule.match(/--snicol-hero-divider-height:/g)?.length, 2);
   cleanup();
 });
 

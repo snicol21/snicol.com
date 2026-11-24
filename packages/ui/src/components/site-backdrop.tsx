@@ -1,6 +1,15 @@
 import type { ReactNode } from "react";
 
-type Place = "sky" | "ground";
+type Place = "sky" | "ground" | "divider";
+
+const groundFar =
+  "M0 78C110 78 160 36 270 46C390 58 440 22 560 34C690 48 750 18 880 32C1000 46 1080 28 1200 40V180H0Z";
+const groundMid =
+  "M0 108C140 108 210 72 340 84C490 98 560 58 720 74C880 90 960 62 1100 78C1160 86 1184 96 1200 92V180H0Z";
+const groundNear =
+  "M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z";
+const dividerCutout =
+  "M0 154C200 154 360 140 520 146C680 152 780 132 940 142C1060 148 1140 144 1200 150V180H0Z";
 
 function Stars({ points }: { points: readonly (readonly [number, number, number])[] }) {
   return (
@@ -43,22 +52,40 @@ function SceneFrame({ edge, children }: { edge: "top" | "bottom"; children: Reac
   );
 }
 
-function Ridges({ place }: { place: Place }) {
+function GroundRidges() {
+  return (
+    <>
+      <path className="site-backdrop-far" d={groundFar} />
+      <path className="site-backdrop-mid" d={groundMid} />
+      <path className="site-backdrop-near" d={groundNear} />
+    </>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="site-backdrop-divider-slot">
+      <div aria-hidden="true" className="site-backdrop-divider" data-place="divider" data-slot="site-backdrop">
+        <svg
+          aria-hidden="true"
+          className="site-backdrop-svg"
+          focusable="false"
+          preserveAspectRatio="none"
+          viewBox="0 0 1200 180"
+        >
+          <GroundRidges />
+          <path className="site-backdrop-cutout" d={dividerCutout} />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function Ridges({ place }: { place: "sky" | "ground" }) {
   if (place === "ground") {
     return (
       <SceneFrame edge="bottom">
-        <path
-          className="site-backdrop-far"
-          d="M0 78C110 78 160 36 270 46C390 58 440 22 560 34C690 48 750 18 880 32C1000 46 1080 28 1200 40V180H0Z"
-        />
-        <path
-          className="site-backdrop-mid"
-          d="M0 108C140 108 210 72 340 84C490 98 560 58 720 74C880 90 960 62 1100 78C1160 86 1184 96 1200 92V180H0Z"
-        />
-        <path
-          className="site-backdrop-near"
-          d="M0 142C160 142 240 112 390 122C560 134 660 100 840 116C1000 130 1100 114 1200 122V180H0Z"
-        />
+        <GroundRidges />
       </SceneFrame>
     );
   }
@@ -96,15 +123,24 @@ function Ridges({ place }: { place: Place }) {
 }
 
 export function SiteBackdrop({ place }: { place: Place }) {
-  const ground = place === "ground";
-  return (
-    <div
-      aria-hidden="true"
-      className={ground ? "site-backdrop-ground" : "site-backdrop"}
-      data-place={place}
-      data-slot="site-backdrop"
-    >
-      <Ridges place={place} />
-    </div>
-  );
+  switch (place) {
+    case "divider":
+      return <Divider />;
+    case "ground":
+    case "sky":
+      return (
+        <div
+          aria-hidden="true"
+          className={place === "ground" ? "site-backdrop-ground" : "site-backdrop"}
+          data-place={place}
+          data-slot="site-backdrop"
+        >
+          <Ridges place={place} />
+        </div>
+      );
+    default: {
+      const exhaustive: never = place;
+      return exhaustive;
+    }
+  }
 }

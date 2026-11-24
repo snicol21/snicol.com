@@ -84,6 +84,8 @@
   --snicol-shadow-raised: 0 12px 32px rgb(17 20 26 / 0.14);
   --snicol-shadow-glow: 0 0 24px rgb(17 20 26 / 0.2);
   --snicol-bar-height: 4rem;
+  --snicol-scene-height: 13.75rem;
+  --snicol-hero-divider-height: 4rem;
   --snicol-bar-alpha: 92%;
   --snicol-bar-blur: 28px;
   --snicol-bar-saturate: 1.8;
@@ -196,5 +198,11 @@
     --snicol-bar-alpha: 78%;
     --snicol-bar-saturate: 1.2;
     --snicol-bar-sheen: rgb(255 255 255 / 0.34);
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --snicol-hero-divider-height: 6rem;
   }
 }

@@ -3,7 +3,7 @@ import { getPayload, type Payload } from "payload";
 import config from "@payload-config";
 import { toPublishedPost, type PublishedPost } from "./published-post";
 
-export { formatPublishedAt, toPublishedPost, type PublishedPost } from "./published-post";
+export { toPublishedPost, type PublishedPost } from "./published-post";
 
 export const getContentPayload = cache(async (): Promise<Payload> => getPayload({ config }));
 

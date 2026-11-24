@@ -1,7 +1,7 @@
 import { siteContacts, siteCopyright, siteFooterRoutes, type SiteSection } from "../site-routes";
 
 function footerCurrent(id: string, path: string, activeSection: SiteSection | undefined, pathname: string | undefined) {
-  if (id === "home" || id === "work" || id === "design") return id === activeSection;
+  if (id === "home" || id === "work" || id === "blog" || id === "design") return id === activeSection;
   return pathname === path;
 }
 

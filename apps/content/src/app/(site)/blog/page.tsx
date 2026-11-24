@@ -1,6 +1,18 @@
-import { formatPublishedAt, publishedPosts } from "@/posts";
+import type { Metadata } from "next";
+import { formatPublishedDate } from "@snicol/ui/format-published-date";
+import { postTitleTransitionName } from "@snicol/ui/post-title";
+import { publishedPosts } from "@/posts";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/blog",
+    types: {
+      "application/rss+xml": "/blog/rss.xml",
+    },
+  },
+};
 
 export default async function BlogPage() {
   const posts = await publishedPosts();
@@ -12,7 +24,7 @@ export default async function BlogPage() {
       ) : (
         <ul className="blog-list">
           {posts.map((post) => {
-            const published = formatPublishedAt(post.publishedAt);
+            const published = formatPublishedDate(post.publishedAt);
             return (
               <li key={post.slug}>
                 <a className="blog-entry" href={`/blog/${post.slug}`}>
@@ -23,7 +35,9 @@ export default async function BlogPage() {
                   ) : (
                     <span className="blog-date" />
                   )}
-                  <h2>{post.title}</h2>
+                  <h2 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
+                    {post.title}
+                  </h2>
                   <p className="blog-excerpt">{post.excerpt}</p>
                 </a>
               </li>

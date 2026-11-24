@@ -30,10 +30,11 @@ export const siteMenuRoutes = [
 
 export const signInRoute = { id: "sign-in", label: "Sign in", path: "/login" } as const;
 
-/** The footer keeps its own list. It does not follow the top bar. */
+/** Home, Portfolio, Blog, and Design, then About, Now, and Resume. */
 export const siteFooterRoutes = [
   { id: "home", label: routeLabels.home, path: "/" },
   { id: "work", label: routeLabels.work, path: "/portfolio" },
+  { id: "blog", label: routeLabels.blog, path: "/blog" },
   { id: "design", label: routeLabels.design, path: "/design" },
   { id: "about", label: "About", path: "/about" },
   { id: "now", label: "Now", path: "/now" },

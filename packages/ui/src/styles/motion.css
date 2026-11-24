@@ -424,4 +424,10 @@ html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com {
   .site-shell .site-shell-wordmark-com {
     transition: none;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }

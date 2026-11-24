@@ -50,19 +50,20 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
   assert.equal(siteMenuRoutes.some((route) => route.path === "/login" || route.path === "/admin"), false);
 });
 
-test("the footer keeps its list and does not add Blog", () => {
+test("the footer lists Blog after Portfolio", () => {
   assert.deepEqual(
     siteFooterRoutes.map(({ id, path }) => ({ id, path })),
     [
       { id: "home", path: "/" },
       { id: "work", path: "/portfolio" },
+      { id: "blog", path: "/blog" },
       { id: "design", path: "/design" },
       { id: "about", path: "/about" },
       { id: "now", path: "/now" },
       { id: "resume", path: "/resume" },
     ],
   );
-  assert.equal(siteFooterRoutes.some((route) => route.path === "/blog"), false);
+  assert.equal(siteFooterRoutes.findIndex((route) => route.path === "/blog"), 2);
   assert.equal(siteFooterRoutes.find((route) => route.id === "work")?.label, "Portfolio");
   assert.deepEqual(siteContacts, [
     { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },

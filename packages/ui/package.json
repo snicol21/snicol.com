@@ -58,11 +58,19 @@
       "types": "./src/use-boop.ts",
       "default": "./src/use-boop.ts"
     },
+    "./format-published-date": {
+      "types": "./src/format-published-date.ts",
+      "default": "./src/format-published-date.ts"
+    },
+    "./post-title": {
+      "types": "./src/post-title.ts",
+      "default": "./src/post-title.ts"
+    },
     "./fonts.css": "./src/styles/fonts.css",
     "./site-shell.css": "./src/styles/site-shell.css"
   },
   "scripts": {
-    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs && node --import tsx --test src/components/ui/components.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/components/media-frame.test.tsx src/components/not-found.test.tsx src/components/login-panel.test.tsx src/use-boop.test.tsx",
+    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs && node --import tsx --test src/format-published-date.test.ts src/components/ui/components.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/components/media-frame.test.tsx src/components/not-found.test.tsx src/components/login-panel.test.tsx src/use-boop.test.tsx",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
@@ -84,6 +92,7 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/caveat": "^5.3.0",
     "@fontsource-variable/ibm-plex-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
     "radix-ui": "^1.6.7"

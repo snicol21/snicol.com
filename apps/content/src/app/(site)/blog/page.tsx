@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { formatPublishedDate } from "@snicol/ui/format-published-date";
-import { postTitleTransitionName } from "@snicol/ui/post-title";
+import { PostRow } from "@snicol/ui/components/post-row";
+import { readingMinutes } from "@snicol/ui/reading-time";
 import { publishedPosts } from "@/posts";
 
 export const dynamic = "force-dynamic";
@@ -22,27 +22,19 @@ export default async function BlogPage() {
       {posts.length === 0 ? (
         <p className="blog-empty">No posts yet.</p>
       ) : (
-        <ul className="blog-list">
-          {posts.map((post) => {
-            const published = formatPublishedDate(post.publishedAt);
-            return (
-              <li key={post.slug}>
-                <a className="blog-entry" href={`/blog/${post.slug}`}>
-                  {published ? (
-                    <time className="blog-date" dateTime={post.publishedAt ?? undefined}>
-                      {published}
-                    </time>
-                  ) : (
-                    <span className="blog-date" />
-                  )}
-                  <h2 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
-                    {post.title}
-                  </h2>
-                  <p className="blog-excerpt">{post.excerpt}</p>
-                </a>
-              </li>
-            );
-          })}
+        <ul className="post-list">
+          {posts.map((post) => (
+            <li key={post.slug}>
+              <PostRow
+                date={post.publishedAt}
+                excerpt={post.excerpt}
+                headingLevel="h2"
+                readingMinutes={readingMinutes(post.content)}
+                slug={post.slug}
+                title={post.title}
+              />
+            </li>
+          ))}
         </ul>
       )}
     </main>

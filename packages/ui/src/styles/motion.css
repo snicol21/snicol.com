@@ -453,4 +453,20 @@ html:active-view-transition .site-shell-bar {
   ::view-transition-new(*) {
     animation: none;
   }
+
+  .post-row .post-title,
+  .post-row .post-row-cue {
+    transition-duration: var(--snicol-motion-duration-fast);
+  }
+
+  .post-row-arrow {
+    transform: none;
+    transition: none;
+  }
+
+  .post-row-chevron {
+    display: none;
+    opacity: 0;
+    transition: none;
+  }
 }

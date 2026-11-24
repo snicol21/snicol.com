@@ -77,6 +77,54 @@ test("latest posts are the three newest published rows", async () => {
     ["newest-note", "middle-note", "older-note"],
   );
   assert.equal(posts[2]?.publishedAt, "2023-03-29T00:00:00.000Z");
+  assert.equal(posts[2]?.excerpt, "");
+  assert.equal(posts[2]?.readingMinutes, undefined);
+});
+
+test("latest posts keep the excerpt and a reading time from the content", async () => {
+  const content = {
+    root: {
+      type: "root",
+      children: [
+        {
+          type: "paragraph",
+          children: [{ type: "text", text: "alpha beta gamma", version: 1 }],
+          version: 1,
+        },
+      ],
+      version: 1,
+    },
+  };
+  const { posts, logs } = await load(async () =>
+    jsonResponse({
+      docs: [
+        {
+          ...published("weird-note", "FAKE DEMO: Weird", "2024-03-01T00:00:00.000Z"),
+          excerpt: 12,
+          content: "nope",
+        },
+        {
+          ...published("blank-note", "FAKE DEMO: Blank", "2024-02-01T00:00:00.000Z"),
+        },
+        {
+          ...published("noted", "FAKE DEMO: Noted", "2024-01-01T00:00:00.000Z"),
+          excerpt: "A short excerpt.",
+          content,
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(logs, []);
+  assert.deepEqual(
+    posts.map((post) => post.slug),
+    ["weird-note", "blank-note", "noted"],
+  );
+  assert.equal(posts[0]?.excerpt, "");
+  assert.equal(posts[0]?.readingMinutes, undefined);
+  assert.equal(posts[1]?.excerpt, "");
+  assert.equal(posts[1]?.readingMinutes, undefined);
+  assert.equal(posts[2]?.excerpt, "A short excerpt.");
+  assert.equal(posts[2]?.readingMinutes, 1);
 });
 
 test("Home asks the public posts feed for three published rows", async () => {
@@ -100,6 +148,8 @@ test("Home asks the public posts feed for three published rows", async () => {
   assert.equal(requested?.searchParams.get("where[_status][equals]"), "published");
   assert.equal(requested?.searchParams.get("select[title]"), "true");
   assert.equal(requested?.searchParams.get("select[slug]"), "true");
+  assert.equal(requested?.searchParams.get("select[excerpt]"), "true");
+  assert.equal(requested?.searchParams.get("select[content]"), "true");
   assert.equal(requested?.searchParams.get("select[publishedAt]"), "true");
   assert.equal(requested?.searchParams.get("select[_status]"), "true");
   assert.equal(revalidate, 600);

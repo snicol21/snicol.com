@@ -148,6 +148,7 @@ export function SiteShell({
     <div className="site-shell">
       <div aria-hidden="true" className="site-shell-sentinel" ref={sentinelRef} />
       <SiteBackdrop place="sky" />
+      <div aria-hidden="true" className="site-shell-glass" />
       <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
           <SiteWordmark />

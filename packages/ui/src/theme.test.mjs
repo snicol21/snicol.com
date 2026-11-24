@@ -13,7 +13,7 @@ const compiled = transpileModule(source, {
     target: ScriptTarget.ES2022,
   },
 }).outputText;
-const { themeBootstrapScript, themeStorageKey, wordmarkSessionKey } = await import(
+const { themeBootstrapScript, themeChangeEvent, themeStorageKey, wordmarkSessionKey } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
 
@@ -56,6 +56,10 @@ test("wordmark intro plays once per session on the same origin", () => {
   dom.window.eval(themeBootstrapScript);
   assert.equal(dom.window.document.documentElement.hasAttribute("data-wordmark-play"), false);
   dom.window.close();
+});
+
+test("theme change event is the name the display control dispatches", () => {
+  assert.equal(themeChangeEvent, "snicol-design-theme-change");
 });
 
 test("theme bootstrap leaves the system preference to CSS media queries", () => {

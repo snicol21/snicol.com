@@ -24,6 +24,8 @@ export type SiteShellProps = {
    */
   session?: SiteSession;
   pathname?: string;
+  /** The public site always shows the footer. The CMS editor hides it. */
+  footer?: boolean;
 };
 
 function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefObject<HTMLElement | null>) {
@@ -134,6 +136,7 @@ function AccountLink({ current, enter }: { current: boolean; enter: boolean }) {
 export function SiteShell({
   activeSection,
   children,
+  footer = true,
   menuItems,
   session = { kind: "known", signedIn: false },
   pathname,
@@ -162,8 +165,8 @@ export function SiteShell({
       <div className="site-shell-main">
         <div className="site-frame">{children}</div>
       </div>
-      <SiteFooter activeSection={activeSection} pathname={pathname} />
-      <SiteBackdrop place="ground" />
+      {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} /> : null}
+      {footer ? <SiteBackdrop place="ground" /> : null}
     </div>
   );
 }

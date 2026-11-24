@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { BlocksFeature, CodeBlock, lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
+import { siteIcons } from "@snicol/ui/site-icons";
 import { siteOrigin } from "@snicol/ui/site-title";
 import { buildConfig } from "payload";
 import sharp from "sharp";
@@ -39,12 +40,34 @@ const origins = allowedOrigins(process.env);
 
 export default buildConfig({
   admin: {
+    components: {
+      afterLogin: ["/admin/login-fallback#CmsLoginFallback"],
+      beforeDashboard: ["/admin/intro#CmsIntro"],
+      graphics: {
+        Icon: "/admin/graphics#CmsIcon",
+        Logo: "/admin/graphics#CmsLogo",
+      },
+      logout: {
+        Button: "/admin/sign-out#CmsSignOut",
+      },
+      Nav: "/admin/collection-nav#CmsNav",
+      providers: ["/admin/site-theme-sync#SiteThemeSync", "/admin/cms-shell#CmsShell"],
+    },
     importMap: {
       baseDir: path.resolve(dirname),
       importMapFile: path.resolve(dirname, "app/(payload)/cms/importMap.js"),
     },
     meta: {
-      titleSuffix: " | snicol.com",
+      defaultOGImageType: "off",
+      icons: siteIcons,
+      openGraph: {
+        siteName: "snicol.com",
+      },
+      robots: {
+        follow: false,
+        index: false,
+      },
+      titleSuffix: "| snicol.com",
     },
     theme: "all",
     user: Users.slug,

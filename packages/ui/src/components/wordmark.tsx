@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import React, { type Ref } from "react";
 
 export const wordmarkLabel = "snicol.com, home";
 

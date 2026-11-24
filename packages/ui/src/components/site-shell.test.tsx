@@ -280,6 +280,13 @@ test("the route lamp fades in place and does not transform", async () => {
   cleanup();
 });
 
+test("the footer can stay off without dropping the bar", () => {
+  render(<SiteShell footer={false}>{null}</SiteShell>);
+  assert.equal(screen.queryByRole("contentinfo"), null);
+  assert.ok(screen.getByRole("navigation", { name: "Primary" }));
+  cleanup();
+});
+
 test("the footer lists the site routes, published contacts, and copyright inside the shared frame", () => {
   render(<SiteShell activeSection="home" pathname="/">{null}</SiteShell>);
   assert.equal(document.querySelectorAll(".site-frame").length, 3);
@@ -905,6 +912,9 @@ test("page transitions opt in from the site shell and stay off for the CMS", () 
     assert.match(source, /@import "@snicol\/ui\/site-shell\.css"/, file);
   }
   assert.doesNotMatch(payloadLayout, /site-shell\.css/);
+  const payloadAdmin = readFileSync(new URL("../styles/payload-admin.css", import.meta.url), "utf8");
+  assert.match(payloadAdmin, /@import "\.\/site-shell\.css";/);
+  assert.match(payloadAdmin, /@view-transition \{\s*navigation: none;\s*\}/);
   assert.match(shellCss, /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{\s*navigation: auto;\s*\}/);
   assert.doesNotMatch(tokenCss, /@view-transition/);
   assert.doesNotMatch(motionCss, /@view-transition/);

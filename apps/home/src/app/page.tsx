@@ -1,5 +1,8 @@
 import { CardLink } from "@snicol/ui/components/ui/card";
+import { formatPublishedDate } from "@snicol/ui/format-published-date";
+import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { Image } from "@/components/site-image";
+import { loadLatestPosts, type LatestPost } from "@/content/latest-posts";
 import { homePortraits } from "@/content/portraits";
 
 type PortalCard =
@@ -47,7 +50,38 @@ const portalCards = [
   },
 ] as const satisfies readonly PortalCard[];
 
-export default function Home() {
+function LatestWriting({ posts }: { readonly posts: readonly LatestPost[] }) {
+  const rows = posts.flatMap((post) => {
+    const published = formatPublishedDate(post.publishedAt);
+    return published === null ? [] : [{ post, published }];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <section aria-labelledby="latest-writing-title" className="latest-writing">
+      <h2 id="latest-writing-title">Latest writing</h2>
+      <ul className="latest-writing-list">
+        {rows.map(({ post, published }) => (
+          <li key={post.slug}>
+            <a className="latest-writing-row" href={`/blog/${post.slug}`}>
+              <time aria-hidden="true" className="latest-writing-date" dateTime={post.publishedAt}>
+                {published}
+              </time>
+              <span className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
+                {post.title}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a className="blog-back snicol-link" href="/blog">
+        All posts
+      </a>
+    </section>
+  );
+}
+
+export default async function Home() {
+  const posts = await loadLatestPosts();
   return (
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
@@ -86,6 +120,7 @@ export default function Home() {
           ))}
         </ul>
       </section>
+      <LatestWriting posts={posts} />
     </main>
   );
 }

@@ -227,6 +227,7 @@ test("payload internals are only these attribute selectors", () => {
     "search-filter__input",
     "slash-menu-popup",
     "sort-column",
+    "sort-column__button",
     "sort-column__label",
     "table",
     "template-default",
@@ -371,4 +372,21 @@ test("the app header hide matches the document wrapper, not a DOM depth", () => 
   const withoutDocument = parseElements(renderedCms.replace('class="snicol-cms-document"', 'class="other"'));
   assert.equal(query(withoutDocument, headerSelector).length, 0);
   assert.equal(query(withoutDocument, togglerSelector).length, 0);
+});
+
+test("list controls can grow and phone rows stack from the selection cell", () => {
+  assert.match(
+    css,
+    /\.snicol-cms-shell \[class~="search-bar"\],\s*\.snicol-cms-portal \[class~="payload__modal-container"\] \[class~="search-bar"\] \{\s*box-sizing:\s*border-box;\s*min-height:\s*2\.5rem;\s*\}/,
+  );
+  assert.doesNotMatch(css, /\[class~="search-bar"\][\s\S]{0,180}max-height:\s*2\.5rem/);
+  assert.match(
+    css,
+    /\[class~="sort-column__button"\] \{\s*box-sizing:\s*border-box;\s*display:\s*inline-flex;[\s\S]*?min-width:\s*44px;\s*min-height:\s*44px;/,
+  );
+  assert.doesNotMatch(css, /\[class~="sort-column__label"\]\s*\{[^}]*flex:\s*1 1 100%/);
+  assert.match(css, /@media \(max-width: 640px\) \{[\s\S]*\[class~="cell-_select"\] \+ td/);
+  assert.match(css, /@media \(max-width: 1024px\) \{[\s\S]*\[class~="collection-list"\] \[class~="table"\]/);
+  assert.doesNotMatch(css, /:nth-child\(/);
+  assert.doesNotMatch(css, /:nth-of-type\(/);
 });

@@ -329,6 +329,9 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   border-radius: var(--snicol-radius-md);
   display: grid;
   gap: var(--snicol-space-2);
+  max-height: calc(100dvh - var(--snicol-bar-height) - var(--snicol-space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--snicol-shadow-raised);
@@ -352,6 +355,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   color: var(--muted-foreground);
   font-size: var(--snicol-text-xs);
   font-weight: var(--snicol-font-weight-medium);
+  line-height: var(--snicol-line-height-normal);
 }
 
 .site-shell-menu ul {
@@ -380,6 +384,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   color: inherit;
   font: inherit;
   font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-normal);
   font-weight: var(--snicol-font-weight-medium);
   text-align: start;
   text-decoration: none;

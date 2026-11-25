@@ -529,13 +529,24 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assert.match(headingRule, /color:\s*var\(--muted-foreground\);/);
   assert.match(headingRule, /font-size:\s*var\(--snicol-text-xs\);/);
   assert.match(headingRule, /font-weight:\s*var\(--snicol-font-weight-medium\);/);
+  assert.match(headingRule, /line-height:\s*var\(--snicol-line-height-normal\);/);
   assert.doesNotMatch(headingRule, /text-transform|brand-pop|uppercase|section-label|letter-spacing/);
+  assert.match(
+    shellCss,
+    /\.site-shell-menu\s*\{[^}]*max-height:\s*calc\(100dvh - var\(--snicol-bar-height\) - var\(--snicol-space-4\)\);/,
+  );
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*overflow-y:\s*auto;/);
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*overscroll-behavior:\s*contain;/);
   assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*padding:\s*var\(--snicol-space-2\);/);
   assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*border-radius:\s*var\(--snicol-radius-md\);/);
   assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*background:\s*var\(--popover\);/);
   assert.match(shellCss, /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*min-height:\s*2\.75rem;/);
   assert.match(shellCss, /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*padding:\s*var\(--snicol-space-2\) var\(--snicol-space-3\);/);
   assert.match(shellCss, /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*font-size:\s*var\(--snicol-text-sm\);/);
+  assert.match(
+    shellCss,
+    /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*line-height:\s*var\(--snicol-line-height-normal\);/,
+  );
 
   await user.click(button);
   const menu = screen.getByRole("navigation", { name: "Site menu" });

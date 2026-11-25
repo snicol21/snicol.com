@@ -126,12 +126,55 @@ const fixture = `<!doctype html>
   </body>
 </html>`;
 
+const stackFixture = `<!doctype html>
+<html>
+  <head>
+    <style>html { scrollbar-width: none; } body { margin: 0; }</style>
+    <link rel="stylesheet" href="/apps/content/node_modules/@payloadcms/ui/dist/styles.css" />
+    <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
+  </head>
+  <body>
+    <div class="snicol-cms-shell">
+      <div class="site-shell-main">
+        <div class="collection-list">
+          <label class="cell-_select"><input id="row-check" type="checkbox" aria-label="Select row" /> Select</label>
+          <div style="height: 1600px"></div>
+          <div class="page-controls" id="pager">1-10 of 10</div>
+          <div class="collection-list__list-selection" id="bar"></div>
+        </div>
+      </div>
+      <footer class="site-footer" id="footer" style="min-height: 200px">
+        <a id="footer-link" href="#footer" style="display: block; min-height: 200px">Home Portfolio Blog</a>
+      </footer>
+    </div>
+    <template id="selection-template">
+      <div class="list-selection">
+        <span>1 selected</span>
+        <div class="list-selection__actions">
+          <button id="select-all" class="btn btn--style-none list-selection__button" type="button">Select all</button>
+        </div>
+      </div>
+    </template>
+    <script>
+      document.getElementById("row-check").addEventListener("change", () => {
+        const bar = document.getElementById("bar");
+        if (!bar.querySelector(".list-selection")) {
+          bar.append(document.getElementById("selection-template").content.cloneNode(true));
+        }
+        document.getElementById("select-all").addEventListener("click", () => {
+          document.getElementById("select-all").dataset.tapped = "1";
+        });
+      });
+    </script>
+  </body>
+</html>`;
+
 function serve() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/fixture") {
+    if (url.pathname === "/fixture" || url.pathname === "/stack") {
       response.writeHead(200, { "content-type": "text/html" });
-      response.end(fixture);
+      response.end(url.pathname === "/stack" ? stackFixture : fixture);
       return;
     }
     const relative = normalize(decodeURIComponent(url.pathname)).replace(/^[/\\]+/, "");
@@ -406,6 +449,106 @@ test("collection lists keep the controls above the header at every checked width
     } finally {
       await browser.close();
     }
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("a selected row keeps the selection bar above the footer", async () => {
+  const { server, origin } = await serve();
+  const engines = [
+    { name: "chromium", launch: () => chromium.launch() },
+    { name: "webkit", launch: () => webkit.launch() },
+  ];
+  try {
+    for (const engine of engines) {
+      const browser = await engine.launch();
+      try {
+        const page = await browser.newPage();
+        for (const width of [640, 390, 375]) {
+          await page.setViewportSize({ width, height: 760 });
+          await page.goto(`${origin}/stack`, { waitUntil: "load" });
+          await page.locator("#row-check").click();
+          await page.locator("#select-all").waitFor();
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          const hit = await page.evaluate(() => {
+            const button = document.getElementById("select-all");
+            const bar = document.getElementById("bar");
+            const box = button.getBoundingClientRect();
+            const barBox = bar.getBoundingClientRect();
+            const point = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+            const top = document.elementFromPoint(point.x, point.y);
+            return {
+              position: getComputedStyle(bar).position,
+              inView: barBox.top >= -1 && barBox.bottom <= window.innerHeight + 1,
+              hit: top === button || button.contains(top),
+              tag: top?.id || top?.tagName || null,
+            };
+          });
+          assert.equal(hit.position, "fixed", `${engine.name} ${width} bar position`);
+          assert.equal(hit.inView, true, `${engine.name} ${width} bar in view`);
+          assert.equal(hit.hit, true, `${engine.name} ${width} pointer hit ${hit.tag}`);
+          const point = await page.locator("#select-all").boundingBox();
+          await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
+          assert.equal(await page.locator("#select-all").getAttribute("data-tapped"), "1", `${engine.name} ${width} tap`);
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("an empty selection bar is not pinned and the footer gap stays 24px", async () => {
+  const { server, origin } = await serve();
+  const engines = [
+    { name: "chromium", launch: () => chromium.launch() },
+    { name: "webkit", launch: () => webkit.launch() },
+  ];
+  try {
+    for (const engine of engines) {
+      const browser = await engine.launch();
+      try {
+        const page = await browser.newPage();
+        for (const width of [640, 390, 375]) {
+          await page.setViewportSize({ width, height: 760 });
+          await page.goto(`${origin}/stack`, { waitUntil: "load" });
+          const idle = await page.evaluate(() => {
+            const bar = document.getElementById("bar");
+            const pager = document.getElementById("pager");
+            const footer = document.getElementById("footer");
+            const fixed = [...document.querySelectorAll("*")].some((node) => {
+              const style = getComputedStyle(node);
+              return style.position === "fixed" && style.bottom === "0px";
+            });
+            return {
+              position: getComputedStyle(bar).position,
+              fixed,
+              gap: footer.getBoundingClientRect().top - pager.getBoundingClientRect().bottom,
+            };
+          });
+          assert.equal(idle.position, "static", `${engine.name} ${width} empty bar ${idle.position}`);
+          assert.equal(idle.fixed, false, `${engine.name} ${width} fixed while idle`);
+          assert.ok(Math.abs(idle.gap - 24) <= 1, `${engine.name} ${width} gap ${idle.gap}`);
+
+          await page.locator("#row-check").click();
+          await page.locator("#select-all").waitFor();
+          const pinned = await page.evaluate(() => {
+            const bar = document.getElementById("bar").getBoundingClientRect();
+            return {
+              position: getComputedStyle(document.getElementById("bar")).position,
+              inView: bar.top >= -1 && bar.bottom <= window.innerHeight + 1,
+            };
+          });
+          assert.equal(pinned.position, "fixed", `${engine.name} ${width} selected bar`);
+          assert.equal(pinned.inView, true, `${engine.name} ${width} selected bar in view`);
+        }
+      } finally {
+        await browser.close();
+      }
     }
   } finally {
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));

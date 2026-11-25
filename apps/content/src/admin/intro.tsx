@@ -3,8 +3,11 @@
 
 export function CmsIntro() {
   return (
-    <p className="snicol-cms-intro">
-      Write and edit blog posts here. Published posts appear on <a href="/blog">the Blog</a>.
-    </p>
+    <>
+      <h1 className="snicol-cms-title">Dashboard</h1>
+      <p className="snicol-cms-intro">
+        Write and edit blog posts here. Published posts appear on <a href="/blog">the Blog</a>.
+      </p>
+    </>
   );
 }

@@ -36,7 +36,7 @@ test("the dashboard intro links the blog phrase", () => {
   const markup = html(createElement(CmsIntro));
   assert.equal(
     markup,
-    '<p class="snicol-cms-intro">Write and edit blog posts here. Published posts appear on <a href="/blog">the Blog</a>.</p>',
+    '<h1 class="snicol-cms-title">Dashboard</h1><p class="snicol-cms-intro">Write and edit blog posts here. Published posts appear on <a href="/blog">the Blog</a>.</p>',
   );
 });
 

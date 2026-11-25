@@ -525,12 +525,25 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assertSignedOutMenu(closedMenu);
   assertNoAccount();
 
-  const headingRule = shellCss.slice(shellCss.indexOf(".site-shell-menu-heading {"), shellCss.indexOf(".site-shell-menu ul {"));
+  const headingRule = shellCss.slice(shellCss.indexOf(".site-shell-menu-heading {"), shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group,"));
   assert.match(headingRule, /color:\s*var\(--muted-foreground\);/);
-  assert.match(headingRule, /font-size:\s*var\(--snicol-text-xs\);/);
-  assert.match(headingRule, /font-weight:\s*var\(--snicol-font-weight-medium\);/);
-  assert.match(headingRule, /line-height:\s*var\(--snicol-line-height-normal\);/);
-  assert.doesNotMatch(headingRule, /text-transform|brand-pop|uppercase|section-label|letter-spacing/);
+  assert.match(headingRule, /font-size:\s*11px;/);
+  assert.match(headingRule, /font-weight:\s*var\(--snicol-font-weight-semibold\);/);
+  assert.match(headingRule, /letter-spacing:\s*0\.08em;/);
+  assert.match(headingRule, /line-height:\s*16px;/);
+  assert.match(headingRule, /text-transform:\s*uppercase;/);
+  assert.doesNotMatch(headingRule, /brand-pop|section-label|:hover/);
+  assert.doesNotMatch(shellCss, /\.site-shell-menu-heading:hover/);
+  const dividerRule = shellCss.slice(
+    shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group,"),
+    shellCss.indexOf(".site-shell-menu ul {"),
+  );
+  assert.match(dividerRule, /\.site-shell-menu-sign-in\s*\{/);
+  assert.match(dividerRule, /margin-top:\s*var\(--snicol-space-3\);/);
+  assert.match(dividerRule, /padding-top:\s*var\(--snicol-space-2\);/);
+  assert.match(dividerRule, /border-top:\s*1px solid var\(--border\);/);
+  assert.equal(shellCss.match(/\.site-shell-menu-sign-in/g)?.length, 1);
+  assert.match(shellCss, /\.site-shell-menu-group\s*\{[^}]*gap:\s*var\(--snicol-space-1\);/);
   assert.match(
     shellCss,
     /\.site-shell-menu\s*\{[^}]*max-height:\s*calc\(100dvh - var\(--snicol-bar-height\) - var\(--snicol-space-4\)\);/,

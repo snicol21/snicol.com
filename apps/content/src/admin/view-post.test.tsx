@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Posts } from "../collections/Posts";
-import { publishedSlug, ViewPostCell, ViewPostLink } from "./view-post";
+import { listViewTarget, publishedSlug, ViewPostCell, ViewPostLink } from "./view-post";
 
 function html(node: ReactNode): string {
   return renderToStaticMarkup(node);
@@ -34,6 +34,20 @@ test("the list cell follows the published document", () => {
 
   const published = html(createElement(ViewPostCell, { rowData: { _status: "published", slug: "big-o-notation" } }));
   assert.match(published, /href="\/blog\/big-o-notation"/);
+});
+
+test("a saved draft on a published post looks up the live slug", () => {
+  assert.deepEqual(listViewTarget({ id: 4, _status: "published", slug: "big-o-notation" }), {
+    kind: "live",
+    slug: "big-o-notation",
+  });
+  assert.deepEqual(listViewTarget({ id: 4, _status: "draft", _displayStatus: "changed", slug: "draft-slug" }), {
+    kind: "lookup",
+    id: 4,
+  });
+  assert.deepEqual(listViewTarget({ id: 5, _status: "draft", _displayStatus: "draft", slug: "hidden-draft" }), {
+    kind: "unpublished",
+  });
 });
 
 test("the post page header owns the live link and the edit view stays in place", async () => {

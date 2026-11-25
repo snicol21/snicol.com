@@ -38,19 +38,19 @@ test("the hook calls home only when the published post changes", async () => {
   };
   await notifyHomeOnPostChange({
     doc: { id: 1, _status: "draft" },
-    previousDoc: { id: 1, _status: "draft" },
+    publishedBefore: false,
     findLiveStatus: async () => "published",
     notify,
   });
   await notifyHomeOnPostChange({
     doc: { id: 2, _status: "draft" },
-    previousDoc: undefined,
+    publishedBefore: false,
     findLiveStatus: async () => "published",
     notify,
   });
   await notifyHomeOnPostChange({
     doc: { id: 3, _status: "draft" },
-    previousDoc: { id: 3, _status: "published" },
+    publishedBefore: true,
     findLiveStatus: async () => "published",
     notify,
   });
@@ -59,7 +59,7 @@ test("the hook calls home only when the published post changes", async () => {
 
   await notifyHomeOnPostChange({
     doc: { id: 5, _status: "published" },
-    previousDoc: undefined,
+    publishedBefore: false,
     findLiveStatus: async () => {
       throw new Error("unused");
     },
@@ -67,7 +67,7 @@ test("the hook calls home only when the published post changes", async () => {
   });
   await notifyHomeOnPostChange({
     doc: { id: 6, _status: "published" },
-    previousDoc: { id: 6, _status: "published" },
+    publishedBefore: true,
     findLiveStatus: async () => {
       throw new Error("unused");
     },
@@ -75,7 +75,7 @@ test("the hook calls home only when the published post changes", async () => {
   });
   await notifyHomeOnPostChange({
     doc: { id: 7, _status: "draft" },
-    previousDoc: { id: 7, _status: "published" },
+    publishedBefore: true,
     findLiveStatus: async () => "draft",
     notify,
   });

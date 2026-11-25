@@ -1,8 +1,15 @@
 import { siteOrigin } from "@snicol/ui/site-title";
-import { NotFound, type CollectionAfterChangeHook, type CollectionAfterDeleteHook, type Payload } from "payload";
+import {
+  NotFound,
+  type CollectionAfterChangeHook,
+  type CollectionAfterDeleteHook,
+  type CollectionBeforeChangeHook,
+  type Payload,
+} from "payload";
 
 const timeoutMs = 2000;
 const secretHeader = "x-revalidate-secret";
+const publishedBeforeKey = "snicolPublishedBefore";
 
 type RevalidateEnv = {
   readonly HOME_ORIGIN?: string;
@@ -72,9 +79,13 @@ export async function sendHomeRevalidate(env: RevalidateEnv, fetchImpl: typeof f
   }
 }
 
+export function publishedBeforeChange(context: { readonly [key: string]: unknown }): boolean {
+  return context[publishedBeforeKey] === true;
+}
+
 export async function notifyHomeOnPostChange(args: {
   readonly doc: unknown;
-  readonly previousDoc: unknown;
+  readonly publishedBefore: boolean;
   readonly findLiveStatus: LiveStatus;
   readonly notify: () => Promise<void>;
 }): Promise<void> {
@@ -83,7 +94,7 @@ export async function notifyHomeOnPostChange(args: {
     await args.notify();
     return;
   }
-  if (statusOf(args.previousDoc) !== "published") return;
+  if (!args.publishedBefore) return;
   const id = idOf(args.doc);
   if (id === undefined) return;
   const live = await args.findLiveStatus(id);
@@ -123,11 +134,19 @@ function schedule(task: Promise<void>): void {
   });
 }
 
-export const revalidateHomeAfterChange: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
+export const rememberPublishedBeforeChange: CollectionBeforeChangeHook = async ({ originalDoc, req }) => {
+  const id = idOf(originalDoc);
+  req.context[publishedBeforeKey] = false;
+  if (id === undefined) return;
+  const live = await livePostStatus(req.payload, id);
+  req.context[publishedBeforeKey] = live === "published";
+};
+
+export const revalidateHomeAfterChange: CollectionAfterChangeHook = ({ doc, req }) => {
   schedule(
     notifyHomeOnPostChange({
       doc,
-      previousDoc,
+      publishedBefore: publishedBeforeChange(req.context),
       findLiveStatus: (id) => livePostStatus(req.payload, id),
       notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
     }),

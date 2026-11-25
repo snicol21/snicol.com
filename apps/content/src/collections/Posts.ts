@@ -1,6 +1,10 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import { canDeletePosts, canEditPosts, canReadVersions, postsReadAccess } from "../access";
-import { revalidateHomeAfterChange, revalidateHomeAfterDelete } from "../revalidate-home";
+import {
+  rememberPublishedBeforeChange,
+  revalidateHomeAfterChange,
+  revalidateHomeAfterDelete,
+} from "../revalidate-home";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -40,7 +44,7 @@ export const Posts: CollectionConfig = {
   hooks: {
     afterChange: [revalidateHomeAfterChange],
     afterDelete: [revalidateHomeAfterDelete],
-    beforeChange: [stampPublishedAt],
+    beforeChange: [rememberPublishedBeforeChange, stampPublishedAt],
   },
   fields: [
     { name: "title", type: "text", required: true },

@@ -71,6 +71,13 @@ body {
   text-underline-offset: 0.15em;
 }
 
+@media (max-width: 40rem) {
+  .blog-edit {
+    margin-block: -13px;
+    padding-block: 13px;
+  }
+}
+
 .blog-edit-icon {
   display: block;
   width: 0.75rem;

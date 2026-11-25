@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const unpublishedLabel = "Not published yet";
@@ -24,6 +28,55 @@ export function ViewPostLink({ slug }: { readonly slug: string | undefined }) {
   );
 }
 
+type ListViewTarget =
+  | { readonly kind: "live"; readonly slug: string }
+  | { readonly kind: "lookup"; readonly id: number }
+  | { readonly kind: "unpublished" };
+
+function rowId(row: unknown): number | undefined {
+  if (typeof row !== "object" || row === null || !("id" in row)) return undefined;
+  const { id } = row;
+  if (typeof id !== "number" || !Number.isInteger(id)) return undefined;
+  return id;
+}
+
+export function listViewTarget(row: unknown): ListViewTarget {
+  const slug = publishedSlug(row);
+  if (slug) return { kind: "live", slug };
+  if (typeof row === "object" && row !== null && "_displayStatus" in row && row._displayStatus === "changed") {
+    const id = rowId(row);
+    if (id !== undefined) return { kind: "lookup", id };
+  }
+  return { kind: "unpublished" };
+}
+
 export function ViewPostCell({ rowData }: { readonly rowData?: unknown }) {
-  return <ViewPostLink slug={publishedSlug(rowData)} />;
+  const target = listViewTarget(rowData);
+  const lookupId = target.kind === "lookup" ? target.id : undefined;
+  const [lookedUp, setLookedUp] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (lookupId === undefined) return;
+    const controller = new AbortController();
+    void fetch(`/cms/api/posts/${lookupId}?depth=0&draft=false`, {
+      credentials: "include",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          await response.body?.cancel();
+          return undefined;
+        }
+        const body: unknown = await response.json();
+        return publishedSlug(body);
+      })
+      .then((slug) => {
+        if (!controller.signal.aborted) setLookedUp(slug);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [lookupId]);
+
+  const slug = target.kind === "live" ? target.slug : target.kind === "lookup" ? lookedUp : undefined;
+  return <ViewPostLink slug={slug} />;
 }

@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
-import { latestWritingTag } from "@/content/latest-posts";
+import { latestWritingTag } from "../../../content/latest-posts";
 
 export const dynamic = "force-dynamic";
 

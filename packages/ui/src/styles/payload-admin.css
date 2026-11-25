@@ -1017,6 +1017,13 @@ html:root {
     white-space: nowrap;
   }
 
+  @media (max-width: 40rem) {
+    .snicol-cms-shell .snicol-cms-view-post {
+      margin-block: -12px;
+      padding-block: 12px;
+    }
+  }
+
   .snicol-cms-shell .snicol-cms-view-post:hover {
     text-decoration: underline;
   }

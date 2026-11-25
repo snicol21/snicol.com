@@ -664,8 +664,8 @@ html:root {
 
   /*
     Phone lists: the cell after the selection checkbox is the title line.
-    Later cells share one meta line. Header cells stack so each sort control
-    stays beside its label. Collections with no status field use the same rules.
+    Later cells share a meta line and stay as wide as their text. Header
+    cells do the same, with each sort control beside its label.
   */
   @media (max-width: 640px) {
     .snicol-cms-shell [class~="collection-list"] [class~="table"] table,
@@ -680,7 +680,7 @@ html:root {
     .snicol-cms-shell [class~="collection-list"] [class~="table"] tr {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: baseline;
       column-gap: var(--snicol-space-3);
       row-gap: var(--snicol-space-1);
       width: 100%;
@@ -692,36 +692,86 @@ html:root {
     .snicol-cms-shell [class~="collection-list"] [class~="table"] th,
     .snicol-cms-shell [class~="collection-list"] [class~="table"] td {
       display: block;
-      width: auto;
+      width: max-content;
       max-width: 100%;
       border-bottom: 0;
       padding-top: var(--snicol-space-2);
       padding-bottom: var(--snicol-space-2);
+      overflow-wrap: normal;
+      word-break: normal;
     }
 
     .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"],
     .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] {
       flex: 0 0 2.5rem;
+      width: 2.5rem;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] ~ td,
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
+      flex: 0 1 auto;
+    }
+
+    /* Header cells carry two 44px buttons, so they sit 8px closer than the meta gap. */
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
+      margin-right: -8px;
     }
 
     .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] ~ td {
-      flex: 1 1 0;
-      min-width: 4.5rem;
+      color: var(--muted-foreground);
+      font-size: var(--snicol-text-sm);
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
-      flex: 1 0 100%;
-    }
-
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td,
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] + th {
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td {
       flex: 1 1 calc(100% - 2.5rem - var(--snicol-space-3));
+      width: auto;
       min-width: 0;
+      color: var(--foreground);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td a {
+      color: var(--foreground);
+      font-weight: var(--snicol-font-weight-medium);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="sort-column"] {
+      gap: 0;
     }
 
     .snicol-cms-shell [class~="collection-list"] [class~="table"] tr:not(:has([class~="cell-_select"])) > td,
     .snicol-cms-shell [class~="collection-list"] [class~="table"] tr:not(:has([id="heading-_select"])) > th {
-      flex: 1 0 100%;
+      flex: 0 1 auto;
+    }
+
+    /* The fixed bar is viewport-wide. Keep it in the list column so the actions can wrap. */
+    .snicol-cms-shell [class~="collection-list__list-selection"] {
+      position: static;
+      left: auto;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .snicol-cms-shell [class~="list-selection"],
+    .snicol-cms-shell [class~="list-selection__actions"],
+    .snicol-cms-shell [class~="collection-list__list-selection-actions"] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      row-gap: 4px;
+      max-width: 100%;
+    }
+
+    .snicol-cms-shell [class~="list-selection"] {
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .snicol-cms-shell [class~="list-selection__button"][class~="btn--style-none"] {
+      box-sizing: border-box;
+      height: 44px;
+      min-height: 44px;
+      padding: 0 var(--snicol-space-2);
     }
   }
 

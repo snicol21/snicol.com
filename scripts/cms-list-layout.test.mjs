@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { test } from "node:test";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const root = new URL("..", import.meta.url).pathname;
 const types = new Map([
@@ -56,22 +56,45 @@ function list(id, cells) {
 const fixture = `<!doctype html>
 <html>
   <head>
+    <style>html { scrollbar-width: none; } body { margin: 0; }</style>
     <link rel="stylesheet" href="/apps/content/node_modules/@payloadcms/ui/dist/styles.css" />
     <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
   </head>
   <body>
-    <div class="snicol-cms-shell">
+    <div class="snicol-cms-shell" style="box-sizing: border-box; padding-inline: 32px;">
       ${list("posts", [
         { select: true },
-        { name: "title", label: "Title", value: "A very long published title about asymptotic notation and the cost of nested loops" },
+        { name: "title", label: "Title", value: '<a href="/post">A very long published title about asymptotic notation and the cost of nested loops</a>' },
         { name: "_status", label: "Status", value: "Draft" },
         { name: "publishedAt", label: "Published At", value: "March 28th 2023, 6:00 PM" },
       ])}
+      <div class="collection-list__list-selection">
+        <div class="list-selection">
+          <span>1 selected</span>
+          <div class="list-selection__actions">
+            <button class="btn btn--style-none list-selection__button" type="button">Select all</button>
+          </div>
+          <div class="list-selection__actions">
+            <button class="btn btn--style-none list-selection__button" type="button">Edit</button>
+            <button class="btn btn--style-none list-selection__button" type="button">Publish</button>
+            <button class="btn btn--style-none list-selection__button" type="button">Unpublish</button>
+            <button class="btn btn--style-none list-selection__button" type="button">Delete</button>
+          </div>
+        </div>
+      </div>
       ${list("media", [
         { select: true },
-        { name: "filename", label: "Filename", value: "very-long-hills-at-dusk-export-final.png" },
+        { name: "filename", label: "File Name", value: '<a href="/file">very-long-hills-at-dusk-export-final.png</a>' },
         { name: "alt", label: "Alt", value: "Hills at dusk" },
-        { name: "mimeType", label: "Mime Type", value: "image/png" },
+        { name: "updatedAt", label: "Updated At", value: "November 25th 2026, 3:01 AM" },
+        { name: "createdAt", label: "Created At", value: "November 25th 2026, 3:01 AM" },
+      ])}
+      ${list("users", [
+        { select: true },
+        { name: "name", label: "Name", value: '<a href="/user">Spencer Nicol</a>' },
+        { name: "email", label: "Email", value: "spencer@snicol.com" },
+        { name: "sub", label: "Sub", value: "spencer" },
+        { name: "roles", label: "Roles", value: "Admin" },
       ])}
       <div class="table" id="editor-table">
         <table>
@@ -124,9 +147,14 @@ const widths = [1280, 1023, 640, 390, 375];
 
 test("collection lists keep the controls above the header at every checked width", async () => {
   const { server, origin } = await serve();
-  let browser;
+  const engines = [
+    { name: "chromium", launch: () => chromium.launch(), widths },
+    { name: "webkit", launch: () => webkit.launch(), widths: [375] },
+  ];
   try {
-    browser = await chromium.launch();
+    for (const engine of engines) {
+    const browser = await engine.launch();
+    try {
     const page = await browser.newPage();
     const response = await page.goto(`${origin}/fixture`, { waitUntil: "load" });
     assert.equal(response?.status(), 200);
@@ -134,7 +162,7 @@ test("collection lists keep the controls above the header at every checked width
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value;
       }, theme);
-      for (const width of widths) {
+      for (const width of engine.widths) {
         await page.setViewportSize({ width, height: 900 });
         const measured = await page.evaluate(() => {
           const describe = (listId) => {
@@ -147,9 +175,37 @@ test("collection lists keep the controls above the header at every checked width
             if (!(controls instanceof HTMLElement) || !(header instanceof HTMLElement) || !(title instanceof HTMLElement)) {
               return null;
             }
+            controls.scrollIntoView({ block: "start" });
             const controlsBox = controls.getBoundingClientRect();
             const headerBox = header.getBoundingClientRect();
             const titleBox = title.getBoundingClientRect();
+            const titleLink = title.querySelector("a");
+            const linkStyle = titleLink instanceof HTMLElement ? getComputedStyle(titleLink) : null;
+            const metaStyle = meta[0] instanceof HTMLElement ? getComputedStyle(meta[0]) : null;
+            const lineCount = (node) => {
+              if (!(node instanceof HTMLElement)) return 0;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              const tops = new Set([...range.getClientRects()].filter((rect) => rect.height > 0).map((rect) => Math.round(rect.top)));
+              return tops.size;
+            };
+            const headerBoxes = [...list.querySelectorAll("thead th")]
+              .map((cell) => {
+                const box = cell.getBoundingClientRect();
+                return {
+                  text: cell.textContent.replace(/\s+/g, " ").trim().slice(0, 20),
+                  top: box.top,
+                  bottom: box.bottom,
+                  width: Math.round(box.width),
+                };
+              })
+              .sort((a, b) => a.top - b.top);
+            let headerRows = 0;
+            let rowBottom = -Infinity;
+            for (const cell of headerBoxes) {
+              if (cell.top >= rowBottom - 1) headerRows += 1;
+              rowBottom = Math.max(rowBottom, cell.bottom);
+            }
             const hits = buttons.map((button) => {
               const box = button.getBoundingClientRect();
               const label = button.closest(".sort-column")?.querySelector(".sort-column__label");
@@ -172,24 +228,59 @@ test("collection lists keep the controls above the header at every checked width
               gap: headerBox.top - controlsBox.bottom,
               titleTop: titleBox.top,
               metaTops: meta.map((cell) => cell.getBoundingClientRect().top),
+              metaWidths: meta.map((cell) => Math.round(cell.getBoundingClientRect().width)),
+              headerRows,
+              listWidth: list.clientWidth,
+              headerBoxes,
+              titleWeight: linkStyle?.fontWeight ?? null,
+              titleColor: linkStyle?.color ?? null,
+              metaColor: metaStyle?.color ?? null,
+              metaSize: metaStyle?.fontSize ?? null,
+              metaWrap: metaStyle?.overflowWrap ?? null,
+              lines: Object.fromEntries(
+                [...list.querySelectorAll("tbody td")].map((cell) => [cell.className, lineCount(cell)]),
+              ),
               hits,
               columnsHit: columnsHit === columns || (columns instanceof HTMLElement && columns.contains(columnsHit)),
             };
           };
+          const selection = document.querySelector(".collection-list__list-selection");
+          const selectionBox = selection instanceof HTMLElement ? selection.getBoundingClientRect() : null;
+          const selectionButtons = [...(selection?.querySelectorAll(".list-selection__button") ?? [])].map((button) => {
+            const box = button.getBoundingClientRect();
+            return { height: box.height, left: box.left, right: box.right, top: box.top };
+          });
+          const action = selection?.querySelector(".list-selection__actions");
           const editor = document.querySelector("#editor-table table");
           const postsTable = document.querySelector("#posts .table table");
           return {
             posts: describe("posts"),
             media: describe("media"),
+            users: describe("users"),
             editorDisplay: editor instanceof HTMLElement ? getComputedStyle(editor).display : null,
             postsDisplay: postsTable instanceof HTMLElement ? getComputedStyle(postsTable).display : null,
             scrollWidth: document.documentElement.scrollWidth,
             clientWidth: document.documentElement.clientWidth,
+            selection: {
+              left: selectionBox?.left ?? null,
+              right: selectionBox?.right ?? null,
+              width: selectionBox?.width ?? null,
+              rowGap: action instanceof HTMLElement ? getComputedStyle(action).rowGap : null,
+              buttons: selectionButtons,
+            },
           };
         });
-        assert.ok(measured.posts, `${theme} ${width} posts fixture`);
+        const label = `${engine.name} ${theme} ${width}`;
+        if (engine.name === "webkit" && width === 375) {
+          const snapshot = await page.locator("#posts table").ariaSnapshot();
+          for (const role of ["table", "row", "cell", "columnheader"]) {
+            assert.match(snapshot, new RegExp(`\\b${role}\\b`), `${label} role ${role}\n${snapshot}`);
+          }
+        }
+        assert.ok(measured.posts, `${label} posts fixture`);
         assert.ok(measured.media, `${theme} ${width} media fixture`);
-        for (const name of ["posts", "media"]) {
+        assert.ok(measured.users, `${theme} ${width} users fixture`);
+        for (const name of ["posts", "media", "users"]) {
           const list = measured[name];
           assert.ok(list.gap >= -0.5, `${theme} ${width} ${name} gap ${list.gap}`);
           assert.equal(list.columnsHit, true, `${theme} ${width} ${name} columns button`);
@@ -203,16 +294,35 @@ test("collection lists keep the controls above the header at every checked width
         if (width <= 640) {
           assert.equal(measured.postsDisplay, "block", `${theme} ${width} list table`);
           assert.equal(measured.editorDisplay, "table", `${theme} ${width} editor table`);
-          for (const name of ["posts", "media"]) {
+          for (const name of ["posts", "media", "users"]) {
             const list = measured[name];
             assert.ok(list.metaTops.length >= 1, `${theme} ${width} ${name} meta`);
             for (const top of list.metaTops) {
               assert.ok(top >= list.titleTop + 8, `${theme} ${width} ${name} meta ${top} vs title ${list.titleTop}`);
             }
-            const first = list.metaTops[0];
-            for (const top of list.metaTops) {
-              assert.ok(Math.abs(top - first) <= 1, `${theme} ${width} ${name} meta line ${list.metaTops.join(",")}`);
+            assert.equal(list.titleWeight, "500", `${theme} ${width} ${name} title weight`);
+            assert.notEqual(list.titleColor, list.metaColor, `${theme} ${width} ${name} title and meta color`);
+            assert.equal(list.metaSize, "14px", `${theme} ${width} ${name} meta size`);
+            assert.equal(list.metaWrap, "normal", `${theme} ${width} ${name} meta wrap`);
+            const widths = list.metaWidths;
+            if (widths.length > 1) {
+              assert.ok(Math.max(...widths) - Math.min(...widths) > 8, `${theme} ${width} ${name} meta widths ${widths.join(",")}`);
             }
+          }
+          assert.equal(measured.posts.lines["cell-publishedAt"], 1, `${theme} ${width} date lines`);
+          assert.equal(measured.users.lines["cell-email"], 1, `${theme} ${width} email lines`);
+          const bar = measured.selection;
+          assert.ok(bar.buttons.length >= 4, `${theme} ${width} selection buttons`);
+          assert.equal(bar.rowGap, "4px", `${theme} ${width} selection row gap`);
+          for (const button of bar.buttons) {
+            assert.ok(button.height >= 44, `${theme} ${width} selection height ${button.height}`);
+            assert.ok(button.left >= bar.left - 1 && button.right <= bar.right + 1, `${theme} ${width} selection bounds`);
+          }
+          assert.ok(bar.width <= measured.clientWidth - 63, `${theme} ${width} selection width ${bar.width}`);
+          if (width <= 390) {
+            assert.ok(measured.posts.headerRows <= 2, `${theme} ${width} posts headers ${JSON.stringify(measured.posts.headerBoxes)}`);
+            assert.ok(measured.users.headerRows <= 2, `${theme} ${width} users headers w=${measured.users.listWidth} ${JSON.stringify(measured.users.headerBoxes)}`);
+            assert.ok(measured.media.headerRows <= 3, `${theme} ${width} media headers ${JSON.stringify(measured.media.headerBoxes)}`);
           }
           assert.ok(
             measured.scrollWidth <= measured.clientWidth + 1,
@@ -223,8 +333,11 @@ test("collection lists keep the controls above the header at every checked width
         }
       }
     }
+    } finally {
+      await browser.close();
+    }
+    }
   } finally {
-    await browser?.close();
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
 });

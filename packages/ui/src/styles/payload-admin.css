@@ -798,7 +798,7 @@ html:root {
       order: 2;
     }
 
-    /* Stick inside the list column, 32px from its edges, and settle above the footer. */
+    /* The painted bar fills the list column. The 32px inset is padding, so the background covers the side strips. */
     .snicol-cms-shell [class~="collection-list__list-selection"]:has([class~="list-selection"]) {
       position: sticky;
       z-index: 10;
@@ -806,10 +806,10 @@ html:root {
       order: 1;
       box-sizing: border-box;
       width: auto;
-      max-width: calc(100% - 64px);
-      margin-inline: 32px;
+      max-width: 100%;
+      margin-inline: 0;
       padding-top: 8px;
-      padding-inline: 0;
+      padding-inline: 32px;
       padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       background: var(--background);
     }

@@ -514,8 +514,8 @@ test("collection lists keep the controls above the header at every checked width
             assert.ok(button.height >= 44, `${theme} ${width} selection height ${button.height}`);
             assert.ok(button.left >= bar.left - 1 && button.right <= bar.right + 1, `${theme} ${width} selection bounds`);
           }
-          assert.ok(Math.abs(bar.left - (measured.listLeft + 32)) <= 1, `${theme} ${width} selection left ${bar.left} vs list ${measured.listLeft}`);
-          assert.ok(Math.abs((measured.listRight - 32) - bar.right) <= 1, `${theme} ${width} selection right ${bar.right} vs list ${measured.listRight}`);
+          assert.ok(Math.abs(bar.left - measured.listLeft) <= 1, `${theme} ${width} selection left ${bar.left} vs list ${measured.listLeft}`);
+          assert.ok(Math.abs(bar.right - measured.listRight) <= 1, `${theme} ${width} selection right ${bar.right} vs list ${measured.listRight}`);
           assert.ok(bar.top >= -1 && bar.bottom <= measured.viewportHeight + 1, `${theme} ${width} selection off screen ${bar.top}-${bar.bottom}`);
           assert.ok(Math.abs(measured.align[0]) <= 2, `${theme} ${width} wrapped title offset ${measured.align[0]} lines ${measured.wrappedLines}`);
           assert.ok(measured.wrappedLines > 1, `${theme} ${width} title did not wrap`);
@@ -673,6 +673,7 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
     { width: 375, height: 667 },
     { width: 375, height: 812 },
     { width: 390, height: 844 },
+    { width: 500, height: 900 },
   ];
   try {
     const browser = await chromium.launch();
@@ -729,6 +730,11 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
                 pad: list instanceof HTMLElement ? getComputedStyle(list).paddingBottom : "missing",
                 insetLeft: barBox && listBox ? barBox.left - listBox.left : null,
                 insetRight: barBox && listBox ? listBox.right - barBox.right : null,
+                textInset: count && listBox ? count.left - listBox.left : null,
+                barLeft: barBox?.left ?? null,
+                barRight: barBox?.right ?? null,
+                listLeft: listBox?.left ?? null,
+                listRight: listBox?.right ?? null,
                 through: top instanceof Element && bar instanceof HTMLElement ? bar.contains(top) : false,
                 countHits: hits(count, copyright) || hits(count, pager),
                 selectHits: hits(selectAll, copyright) || hits(selectAll, pager),
@@ -758,8 +764,14 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
             assert.equal(measured.position, "sticky", `${label} ${place} position ${measured.position}`);
             assert.equal(measured.background, measured.token, `${label} ${place} background ${measured.background}`);
             assert.equal(measured.pad, "0px", `${label} ${place} list padding ${measured.pad}`);
-            assert.ok(measured.insetLeft !== null && Math.abs(measured.insetLeft - 32) <= 1, `${label} ${place} left inset ${measured.insetLeft}`);
-            assert.ok(measured.insetRight !== null && Math.abs(measured.insetRight - 32) <= 1, `${label} ${place} right inset ${measured.insetRight}`);
+            assert.ok(measured.insetLeft !== null && Math.abs(measured.insetLeft) <= 1, `${label} ${place} painted left ${measured.barLeft} vs list ${measured.listLeft}`);
+            assert.ok(measured.insetRight !== null && Math.abs(measured.insetRight) <= 1, `${label} ${place} painted right ${measured.barRight} vs list ${measured.listRight}`);
+            assert.ok(measured.textInset !== null && Math.abs(measured.textInset - 32) <= 1, `${label} ${place} text inset ${measured.textInset}`);
+            if (place === "half" && (viewport.width === 375 || viewport.width === 390 || viewport.width === 500)) {
+              console.log(
+                `${label} mid-scroll bar ${measured.barLeft?.toFixed(1)}-${measured.barRight?.toFixed(1)} list ${measured.listLeft?.toFixed(1)}-${measured.listRight?.toFixed(1)} text inset ${measured.textInset?.toFixed(1)}`,
+              );
+            }
             assert.equal(measured.countHits, false, `${label} ${place} 1 selected overlaps`);
             assert.equal(measured.selectHits, false, `${label} ${place} Select all overlaps`);
             assert.equal(measured.editHits, false, `${label} ${place} Edit overlaps`);

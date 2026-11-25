@@ -244,12 +244,17 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
         const listBox = rect(list);
         const copyBox = rect(copy);
         const pagerBox = rect(pager);
+        const text = bar?.querySelector(".list-selection span");
+        const textBox = rect(text);
         const style = bar instanceof HTMLElement ? getComputedStyle(bar) : null;
         return {
           position: style?.position ?? "missing",
           background: style?.backgroundColor ?? "missing",
           insetLeft: barBox && listBox ? Math.round(barBox.left - listBox.left) : null,
           insetRight: barBox && listBox ? Math.round(listBox.right - barBox.right) : null,
+          textInset: textBox && listBox ? Math.round(textBox.left - listBox.left) : null,
+          barLeft: barBox ? Math.round(barBox.left) : null,
+          barRight: barBox ? Math.round(barBox.right) : null,
           copy: copyBox ? `${Math.round(copyBox.width)}x${Math.round(copyBox.height)}` : null,
           overlapsCopy: hits(barBox, copyBox),
           overlapsPager: hits(barBox, pagerBox),
@@ -261,10 +266,11 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       assert.equal(pinned.listPad, "0px", `posts list padding ${pinned.listPad}`);
       assert.equal(pinned.overlapsCopy, false, `posts bar covers the footer ${JSON.stringify(pinned)}`);
       assert.equal(pinned.overlapsPager, false, `posts bar covers the pager ${JSON.stringify(pinned)}`);
-      assert.equal(pinned.insetLeft, 32, `posts bar left inset ${pinned.insetLeft}`);
-      assert.equal(pinned.insetRight, 32, `posts bar right inset ${pinned.insetRight}`);
+      assert.equal(pinned.insetLeft, 0, `posts bar left ${pinned.barLeft} inset ${pinned.insetLeft}`);
+      assert.equal(pinned.insetRight, 0, `posts bar right ${pinned.barRight} inset ${pinned.insetRight}`);
+      assert.equal(pinned.textInset, 32, `posts bar text inset ${pinned.textInset}`);
       console.log(
-        `posts selection sticky inset ${pinned.insetLeft}/${pinned.insetRight} footer ${pinned.copy} overlap copy=${pinned.overlapsCopy} pager=${pinned.overlapsPager}`,
+        `posts selection bar ${pinned.barLeft}-${pinned.barRight} text inset ${pinned.textInset} footer ${pinned.copy} overlap copy=${pinned.overlapsCopy} pager=${pinned.overlapsPager}`,
       );
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(new URL(`/cms/collections/posts/${postId}`, origin).href, { waitUntil: "networkidle" });

@@ -215,6 +215,7 @@ test("payload internals are only these attribute selectors", () => {
     "inline-toolbar-popup",
     "inline-toolbar-popup__group",
     "list-header__title",
+    "list-header__title-and-actions",
     "payload-richtext-code-block",
     "payload-settings",
     "payload-toast-container",

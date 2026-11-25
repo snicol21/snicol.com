@@ -213,7 +213,7 @@ html:root {
     line-height: normal;
   }
 
-  /* Same type as the blog hero title. The list reuses Payload's own h1. */
+  /* Same type as the /blog page title. The list reuses Payload's own h1. */
   .snicol-cms-shell .snicol-cms-title,
   .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
     margin: 0;
@@ -230,10 +230,10 @@ html:root {
     margin-bottom: var(--snicol-space-6);
   }
 
-  @media (min-width: 80rem) {
+  @media (max-width: 640px) {
     .snicol-cms-shell .snicol-cms-title,
     .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
-      font-size: var(--snicol-text-5xl);
+      font-size: var(--snicol-text-3xl);
     }
   }
 
@@ -545,6 +545,13 @@ html:root {
       0 1px 2px -1px rgb(0 0 0 / 0.1);
   }
 
+  @media (hover: hover) {
+    .snicol-cms-shell [class~="card"]:has([class~="card__click"]:hover) {
+      background: color-mix(in srgb, var(--muted) 70%, var(--card));
+      border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
+    }
+  }
+
   .snicol-cms-shell [class~="table"] {
     max-width: 100%;
     overflow-x: hidden;
@@ -747,8 +754,15 @@ html:root {
     border-radius: var(--snicol-radius-md);
   }
 
+  /* Payload adds 5px of margin-top below 1024px, which drops the list title. */
   .snicol-cms-shell [class~="collection-list"] {
+    margin-top: 0;
     margin-bottom: 0;
+  }
+
+  /* The create control is taller than the title, and flex-end drops the title. */
+  .snicol-cms-shell [class~="list-header__title-and-actions"] {
+    align-items: flex-start;
   }
 
   /*

@@ -72,8 +72,9 @@ function serve() {
 
 test("a dashboard card link is the top element at the card center and title", async () => {
   const { server, origin } = await serve();
-  const browser = await chromium.launch();
+  let browser;
   try {
+    browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const response = await page.goto(`${origin}/fixture`, { waitUntil: "load" });
     assert.equal(response?.status(), 200);
@@ -109,7 +110,7 @@ test("a dashboard card link is the top element at the card center and title", as
     assert.equal(hit.title.tag, "a", JSON.stringify(hit.title));
     assert.equal(hit.title.href, "/cms/collections/posts");
   } finally {
-    await browser.close();
+    await browser?.close();
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
 });

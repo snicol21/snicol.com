@@ -289,10 +289,10 @@ html[data-wordmark-play] .site-shell-wordmark-play {
   pointer-events: none;
 }
 
-html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-s,
-html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-n,
-html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-icol,
-html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-com {
+html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-s,
+html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-n,
+html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-icol,
+html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-com {
   opacity: 0;
 }
 
@@ -324,7 +324,7 @@ html[data-wordmark-go] .site-shell-wordmark-play [data-motion="leave"] {
   transition: opacity var(--wordmark-fade) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--leave-i) * var(--wordmark-step));
 }
 
-html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com {
+html[data-wordmark-go] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-com {
   opacity: 1;
   transform: none;
   transition: opacity var(--wordmark-com) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--wordmark-collapse));
@@ -398,14 +398,14 @@ html:active-view-transition .site-shell-bar {
     animation: none;
   }
 
-  html[data-wordmark-play] .site-shell-mark {
+  html[data-wordmark-play] .site-shell-wordmark .site-shell-mark {
     opacity: 1;
   }
 
-  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-s,
-  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-n,
-  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-icol,
-  html[data-wordmark-play] .site-shell-mark .site-shell-wordmark-com {
+  html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-s,
+  html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-n,
+  html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-icol,
+  html[data-wordmark-play] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-com {
     opacity: 1;
     transform: none;
   }

@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 ```
 
-Pass `activeSection` as `"home"`, `"work"`, `"blog"`, or `"design"`. Pass `menuItems` to add links after Resume and before Sign in. Leave it unset on signed-out pages so Admin and other private links stay out of the menu. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
+Pass `activeSection` as `"home"`, `"work"`, `"blog"`, or `"design"`. The menu is part of `SiteShell` and does not take extra links. For a page that needs the switch without the navigation, render `SiteDisplayControl` from `@snicol/ui/components/site-display-control` instead of `SiteShell`. Import `site-shell.css` either way, because the control uses those classes.
 
 Print uses the light tokens. Both dark token blocks are inside `@media screen`, so a page set to dark still prints with the light palette.
 
@@ -133,7 +133,7 @@ At rest, transform transitions over `--snicol-duration-exit` with `--snicol-ease
 
 `snicol-press` scales to `0.96` while `:active`, then releases over `--snicol-duration-enter` with `--snicol-ease-out`. `CardLink` carries both classes, so the card follows the same press and lift.
 
-`snicol-bar` is the app bar control. Hover fills `--muted` on the control's own box. Press scales theme, account, and menu buttons to `0.94`. Route links do not scale, so the lamp stays put. The wordmark rests with `nicol` in `--foreground` and presses to `scale(0.96)` without a color change. Hover moves `.com` from `--muted-foreground` to `--foreground`. The `s` stays `--snicol-wordmark-accent`. Menu rows use the same timing and fill the width inside the menu padding.
+`snicol-bar` is the app bar control. Hover fills `--muted` on the control's own box. Press scales the theme button and the menu button to `0.94`. Route links do not scale, so the lamp stays put. The wordmark rests with `nicol` in `--foreground` and presses to `scale(0.96)` without a color change. Hover moves `.com` from `--muted-foreground` to `--foreground`. The `s` stays `--snicol-wordmark-accent`. Menu rows use the same timing and fill the width inside the menu padding.
 
 The route lamp does not move. The active lamp is `--brand-pop` at full opacity, with no transition of its own. An inactive lamp uses `--muted-foreground` at opacity 0. Under `@media (hover: hover) and (pointer: fine)`, hovering an inactive route fades that lamp to opacity 1 in place. The fade uses `--snicol-duration-color-exit` and `--snicol-ease-out` on the way out, and `--snicol-duration-color-enter` on the way in. `prefers-reduced-motion: reduce` sets the lamp `transition` to `none`. `SiteNav` does not call `useBoop`.
 
@@ -143,7 +143,7 @@ The route lamp does not move. The active lamp is `--brand-pop` at full opacity, 
 
 `SiteDisplayControl` is one button. Its accessible name is the action: `Switch to dark theme` or `Switch to light theme`. A sun icon and a moon icon sit inside the button. The visible icon follows `data-theme` and `prefers-color-scheme`, the same signals the bootstrap script applies before paint. Light shows the sun. Dark shows the moon. System follows the color scheme until the visitor clicks. The icons cross-fade with rotate and scale, using the spring duration and the spring ease. Page colors do not transition. `html`, `body`, and `.site-shell-bar` swap background, text, and border color as soon as `data-theme` changes. `prefers-reduced-motion: reduce` sets the icon `transition` to `none`, so the sun and moon swap instantly.
 
-The bar is sticky. At `50rem` and wider, Home, Portfolio, Blog, and Design stay inline beside the theme button and the menu button. Below `50rem`, the inline links hide. The menu button opens a navigation labelled `Site menu` with Home, Portfolio, Blog, Design, About, Now, Resume, and Sign in. Sign in points at `/login`. The menu does not include `/admin` unless the app passes that link in `menuItems`.
+The bar is sticky. At `50rem` and wider, Home, Portfolio, Blog, and Design stay inline beside the theme button and the menu button. The menu button stays visible at that width. Below `50rem`, the inline links hide. The menu button opens a navigation labelled `Site menu`. The groups are Main (Home, About, Now, Resume), Writing (Blog, plus Notes and Journal when signed in), and Work (Portfolio, Design). Signed out, a divider and Sign in follow. Sign in points at `/login`. Signed in, an Admin group lists CMS, Admin, and Sign out. Sign out posts to `/logout`. Notes, Journal, CMS, Admin, and Sign out are absent when signed out. The bar has no Account icon.
 
 `SiteShell` also renders the shared footer and the shared frame. `.site-frame` is `70rem` wide, centered, with the same inline padding on the bar, the page, and the footer. The footer navigation lists Home, Portfolio, Design, About, Now, and Resume. Portfolio points at `/portfolio`. Contact links are the published email, LinkedIn, and GitHub entries from the resume. The copyright line is `© 2026 Spencer Nicol`.
 

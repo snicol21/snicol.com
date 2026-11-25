@@ -12,9 +12,16 @@ const compiled = transpileModule(source, {
     target: ScriptTarget.ES2022,
   },
 }).outputText;
-const { siteRoutes, siteMenuRoutes, signInRoute, siteFooterRoutes, siteContacts, siteCopyright } = await import(
-  `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
-);
+const {
+  siteRoutes,
+  siteMenuRoutes,
+  signInRoute,
+  siteFooterRoutes,
+  siteContacts,
+  siteCopyright,
+  visibleSiteMenuGroups,
+  menuLinkIsCurrent,
+} = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
   assert.deepEqual(
@@ -47,7 +54,51 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
     ],
   );
   assert.deepEqual(signInRoute, { id: "sign-in", label: "Sign in", path: "/login" });
-  assert.equal(siteMenuRoutes.some((route) => route.path === "/login" || route.path === "/admin"), false);
+  assert.equal(
+    siteMenuRoutes.some((route) => ["/login", "/admin", "/notes", "/journal", "/cms"].includes(route.path)),
+    false,
+  );
+});
+
+test("the grouped menu keeps public rows in order and omits private rows until signed in", () => {
+  const labels = (signedIn) =>
+    visibleSiteMenuGroups(signedIn).map((group) => ({
+      label: group.label,
+      items: group.items.map((item) => item.label),
+    }));
+  assert.deepEqual(labels(false), [
+    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
+    { label: "Writing", items: ["Blog"] },
+    { label: "Work", items: ["Portfolio", "Design"] },
+  ]);
+  assert.deepEqual(labels(true), [
+    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
+    { label: "Writing", items: ["Blog", "Notes", "Journal"] },
+    { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "Admin", items: ["CMS", "Admin", "Sign out"] },
+  ]);
+  const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
+  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
+    assert.equal(signedOut.includes(token), false, token);
+  }
+  const signOut = visibleSiteMenuGroups(true).at(-1)?.items.at(-1);
+  assert.deepEqual(signOut, { kind: "sign-out", label: "Sign out", action: "/logout" });
+});
+
+test("section links follow the active section, and page links follow the pathname", () => {
+  const home = { kind: "section", id: "home", label: "Home", path: "/" };
+  const portfolio = { kind: "section", id: "work", label: "Portfolio", path: "/portfolio" };
+  const admin = { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" };
+  assert.equal(menuLinkIsCurrent(home, { pathname: "/" }), false);
+  assert.equal(menuLinkIsCurrent(home, { activeSection: "home", pathname: "/" }), true);
+  assert.equal(menuLinkIsCurrent(home, { activeSection: "work", pathname: "/" }), false);
+  assert.equal(menuLinkIsCurrent(portfolio, { activeSection: "work", pathname: "/" }), true);
+  assert.equal(menuLinkIsCurrent(portfolio, { pathname: "/portfolio/this-site" }), false);
+  assert.equal(menuLinkIsCurrent(portfolio, { activeSection: "work", pathname: "/portfolio/this-site" }), true);
+  assert.equal(menuLinkIsCurrent(admin, { pathname: "/admin" }), true);
+  assert.equal(menuLinkIsCurrent(admin, { pathname: "/admin/notes" }), true);
+  assert.equal(menuLinkIsCurrent(admin, { pathname: "/administrator" }), false);
+  assert.equal(menuLinkIsCurrent(admin, { pathname: "/admin-console" }), false);
 });
 
 test("the footer lists Blog after Portfolio", () => {

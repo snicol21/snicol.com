@@ -95,6 +95,55 @@ function routeLamp(label: string) {
   return { link, lamp };
 }
 
+const privateMenuHrefs = ["/notes", "/journal", "/cms", "/admin"] as const;
+
+function menuGroups(menu: ParentNode) {
+  return [...menu.querySelectorAll('[role="group"]')].map((group) => {
+    const labelledBy = group.getAttribute("aria-labelledby");
+    const heading = labelledBy ? document.getElementById(labelledBy) : null;
+    assert.ok(heading instanceof HTMLElement, "each group points at its heading");
+    assert.equal(group.contains(heading), true);
+    assert.equal(heading.className, "site-shell-menu-heading");
+    assert.equal(heading.closest("a, button"), null);
+    assert.equal(heading.tabIndex < 0, true);
+    return {
+      label: heading.textContent,
+      items: [...group.querySelectorAll("a, button")].map((node) => node.textContent),
+    };
+  });
+}
+
+function assertNoAccount() {
+  assert.equal(document.querySelector(".site-shell-account"), null);
+  assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+}
+
+function assertSignedOutMenu(menu: HTMLElement) {
+  assert.deepEqual(menuGroups(menu), [
+    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
+    { label: "Writing", items: ["Blog"] },
+    { label: "Work", items: ["Portfolio", "Design"] },
+  ]);
+  const signIn = menu.querySelector(".site-shell-menu-sign-in a");
+  assert.equal(signIn?.textContent, "Sign in");
+  assert.equal(signIn?.getAttribute("href"), "/login");
+  assert.equal(signIn?.closest('[role="group"]'), null);
+  for (const href of privateMenuHrefs) {
+    assert.equal(menu.querySelector(`a[href="${href}"]`), null, href);
+  }
+  assert.equal(menu.querySelector("form"), null);
+  assert.equal(menu.querySelector("button"), null);
+  assert.equal(menu.textContent?.includes("Sign out"), false);
+  assert.equal(menu.textContent?.includes("Notes"), false);
+  assert.equal(menu.textContent?.includes("Journal"), false);
+  assert.equal(menu.textContent?.includes("CMS"), false);
+  assert.equal(menu.textContent?.includes("Admin"), false);
+  assert.deepEqual(
+    [...menu.querySelectorAll("a, button")].map((node) => node.textContent),
+    ["Home", "About", "Now", "Resume", "Blog", "Portfolio", "Design", "Sign in"],
+  );
+}
+
 installMatchMedia();
 
 after(() => {
@@ -117,6 +166,12 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
     </SiteShell>,
   );
   const nav = screen.getByRole("navigation", { name: "Primary" });
+  assert.deepEqual(
+    [...nav.querySelectorAll("a")].map((link) => link.textContent),
+    ["Home", "Portfolio", "Blog", "Design"],
+  );
+  assertNoAccount();
+  assert.equal(screen.getByRole("button", { name: "Open menu" }).classList.contains("site-shell-menu-button"), true);
   for (const route of siteRoutes) {
     const link = [...nav.querySelectorAll("a")].find((node) => node.textContent === route.label);
     assert.ok(link instanceof HTMLElement, route.label);
@@ -162,6 +217,11 @@ test("exactly one primary route carries aria-current for each valid activeSectio
     const footerCurrent = [...footer.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
     assert.equal(footerCurrent.length, 1, activeRoute.id);
     assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
+    const menuCurrent = [...document.querySelectorAll(".site-shell-menu a")].filter(
+      (link) => link.getAttribute("aria-current") === "page",
+    );
+    assert.equal(menuCurrent.length, 1, activeRoute.id);
+    assert.equal(menuCurrent[0]?.textContent, activeRoute.label);
     cleanup();
   }
 
@@ -171,11 +231,13 @@ test("exactly one primary route carries aria-current for each valid activeSectio
         {null}
       </SiteShell>,
     );
-    const current = screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
+    assertNoAccount();
+    const menu = document.querySelector(".site-shell-menu");
+    assert.ok(menu instanceof HTMLElement);
+    const current = [...menu.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
     assert.equal(current.length, 1, pathname);
-    assert.equal(current[0]?.getAttribute("aria-label"), "Account");
-    assert.equal(current[0]?.getAttribute("data-active"), "true");
-    assert.equal(current[0]?.getAttribute("data-enter"), null);
+    assert.equal(current[0]?.textContent, "Admin");
+    assert.equal(current[0]?.getAttribute("href"), "/admin");
     cleanup();
   }
 
@@ -185,9 +247,11 @@ test("exactly one primary route carries aria-current for each valid activeSectio
         {null}
       </SiteShell>,
     );
-    const account = screen.getByRole("link", { name: "Account" });
-    assert.equal(account.getAttribute("aria-current"), null, pathname);
-    assert.equal(account.getAttribute("data-active"), null, pathname);
+    assertNoAccount();
+    const menu = document.querySelector(".site-shell-menu");
+    assert.ok(menu instanceof HTMLElement);
+    const current = [...menu.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
+    assert.equal(current.length, 0, pathname);
     cleanup();
   }
 });
@@ -195,7 +259,7 @@ test("exactly one primary route carries aria-current for each valid activeSectio
 test("the active lamp uses brand-pop on the muted pill at AA contrast", () => {
   assert.match(
     shellCss,
-    /\.site-shell-route\[data-active="true"\],\s*\.site-shell-account\[data-active="true"\]\s*\{[^}]*background:\s*var\(--muted\);/,
+    /\.site-shell-route\[data-active="true"\]\s*\{[^}]*background:\s*var\(--muted\);/,
   );
   assert.match(
     shellCss,
@@ -416,6 +480,10 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(reduced, /\.site-shell-bar::before\s*\{[^}]*transition:\s*none;/);
   assert.match(reduced, /\.site-shell-bar\[data-frost-ready="true"\]\s*\{[^}]*transition:\s*none;/);
   assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
+  const narrow = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
+  assert.doesNotMatch(narrow, /\.site-shell-menu-button\s*\{[^}]*display:\s*none/);
+  assert.doesNotMatch(shellCss, /site-shell-account/);
+  assert.doesNotMatch(motionCss, /site-shell-account/);
 });
 
 test("the bar arms its fade on the second frame after the first scroll state", async () => {
@@ -450,34 +518,71 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assert.equal(button.getAttribute("aria-expanded"), "false");
   const menuId = button.getAttribute("aria-controls");
   assert.ok(menuId);
-  assert.equal(document.getElementById(menuId)?.getAttribute("aria-label"), "Site menu");
+  const closedMenu = document.getElementById(menuId);
+  assert.ok(closedMenu instanceof HTMLElement);
+  assert.equal(closedMenu.getAttribute("aria-label"), "Site menu");
   assert.equal(screen.queryByRole("navigation", { name: "Site menu" }), null);
+  assertSignedOutMenu(closedMenu);
+  assertNoAccount();
+
+  const headingRule = shellCss.slice(shellCss.indexOf(".site-shell-menu-heading {"), shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group,"));
+  assert.match(headingRule, /color:\s*var\(--muted-foreground\);/);
+  assert.match(headingRule, /font-size:\s*11px;/);
+  assert.match(headingRule, /font-weight:\s*var\(--snicol-font-weight-semibold\);/);
+  assert.match(headingRule, /letter-spacing:\s*0\.08em;/);
+  assert.match(headingRule, /line-height:\s*16px;/);
+  assert.match(headingRule, /text-transform:\s*uppercase;/);
+  assert.doesNotMatch(headingRule, /brand-pop|section-label|:hover/);
+  assert.doesNotMatch(shellCss, /\.site-shell-menu-heading:hover/);
+  const dividerRule = shellCss.slice(
+    shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group,"),
+    shellCss.indexOf(".site-shell-menu ul {"),
+  );
+  assert.match(dividerRule, /\.site-shell-menu-sign-in\s*\{/);
+  assert.match(dividerRule, /margin-top:\s*var\(--snicol-space-3\);/);
+  assert.match(dividerRule, /padding-top:\s*var\(--snicol-space-2\);/);
+  assert.match(dividerRule, /border-top:\s*1px solid var\(--border\);/);
+  assert.equal(shellCss.match(/\.site-shell-menu-sign-in/g)?.length, 1);
+  assert.match(shellCss, /\.site-shell-menu-group\s*\{[^}]*gap:\s*var\(--snicol-space-1\);/);
+  assert.match(
+    shellCss,
+    /\.site-shell-menu\s*\{[^}]*max-height:\s*calc\(100dvh - var\(--snicol-bar-height\) - var\(--snicol-space-4\)\);/,
+  );
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*overflow-y:\s*auto;/);
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*overscroll-behavior:\s*contain;/);
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*padding:\s*var\(--snicol-space-2\);/);
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*border-radius:\s*var\(--snicol-radius-md\);/);
+  assert.match(shellCss, /\.site-shell-menu\s*\{[^}]*background:\s*var\(--popover\);/);
+  assert.match(shellCss, /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*min-height:\s*2\.75rem;/);
+  assert.match(shellCss, /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*padding:\s*var\(--snicol-space-2\) var\(--snicol-space-3\);/);
+  assert.match(shellCss, /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*font-size:\s*var\(--snicol-text-sm\);/);
+  assert.match(
+    shellCss,
+    /\.site-shell-menu a,\s*\.site-shell-menu button\s*\{[^}]*line-height:\s*var\(--snicol-line-height-normal\);/,
+  );
 
   await user.click(button);
   const menu = screen.getByRole("navigation", { name: "Site menu" });
   assert.equal(button.getAttribute("aria-expanded"), "true");
+  assert.equal(button.getAttribute("aria-label"), "Close menu");
   assert.equal(menu.id, menuId);
   assert.equal(document.activeElement, menu.querySelector("a"));
-  const hrefs = [...menu.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-  assert.deepEqual(hrefs, ["/", "/portfolio", "/blog", "/design", "/about", "/now", "/resume", "/login"]);
-  assert.equal(hrefs.includes("/admin"), false);
+  assert.equal(document.activeElement?.textContent, "Home");
   assert.equal(menu.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
-  assert.equal(screen.queryByRole("link", { name: "Admin" }), null);
-  assert.equal(screen.queryByRole("link", { name: "Account" }), null);
-  assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
+  assertSignedOutMenu(menu);
   cleanup();
 
-  render(
-    <SiteShell menuItems={[{ href: "/admin", label: "Admin" }]}>
-      {null}
-    </SiteShell>,
-  );
-  await user.click(screen.getByRole("button", { name: "Open menu" }));
-  const withExtra = screen.getByRole("navigation", { name: "Site menu" });
-  assert.deepEqual(
-    [...withExtra.querySelectorAll("a")].map((link) => link.getAttribute("href")),
-    ["/", "/portfolio", "/blog", "/design", "/about", "/now", "/resume", "/admin", "/login"],
-  );
+  render(<SiteShell pathname="/about">{null}</SiteShell>);
+  const aboutMenu = document.querySelector(".site-shell-menu");
+  assert.ok(aboutMenu instanceof HTMLElement);
+  assert.equal(aboutMenu.querySelector('a[href="/about"]')?.getAttribute("aria-current"), "page");
+  assert.equal(aboutMenu.querySelector('a[href="/"]')?.getAttribute("aria-current"), null);
+  cleanup();
+
+  render(<SiteShell pathname="/login">{null}</SiteShell>);
+  const loginMenu = document.querySelector(".site-shell-menu");
+  assert.ok(loginMenu instanceof HTMLElement);
+  assert.equal(loginMenu.querySelector('a[href="/login"]')?.getAttribute("aria-current"), "page");
   cleanup();
 });
 
@@ -537,7 +642,7 @@ test("Escape closes the menu and returns focus, and outside click or route chang
   cleanup();
 });
 
-test("a known signed-in session shows Account and Sign out, and hides Sign in", async () => {
+test("a known signed-in session shows the Admin group and Sign out, and hides Sign in", async () => {
   const user = userEvent.setup();
   let fetched = false;
   const originalFetch = globalThis.fetch;
@@ -547,30 +652,45 @@ test("a known signed-in session shows Account and Sign out, and hides Sign in", 
   }) as typeof fetch;
 
   try {
-    render(
-      <SiteShell session={{ kind: "known", signedIn: true }} menuItems={[{ href: "/admin", label: "Admin" }]}>
-        {null}
-      </SiteShell>,
-    );
-    const account = screen.getByRole("link", { name: "Account" });
+    render(<SiteShell session={{ kind: "known", signedIn: true }} pathname="/cms/collections/posts">{null}</SiteShell>);
+    assertNoAccount();
     const theme = screen.getByRole("button", { name: /theme/i });
-    assert.equal(account.getAttribute("href"), "/admin");
-    assert.equal(account.getAttribute("data-enter"), null);
-    assert.equal(account.classList.contains("site-shell-icon-button"), true);
     assert.equal(theme.classList.contains("site-shell-icon-button"), true);
     assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
-    assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
+    const closed = document.querySelector(".site-shell-menu");
+    assert.ok(closed instanceof HTMLElement);
+    assert.deepEqual(menuGroups(closed), [
+      { label: "Main", items: ["Home", "About", "Now", "Resume"] },
+      { label: "Writing", items: ["Blog", "Notes", "Journal"] },
+      { label: "Work", items: ["Portfolio", "Design"] },
+      { label: "Admin", items: ["CMS", "Admin", "Sign out"] },
+    ]);
+    assert.equal(closed.querySelector('a[href="/cms"]')?.getAttribute("aria-current"), "page");
+    assert.equal(closed.querySelector(".site-shell-menu-sign-in"), null);
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     const menu = screen.getByRole("navigation", { name: "Site menu" });
-    const hrefs = [...menu.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    assert.deepEqual(hrefs, ["/", "/portfolio", "/blog", "/design", "/about", "/now", "/resume", "/admin"]);
-    assert.equal(hrefs.includes("/login"), false);
+    assert.equal(document.activeElement?.textContent, "Home");
+    const focusable = [...menu.querySelectorAll("a, button")];
+    assert.deepEqual(
+      focusable.map((node) => node.textContent),
+      ["Home", "About", "Now", "Resume", "Blog", "Notes", "Journal", "Portfolio", "Design", "CMS", "Admin", "Sign out"],
+    );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
     assert.equal(signOut?.getAttribute("method"), "post");
-    assert.equal(menu.querySelector(".site-shell-menu-sign-in button")?.textContent, "Sign out");
+    assert.equal(signOut?.closest('[role="group"]')?.getAttribute("aria-labelledby")?.endsWith("-admin"), true);
+    assert.equal(menu.querySelector('a[href="/login"]'), null);
     assert.equal(fetched, false);
+
+    const last = focusable[focusable.length - 1];
+    const first = focusable[0];
+    assert.ok(last instanceof HTMLElement && first instanceof HTMLElement);
+    last.focus();
+    document.activeElement?.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }),
+    );
+    assert.equal(document.activeElement, first);
   } finally {
     globalThis.fetch = originalFetch;
     cleanup();
@@ -592,7 +712,10 @@ test("discovering a session leaves the public bar until the endpoint says signed
 
   try {
     render(<SiteShell session={{ kind: "discover" }}>{null}</SiteShell>);
-    assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+    assertNoAccount();
+    const before = document.querySelector(".site-shell-menu");
+    assert.ok(before instanceof HTMLElement);
+    assertSignedOutMenu(before);
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     assert.equal(screen.getByRole("link", { name: "Sign in" }).getAttribute("href"), "/login");
     assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
@@ -605,16 +728,10 @@ test("discovering a session leaves the public bar until the endpoint says signed
       respond(Response.json({ signedIn: true }));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    const account = screen.getByRole("link", { name: "Account" });
-    assert.equal(account.getAttribute("href"), "/admin");
-    assert.equal(account.getAttribute("data-enter"), "true");
-    assert.match(
-      motionCss,
-      /\.site-shell-account\[data-enter="true"\]\s*\{[^}]*var\(--snicol-duration-enter\)/,
-    );
-    const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-    assert.match(reduced, /\.site-shell-account\[data-enter="true"\]\s*\{[^}]*animation:\s*none;/);
-    assert.match(reduced, /\.site-shell-account\[data-enter="true"\]\s*\{[^}]*transition:\s*none;/);
+    assertNoAccount();
+    const menu = screen.getByRole("navigation", { name: "Site menu" });
+    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Main", "Writing", "Work", "Admin"]);
+    assert.deepEqual(menuGroups(menu).at(-1)?.items, ["CMS", "Admin", "Sign out"]);
     assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
@@ -888,7 +1005,10 @@ test("a failed or unreadable session check stays signed out", async () => {
         await finished;
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+      assertNoAccount();
+      const menu = document.querySelector(".site-shell-menu");
+      assert.ok(menu instanceof HTMLElement);
+      assertSignedOutMenu(menu);
       cleanup();
     }
   } finally {

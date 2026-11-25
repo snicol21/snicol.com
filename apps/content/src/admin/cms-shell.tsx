@@ -4,7 +4,6 @@ import { useNav } from "@payloadcms/ui";
 import { SiteShell } from "@snicol/ui/components/site-shell";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { cmsMenuLinks } from "./collection-nav";
 import { shellMode } from "./shell-mode";
 
 function ClosedNav() {
@@ -31,7 +30,6 @@ export function CmsShell({ children }: { children?: ReactNode }) {
       <ClosedNav />
       <SiteShell
         footer={!editor}
-        menuItems={cmsMenuLinks}
         pathname={pathname}
         session={{ kind: "known", signedIn: true }}
       >

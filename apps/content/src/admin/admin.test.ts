@@ -3,7 +3,6 @@ import { readdir, readFile } from "node:fs/promises";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "node:test";
-import { cmsMenuLinks } from "./collection-nav";
 import { shellMode } from "./shell-mode";
 import { CmsIcon, CmsLogo } from "./graphics";
 import { CmsIntro } from "./intro";
@@ -53,18 +52,16 @@ test("the login fallback explains the missing account", () => {
   assert.match(markup, /<a href="\/">Back to snicol.com<\/a>/);
 });
 
-test("the menu can reach home and the admin hub, and the editor hides the footer", () => {
-  assert.deepEqual(
-    cmsMenuLinks.map((link) => [link.label, link.href]),
-    [
-      ["Back to snicol.com", "/"],
-      ["Admin hub", "/admin"],
-    ],
-  );
+test("the CMS shell uses the shared menu and the editor hides the footer", async () => {
   assert.equal(shellMode("/cms"), "page");
   assert.equal(shellMode("/cms/collections/posts"), "page");
   assert.equal(shellMode("/cms/collections/posts/2"), "editor");
   assert.equal(shellMode("/cms/login"), "login");
+  const shell = await readFile(new URL("./cms-shell.tsx", import.meta.url), "utf8");
+  const nav = await readFile(new URL("./collection-nav.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(shell, /menuItems|Back to snicol\.com|Admin hub/);
+  assert.match(shell, /session=\{\{ kind: "known", signedIn: true \}\}/);
+  assert.doesNotMatch(nav, /Back to snicol\.com|Admin hub|cmsMenuLinks/);
 });
 
 test("theme choices map system to auto in both directions", () => {

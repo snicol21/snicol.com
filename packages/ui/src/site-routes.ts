@@ -30,17 +30,6 @@ export const siteMenuRoutes = [
 
 export const signInRoute = { id: "sign-in", label: "Sign in", path: "/login" } as const;
 
-/** Home, Portfolio, Blog, and Design, then About, Now, and Resume. */
-export const siteFooterRoutes = [
-  { id: "home", label: routeLabels.home, path: "/" },
-  { id: "work", label: routeLabels.work, path: "/portfolio" },
-  { id: "blog", label: routeLabels.blog, path: "/blog" },
-  { id: "design", label: routeLabels.design, path: "/design" },
-  { id: "about", label: "About", path: "/about" },
-  { id: "now", label: "Now", path: "/now" },
-  { id: "resume", label: "Resume", path: "/resume" },
-] as const;
-
 export const siteContacts = [
   { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
   { id: "linkedin", label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },
@@ -178,6 +167,37 @@ export function visibleSiteMenuGroups(signedIn: boolean): readonly VisibleMenuGr
     groups.push({ id: group.id, label: group.label, items });
   }
   return groups;
+}
+
+function visibleGroupsWithout(
+  signedIn: boolean,
+  omit: (item: SiteMenuItem) => boolean,
+): readonly VisibleMenuGroup[] {
+  const groups: VisibleMenuGroup[] = [];
+  for (const group of visibleSiteMenuGroups(signedIn)) {
+    const items = group.items.filter((item) => !omit(item));
+    if (items.length === 0) continue;
+    groups.push({ id: group.id, label: group.label, items });
+  }
+  return groups;
+}
+
+function omitsHome(item: SiteMenuItem): boolean {
+  return item.kind === "section" && item.id === "home";
+}
+
+function omitsSignOut(item: SiteMenuItem): boolean {
+  return item.kind === "sign-out";
+}
+
+/** Menu groups for the Home directory. Home and Sign out stay out. */
+export function visibleDirectoryGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
+  return visibleGroupsWithout(signedIn, (item) => omitsHome(item) || omitsSignOut(item));
+}
+
+/** Menu groups for the footer. Sign out stays in the menu. */
+export function visibleFooterGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
+  return visibleGroupsWithout(signedIn, omitsSignOut);
 }
 
 function pathMatches(path: string, pathname: string): boolean {

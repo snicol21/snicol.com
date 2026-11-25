@@ -1,54 +1,10 @@
+import { readCurrentSession } from "@snicol/auth/require-session";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { CardLink } from "@snicol/ui/components/ui/card";
 import { Image } from "@/components/site-image";
 import { loadLatestPosts, type LatestPost } from "@/content/latest-posts";
 import { homePortraits } from "@/content/portraits";
-
-type PortalCard =
-  | {
-      readonly href: "/portfolio";
-      readonly title: "Portfolio";
-      readonly hint: string;
-    }
-  | {
-      readonly href: "/design";
-      readonly title: "Design";
-      readonly hint: string;
-    }
-  | {
-      readonly href: "/now";
-      readonly title: "Now";
-      readonly hint: string;
-    }
-  | {
-      readonly href: "/about";
-      readonly title: "About";
-      readonly hint: string;
-    };
-
-const portalCards = [
-  {
-    href: "/portfolio",
-    title: "Portfolio",
-    hint: "Six pieces, shaped around people, not process.",
-  },
-  {
-    href: "/design",
-    title: "Design",
-    hint: "Tokens, type scale, motion, and component states for @snicol/ui.",
-  },
-  {
-    href: "/now",
-    title: "Now",
-    hint: "A short list of what has my attention right now.",
-  },
-  {
-    href: "/about",
-    title: "About",
-    hint: "Work, education, volunteering, and how to reach me.",
-  },
-] as const satisfies readonly PortalCard[];
+import { HomeDirectory } from "./home-directory";
 
 function LatestWriting({ posts }: { readonly posts: readonly LatestPost[] }) {
   if (posts.length === 0) return null;
@@ -76,8 +32,13 @@ function LatestWriting({ posts }: { readonly posts: readonly LatestPost[] }) {
   );
 }
 
-export default async function Home() {
-  const posts = await loadLatestPosts();
+export function HomeContent({
+  posts,
+  signedIn,
+}: {
+  readonly posts: readonly LatestPost[];
+  readonly signedIn: boolean;
+}) {
   return (
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
@@ -109,18 +70,14 @@ export default async function Home() {
           />
           <aside className="font-hand home-aside">From Salt Lake City.</aside>
         </div>
-        <ul className="portal">
-          {portalCards.map((card) => (
-            <li key={card.href}>
-              <CardLink className="portal-card" href={card.href}>
-                <h2>{card.title}</h2>
-                <p>{card.hint}</p>
-              </CardLink>
-            </li>
-          ))}
-        </ul>
+        <HomeDirectory signedIn={signedIn} />
       </section>
       <LatestWriting posts={posts} />
     </main>
   );
+}
+
+export default async function Home() {
+  const [posts, session] = await Promise.all([loadLatestPosts(), readCurrentSession()]);
+  return <HomeContent posts={posts} signedIn={session !== undefined} />;
 }

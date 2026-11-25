@@ -1,0 +1,47 @@
+name: Delete Neon preview branch
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  delete-preview-branch:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guard the preview branch
+        id: guard
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ -z "$NEON_API_KEY" ] || [ -z "$HEAD_REF" ] || [ "$HEAD_REF" = "main" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          branch="preview/${HEAD_REF}"
+          case "$branch" in
+            preview/*) ;;
+            *)
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+          if [ "$branch" = "main" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+
+      - name: Delete the Neon preview branch
+        if: steps.guard.outputs.run == 'true'
+        continue-on-error: true
+        uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776 # v3.2.1
+        with:
+          project_id: misty-dawn-25307551
+          branch: ${{ steps.guard.outputs.branch }}
+          api_key: ${{ secrets.NEON_API_KEY }}

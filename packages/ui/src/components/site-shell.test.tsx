@@ -29,7 +29,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
-const { siteRoutes } = await import("../site-routes");
+const { siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
 const { SiteShell } = await import("./site-shell");
 const { SiteBackdrop } = await import("./site-backdrop");
 const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOffset, packedX, springValue, wordmarkClickStays, wordmarkFrames, wordmarkMotionEnd } = await import("./wordmark-intro");
@@ -359,18 +359,56 @@ test("the footer lists the site routes, published contacts, and copyright inside
   const footer = screen.getByRole("contentinfo");
   const nav = screen.getByRole("navigation", { name: "Footer" });
   assert.ok(footer.contains(nav));
+  const footerSource = readFileSync(new URL("./site-footer.tsx", import.meta.url), "utf8");
+  assert.match(footerSource, /visibleFooterGroups/);
+  assert.doesNotMatch(footerSource, /siteFooterRoutes/);
+  const footerGroups = (signedIn: boolean) =>
+    visibleFooterGroups(signedIn).map((group) => ({
+      label: group.label,
+      items: group.items.flatMap((item) => (item.kind === "sign-out" ? [] : [item.label])),
+    }));
+  const menuWithoutSignOut = (signedIn: boolean) =>
+    visibleSiteMenuGroups(signedIn)
+      .map((group) => ({
+        label: group.label,
+        items: group.items.flatMap((item) => (item.kind === "sign-out" ? [] : [item.label])),
+      }))
+      .filter((group) => group.items.length > 0);
+  const readFooterGroups = () =>
+    [...nav.querySelectorAll(".site-footer-group")].map((group) => ({
+      label: group.querySelector(".site-footer-heading")?.textContent,
+      items: [...group.querySelectorAll("a")].map((link) => link.textContent),
+    }));
+  assert.deepEqual(readFooterGroups(), footerGroups(false));
+  assert.deepEqual(footerGroups(false), menuWithoutSignOut(false));
   assert.deepEqual(
     [...nav.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]),
     [
       ["Home", "/"],
-      ["Portfolio", "/portfolio"],
-      ["Blog", "/blog"],
-      ["Design", "/design"],
       ["About", "/about"],
       ["Now", "/now"],
       ["Resume", "/resume"],
+      ["Blog", "/blog"],
+      ["Portfolio", "/portfolio"],
+      ["Design", "/design"],
     ],
   );
+  const signedOutFooter = nav.innerHTML;
+  for (const token of ['href="/notes"', 'href="/journal"', 'href="/cms"', 'href="/admin"', "Account", "CMS", "Admin"]) {
+    assert.equal(signedOutFooter.includes(token), false, token);
+  }
+  assert.match(shellCss, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*border-top:\s*1px solid var\(--border\);/);
+  assert.match(shellCss, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*margin-top:\s*var\(--snicol-space-6\);/);
+  assert.match(shellCss, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*padding-top:\s*var\(--snicol-space-6\);/);
+  const wideFooter = shellCss.slice(shellCss.indexOf("@media (min-width: 1280px)"));
+  assert.match(wideFooter, /\.site-footer-groups\s*\{[^}]*flex-direction:\s*row;/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*border-left:\s*1px solid var\(--border\);/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*border-top:\s*0;/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*margin-left:\s*var\(--snicol-space-6\);/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*padding-left:\s*var\(--snicol-space-6\);/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*font-size:\s*11px;/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*letter-spacing:\s*0\.08em;/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*font-weight:\s*var\(--snicol-font-weight-semibold\);/);
   assert.equal(nav.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
   assert.deepEqual(
     [...footer.querySelectorAll(".site-footer-contact a")].map((link) => [link.textContent, link.getAttribute("href")]),
@@ -384,6 +422,23 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
   assert.match(shellCss, /\.site-footer\s*\{[^}]*border-top:\s*1px solid var\(--border\);/);
   assert.match(shellCss, /\.site-footer\s*\{[^}]*color:\s*var\(--muted-foreground\);/);
+  cleanup();
+
+  render(<SiteShell activeSection="home" pathname="/" session={{ kind: "known", signedIn: true }}>{null}</SiteShell>);
+  const signedInNav = screen.getByRole("navigation", { name: "Footer" });
+  assert.deepEqual(
+    [...signedInNav.querySelectorAll(".site-footer-group")].map((group) => ({
+      label: group.querySelector(".site-footer-heading")?.textContent,
+      items: [...group.querySelectorAll("a")].map((link) => link.textContent),
+    })),
+    footerGroups(true),
+  );
+  assert.deepEqual(footerGroups(true), menuWithoutSignOut(true));
+  assert.equal(signedInNav.querySelector('a[href="/notes"]')?.textContent, "Notes");
+  assert.equal(signedInNav.querySelector('a[href="/journal"]')?.textContent, "Journal");
+  assert.equal(signedInNav.querySelector('a[href="/cms"]')?.textContent, "CMS");
+  assert.equal(signedInNav.querySelector('a[href="/admin"]')?.textContent, "Admin");
+  assert.equal(signedInNav.textContent?.includes("Sign out"), false);
   cleanup();
 });
 
@@ -713,6 +768,14 @@ test("discovering a session leaves the public bar until the endpoint says signed
   try {
     render(<SiteShell session={{ kind: "discover" }}>{null}</SiteShell>);
     assertNoAccount();
+    assert.equal(document.querySelector('.site-footer a[href="/notes"]'), null);
+    assert.equal(document.querySelector('.site-footer a[href="/journal"]'), null);
+    assert.equal(document.querySelector('.site-footer a[href="/cms"]'), null);
+    assert.equal(document.querySelector('.site-footer a[href="/admin"]'), null);
+    assert.equal(
+      [...document.querySelectorAll(".site-footer-heading")].some((heading) => heading.textContent === "Admin" || heading.textContent === "Account" || heading.textContent === "CMS"),
+      false,
+    );
     const before = document.querySelector(".site-shell-menu");
     assert.ok(before instanceof HTMLElement);
     assertSignedOutMenu(before);
@@ -732,6 +795,9 @@ test("discovering a session leaves the public bar until the endpoint says signed
     const menu = screen.getByRole("navigation", { name: "Site menu" });
     assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Main", "Writing", "Work", "Admin"]);
     assert.deepEqual(menuGroups(menu).at(-1)?.items, ["CMS", "Admin", "Sign out"]);
+    assert.equal(document.querySelector('.site-footer a[href="/notes"]')?.textContent, "Notes");
+    assert.equal(document.querySelector('.site-footer a[href="/admin"]')?.textContent, "Admin");
+    assert.equal(document.querySelector(".site-footer")?.textContent?.includes("Sign out"), false);
     assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");

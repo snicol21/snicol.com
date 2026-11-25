@@ -192,12 +192,12 @@ async function assertFooterBlogLink() {
   );
   assert.deepEqual(links, [
     ["Home", "/"],
-    ["Portfolio", "/portfolio"],
-    ["Blog", "/blog"],
-    ["Design", "/design"],
     ["About", "/about"],
     ["Now", "/now"],
     ["Resume", "/resume"],
+    ["Blog", "/blog"],
+    ["Portfolio", "/portfolio"],
+    ["Design", "/design"],
   ]);
 }
 
@@ -901,11 +901,12 @@ async function driveHomePortfolio() {
     await page.locator('meta[name="description"]').getAttribute("content"),
     "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City.",
   );
-  const portal = page.locator("ul.portal");
-  assert.equal(await portal.getByRole("link", { name: "Portfolio" }).getAttribute("href"), "/portfolio");
-  assert.equal(await portal.getByRole("link", { name: "Design" }).getAttribute("href"), "/design");
-  assert.equal(await portal.getByRole("link", { name: "Now" }).getAttribute("href"), "/now");
-  assert.equal(await portal.getByRole("link", { name: "About" }).getAttribute("href"), "/about");
+  const directory = page.locator(".directory");
+  assert.equal(await directory.getByRole("link", { name: "Portfolio", exact: true }).getAttribute("href"), "/portfolio");
+  assert.equal(await directory.getByRole("link", { name: "Design", exact: true }).getAttribute("href"), "/design");
+  assert.equal(await directory.getByRole("link", { name: "Now", exact: true }).getAttribute("href"), "/now");
+  assert.equal(await directory.getByRole("link", { name: "About", exact: true }).getAttribute("href"), "/about");
+  assert.equal(await directory.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"]').count(), 0);
 
   const noJavaScriptContext = await browser.newContext({
     javaScriptEnabled: false,
@@ -1101,12 +1102,12 @@ async function driveHomePortfolio() {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const portalCard = page.locator(".portal-card").first();
-  await portalCard.scrollIntoViewIfNeeded();
-  const portalBefore = await portalCard.evaluate((element) => getComputedStyle(element).transform);
-  await portalCard.hover();
-  const portalAfter = await portalCard.evaluate((element) => getComputedStyle(element).transform);
-  assert.notEqual(portalBefore, portalAfter, "A home portal card should lift on hover");
+  const directoryLink = page.locator(".directory-link").first();
+  await directoryLink.scrollIntoViewIfNeeded();
+  const directoryBefore = await directoryLink.evaluate((element) => getComputedStyle(element).transform);
+  await directoryLink.hover();
+  const directoryAfter = await directoryLink.evaluate((element) => getComputedStyle(element).transform);
+  assert.notEqual(directoryBefore, directoryAfter, "A home directory link should lift on hover");
   const resumeFrameWidth = await assertResumeFrame("/resume", "Resume | snicol.com");
   const aboutFrameWidth = await assertResumeFrame("/about", "About | snicol.com");
   assert.equal(aboutFrameWidth, resumeFrameWidth, "About and Resume should share the frame width");

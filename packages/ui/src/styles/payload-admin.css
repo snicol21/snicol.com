@@ -184,8 +184,7 @@ html:root {
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible,
-  .snicol-cms-shell [class~="table"] tbody tr:focus-within {
+  textarea:focus-visible {
     outline: var(--accessibility-outline);
     outline-offset: var(--accessibility-outline-offset);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
@@ -771,10 +770,6 @@ html:root {
       flex: 0 1 auto;
     }
 
-    .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) {
-      padding-bottom: 9rem;
-    }
-
     .snicol-cms-shell [class~="collection-list__list-selection"] {
       position: static;
       bottom: auto;
@@ -786,7 +781,7 @@ html:root {
       padding: 0;
     }
 
-    /* Pin the bar to the list column. At 640 and below the frame inset is 16px. */
+    /* Pin the bar to the list column. A clear background leaves the footer hills visible. */
     .snicol-cms-shell [class~="collection-list__list-selection"]:has([class~="list-selection"]) {
       position: fixed;
       z-index: 10;
@@ -797,6 +792,7 @@ html:root {
       max-width: none;
       padding-top: 8px;
       padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      background: transparent;
     }
 
     .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection"],
@@ -954,12 +950,18 @@ html:root {
     border-radius: var(--snicol-radius-md);
   }
 
-  .snicol-cms-portal [class~="payload__modal-container"] [class~="confirmation-modal__wrapper"],
-  .snicol-cms-portal [class~="payload__modal-container"] [class~="confirmation-modal__content"] {
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="confirmation-modal__wrapper"] {
     background: var(--card);
     color: var(--card-foreground);
     border: 1px solid var(--border);
     border-radius: 0.75rem;
+  }
+
+  /* Payload draws a second border around the heading and the body. The wrapper is the dialog edge. */
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="confirmation-modal__content"] {
+    background: transparent;
+    color: var(--card-foreground);
+    border: 0;
   }
 
   .snicol-cms-portal [class~="toolbar-popup__dropdown-items"] {
@@ -983,6 +985,13 @@ html:root {
   /* Payload's collections widget pads 6px past the title. */
   .snicol-cms-shell [class~="collections"] {
     margin-inline: -6px;
+  }
+
+  /* The page header clears the intro margin, so the cards sit on the description at 500. */
+  @media (max-width: 500px) {
+    .snicol-cms-shell [class~="collections"] {
+      margin-top: var(--snicol-space-6);
+    }
   }
 
   /*
@@ -1017,10 +1026,57 @@ html:root {
     white-space: nowrap;
   }
 
+  /* The editor header link needs a 44px target. The same rule on a list cell stretches the row. */
   @media (max-width: 40rem) {
-    .snicol-cms-shell .snicol-cms-view-post {
+    .snicol-cms-shell [data-snicol-page-header] .snicol-cms-view-post {
       margin-block: -12px 0;
       padding-block: 12px;
+    }
+  }
+
+  /* Payload's drawer gutter has no padding, so the list sits on the left edge. */
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="drawer__content-children"] {
+    box-sizing: border-box;
+    padding-inline: var(--snicol-space-6);
+  }
+
+  /* Below 1024px Payload shifts the list table by the gutter and lets it scroll sideways. */
+  @media (max-width: 1024px) {
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] {
+      position: static;
+      left: auto;
+      width: 100%;
+      max-width: 100%;
+      padding-left: 0;
+      overflow-x: hidden;
+    }
+  }
+
+  @media (max-width: 500px) {
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="search-bar"] {
+      max-width: 100%;
+    }
+
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] table,
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] thead,
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] tbody {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] tr {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] th,
+    .snicol-cms-portal [class~="payload__modal-container"] [class~="collection-list"] [class~="table"] td {
+      min-width: 0;
+      max-width: 100%;
     }
   }
 

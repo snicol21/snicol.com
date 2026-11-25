@@ -23,9 +23,39 @@ import { NoListResults } from "@payloadcms/ui/elements/NoListResults";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
-import { Fragment, useEffect, useMemo, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
 
 const baseClass = "collection-list";
+
+function isRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function rowTitle(row: Record<string, unknown>, field: string): string {
+  const value = row[field];
+  if (typeof value === "string" && value.trim().length > 0) return value.trim();
+  for (const key of ["filename", "title", "name", "email"]) {
+    const fallback = row[key];
+    if (typeof fallback === "string" && fallback.trim().length > 0) return fallback.trim();
+  }
+  return "row";
+}
+
+function RowSelectNames({ field }: { readonly field: string }) {
+  const { data } = useListQuery();
+  useLayoutEffect(() => {
+    const docs = data?.docs ?? [];
+    for (const row of document.querySelectorAll(".collection-list tbody tr")) {
+      if (!(row instanceof HTMLTableRowElement)) continue;
+      const input = row.querySelector(".cell-_select input");
+      if (!(input instanceof HTMLInputElement)) continue;
+      const doc = docs.find((item) => isRow(item) && String(item.id) === row.dataset.id);
+      const title = isRow(doc) ? rowTitle(doc, field) : "row";
+      input.setAttribute("aria-label", `Select ${title}`);
+    }
+  });
+  return null;
+}
 
 function textOf(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim().length > 0) return value;
@@ -155,7 +185,10 @@ export function CmsCollectionList(props: ListViewClientProps) {
               {BeforeListTable}
               {docs.length > 0 ? (
                 <div className={`${baseClass}__tables`}>
-                  <RelationshipProvider>{Table}</RelationshipProvider>
+                  <RelationshipProvider>
+                    {Table}
+                    <RowSelectNames field={collectionConfig?.admin?.useAsTitle ?? "id"} />
+                  </RelationshipProvider>
                 </div>
               ) : (
                 <NoListResults

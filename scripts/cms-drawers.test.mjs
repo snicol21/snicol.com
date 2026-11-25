@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, scryptSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -90,14 +90,39 @@ function ensureEnv() {
   if (!process.env.SNICOL_AUTH_SECRET) {
     process.env.SNICOL_AUTH_SECRET = existing.SNICOL_AUTH_SECRET ?? randomBytes(32).toString("hex");
   }
+  if (!process.env.SNICOL_AUTH_PASSWORD_HASH) {
+    const salt = Buffer.from("snicol-drawer-ok");
+    const digest = scryptSync("throwaway-local-only", salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+    process.env.SNICOL_AUTH_PASSWORD_HASH = [
+      "snicol-scrypt-v1",
+      16384,
+      8,
+      1,
+      32,
+      salt.toString("base64url"),
+      digest.toString("base64url"),
+    ].join("$");
+  }
   if (!existsSync(contentEnv)) {
     writeFileSync(
       contentEnv,
-      `DATABASE_URL=${process.env.DATABASE_URL}\nDATABASE_URL_UNPOOLED=${process.env.DATABASE_URL}\nPAYLOAD_SECRET=${process.env.PAYLOAD_SECRET}\nSNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`,
+      [
+        `DATABASE_URL=${process.env.DATABASE_URL}`,
+        `DATABASE_URL_UNPOOLED=${process.env.DATABASE_URL}`,
+        `PAYLOAD_SECRET=${process.env.PAYLOAD_SECRET}`,
+        `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}`,
+        `SNICOL_AUTH_PASSWORD_HASH=${process.env.SNICOL_AUTH_PASSWORD_HASH.replaceAll("$", "\\$")}`,
+        "",
+      ].join("\n"),
     );
   }
   const homeEnv = resolve(root, "apps/home/.env.local");
-  if (!existsSync(homeEnv)) writeFileSync(homeEnv, `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`);
+  if (!existsSync(homeEnv)) {
+    writeFileSync(
+      homeEnv,
+      `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\nSNICOL_AUTH_PASSWORD_HASH=${process.env.SNICOL_AUTH_PASSWORD_HASH.replaceAll("$", "\\$")}\n`,
+    );
+  }
 }
 
 function signSession(secretHex, nowMs) {
@@ -164,6 +189,14 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       const context = await browser.newContext();
       await context.addCookies([{ name: "snicol_session", value: token, url: origin, httpOnly: true, sameSite: "Lax" }]);
       const page = await context.newPage({ viewport: { width: 1280, height: 900 } });
+      await page.goto(new URL("/cms/collections/posts", origin).href, { waitUntil: "networkidle" });
+      const selectNames = await page.locator("tbody .cell-_select input").evaluateAll((inputs) =>
+        inputs.map((input) => input.getAttribute("aria-label")),
+      );
+      assert.ok(selectNames.length > 0, "posts list has no row checkboxes");
+      for (const label of selectNames) {
+        assert.match(label ?? "", /^Select \S/, `row checkbox name ${label}`);
+      }
       await page.goto(new URL(`/cms/collections/posts/${postId}`, origin).href, { waitUntil: "networkidle" });
       const pageHeaders = await page.locator("[data-snicol-page-header]").count();
       assert.equal(pageHeaders, 1, `edit page headers ${pageHeaders}`);
@@ -204,9 +237,59 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       const headerBottom = titleBox.y + titleBox.height;
       const searchBox = await search.boundingBox();
       assert.ok(searchBox && searchBox.y >= headerBottom - 1, `search y ${searchBox?.y} vs header ${headerBottom}`);
-      console.log(
-        `list drawer title=Media close=${Math.round(closeBox.width)}x${Math.round(closeBox.height)} search y=${searchBox.y.toFixed(1)}`,
+      const drawerFit = await page.evaluate(() => {
+        const content = document.querySelector(".drawer__content-children");
+        const search = document.querySelector(".drawer__content .search-bar");
+        const filters = [...document.querySelectorAll(".drawer__content button")].find((node) =>
+          node.textContent?.includes("Filters"),
+        );
+        const table = document.querySelector(".drawer__content .table");
+        const edge = content instanceof HTMLElement ? content.getBoundingClientRect() : null;
+        const right = (node) => (node instanceof HTMLElement ? node.getBoundingClientRect().right : null);
+        return {
+          padLeft: content instanceof HTMLElement ? Number.parseFloat(getComputedStyle(content).paddingLeft) : 0,
+          searchRight: right(search),
+          filtersRight: right(filters ?? null),
+          edgeLeft: edge?.left ?? null,
+          edgeRight: edge?.right ?? null,
+          tableScroll: table instanceof HTMLElement ? table.scrollWidth - table.clientWidth : null,
+        };
+      });
+      assert.ok(drawerFit.padLeft >= 16, `drawer padding ${drawerFit.padLeft}`);
+      assert.ok(
+        drawerFit.searchRight !== null && drawerFit.edgeRight !== null && drawerFit.searchRight <= drawerFit.edgeRight + 1,
+        `search clips ${drawerFit.searchRight} past ${drawerFit.edgeRight}`,
       );
+      console.log(
+        `list drawer title=Media close=${Math.round(closeBox.width)}x${Math.round(closeBox.height)} search y=${searchBox.y.toFixed(1)} pad=${drawerFit.padLeft}`,
+      );
+      await page.setViewportSize({ width: 500, height: 900 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = "dark";
+      });
+      const narrowDrawer = await page.evaluate(() => {
+        const content = document.querySelector(".drawer__content");
+        const search = document.querySelector(".drawer__content .search-bar");
+        const filters = [...document.querySelectorAll(".drawer__content button")].find((node) =>
+          node.textContent?.includes("Filters"),
+        );
+        const table = document.querySelector(".drawer__content .table");
+        const edge = content instanceof HTMLElement ? content.getBoundingClientRect().right : null;
+        const right = (node) => (node instanceof HTMLElement ? node.getBoundingClientRect().right : null);
+        return {
+          edge,
+          search: right(search),
+          filters: right(filters ?? null),
+          tableScroll: table instanceof HTMLElement ? table.scrollWidth - table.clientWidth : null,
+        };
+      });
+      assert.ok(narrowDrawer.search !== null && narrowDrawer.edge !== null && narrowDrawer.search <= narrowDrawer.edge + 1, `search clips at 500 ${JSON.stringify(narrowDrawer)}`);
+      assert.ok(narrowDrawer.filters !== null && narrowDrawer.edge !== null && narrowDrawer.filters <= narrowDrawer.edge + 1, `filters clip at 500 ${JSON.stringify(narrowDrawer)}`);
+      assert.ok((narrowDrawer.tableScroll ?? 1) <= 1, `drawer table scrolls ${narrowDrawer.tableScroll}`);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = "light";
+      });
       await close.click();
       await listDialog.waitFor({ state: "hidden" });
 
@@ -248,6 +331,43 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
         assert.equal(columns.title, expected, `${width} dashboard title x ${columns.title}`);
         console.log(`collections ${width} x=${columns.collections}`);
       }
+
+      const signedOut = await browser.newContext();
+      const signedOutPage = await signedOut.newPage({ viewport: { width: 1280, height: 900 } });
+      async function signIn() {
+        await signedOut.addCookies([
+          { name: "snicol_session", value: token, url: origin, httpOnly: true, sameSite: "Lax" },
+          { name: "payload-token", value: "throwaway-payload-session", url: origin, httpOnly: true, sameSite: "Lax" },
+        ]);
+      }
+      async function expectSignedOut(entry) {
+        const names = (await signedOut.cookies(origin)).map((item) => item.name);
+        assert.equal(names.includes("snicol_session"), false, `${entry} left ${names.join(",")}`);
+        assert.equal(names.includes("payload-token"), false, `${entry} left payload-token`);
+        for (const path of ["/cms", "/admin"]) {
+          const response = await signedOutPage.request.get(new URL(path, origin).href, { maxRedirects: 0 });
+          const location = response.headers().location ?? "";
+          assert.equal(response.status(), 307, `${entry} ${path} returned ${response.status()} ${location}`);
+          assert.equal(new URL(location, origin).pathname, "/login", `${entry} ${path} location ${location}`);
+        }
+        await signedOutPage.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+        await signedOutPage.getByRole("button", { name: "Open menu" }).click();
+        await signedOutPage.getByRole("link", { name: "Sign in" }).waitFor();
+        assert.equal(await signedOutPage.getByRole("button", { name: "Sign out" }).count(), 0, `${entry} menu still signed in`);
+      }
+      await signIn();
+      const signedInAdmin = await signedOutPage.request.get(new URL("/admin", origin).href, { maxRedirects: 0 });
+      assert.equal(signedInAdmin.status(), 200, `signed-in /admin returned ${signedInAdmin.status()}`);
+      await signedOutPage.goto(new URL("/cms", origin).href, { waitUntil: "networkidle" });
+      await signedOutPage.getByRole("button", { name: "Open menu" }).click();
+      await signedOutPage.getByRole("button", { name: "Sign out" }).click();
+      await signedOutPage.waitForURL((url) => url.pathname === "/login");
+      await expectSignedOut("menu");
+      await signIn();
+      await signedOutPage.goto(new URL("/cms/logout", origin).href, { waitUntil: "networkidle" });
+      await signedOutPage.waitForURL((url) => url.pathname === "/login");
+      await expectSignedOut("cms logout");
+      await signedOut.close();
     } finally {
       await browser.close();
     }

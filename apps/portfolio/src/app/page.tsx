@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { pageHeaderLabel } from "@snicol/ui/site-routes";
 import { Image } from "@/components/site-image";
 import { Card } from "@snicol/ui/components/ui/card";
 import { Separator } from "@snicol/ui/components/ui/separator";
@@ -19,7 +20,7 @@ export default function Portfolio() {
     <main className="portfolio-shell">
       <header className="portfolio-header">
         <SitePageHeader
-          label="Portfolio"
+          label={pageHeaderLabel("/portfolio")}
           subtitle={
             <p className="lede">
               A small selection of digital products and systems shaped around

@@ -1,5 +1,5 @@
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { siteContacts } from "@snicol/ui/site-routes";
+import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
@@ -169,7 +169,7 @@ export default function ResumePage() {
             </a>
           </Button>
         }
-        label="Resume"
+        label={pageHeaderLabel("/resume")}
         subtitle={<p className="resume-tagline">{tagline}</p>}
         title="Spencer Nicol"
       />

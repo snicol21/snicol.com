@@ -292,6 +292,13 @@ body {
   line-height: var(--snicol-line-height-relaxed);
 }
 
+/* `.blog p` clears this margin. At 500 the title and the excerpt need the gap back. */
+@media (max-width: 500px) {
+  .blog .post-hero-summary {
+    margin-top: var(--snicol-space-6);
+  }
+}
+
 .post-hero-cue {
   display: inline-flex;
   align-items: center;

@@ -48,6 +48,9 @@ export default buildConfig({
         account: {
           Component: "/admin/account#CmsAccountView",
         },
+        logout: {
+          Component: "/admin/sign-out#CmsLogoutView",
+        },
       },
       graphics: {
         Icon: "/admin/graphics#CmsIcon",

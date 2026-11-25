@@ -235,6 +235,7 @@ test("payload internals are only these attribute selectors", () => {
     "doc-header__after-header",
     "doc-header__title",
     "drawer__content",
+    "drawer__content-children",
     "drawer__header__close",
     "field-label",
     "fixed-toolbar",

@@ -117,6 +117,16 @@ const fixture = `<!doctype html>
         { name: "sub", label: "Sub", value: "spencer" },
         { name: "roles", label: "Roles", value: "Admin" },
       ])}
+      <div class="snicol-cms-portal">
+        <div class="payload__modal-container">
+          <div class="confirmation-modal__wrapper" id="delete-wrap">
+            <div class="confirmation-modal__content" id="delete-copy">
+              <h2>Confirm deletion</h2>
+              <p>You are about to delete 1 Post</p>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="table" id="editor-table">
         <table>
           <tbody><tr><td class="cell-name">Editor table</td><td class="cell-value">stays a table</td></tr></tbody>
@@ -401,6 +411,16 @@ test("collection lists keep the controls above the header at every checked width
             assert.equal(hit.hit, true, `${theme} ${width} ${name} sort hit target`);
           }
         }
+        if (theme === "light" && width === 1280) {
+          const dialog = await page.evaluate(() => {
+            const content = document.getElementById("delete-copy");
+            const wrapper = document.getElementById("delete-wrap");
+            const border = (node) => (node instanceof HTMLElement ? getComputedStyle(node).borderTopWidth : "missing");
+            return { content: border(content), wrapper: border(wrapper) };
+          });
+          assert.equal(dialog.content, "0px", `delete copy border ${dialog.content}`);
+          assert.equal(dialog.wrapper, "1px", `delete wrapper border ${dialog.wrapper}`);
+        }
         if (width <= 640) {
           assert.equal(measured.postsDisplay, "block", `${theme} ${width} list table`);
           assert.equal(measured.editorDisplay, "table", `${theme} ${width} editor table`);
@@ -444,6 +464,11 @@ test("collection lists keep the controls above the header at every checked width
             measured.scrollWidth <= measured.clientWidth + 1,
             `${theme} ${width} scroll ${measured.scrollWidth} vs ${measured.clientWidth}`,
           );
+          const rowOutline = await page.evaluate(() => {
+            const row = document.querySelector("#posts tbody tr");
+            return row instanceof HTMLElement ? getComputedStyle(row).outlineStyle : "missing";
+          });
+          assert.equal(rowOutline, "none", `${theme} ${width} selected row outline ${rowOutline}`);
         } else {
           assert.equal(measured.postsDisplay, "table", `${theme} ${width} list table`);
         }
@@ -548,6 +573,16 @@ test("an empty selection bar is not pinned and the footer gap stays 24px", async
           });
           assert.equal(pinned.position, "fixed", `${engine.name} ${width} selected bar`);
           assert.equal(pinned.inView, true, `${engine.name} ${width} selected bar in view`);
+          const chrome = await page.evaluate(() => {
+            const list = document.querySelector(".collection-list");
+            const bar = document.getElementById("bar");
+            return {
+              pad: list instanceof HTMLElement ? getComputedStyle(list).paddingBottom : "missing",
+              background: bar instanceof HTMLElement ? getComputedStyle(bar).backgroundColor : "missing",
+            };
+          });
+          assert.equal(chrome.pad, "0px", `${engine.name} ${width} selection gap ${chrome.pad}`);
+          assert.equal(chrome.background, "rgba(0, 0, 0, 0)", `${engine.name} ${width} bar background ${chrome.background}`);
         }
       } finally {
         await browser.close();

@@ -12,5 +12,5 @@ export const metadata = siteMetadata.sitePageMetadata("Journal", {
 
 export default async function JournalPage() {
   await requireVerifiedSession("/journal");
-  return <PrivatePlaceholder title="Journal" copy="Journal is not here yet." />;
+  return <PrivatePlaceholder copy="Journal is not here yet." path="/journal" title="Journal" />;
 }

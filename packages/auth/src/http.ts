@@ -113,13 +113,23 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
   };
 }
 
+/** Payload's default token cookie. Clearing it here keeps one sign-out for both sessions. */
+const payloadTokenCookie = "payload-token";
+
+function clearPayloadSessionCookie(): string {
+  const parts = [`${payloadTokenCookie}=`, "Max-Age=0", "Path=/", "HttpOnly", "SameSite=Lax"];
+  if (process.env.NODE_ENV === "production") parts.push("Secure");
+  return parts.join("; ");
+}
+
 export function logoutResponse(request: Request): Response {
   const location = new URL("/login", request.url);
+  const headers = new Headers();
+  headers.set("Location", `${location.pathname}${location.search}`);
+  headers.append("Set-Cookie", serializeSessionCookie(clearSessionCookie()));
+  headers.append("Set-Cookie", clearPayloadSessionCookie());
   return new Response(null, {
     status: 303,
-    headers: {
-      Location: `${location.pathname}${location.search}`,
-      "Set-Cookie": serializeSessionCookie(clearSessionCookie()),
-    },
+    headers,
   });
 }

@@ -1,5 +1,5 @@
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { siteContacts } from "@snicol/ui/site-routes";
+import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
@@ -71,7 +71,7 @@ export default function AboutPage() {
     <main className="resume about-page">
       <SitePageHeader
         className="resume-header"
-        label="About"
+        label={pageHeaderLabel("/about")}
         subtitle={
           <p className="lede">
             Software engineer with an eye for design and a passion for automation.

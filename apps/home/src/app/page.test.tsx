@@ -233,7 +233,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-mark img\s*\{[^}]*object-fit:\s*cover/);
   assert.match(css, /\.directory-mark img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
   assert.match(css, /\.directory-mark\[data-crop="about"\] img\s*\{[^}]*object-position:\s*center 28%/);
-  assert.match(css, /\.directory-mark\[data-fallback\]\s*\{[^}]*background:\s*var\(--secondary\)/);
+  assert.match(css, /\.directory-mark\[data-fallback\]\s*\{[^}]*background:\s*var\(--brand\)/);
   assert.match(css, /\.directory-group \+ \.directory-group\s*\{[^}]*border-top:\s*1px solid var\(--border\)/);
   assert.match(css, /\.directory-group \+ \.directory-group\s*\{[^}]*margin-top:\s*var\(--snicol-space-6\)/);
   assert.match(css, /\.directory-group \+ \.directory-group\s*\{[^}]*padding-top:\s*var\(--snicol-space-3\)/);
@@ -276,16 +276,21 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
     menuPageGroups(true, ["Home", "Sign out"]),
   );
   const writing = rendered.find((group) => group.label === "Writing");
-  const admin = rendered.find((group) => group.label === "Admin");
+  const account = rendered.find((group) => group.label === "Account");
+  const cms = rendered.find((group) => group.label === "CMS");
   assert.deepEqual(
     writing?.items.map((item) => item.label),
     ["Blog", "Notes", "Journal"],
   );
   assert.deepEqual(
-    admin?.items.map((item) => item.label),
-    ["CMS", "Admin"],
+    account?.items.map((item) => item.label),
+    ["Sign in", "Admin"],
   );
-  assert.equal(rendered.some((group) => group.label === "Account"), false);
+  assert.deepEqual(
+    cms?.items.map((item) => item.label),
+    ["CMS"],
+  );
+  assert.equal(rendered.some((group) => group.label === "Main"), false);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);
   assert.equal(document.querySelector('a[href="/blog"] .directory-hint'), null);
   assert.equal(document.querySelector('a[href="/admin"] .directory-hint'), null);

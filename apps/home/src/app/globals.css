@@ -235,7 +235,7 @@ body {
 
 .directory-mark[data-fallback] {
   display: grid;
-  background: var(--secondary);
+  background: var(--brand);
 }
 
 .directory-mark[data-fallback] svg {

@@ -77,32 +77,28 @@ type MenuSignOut = {
 };
 
 type PublicMenuGroup = {
-  readonly id: "main" | "writing" | "work";
-  readonly label: "Main" | "Writing" | "Work";
+  readonly id: "writing" | "work" | "about";
+  readonly label: "Writing" | "Work" | "About me";
   readonly items: readonly (MenuSectionLink | MenuPageLink)[];
 };
 
-type AdminMenuGroup = {
-  readonly id: "admin";
-  readonly label: "Admin";
+type AccountMenuGroup = {
+  readonly id: "account";
+  readonly label: "Account";
   readonly items: readonly (SignedInPageLink | MenuSignOut)[];
 };
 
-export type SiteMenuGroup = PublicMenuGroup | AdminMenuGroup;
+type CmsMenuGroup = {
+  readonly id: "cms";
+  readonly label: "CMS";
+  readonly items: readonly SignedInPageLink[];
+};
+
+export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup | CmsMenuGroup;
 export type SiteMenuItem = MenuSectionLink | MenuPageLink | MenuSignOut;
 
 /** One menu for every app. Private rows stay out until the session is known. */
 const publicMenuGroups = [
-  {
-    id: "main",
-    label: "Main",
-    items: [
-      { kind: "section", id: "home", label: "Home", path: "/" },
-      { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
-      { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
-      { kind: "page", audience: "public", id: "resume", label: "Resume", path: "/resume" },
-    ],
-  },
   {
     id: "writing",
     label: "Writing",
@@ -120,23 +116,35 @@ const publicMenuGroups = [
       { kind: "section", id: "design", label: "Design", path: "/design" },
     ],
   },
+  {
+    id: "about",
+    label: "About me",
+    items: [
+      { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
+      { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
+      { kind: "page", audience: "public", id: "resume", label: "Resume", path: "/resume" },
+    ],
+  },
 ] as const satisfies readonly PublicMenuGroup[];
 
-function adminMenuGroup(group: AdminMenuGroup): AdminMenuGroup {
-  return group;
-}
+const signedInMenuGroups = [
+  {
+    id: "account",
+    label: "Account",
+    items: [
+      { kind: "page", audience: "signed-in", id: "login", label: "Sign in", path: "/login" },
+      { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
+      { kind: "sign-out", label: "Sign out", action: "/logout" },
+    ],
+  },
+  {
+    id: "cms",
+    label: "CMS",
+    items: [{ kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" }],
+  },
+] as const satisfies readonly (AccountMenuGroup | CmsMenuGroup)[];
 
-const signedInMenuGroup = adminMenuGroup({
-  id: "admin",
-  label: "Admin",
-  items: [
-    { kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" },
-    { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
-    { kind: "sign-out", label: "Sign out", action: "/logout" },
-  ],
-});
-
-export const siteMenuGroups = [...publicMenuGroups, signedInMenuGroup] as const;
+export const siteMenuGroups = [...publicMenuGroups, ...signedInMenuGroups] as const;
 
 export type VisibleMenuGroup = {
   readonly id: (typeof siteMenuGroups)[number]["id"];

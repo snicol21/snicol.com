@@ -69,22 +69,23 @@ test("the grouped menu keeps public rows in order and omits private rows until s
       items: group.items.map((item) => item.label),
     }));
   assert.deepEqual(labels(false), [
-    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
     { label: "Writing", items: ["Blog"] },
     { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
   ]);
   assert.deepEqual(labels(true), [
-    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
     { label: "Writing", items: ["Blog", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design"] },
-    { label: "Admin", items: ["CMS", "Admin", "Sign out"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Sign in", "Admin", "Sign out"] },
+    { label: "CMS", items: ["CMS"] },
   ]);
   const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
-  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
+  for (const token of ["/notes", "/journal", "/cms", "/admin", "/login", "Sign out", "Account"]) {
     assert.equal(signedOut.includes(token), false, token);
   }
-  const signOut = visibleSiteMenuGroups(true).at(-1)?.items.at(-1);
-  assert.deepEqual(signOut, { kind: "sign-out", label: "Sign out", action: "/logout" });
+  const account = visibleSiteMenuGroups(true).find((group) => group.label === "Account");
+  assert.deepEqual(account?.items.at(-1), { kind: "sign-out", label: "Sign out", action: "/logout" });
 });
 
 test("section links follow the active section, and page links follow the pathname", () => {

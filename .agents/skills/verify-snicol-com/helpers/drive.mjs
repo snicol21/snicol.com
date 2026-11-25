@@ -191,13 +191,12 @@ async function assertFooterBlogLink() {
     nodes.map((node) => [node.textContent.trim(), node.getAttribute("href")]),
   );
   assert.deepEqual(links, [
-    ["Home", "/"],
-    ["About", "/about"],
-    ["Now", "/now"],
-    ["Resume", "/resume"],
     ["Blog", "/blog"],
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
+    ["About", "/about"],
+    ["Now", "/now"],
+    ["Resume", "/resume"],
   ]);
 }
 
@@ -981,7 +980,6 @@ async function driveHomePortfolio() {
   assert.equal(await menuButton.getAttribute("aria-expanded"), "true");
   assert.equal(await menu.getAttribute("id"), menuId);
   for (const [label, path] of [
-    ["Home", "/"],
     ["Portfolio", "/portfolio"],
     ["Blog", "/blog"],
     ["Design", "/design"],
@@ -999,12 +997,12 @@ async function driveHomePortfolio() {
     })),
   );
   assert.deepEqual(groups, [
-    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
     { label: "Writing", items: ["Blog"] },
     { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
   ]);
   assert.equal(await menu.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"], button').count(), 0);
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Home");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Blog");
   await page.keyboard.press("Escape");
   assert.equal(await menuButton.getAttribute("aria-expanded"), "false");
   assert.equal(
@@ -1464,7 +1462,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Home", "About", "Now", "Resume", "Blog", "Portfolio", "Design", "Sign in"]);
+    assert.deepEqual(labels, ["Blog", "Portfolio", "Design", "About", "Now", "Resume", "Sign in"]);
     const groups = await menu.getByRole("group").evaluateAll((nodes) =>
       nodes.map((node) => ({
         label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
@@ -1472,9 +1470,9 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
       })),
     );
     assert.deepEqual(groups, [
-      { label: "Main", items: ["Home", "About", "Now", "Resume"] },
       { label: "Writing", items: ["Blog"] },
       { label: "Work", items: ["Portfolio", "Design"] },
+      { label: "About me", items: ["About", "Now", "Resume"] },
     ]);
     assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
     const currentRoutes = menu.locator('[aria-current="page"]');

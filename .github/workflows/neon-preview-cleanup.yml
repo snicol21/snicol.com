@@ -22,6 +22,7 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          case "$HEAD_REF" in *[!A-Za-z0-9._/-]*) echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;; esac
           branch="preview/${HEAD_REF}"
           case "$branch" in
             preview/*) ;;
@@ -30,10 +31,6 @@ jobs:
               exit 0
               ;;
           esac
-          if [ "$branch" = "main" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           echo "run=true" >> "$GITHUB_OUTPUT"
           echo "branch=${branch}" >> "$GITHUB_OUTPUT"
 

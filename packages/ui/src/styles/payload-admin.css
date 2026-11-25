@@ -13,9 +13,40 @@ html:root {
   font-size: 100%;
 }
 
-/* The public page's 6.5rem gap ends before the hills. This keeps the admin below the scene. */
+/* The public page's 6.5rem gap ends before the hills. This keeps the admin below the scene.
+   The shell does not stretch to the viewport, so the footer sits the blog's gap below the content. */
+.snicol-cms-shell .site-shell {
+  min-height: 0;
+}
+
+.snicol-cms-shell {
+  --spacing-view-bottom: 0px;
+}
+
+.snicol-cms-shell .site-shell-main,
+.snicol-cms-shell .site-shell-main > .site-frame {
+  flex-grow: 0;
+}
+
 .snicol-cms-shell .site-shell-main {
   padding-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
+  padding-bottom: var(--snicol-space-8);
+}
+
+@media (max-width: 40rem) {
+  .snicol-cms-shell .site-shell-main {
+    padding-bottom: var(--snicol-space-6);
+  }
+}
+
+/* Payload's template is min-height 100vh. snicol-cms-document is the wrapper we own. */
+.snicol-cms-shell .snicol-cms-document [class~="template-default"] {
+  min-height: 0;
+}
+
+.snicol-cms-shell .site-shell-route:focus-visible,
+.snicol-cms-shell .site-shell-icon-button:focus-visible {
+  border-color: var(--ring);
 }
 
 @layer payload {
@@ -26,7 +57,7 @@ html:root {
 
     --theme-bg: var(--background);
     --theme-text: var(--foreground);
-    --theme-input-bg: var(--card);
+    --theme-input-bg: var(--background);
     --theme-overlay: color-mix(in srgb, var(--background) 72%, transparent);
     --theme-border-color: var(--border);
 
@@ -112,20 +143,31 @@ html:root {
     --theme-error-900: var(--foreground);
     --theme-error-950: var(--foreground);
 
-    --style-radius-s: var(--snicol-radius-sm);
-    --style-radius-m: var(--snicol-radius-md);
+    --style-radius-s: var(--snicol-radius-md);
+    --style-radius-m: 0.75rem;
     --style-radius-l: var(--snicol-radius-lg);
     --accessibility-outline: 2px solid var(--ring);
-    --accessibility-outline-offset: 2px;
+    --accessibility-outline-offset: 3px;
   }
 
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  .snicol-cms-shell [class~="table"] tbody tr:focus-within {
     outline: var(--accessibility-outline);
     outline-offset: var(--accessibility-outline-offset);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  .snicol-cms-shell [class~="rs__control"]:focus-within,
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="rs__control"]:focus-within {
+    border-color: var(--ring);
   }
 
   .snicol-cms-icon {
@@ -211,16 +253,497 @@ html:root {
   /*
     DefaultTemplate always paints its own header and hamburger. The Nav slot
     replaces the left nav, and no documented slot removes those two nodes.
-    The list title is also a header, so this reaches only the first header in
-    the template wrap. Document controls stick to the viewport top, under the
-    site bar, and no slot moves them.
+    The hide is anchored on the document wrapper we own, so an extra element
+    between the frame and the template cannot bring the header back.
+    Document controls stick to the viewport top, under the site bar.
   */
-  .snicol-cms-shell .site-frame > div > div > div:last-child > header:first-child,
-  .snicol-cms-shell .site-frame [id="nav-toggler"] {
+  .snicol-cms-shell .snicol-cms-document [class~="app-header"],
+  .snicol-cms-shell .snicol-cms-document [id="nav-toggler"] {
     display: none;
   }
 
   .snicol-cms-shell .site-frame [class~="doc-controls"] {
     top: var(--snicol-bar-height);
+    max-width: 100%;
+    background: var(--background);
+  }
+
+  .snicol-cms-shell .site-frame [class~="doc-controls"]::before {
+    background: var(--background);
+    opacity: 1;
+  }
+
+  .snicol-cms-shell .site-frame [class~="doc-controls"]::after {
+    backdrop-filter: none;
+  }
+
+  .snicol-cms-shell [class~="doc-controls__wrapper"],
+  .snicol-cms-shell [class~="doc-controls__content"],
+  .snicol-cms-shell [class~="doc-controls__meta"],
+  .snicol-cms-shell [class~="doc-controls__controls"] {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .snicol-cms-shell [class~="doc-controls__meta"],
+  .snicol-cms-shell [class~="doc-controls__controls"] {
+    flex-wrap: wrap;
+  }
+
+  .snicol-cms-shell [class~="doc-controls__content"] {
+    overflow: hidden;
+  }
+
+  .snicol-cms-shell [class~="doc-controls__label"],
+  .snicol-cms-shell [class~="doc-controls__value"] {
+    white-space: normal;
+  }
+
+  .snicol-cms-shell [class~="doc-controls__label"] {
+    color: var(--muted-foreground);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-medium);
+  }
+
+  .snicol-cms-shell [class~="doc-controls__divider"] {
+    background: var(--border);
+  }
+
+  /* The settings rule draws a divider wider than the field, which widens the page. */
+  .snicol-cms-shell [class~="payload-settings"]::before,
+  .snicol-cms-shell [class~="payload-settings"]::after {
+    width: 100%;
+    left: 0;
+  }
+
+  /* Button metrics live on the control. :root elevations also color body text. */
+  .snicol-cms-shell [class~="btn"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn"] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    padding: var(--snicol-space-2) var(--snicol-space-4);
+    border-radius: var(--snicol-radius-md);
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-medium);
+    line-height: calc(var(--snicol-text-base) + var(--snicol-space-1));
+  }
+
+  .snicol-cms-shell [class~="btn--style-primary"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-primary"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-primary"] {
+    --color: var(--primary-foreground);
+    --bg-color: var(--primary);
+    --hover-bg: color-mix(in srgb, var(--primary) 90%, transparent);
+    --hover-color: var(--primary-foreground);
+    --btn-border: 0;
+  }
+
+  .snicol-cms-shell [class~="btn--style-secondary"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-secondary"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-secondary"] {
+    --color: var(--foreground);
+    --bg-color: var(--background);
+    --btn-border: 1px solid var(--border);
+    --hover-bg: var(--accent);
+    --hover-color: var(--accent-foreground);
+    --hover-btn-border: 1px solid var(--border);
+  }
+
+  .snicol-cms-shell [class~="btn--style-pill"],
+  .snicol-cms-shell [class~="btn--style-subtle"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-pill"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-subtle"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-pill"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-subtle"] {
+    --color: var(--secondary-foreground);
+    --bg-color: var(--secondary);
+    --hover-bg: color-mix(in srgb, var(--secondary) 80%, transparent);
+    --hover-color: var(--secondary-foreground);
+    --btn-border: 0;
+  }
+
+  .snicol-cms-shell [class~="btn--style-icon-label"],
+  .snicol-cms-shell [class~="btn--style-tab"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-icon-label"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-tab"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-icon-label"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-tab"] {
+    --color: var(--foreground);
+    --bg-color: transparent;
+    --hover-bg: var(--accent);
+    --hover-color: var(--accent-foreground);
+    --btn-border: 0;
+  }
+
+  .snicol-cms-shell [class~="btn--style-none"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-none"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-none"] {
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .snicol-cms-shell [class~="btn--icon-only"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--icon-only"],
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--icon-only"] {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: var(--snicol-radius-sm);
+  }
+
+  .snicol-cms-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  .snicol-cms-shell textarea,
+  .snicol-cms-shell select,
+  .snicol-cms-shell [class~="rs__control"],
+  .snicol-cms-shell [class~="code-editor"],
+  .snicol-cms-portal [class~="payload__modal-container"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  .snicol-cms-portal [class~="payload__modal-container"] textarea,
+  .snicol-cms-portal [class~="payload__modal-container"] select,
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="rs__control"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="code-editor"] {
+    box-sizing: border-box;
+    border: 1px solid var(--input);
+    border-radius: var(--snicol-radius-md);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: none;
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-base);
+    font-weight: var(--snicol-font-weight-medium);
+  }
+
+  .snicol-cms-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  .snicol-cms-shell select,
+  .snicol-cms-portal [class~="payload__modal-container"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  .snicol-cms-portal [class~="payload__modal-container"] select {
+    height: 2.5rem;
+    padding: 0 var(--snicol-space-3);
+    line-height: calc(var(--snicol-text-base) + var(--snicol-space-1));
+  }
+
+  .snicol-cms-shell textarea,
+  .snicol-cms-portal [class~="payload__modal-container"] textarea {
+    height: auto;
+    min-height: 2.5rem;
+    padding: var(--snicol-space-2) var(--snicol-space-3);
+  }
+
+  .snicol-cms-shell [class~="rs__control"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="rs__control"] {
+    box-sizing: border-box;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    max-height: 2.5rem;
+    padding: 0 var(--snicol-space-3);
+  }
+
+  .snicol-cms-shell [class~="code-editor"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="code-editor"] {
+    height: auto;
+    padding: 0;
+    font-family: var(--snicol-font-mono);
+    font-weight: var(--snicol-font-weight-regular);
+  }
+
+  .snicol-cms-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):focus-visible,
+  .snicol-cms-shell textarea:focus-visible,
+  .snicol-cms-shell select:focus-visible,
+  .snicol-cms-shell [class~="rs__control"]:focus-within,
+  .snicol-cms-shell [class~="btn"]:focus-visible,
+  .snicol-cms-shell [class~="toolbar-popup__button"]:focus-visible,
+  .snicol-cms-portal [class~="payload__modal-container"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):focus-visible,
+  .snicol-cms-portal [class~="payload__modal-container"] textarea:focus-visible,
+  .snicol-cms-portal [class~="payload__modal-container"] select:focus-visible,
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="rs__control"]:focus-within,
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn"]:focus-visible,
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="drawer__header__close"]:focus-visible,
+  .snicol-cms-portal [class~="popup__content"] [class~="btn"]:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+
+  .snicol-cms-shell [class~="payload-richtext-code-block"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="payload-richtext-code-block"] {
+    border: 1px solid var(--input);
+    border-radius: var(--snicol-radius-md);
+    background: var(--background);
+    box-shadow: none;
+  }
+
+  .snicol-cms-shell [class~="field-label"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="field-label"] {
+    color: var(--foreground);
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-medium);
+    line-height: calc(var(--snicol-text-base) + var(--snicol-space-1));
+    padding-bottom: var(--snicol-space-2);
+  }
+
+  .snicol-cms-shell [class~="checkbox"] [class~="field-label"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="checkbox"] [class~="field-label"] {
+    padding-bottom: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-shell a:not([class~="btn"]):hover {
+      color: var(--snicol-wordmark-accent);
+      text-decoration-line: underline;
+      text-underline-offset: 0.15em;
+    }
+
+    .snicol-cms-shell .site-shell-bar a:hover,
+    .snicol-cms-shell .site-shell-menu a:hover,
+    .snicol-cms-shell .site-footer a:hover {
+      color: inherit;
+      text-decoration-line: none;
+    }
+  }
+
+  .snicol-cms-shell [class~="card"] {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-space-3);
+    padding: var(--snicol-space-6);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 0.1),
+      0 1px 2px -1px rgb(0 0 0 / 0.1);
+  }
+
+  .snicol-cms-shell [class~="table"] {
+    max-width: 100%;
+    overflow-x: hidden;
+    color: var(--foreground);
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-sm);
+  }
+
+  .snicol-cms-shell [class~="table"] table {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+
+  .snicol-cms-shell [class~="table"] th,
+  .snicol-cms-shell [class~="table"] td {
+    min-width: 0;
+    padding: var(--snicol-space-6) 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+
+  .snicol-cms-shell [class~="table"] th,
+  .snicol-cms-shell [class~="table"] th button {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .snicol-cms-shell [class~="collection-list__list-selection"],
+  .snicol-cms-shell [class~="collection-list__list-selection-actions"] {
+    max-width: 100%;
+  }
+
+  .snicol-cms-shell [class~="table"] thead {
+    color: var(--muted-foreground);
+  }
+
+  .snicol-cms-shell [class~="table"] thead th {
+    font-weight: var(--snicol-font-weight-medium);
+  }
+
+  .snicol-cms-shell [class~="table"] tr,
+  .snicol-cms-shell [class~="table"] th,
+  .snicol-cms-shell [class~="table"] td {
+    border-radius: 0;
+  }
+
+  .snicol-cms-shell [class~="table"] tbody tr {
+    background: transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-shell [class~="table"] tbody tr:hover {
+      background: var(--muted);
+    }
+  }
+
+  @media (max-width: 50rem) {
+    .snicol-cms-shell [class~="table"] th,
+    .snicol-cms-shell [class~="table"] td {
+      padding: var(--snicol-space-4) 0;
+    }
+
+    .snicol-cms-shell [class~="sort-column"] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .snicol-cms-shell [class~="sort-column__label"] {
+      flex: 1 1 100%;
+      width: auto;
+      max-width: 100%;
+      overflow: visible;
+      white-space: normal;
+    }
+  }
+
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="drawer__content"],
+  .snicol-cms-portal [class~="popup__content"] {
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-space-3);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 0.1),
+      0 1px 2px -1px rgb(0 0 0 / 0.1);
+  }
+
+  .snicol-cms-shell [class~="toolbar-popup__button"],
+  .snicol-cms-shell [class~="toolbar-popup__dropdown"] {
+    box-sizing: border-box;
+    height: var(--snicol-space-8);
+    border: 1px solid transparent;
+    border-radius: var(--snicol-radius-sm);
+    background: transparent;
+    color: var(--foreground);
+  }
+
+  .snicol-cms-shell [class~="toolbar-popup__button"] {
+    width: var(--snicol-space-8);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-shell [class~="toolbar-popup__button"]:hover,
+    .snicol-cms-shell [class~="toolbar-popup__dropdown"]:hover {
+      background: var(--muted);
+      border-color: var(--border);
+    }
+  }
+
+  .snicol-cms-shell [class~="fixed-toolbar"] {
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  .snicol-cms-shell [class~="fixed-toolbar"]::before {
+    background: var(--card);
+    opacity: 1;
+  }
+
+  .snicol-cms-shell [class~="fixed-toolbar"]::after {
+    backdrop-filter: none;
+  }
+
+  .snicol-cms-shell [class~="ContentEditable__root"],
+  .snicol-cms-shell [class~="LexicalEditorTheme__paragraph"] {
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-base);
+    color: var(--foreground);
+  }
+
+  .snicol-cms-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])[class~="search-filter__input"],
+  .snicol-cms-portal [class~="payload__modal-container"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])[class~="search-filter__input"] {
+    box-sizing: border-box;
+    height: 2.5rem;
+    min-height: 0;
+    max-height: 2.5rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 2.5rem;
+    padding-right: var(--snicol-space-3);
+  }
+
+  .snicol-cms-shell [class~="search-bar"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="search-bar"] {
+    box-sizing: border-box;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    max-height: 2.5rem;
+  }
+
+  .snicol-cms-shell [class~="inline-toolbar-popup"],
+  .snicol-cms-shell [class~="fixed-toolbar"] {
+    box-sizing: border-box;
+    max-width: 100%;
+    border: 1px solid var(--border);
+  }
+
+  .snicol-cms-shell [class~="inline-toolbar-popup"] {
+    flex-wrap: wrap;
+    overflow-x: auto;
+  }
+
+  .snicol-cms-shell [class~="inline-toolbar-popup__group"] {
+    flex-wrap: wrap;
+  }
+
+  .snicol-cms-shell [class~="slash-menu-popup"] {
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  .snicol-cms-portal [class~="payload-toast-container"] [class~="payload-toast-item"] {
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-medium);
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-radius-md);
+  }
+
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="confirmation-modal__wrapper"],
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="confirmation-modal__content"] {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
+
+  .snicol-cms-portal [class~="toolbar-popup__dropdown-items"] {
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-radius-md);
+  }
+
+  .snicol-cms-shell [class~="collection-list"] {
+    margin-bottom: 0;
+  }
+
+  /*
+    Fixed layout takes the column width from the header cell. That cell's own
+    name is heading-_select; the body cells use cell-_select. Neither is a
+    position selector.
+  */
+  .snicol-cms-shell [class~="table"] [class~="cell-_select"],
+  .snicol-cms-shell [class~="table"] [id="heading-_select"] {
+    width: 2.5rem;
+    min-width: 2.5rem;
+    max-width: 2.5rem;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .snicol-cms-shell [class~="payload-settings"] {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .snicol-cms-shell [class~="payload-settings"] [class~="btn"] {
+    margin-block: 0;
   }
 }

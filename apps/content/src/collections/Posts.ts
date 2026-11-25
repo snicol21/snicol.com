@@ -15,7 +15,7 @@ const stampPublishedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
 export const Posts: CollectionConfig = {
   slug: "posts",
   admin: {
-    defaultColumns: ["title", "slug", "publishedAt", "_status"],
+    defaultColumns: ["title", "_status", "publishedAt"],
     useAsTitle: "title",
   },
   access: {

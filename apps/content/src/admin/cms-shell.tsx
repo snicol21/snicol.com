@@ -19,6 +19,13 @@ export function CmsShell({ children }: { children?: ReactNode }) {
   const pathname = usePathname() ?? "";
   const editor = shellMode(pathname) === "editor";
 
+  useEffect(() => {
+    document.documentElement.classList.add("snicol-cms-portal");
+    return () => {
+      document.documentElement.classList.remove("snicol-cms-portal");
+    };
+  }, []);
+
   return (
     <div className="snicol-cms-shell">
       <ClosedNav />
@@ -28,7 +35,7 @@ export function CmsShell({ children }: { children?: ReactNode }) {
         pathname={pathname}
         session={{ kind: "known", signedIn: true }}
       >
-        {children}
+        <div className="snicol-cms-document">{children}</div>
       </SiteShell>
     </div>
   );

@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { pageHeaderRoutes } from "./routes.mjs";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const widths = [1280, 375];
+const publicRoutes = pageHeaderRoutes.filter((route) => route.access === "public");
+
+function read(relative) {
+  return readFileSync(resolve(root, relative), "utf8");
+}
+
+function near(actual, expected, tolerance, label) {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `${label}: expected ${expected} ± ${tolerance}, got ${actual}`,
+  );
+}
+
+for (const route of pageHeaderRoutes) {
+  const source = read(route.source);
+  assert.match(source, /<SitePageHeader[\s>/]/, `${route.path} does not mount SitePageHeader in ${route.source}`);
+}
+
+assert.match(read("apps/content/src/app/(site)/notes/page.tsx"), /PrivatePlaceholder/);
+assert.match(read("apps/content/src/app/(site)/journal/page.tsx"), /PrivatePlaceholder/);
+assert.match(read("apps/content/src/payload.config.ts"), /\/admin\/account#CmsAccountView/);
+assert.match(read("apps/content/src/payload.config.ts"), /beforeDashboard:\s*\["\/admin\/intro#CmsIntro"\]/);
+for (const collection of ["Posts.ts", "Media.ts", "Users.ts"]) {
+  const source = read(`apps/content/src/collections/${collection}`);
+  assert.match(source, /\/admin\/collection-list#CmsCollectionList/, collection);
+  assert.match(source, /\/admin\/document#CmsDocumentView/, collection);
+}
+console.log(`source mount ok (${pageHeaderRoutes.length} routes)`);
+
+const origin = process.env.HEADER_ORIGIN ?? "http://127.0.0.1:43102";
+
+async function originUp() {
+  try {
+    const response = await fetch(new URL("/", origin), { redirect: "manual" });
+    return response.status === 200;
+  } catch {
+    return false;
+  }
+}
+
+function command(bin, args) {
+  return spawnSync(bin, args, { cwd: root, stdio: "inherit", env: process.env });
+}
+
+function usePostgresBin() {
+  const rootDir = "/usr/lib/postgresql";
+  if (!existsSync(rootDir)) return;
+  const versions = readdirSync(rootDir).sort();
+  const latest = versions.at(-1);
+  if (!latest) return;
+  const bin = `${rootDir}/${latest}/bin`;
+  if (!process.env.PATH?.split(":").includes(bin)) process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
+}
+
+function ensurePostgres() {
+  if (process.env.DATABASE_URL) return;
+  usePostgresBin();
+  const port = "54329";
+  const ready = spawnSync("pg_isready", ["-h", "127.0.0.1", "-p", port], { encoding: "utf8" });
+  if (ready.status !== 0) {
+    if (spawnSync("initdb", ["--version"], { encoding: "utf8" }).status !== 0) {
+      assert.equal(command("sudo", ["apt-get", "update"]).status, 0, "apt-get update failed");
+      assert.equal(command("sudo", ["apt-get", "install", "-y", "postgresql"]).status, 0, "postgresql install failed");
+      usePostgresBin();
+    }
+    const data = "/tmp/snicol-headers-pg";
+    mkdirSync(data, { recursive: true });
+    if (!existsSync(`${data}/PG_VERSION`)) {
+      assert.equal(
+        command("initdb", ["-D", data, "-U", "payload", "--auth=trust", "--no-instructions"]).status,
+        0,
+        "initdb failed",
+      );
+    }
+    assert.equal(
+      command("pg_ctl", ["-D", data, "-l", `${data}/log`, "-o", `-p ${port} -k /tmp`, "start"]).status,
+      0,
+      "pg_ctl start failed",
+    );
+  }
+  const listed = spawnSync(
+    "psql",
+    ["-h", "127.0.0.1", "-p", port, "-U", "payload", "-d", "postgres", "-tAc", "SELECT 1 FROM pg_database WHERE datname = 'snicol_headers'"],
+    { encoding: "utf8" },
+  );
+  if (!listed.stdout?.includes("1")) {
+    assert.equal(
+      command("createdb", ["-h", "127.0.0.1", "-p", port, "-U", "payload", "snicol_headers"]).status,
+      0,
+      "createdb failed",
+    );
+  }
+  process.env.DATABASE_URL = `postgresql://payload@127.0.0.1:${port}/snicol_headers`;
+  process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
+}
+
+function ensureEnv() {
+  if (!process.env.PAYLOAD_SECRET) process.env.PAYLOAD_SECRET = randomBytes(24).toString("hex");
+  if (!process.env.SNICOL_AUTH_SECRET) process.env.SNICOL_AUTH_SECRET = randomBytes(32).toString("hex");
+  const contentEnv = resolve(root, "apps/content/.env.local");
+  if (!existsSync(contentEnv)) {
+    writeFileSync(
+      contentEnv,
+      `DATABASE_URL=${process.env.DATABASE_URL}\nDATABASE_URL_UNPOOLED=${process.env.DATABASE_URL_UNPOOLED}\nPAYLOAD_SECRET=${process.env.PAYLOAD_SECRET}\nSNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`,
+    );
+  }
+  const homeEnv = resolve(root, "apps/home/.env.local");
+  if (!existsSync(homeEnv)) {
+    writeFileSync(homeEnv, `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`);
+  }
+}
+
+async function measure(page, path, width) {
+  await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
+  const response = await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
+  assert.equal(response?.status(), 200, `${path} returned ${response?.status()} at ${width}`);
+  await page.evaluate(() => document.fonts.ready);
+  const box = await page.evaluate(() => {
+    const header = document.querySelector("[data-snicol-page-header]");
+    const label = header?.querySelector(".section-label, nav[aria-label='Breadcrumb']");
+    const title = header?.querySelector("h1");
+    const read = (element) => {
+      if (!(element instanceof HTMLElement)) return null;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        text: element.innerText.replace(/\s+/g, " ").trim(),
+        x: rect.x,
+        y: rect.y,
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
+        lineHeight: style.lineHeight,
+      };
+    };
+    return {
+      firstLine: header?.getAttribute("data-first-line") ?? null,
+      headings: document.querySelectorAll("h1").length,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      label: read(label),
+      title: read(title),
+    };
+  });
+  assert.equal(box.firstLine, "label", `${path} first line at ${width}`);
+  assert.equal(box.headings, 1, `${path} h1 count at ${width}`);
+  assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} scrolls sideways at ${width}`);
+  assert.ok(box.label, `${path} is missing a label at ${width}`);
+  assert.ok(box.title, `${path} is missing a title at ${width}`);
+  const wide = width > 640;
+  near(box.label.y, 236, 1.25, `${path} label y ${width}`);
+  near(Number.parseFloat(box.label.fontSize), 14, 0.2, `${path} label size ${width}`);
+  assert.equal(box.label.fontWeight, "400", `${path} label weight ${width}`);
+  near(Number.parseFloat(box.label.lineHeight), 21, 0.3, `${path} label line-height ${width}`);
+  near(box.title.y, 289, 1.25, `${path} title y ${width}`);
+  near(Number.parseFloat(box.title.fontSize), wide ? 56 : 40, 0.2, `${path} title size ${width}`);
+  assert.equal(box.title.fontWeight, "500", `${path} title weight ${width}`);
+  near(Number.parseFloat(box.title.lineHeight), wide ? 54.88 : 39.2, 0.35, `${path} title line-height ${width}`);
+  near(box.label.x, box.title.x, 1, `${path} label and title x ${width}`);
+  console.log(
+    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} x=${box.title.x.toFixed(1)} ${box.title.fontSize}/${box.title.fontWeight}/${box.title.lineHeight} "${box.title.text}"`,
+  );
+}
+
+let launched = false;
+if (!(await originUp())) {
+  ensurePostgres();
+  ensureEnv();
+  const runId = `headers-${process.pid}`;
+  const launch = spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "launch"], {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, SNICOL_VERIFY_RUN_ID: runId },
+  });
+  assert.equal(launch.status, 0, "header check could not launch the local proxy");
+  launched = true;
+  process.env.SNICOL_VERIFY_RUN_ID = runId;
+}
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ colorScheme: "light" });
+  for (const route of publicRoutes) {
+    for (const width of widths) {
+      await measure(page, route.path, width);
+    }
+  }
+} finally {
+  await browser.close();
+  if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
+    spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {
+      cwd: root,
+      stdio: "inherit",
+      env: process.env,
+    });
+  }
+}
+
+console.log("check:headers passed");

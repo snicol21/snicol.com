@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { publishedPostBySlug } from "@/posts";
@@ -54,13 +55,15 @@ export default async function BlogPostPage({ params }: Args) {
   return (
     <main className="blog">
       <article className="blog-article">
-        <header className="post-hero">
+        <div className="post-hero">
           <div className="post-hero-layout">
-            {/* A plain anchor forces a full load so the title morph can run. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a className="blog-back snicol-link" href="/blog">
-              All posts
-            </a>
+            <SitePageHeader
+              breadcrumb={[
+                { href: "/blog", label: "Blog" },
+                { label: post.title },
+              ]}
+              scene="parent"
+            />
             <div className="post-hero-copy">
               {published || post.author ? (
                 <p className="blog-meta">
@@ -88,7 +91,7 @@ export default async function BlogPostPage({ params }: Args) {
             </a>
           </div>
           <SiteBackdrop place="divider" />
-        </header>
+        </div>
         <div className="blog-prose blog-body" id="content" tabIndex={-1}>
           {post.cover ? <BlogCover cover={post.cover} /> : null}
           {post.tags.length > 0 ? (

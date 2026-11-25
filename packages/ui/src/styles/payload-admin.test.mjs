@@ -78,7 +78,15 @@ test("payload admin imports the shared font, token, and wordmark styles", () => 
 test("cms content starts below the scene and keeps the blog gap above the footer", () => {
   assert.match(
     css,
-    /\.snicol-cms-shell \.site-shell-main \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*padding-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+    /\.snicol-cms-shell \.site-shell-main \{\s*padding-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.site-shell-main:not\(:has\(\[data-snicol-page-header\]\)\) \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.site-shell-main:has\(\[data-snicol-page-header\]\) \{\s*padding-top:\s*0;\s*\}/,
   );
   assert.match(
     css,
@@ -199,6 +207,7 @@ test("payload internals are only these attribute selectors", () => {
     "collection-list",
     "collection-list__list-selection",
     "collection-list__list-selection-actions",
+    "collections",
     "confirmation-modal__content",
     "confirmation-modal__wrapper",
     "doc-controls",
@@ -213,10 +222,10 @@ test("payload internals are only these attribute selectors", () => {
     "drawer__header__close",
     "field-label",
     "fixed-toolbar",
+    "gutter--left",
+    "gutter--right",
     "inline-toolbar-popup",
     "inline-toolbar-popup__group",
-    "list-header__title",
-    "list-header__title-and-actions",
     "list-selection",
     "list-selection__actions",
     "list-selection__button",

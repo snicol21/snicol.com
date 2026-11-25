@@ -1,3 +1,4 @@
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { siteRouteLabel } from "@snicol/ui/site-routes";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
@@ -30,11 +31,17 @@ export default function NowPage() {
   return (
     <main className="resume">
       <div className="now-layout">
-        <header className="now-hero">
-          <p className="section-label">Last updated November 15, 2026</p>
-          <h1>What I&apos;m building</h1>
-          <p className="lede">A short list of what has my attention right now.</p>
-        </header>
+        <SitePageHeader
+          className="now-hero"
+          label="Now"
+          subtitle={
+            <>
+              <p>Last updated November 15, 2026</p>
+              <p className="lede">A short list of what has my attention right now.</p>
+            </>
+          }
+          title="What I'm building"
+        />
         <div className="now-photos">
           <FramedPhoto photo={homePortraits.cardshow} sizes={nowPhotoSizes} />
           <FramedPhoto photo={homePortraits.pumpkin} sizes={nowPhotoSizes} />

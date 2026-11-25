@@ -29,8 +29,15 @@ html:root {
 }
 
 .snicol-cms-shell .site-shell-main {
-  padding-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
   padding-bottom: var(--snicol-space-8);
+}
+
+.snicol-cms-shell .site-shell-main:not(:has([data-snicol-page-header])) {
+  padding-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
+}
+
+.snicol-cms-shell .site-shell-main:has([data-snicol-page-header]) {
+  padding-top: 0;
 }
 
 @media (max-width: 40rem) {
@@ -211,30 +218,6 @@ html:root {
     color: var(--muted-foreground);
     font-size: var(--snicol-text-base);
     line-height: normal;
-  }
-
-  /* Same type as the /blog page title. The list reuses Payload's own h1. */
-  .snicol-cms-shell .snicol-cms-title,
-  .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
-    margin: 0;
-    color: var(--foreground);
-    font-family: var(--snicol-font-display);
-    font-size: var(--snicol-text-4xl);
-    font-weight: var(--snicol-font-weight-medium);
-    letter-spacing: var(--snicol-letter-spacing-tight);
-    line-height: var(--snicol-line-height-tight);
-    text-wrap: balance;
-  }
-
-  .snicol-cms-shell .snicol-cms-title {
-    margin-bottom: var(--snicol-space-6);
-  }
-
-  @media (max-width: 640px) {
-    .snicol-cms-shell .snicol-cms-title,
-    .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
-      font-size: var(--snicol-text-3xl);
-    }
   }
 
   .snicol-cms-intro a {
@@ -950,9 +933,17 @@ html:root {
     margin-bottom: 0;
   }
 
-  /* The create control is taller than the title, and flex-end drops the title. */
-  .snicol-cms-shell [class~="list-header__title-and-actions"] {
-    align-items: flex-start;
+  /* The dashboard gutter and the 6px widget pad put Collections past the title. */
+  .snicol-cms-shell .snicol-cms-document [class~="gutter--left"] {
+    padding-left: 0;
+  }
+
+  .snicol-cms-shell .snicol-cms-document [class~="gutter--right"] {
+    padding-right: 0;
+  }
+
+  .snicol-cms-shell [class~="collections"] {
+    margin-inline: -6px;
   }
 
   /*

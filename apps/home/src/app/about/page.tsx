@@ -1,3 +1,4 @@
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
@@ -68,15 +69,16 @@ export default function AboutPage() {
 
   return (
     <main className="resume about-page">
-      <header className="resume-header">
-        <div className="resume-name">
-          <p className="section-label">About</p>
-          <h1>Spencer Nicol</h1>
+      <SitePageHeader
+        className="resume-header"
+        label="About"
+        subtitle={
           <p className="lede">
             Software engineer with an eye for design and a passion for automation.
           </p>
-        </div>
-      </header>
+        }
+        title="Spencer Nicol"
+      />
       <FramedPhoto
         framed
         className="about-lead"

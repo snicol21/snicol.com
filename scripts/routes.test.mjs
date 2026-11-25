@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { contentAssetPrefix, owner, rewrites } from "./routes.mjs";
+import { contentAssetPrefix, firstLevelRoutes, owner, pageHeaderRoutes, rewrites } from "./routes.mjs";
 
 const portfolioSlugs = [
   "automated-insights",
@@ -11,6 +11,23 @@ const portfolioSlugs = [
   "hcposh",
   "snicol-com",
 ];
+
+test("the page header list is the first-level routes plus the CMS collection lists", () => {
+  assert.deepEqual(
+    firstLevelRoutes.map((route) => route.path),
+    ["/", "/portfolio", "/resume", "/now", "/about", "/blog", "/design", "/notes", "/journal", "/cms", "/login", "/admin"],
+  );
+  assert.deepEqual(
+    pageHeaderRoutes.map((route) => route.path),
+    [
+      ...firstLevelRoutes.map((route) => route.path),
+      "/cms/collections/posts",
+      "/cms/collections/media",
+      "/cms/collections/users",
+    ],
+  );
+  assert.equal(pageHeaderRoutes.some((route) => route.path === "/work"), false);
+});
 
 test("design and portfolio own their base paths and descendants; home owns everything else", () => {
   assert.equal(owner("/").name, "home");

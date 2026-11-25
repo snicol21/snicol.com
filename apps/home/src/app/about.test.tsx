@@ -202,7 +202,7 @@ test("About reuses the resume frame, columns, and sticky sidebar", () => {
   assert.match(page, /className="resume-layout"/);
   assert.match(page, /className="resume-main"/);
   assert.match(page, /className="resume-sidebar"/);
-  assert.match(page, /<header className="resume-header">/);
+  assert.match(page, /<SitePageHeader[\s\S]*className="resume-header"/);
   assert.match(page, /<ul className="resume-contacts">/);
   assert.doesNotMatch(page, /resume-column/);
   assert.match(css, /\.resume\s*\{[^}]*width:\s*100%;/);

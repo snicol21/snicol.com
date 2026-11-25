@@ -19,7 +19,7 @@ body {
   min-width: 0;
   justify-items: start;
   gap: var(--snicol-space-6);
-  padding-top: 4rem;
+  padding-top: 0;
   padding-bottom: var(--snicol-space-8);
 }
 
@@ -42,7 +42,6 @@ body {
 }
 
 .blog h1 {
-  font-size: var(--snicol-text-4xl);
   font-weight: var(--snicol-font-weight-medium);
   letter-spacing: var(--snicol-letter-spacing-tight);
   line-height: var(--snicol-line-height-tight);
@@ -181,11 +180,8 @@ body {
 
 @media (max-width: 640px) {
   .blog {
-    padding-block: var(--snicol-space-6);
-  }
-
-  .blog h1 {
-    font-size: var(--snicol-text-3xl);
+    padding-top: 0;
+    padding-bottom: var(--snicol-space-6);
   }
 }
 

@@ -1,3 +1,5 @@
+import { CmsDocumentView as CmsDocumentView_87c2c61bda36acbd5d3eb9e678cdc4f6 } from '../../../admin/document'
+import { CmsCollectionList as CmsCollectionList_6b920de95fcd2e89dde31c5c90254211 } from '../../../admin/collection-list'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -33,11 +35,14 @@ import { CmsLoginFallback as CmsLoginFallback_9dda3e9095367753421e3fb875999a05 }
 import { CmsIntro as CmsIntro_b42ac62a88748c738656d288b61ee74b } from '../../../admin/intro'
 import { SiteThemeSync as SiteThemeSync_4bbfdf6ab786726d7a6ff0163909bf6a } from '../../../admin/site-theme-sync'
 import { CmsShell as CmsShell_8fae8f5498f1d59d5bfdfbff54aadd7f } from '../../../admin/cms-shell'
-import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
+import { CmsAccountView as CmsAccountView_e2c366d8a58f822e17c84c860699a8ad } from '../../../admin/account'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/admin/document#CmsDocumentView": CmsDocumentView_87c2c61bda36acbd5d3eb9e678cdc4f6,
+  "/admin/collection-list#CmsCollectionList": CmsCollectionList_6b920de95fcd2e89dde31c5c90254211,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -73,6 +78,7 @@ export const importMap = {
   "/admin/intro#CmsIntro": CmsIntro_b42ac62a88748c738656d288b61ee74b,
   "/admin/site-theme-sync#SiteThemeSync": SiteThemeSync_4bbfdf6ab786726d7a6ff0163909bf6a,
   "/admin/cms-shell#CmsShell": CmsShell_8fae8f5498f1d59d5bfdfbff54aadd7f,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "/admin/account#CmsAccountView": CmsAccountView_e2c366d8a58f822e17c84c860699a8ad,
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

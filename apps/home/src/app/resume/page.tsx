@@ -1,3 +1,4 @@
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
@@ -160,18 +161,18 @@ function RoleBlock({ role }: { role: ResumeRole }) {
 export default function ResumePage() {
   return (
     <main className="resume">
-      <header className="resume-header">
-        <div className="resume-name">
-          <p className="section-label">Resume</p>
-          <h1>Spencer Nicol</h1>
-        </div>
-        <p className="resume-tagline">{tagline}</p>
-        <Button asChild className="resume-download">
-          <a href="/resume.pdf" download="resume.pdf">
-            Download PDF
-          </a>
-        </Button>
-      </header>
+      <SitePageHeader
+        actions={
+          <Button asChild className="resume-download">
+            <a href="/resume.pdf" download="resume.pdf">
+              Download PDF
+            </a>
+          </Button>
+        }
+        label="Resume"
+        subtitle={<p className="resume-tagline">{tagline}</p>}
+        title="Spencer Nicol"
+      />
 
       <div className="resume-layout">
         <aside className="resume-sidebar">

@@ -50,10 +50,6 @@ function designPath(href) {
 
 const titleWidths = [320, 360, 375];
 
-function expectedTitleLines(width) {
-  return width < 23 * 16 ? ["The design catalog", "for @snicol/ui"] : ["The design catalog for @snicol/ui"];
-}
-
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
@@ -115,17 +111,15 @@ try {
       });
       if (!metrics) continue;
       if (!titled.includes(path)) titled.push(path);
-      const lines = expectedTitleLines(width);
       const label = `${path} at ${width}px`;
-      assert.deepEqual(metrics.lines, lines, `${label} lines`);
       assert.equal(
         metrics.lines.filter((line) => line.includes("@snicol/ui")).length,
         1,
         `${label} splits @snicol/ui`,
       );
-      assert.equal(metrics.whiteSpace, width < 23 * 16 ? "normal" : "nowrap", label);
-      assert.equal(metrics.textWrap, width < 23 * 16 ? "balance" : "nowrap", label);
-      assert.equal(metrics.fontSize, width < 23 * 16 ? "32px" : "24px", label);
+      assert.equal(metrics.whiteSpace, "normal", label);
+      assert.equal(metrics.textWrap, "balance", label);
+      assert.equal(metrics.fontSize, "40px", label);
       assert.ok(
         metrics.titleScrollWidth <= metrics.titleClientWidth,
         `${label} title overflows its column: ${metrics.titleScrollWidth} > ${metrics.titleClientWidth}`,

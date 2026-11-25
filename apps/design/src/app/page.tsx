@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { Separator } from "@snicol/ui/components/ui/separator";
 import { catalog } from "@/content/catalog";
@@ -16,17 +17,21 @@ export default function DesignCatalog() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <section className="hero" aria-labelledby="catalog-title">
-          <Badge variant="outline" className="mb-4">
-            <span className="status-dot" aria-hidden="true" />
-            @snicol/ui {catalog.length} components ready
-          </Badge>
-          <h1 id="catalog-title">The design catalog for @snicol/ui</h1>
-          <p>
-            Tokens, type scale, motion, component states, and the real home and portfolio pages that consume them.
-            Verify a change here before it reaches production.
-          </p>
-        </section>
+        <SitePageHeader
+          label="Design"
+          subtitle={
+            <p>
+              Tokens, type scale, motion, component states, and the real home and portfolio pages that consume them.
+              Verify a change here before it reaches production.
+            </p>
+          }
+          title="The design catalog for @snicol/ui"
+          titleId="catalog-title"
+        />
+        <Badge variant="outline" className="mb-4">
+          <span className="status-dot" aria-hidden="true" />
+          @snicol/ui {catalog.length} components ready
+        </Badge>
 
         <section className="section" aria-labelledby="tokens-title">
           <div className="section-heading">

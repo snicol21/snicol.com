@@ -5,6 +5,18 @@ import { snicolSessionStrategy } from "../auth/strategy";
 export const Users: CollectionConfig = {
   slug: "users",
   admin: {
+    components: {
+      views: {
+        edit: {
+          root: {
+            Component: "/admin/document#CmsDocumentView",
+          },
+        },
+        list: {
+          Component: "/admin/collection-list#CmsCollectionList",
+        },
+      },
+    },
     useAsTitle: "name",
   },
   auth: {

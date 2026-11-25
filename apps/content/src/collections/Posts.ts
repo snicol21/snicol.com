@@ -15,6 +15,18 @@ const stampPublishedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
 export const Posts: CollectionConfig = {
   slug: "posts",
   admin: {
+    components: {
+      views: {
+        edit: {
+          root: {
+            Component: "/admin/document#CmsDocumentView",
+          },
+        },
+        list: {
+          Component: "/admin/collection-list#CmsCollectionList",
+        },
+      },
+    },
     defaultColumns: ["title", "_status", "publishedAt"],
     useAsTitle: "title",
   },

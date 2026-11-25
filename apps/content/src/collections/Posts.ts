@@ -18,9 +18,6 @@ export const Posts: CollectionConfig = {
   admin: {
     components: {
       Description: "/admin/document#CmsDocumentHeader",
-      edit: {
-        beforeDocumentControls: ["/admin/view-post#ViewPostControl"],
-      },
       views: {
         list: {
           Component: "/admin/collection-list#CmsCollectionList",

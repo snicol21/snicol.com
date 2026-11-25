@@ -28,7 +28,6 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ViewPostCell as ViewPostCell_2a560ca797dae9baaa4108150279dd0c } from '../../../admin/view-post'
-import { ViewPostControl as ViewPostControl_2a560ca797dae9baaa4108150279dd0c } from '../../../admin/view-post'
 import { CmsNav as CmsNav_4cc07099d10df08c53ea2e7263b88d87 } from '../../../admin/collection-nav'
 import { CmsSignOut as CmsSignOut_71925662047add68c45ce8100601323f } from '../../../admin/sign-out'
 import { CmsIcon as CmsIcon_5ab6c8c2e4a4eac151adeb977454f709 } from '../../../admin/graphics'
@@ -73,7 +72,6 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/admin/view-post#ViewPostCell": ViewPostCell_2a560ca797dae9baaa4108150279dd0c,
-  "/admin/view-post#ViewPostControl": ViewPostControl_2a560ca797dae9baaa4108150279dd0c,
   "/admin/collection-nav#CmsNav": CmsNav_4cc07099d10df08c53ea2e7263b88d87,
   "/admin/sign-out#CmsSignOut": CmsSignOut_71925662047add68c45ce8100601323f,
   "/admin/graphics#CmsIcon": CmsIcon_5ab6c8c2e4a4eac151adeb977454f709,

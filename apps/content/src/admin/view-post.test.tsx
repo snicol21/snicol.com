@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Posts } from "../collections/Posts";
-import { publishedSlug, ViewPostCell, ViewPostControl, ViewPostLink } from "./view-post";
+import { publishedSlug, ViewPostCell, ViewPostLink } from "./view-post";
 
 function html(node: ReactNode): string {
   return renderToStaticMarkup(node);
@@ -26,36 +27,23 @@ test("view post links a published slug and disables anything else", () => {
   assert.equal(publishedSlug({ _status: "published", slug: "Bad Slug" }), undefined);
 });
 
-test("the list cell and the editor control follow the published document", async () => {
-  const cell = html(createElement(ViewPostCell, { rowData: { _status: "draft", slug: "hidden-draft" } }));
-  assert.match(cell, /aria-disabled="true"/);
+test("the list cell follows the published document", () => {
+  const draft = html(createElement(ViewPostCell, { rowData: { _status: "draft", slug: "hidden-draft" } }));
+  assert.match(draft, /aria-disabled="true"/);
+  assert.doesNotMatch(draft, /href=/);
 
-  const published = await ViewPostControl({
-    id: 4,
-    payload: {
-      findByID: async () => ({ _status: "published", slug: "big-o-notation" }),
-    },
-  });
-  assert.match(html(published), /href="\/blog\/big-o-notation"/);
-
-  const draft = await ViewPostControl({
-    id: 5,
-    payload: {
-      findByID: async () => ({ _status: "draft", slug: "hidden-draft" }),
-    },
-  });
-  assert.match(html(draft), /aria-disabled="true"/);
-  assert.doesNotMatch(html(draft), /href=/);
+  const published = html(createElement(ViewPostCell, { rowData: { _status: "published", slug: "big-o-notation" } }));
+  assert.match(published, /href="\/blog\/big-o-notation"/);
 });
 
-test("the posts editor adds the link before document controls and does not replace the root view", () => {
-  const edit = Posts.admin?.components?.edit;
-  assert.deepEqual(edit?.beforeDocumentControls, ["/admin/view-post#ViewPostControl"]);
+test("the post page header owns the live link and the edit view stays in place", async () => {
   assert.equal(Posts.admin?.components?.Description, "/admin/document#CmsDocumentHeader");
   assert.equal(Posts.admin?.components?.views?.list?.Component, "/admin/collection-list#CmsCollectionList");
   assert.equal(Posts.admin?.components?.views?.edit, undefined);
-  assert.ok(edit);
-  assert.equal("root" in edit, false);
+  assert.equal(Posts.admin?.components?.edit, undefined);
   const viewPost = Posts.fields.find((field) => "name" in field && field.name === "viewPost");
   assert.equal(viewPost && "admin" in viewPost && viewPost.admin?.components?.Cell, "/admin/view-post#ViewPostCell");
+  const header = await readFile(new URL("./document.tsx", import.meta.url), "utf8");
+  assert.match(header, /editDepth > 1/);
+  assert.match(header, /collectionSlug === "posts" \? <ViewPostEditorLink \/>/);
 });

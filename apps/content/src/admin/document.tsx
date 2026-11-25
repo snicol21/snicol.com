@@ -2,6 +2,7 @@
 
 import { useConfig, useDocumentInfo, useEditDepth } from "@payloadcms/ui";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { ViewPostEditorLink } from "./view-post-editor";
 
 function textOf(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim().length > 0) return value;
@@ -34,6 +35,7 @@ export function CmsDocumentHeader() {
         { href: `/cms/collections/${collectionSlug}`, label: plural },
         { label: title },
       ]}
+      actions={collectionSlug === "posts" ? <ViewPostEditorLink /> : undefined}
       title={title}
     />
   );

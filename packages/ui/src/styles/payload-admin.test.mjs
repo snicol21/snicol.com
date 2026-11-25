@@ -194,6 +194,7 @@ test("payload internals are only these attribute selectors", () => {
     "card__click",
     "cell-_select",
     "checkbox",
+    "checkbox-input",
     "code-editor",
     "collection-list",
     "collection-list__list-selection",

@@ -25,8 +25,7 @@ function sortHeader(id, label) {
   </th>`;
 }
 
-function list(id, cells) {
-  const headers = cells.map((cell) => (cell.select ? `<th id="heading-_select"></th>` : sortHeader(cell.name, cell.label))).join("");
+function row(cells) {
   const body = cells
     .map((cell) =>
       cell.select
@@ -34,6 +33,18 @@ function list(id, cells) {
         : `<td class="cell-${cell.name}">${cell.value}</td>`,
     )
     .join("");
+  return `<tr>${body}</tr>`;
+}
+
+function list(id, cells, more = []) {
+  const headers = cells
+    .map((cell) =>
+      cell.select
+        ? `<th id="heading-_select"><input type="checkbox" aria-label="Select all" /></th>`
+        : sortHeader(cell.name, cell.label),
+    )
+    .join("");
+  const rows = [cells, ...more].map((entry) => row(entry)).join("");
   return `<div class="collection-list" id="${id}">
     <div class="list-controls">
       <div class="search-bar">
@@ -47,7 +58,7 @@ function list(id, cells) {
     <div class="table">
       <table>
         <thead><tr>${headers}</tr></thead>
-        <tbody><tr>${body}</tr></tbody>
+        <tbody>${rows}</tbody>
       </table>
     </div>
   </div>`;
@@ -62,12 +73,22 @@ const fixture = `<!doctype html>
   </head>
   <body>
     <div class="snicol-cms-shell" style="box-sizing: border-box; padding-inline: 32px;">
-      ${list("posts", [
-        { select: true },
-        { name: "title", label: "Title", value: '<a href="/post">A very long published title about asymptotic notation and the cost of nested loops</a>' },
-        { name: "_status", label: "Status", value: "Draft" },
-        { name: "publishedAt", label: "Published At", value: "March 28th 2023, 6:00 PM" },
-      ])}
+      ${list(
+        "posts",
+        [
+          { select: true },
+          { name: "title", label: "Title", value: '<a href="/post">A very long published title about asymptotic notation and the cost of nested loops across a narrow phone column</a>' },
+          { name: "_status", label: "Status", value: "Draft" },
+          { name: "publishedAt", label: "Published At", value: "March 28th 2023, 6:00 PM" },
+        ],
+        [[
+          { select: true },
+          { name: "title", value: '<a href="/short">Short title</a>' },
+          { name: "_status", value: "Published" },
+          { name: "publishedAt", value: "June 2nd 2024, 3:30 PM" },
+        ]],
+      )}
+      <div style="height: 1600px"></div>
       <div class="collection-list__list-selection">
         <div class="list-selection">
           <span>1 selected</span>
@@ -164,6 +185,10 @@ test("collection lists keep the controls above the header at every checked width
       }, theme);
       for (const width of engine.widths) {
         await page.setViewportSize({ width, height: 900 });
+        if (width <= 640) {
+          const rowCheck = page.locator("#posts tbody tr").first().locator("input[type=checkbox]");
+          if (!(await rowCheck.isChecked())) await rowCheck.click();
+        }
         const measured = await page.evaluate(() => {
           const describe = (listId) => {
             const list = document.getElementById(listId);
@@ -244,8 +269,40 @@ test("collection lists keep the controls above the header at every checked width
               columnsHit: columnsHit === columns || (columns instanceof HTMLElement && columns.contains(columnsHit)),
             };
           };
+          window.scrollTo(0, 0);
           const selection = document.querySelector(".collection-list__list-selection");
           const selectionBox = selection instanceof HTMLElement ? selection.getBoundingClientRect() : null;
+          const lineCenter = (node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+            const first = rects.reduce((best, rect) => (rect.top < best.top ? rect : best));
+            return first.top + first.height / 2;
+          };
+          const controlCenter = (node) => {
+            const box = node.getBoundingClientRect();
+            return box.top + box.height / 2;
+          };
+          const postsRows = [...document.querySelectorAll("#posts tbody tr")];
+          const align = postsRows.map((entry) => {
+            const control = entry.querySelector(".cell-_select input");
+            const link = entry.querySelector("a");
+            return control instanceof HTMLElement && link instanceof HTMLElement
+              ? Math.round((controlCenter(control) - lineCenter(link)) * 10) / 10
+              : null;
+          });
+          const headerControl = document.querySelector("#posts #heading-_select input");
+          const headerLabel = document.querySelector("#posts #heading-title .sort-column__label");
+          const headerOffset = headerControl instanceof HTMLElement && headerLabel instanceof HTMLElement
+            ? Math.round((controlCenter(headerControl) - lineCenter(headerLabel)) * 10) / 10
+            : null;
+          const wrappedLines = (() => {
+            const link = postsRows[0]?.querySelector("a");
+            if (!(link instanceof HTMLElement)) return 0;
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            return new Set([...range.getClientRects()].filter((rect) => rect.height > 0).map((rect) => Math.round(rect.top))).size;
+          })();
           const selectionButtons = [...(selection?.querySelectorAll(".list-selection__button") ?? [])].map((button) => {
             const box = button.getBoundingClientRect();
             return { height: box.height, left: box.left, right: box.right, top: box.top };
@@ -264,10 +321,17 @@ test("collection lists keep the controls above the header at every checked width
             selection: {
               left: selectionBox?.left ?? null,
               right: selectionBox?.right ?? null,
+              top: selectionBox?.top ?? null,
+              bottom: selectionBox?.bottom ?? null,
               width: selectionBox?.width ?? null,
+              height: selectionBox?.height ?? null,
               rowGap: action instanceof HTMLElement ? getComputedStyle(action).rowGap : null,
               buttons: selectionButtons,
             },
+            align,
+            headerOffset,
+            wrappedLines,
+            viewportHeight: window.innerHeight,
           };
         });
         const label = `${engine.name} ${theme} ${width}`;
@@ -319,6 +383,12 @@ test("collection lists keep the controls above the header at every checked width
             assert.ok(button.left >= bar.left - 1 && button.right <= bar.right + 1, `${theme} ${width} selection bounds`);
           }
           assert.ok(bar.width <= measured.clientWidth - 63, `${theme} ${width} selection width ${bar.width}`);
+          assert.ok(bar.top >= -1 && bar.bottom <= measured.viewportHeight + 1, `${theme} ${width} selection off screen ${bar.top}-${bar.bottom}`);
+          assert.ok(bar.left >= 31 && bar.right <= measured.clientWidth - 31, `${theme} ${width} selection inset ${bar.left}-${bar.right}`);
+          assert.ok(Math.abs(measured.align[0]) <= 2, `${theme} ${width} wrapped title offset ${measured.align[0]} lines ${measured.wrappedLines}`);
+          assert.ok(measured.wrappedLines > 1, `${theme} ${width} title did not wrap`);
+          assert.ok(Math.abs(measured.align[1]) <= 2, `${theme} ${width} short title offset ${measured.align[1]}`);
+          assert.ok(Math.abs(measured.headerOffset) <= 2, `${theme} ${width} header offset ${measured.headerOffset}`);
           if (width <= 390) {
             assert.ok(measured.posts.headerRows <= 2, `${theme} ${width} posts headers ${JSON.stringify(measured.posts.headerBoxes)}`);
             assert.ok(measured.users.headerRows <= 2, `${theme} ${width} users headers w=${measured.users.listWidth} ${JSON.stringify(measured.users.headerBoxes)}`);

@@ -1,6 +1,5 @@
 import { siteOrigin } from "@snicol/ui/site-title";
 import {
-  NotFound,
   type CollectionAfterChangeHook,
   type CollectionAfterDeleteHook,
   type CollectionBeforeChangeHook,
@@ -20,6 +19,8 @@ type RevalidateEnv = {
 type PostStatus = "draft" | "published";
 
 type LiveStatus = (id: number) => Promise<PostStatus | undefined>;
+
+type ReadRequest = NonNullable<Parameters<Payload["findByID"]>[0]["req"]>;
 
 function logRevalidateError(detail: { readonly reason?: string; readonly status?: number }): void {
   console.error({ source: "revalidate-home", ...detail });
@@ -79,8 +80,19 @@ export async function sendHomeRevalidate(env: RevalidateEnv, fetchImpl: typeof f
   }
 }
 
-export function publishedBeforeChange(context: { readonly [key: string]: unknown }): boolean {
-  return context[publishedBeforeKey] === true;
+function publishedBeforeMap(context: { [key: string]: unknown }): Map<number, boolean> {
+  const existing = context[publishedBeforeKey];
+  if (existing instanceof Map) return existing;
+  const created = new Map<number, boolean>();
+  context[publishedBeforeKey] = created;
+  return created;
+}
+
+export function publishedBeforeChange(context: { readonly [key: string]: unknown }, id: number | undefined): boolean {
+  if (id === undefined) return false;
+  const remembered = context[publishedBeforeKey];
+  if (!(remembered instanceof Map)) return false;
+  return remembered.get(id) === true;
 }
 
 export async function notifyHomeOnPostChange(args: {
@@ -110,19 +122,20 @@ export async function notifyHomeOnPostDelete(args: {
   await args.notify();
 }
 
-async function livePostStatus(payload: Payload, id: number): Promise<PostStatus | undefined> {
+async function livePostStatus(payload: Payload, id: number, req?: ReadRequest): Promise<PostStatus | undefined> {
   try {
     const doc = await payload.findByID({
       collection: "posts",
       depth: 0,
+      disableErrors: true,
       draft: false,
       id,
       overrideAccess: true,
+      req,
     });
+    if (!doc) return "draft";
     return statusOf(doc);
   } catch (error: unknown) {
-    // Unpublish removes the published row, and findByID then throws NotFound.
-    if (error instanceof NotFound) return "draft";
     logRevalidateError({ reason: error instanceof Error ? error.name : "Error" });
     return undefined;
   }
@@ -136,18 +149,20 @@ function schedule(task: Promise<void>): void {
 
 export const rememberPublishedBeforeChange: CollectionBeforeChangeHook = async ({ originalDoc, req }) => {
   const id = idOf(originalDoc);
-  req.context[publishedBeforeKey] = false;
+  const remembered = publishedBeforeMap(req.context);
   if (id === undefined) return;
+  remembered.set(id, false);
   const live = await livePostStatus(req.payload, id);
-  req.context[publishedBeforeKey] = live === "published";
+  remembered.set(id, live === "published");
 };
 
 export const revalidateHomeAfterChange: CollectionAfterChangeHook = ({ doc, req }) => {
+  const id = idOf(doc);
   schedule(
     notifyHomeOnPostChange({
       doc,
-      publishedBefore: publishedBeforeChange(req.context),
-      findLiveStatus: (id) => livePostStatus(req.payload, id),
+      publishedBefore: publishedBeforeChange(req.context, id),
+      findLiveStatus: (postId) => livePostStatus(req.payload, postId, req),
       notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
     }),
   );

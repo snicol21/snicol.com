@@ -27,6 +27,8 @@ pnpm build
 pnpm check:routes
 ```
 
+Content tests that open Postgres use a local server at `127.0.0.1:5432`, user `payload`, password `payload_local_test`, and the databases `payload_edit_link` and `payload_columns`.
+
 Run `pnpm check:routes` while `pnpm dev` is running. It checks pages, nested paths, the public image rendered through `next/image`, explicit 404 results, `/login`, the signed-out `/admin` redirect, `/blog`, and the signed-out `/cms` redirect. Content needs a local Postgres database before `pnpm dev`, because its dev and build scripts run `payload migrate`.
 
 Home, portfolio, and design share one frame from `@snicol/ui`. `.site-frame` is 70rem wide and centered, and the header, the page, and the footer all use it, so their edges line up. Prose inside that frame stays at `--snicol-measure` (65ch), aligned to the same start edge.

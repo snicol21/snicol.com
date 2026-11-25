@@ -73,6 +73,10 @@ body {
 
 @media (max-width: 40rem) {
   .blog-edit {
+    position: relative;
+    z-index: 1;
+    justify-content: center;
+    min-width: 44px;
     margin-block: -13px;
     padding-block: 13px;
   }

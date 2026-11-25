@@ -30,6 +30,7 @@ export function CmsDocumentHeader() {
 
   return (
     <SitePageHeader
+      className="snicol-cms-document-header"
       breadcrumb={[
         { href: "/cms", label: "CMS" },
         { href: `/cms/collections/${collectionSlug}`, label: plural },

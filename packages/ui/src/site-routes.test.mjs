@@ -72,18 +72,23 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     { label: "Writing", items: ["Blog"] },
     { label: "Work", items: ["Portfolio", "Design"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
     { label: "Writing", items: ["Blog", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
-    { label: "Account", items: ["Sign in", "Admin", "Sign out"] },
+    { label: "Account", items: ["Admin", "Sign out"] },
     { label: "CMS", items: ["CMS"] },
   ]);
   const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
-  for (const token of ["/notes", "/journal", "/cms", "/admin", "/login", "Sign out", "Account"]) {
+  assert.equal(signedOut.includes("/login"), true);
+  assert.equal(signedOut.includes("Account"), true);
+  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
     assert.equal(signedOut.includes(token), false, token);
   }
+  const signedIn = JSON.stringify(visibleSiteMenuGroups(true));
+  assert.equal(signedIn.includes("/login"), false);
   const account = visibleSiteMenuGroups(true).find((group) => group.label === "Account");
   assert.deepEqual(account?.items.at(-1), { kind: "sign-out", label: "Sign out", action: "/logout" });
 });
@@ -138,9 +143,12 @@ test("the home directory and footer groups come from the menu", () => {
     assert.deepEqual(menuLabels(visibleFooterGroups(signedIn)), withoutLabels(menu, ["Sign out"]));
   }
   const signedOutFooter = JSON.stringify(visibleFooterGroups(false));
-  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out", "Account", "CMS"]) {
+  assert.equal(signedOutFooter.includes("/login"), true);
+  assert.equal(signedOutFooter.includes("Account"), true);
+  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
     assert.equal(signedOutFooter.includes(token), false, token);
   }
+  assert.equal(JSON.stringify(visibleFooterGroups(true)).includes("/login"), false);
   assert.equal(visibleFooterGroups(false).some((group) => group.label === "Admin"), false);
   assert.equal(visibleDirectoryGroups(true).some((group) => group.items.some((item) => item.label === "Home")), false);
   assert.equal(visibleFooterGroups(true).some((group) => group.items.some((item) => item.kind === "sign-out")), false);

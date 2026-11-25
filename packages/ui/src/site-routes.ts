@@ -68,7 +68,15 @@ type SignedInPageLink = {
   readonly path: string;
 };
 
-type MenuPageLink = PublicPageLink | SignedInPageLink;
+type SignedOutPageLink = {
+  readonly kind: "page";
+  readonly audience: "signed-out";
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+};
+
+type MenuPageLink = PublicPageLink | SignedInPageLink | SignedOutPageLink;
 
 type MenuSignOut = {
   readonly kind: "sign-out";
@@ -85,7 +93,7 @@ type PublicMenuGroup = {
 type AccountMenuGroup = {
   readonly id: "account";
   readonly label: "Account";
-  readonly items: readonly (SignedInPageLink | MenuSignOut)[];
+  readonly items: readonly (SignedInPageLink | SignedOutPageLink | MenuSignOut)[];
 };
 
 type CmsMenuGroup = {
@@ -132,7 +140,7 @@ const signedInMenuGroups = [
     id: "account",
     label: "Account",
     items: [
-      { kind: "page", audience: "signed-in", id: "login", label: "Sign in", path: "/login" },
+      { kind: "page", audience: "signed-out", id: "login", label: "Sign in", path: "/login" },
       { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
       { kind: "sign-out", label: "Sign out", action: "/logout" },
     ],
@@ -156,8 +164,21 @@ function itemVisible(item: SiteMenuItem, signedIn: boolean): boolean {
   switch (item.kind) {
     case "section":
       return true;
-    case "page":
-      return item.audience === "public" || signedIn;
+    case "page": {
+      const audience = item.audience;
+      switch (audience) {
+        case "public":
+          return true;
+        case "signed-in":
+          return signedIn;
+        case "signed-out":
+          return !signedIn;
+        default: {
+          const unreachable: never = audience;
+          return unreachable;
+        }
+      }
+    }
     case "sign-out":
       return signedIn;
     default: {

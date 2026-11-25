@@ -4,11 +4,11 @@ The home page introduces Spencer and links into Portfolio, Design, Now, and Abou
 
 ## Sub-features
 
-- Shared navigation with the `snicol.com` wordmark, inline Home, Portfolio, Blog, and Design routes at wide widths, and a grouped site menu: Writing (Blog), Work (Portfolio, Design), About me (About, Now, Resume), then Sign in.
+- Shared navigation with the `snicol.com` wordmark, inline Home, Portfolio, Blog, and Design routes at wide widths, and a grouped site menu: Writing (Blog), Work (Portfolio, Design), About me (About, Now, Resume), and Account (Sign in).
 - The introduction `I build design systems and front-end platforms at Mayo Clinic Platform.`
 - The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.
-- A directory of the public pages, grouped like the menu: Writing (Blog), Work (Portfolio, Design), and About me (About, Now, Resume). Home stays on the wordmark. Sign out stays in the menu. Notes, Journal, Account, and CMS appear only when signed in.
+- A directory of the public pages, grouped like the menu: Writing (Blog), Work (Portfolio, Design), About me (About, Now, Resume), and Account (Sign in). Home stays on the wordmark. Sign out stays in the menu. Notes, Journal, Admin, and CMS appear only when signed in.
 - The shared footer uses those same groups. Signed out, that is Writing, Work, and About me, plus the published contact links and `© 2026 Spencer Nicol`.
 - The shared theme button. System is the default until the visitor switches to light or dark.
 

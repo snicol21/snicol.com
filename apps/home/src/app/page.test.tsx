@@ -166,10 +166,11 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   for (const href of privateHrefs) {
     assert.equal(document.querySelector(`a[href="${href}"]`), null, href);
   }
-  assert.equal(directory.textContent?.includes("Account"), false);
+  assert.equal(directory.textContent?.includes("Account"), true);
   assert.equal(directory.textContent?.includes("CMS"), false);
   assert.equal(directory.textContent?.includes("Admin"), false);
-  assert.equal(directory.textContent?.includes("Sign out"), false);
+  assert.equal(directory.querySelector('a[href="/login"] .directory-label')?.textContent, "Sign in");
+  assert.equal(directory.querySelector('a[href="/login"] .directory-mark')?.getAttribute("data-fallback"), "true");
   assert.equal(document.querySelector(".portal"), null);
 
   for (const group of rendered) {
@@ -284,13 +285,15 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   );
   assert.deepEqual(
     account?.items.map((item) => item.label),
-    ["Sign in", "Admin"],
+    ["Admin"],
   );
   assert.deepEqual(
     cms?.items.map((item) => item.label),
     ["CMS"],
   );
   assert.equal(rendered.some((group) => group.label === "Main"), false);
+  assert.equal(document.querySelector('a[href="/login"]'), null);
+  assert.equal(document.querySelector('a[href="/admin"] .directory-mark')?.getAttribute("data-fallback"), "true");
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);
   assert.equal(document.querySelector('a[href="/blog"] .directory-hint'), null);
   assert.equal(document.querySelector('a[href="/admin"] .directory-hint'), null);

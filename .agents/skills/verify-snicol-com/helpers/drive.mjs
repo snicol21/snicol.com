@@ -197,6 +197,7 @@ async function assertFooterBlogLink() {
     ["About", "/about"],
     ["Now", "/now"],
     ["Resume", "/resume"],
+    ["Sign in", "/login"],
   ]);
 }
 
@@ -1000,6 +1001,7 @@ async function driveHomePortfolio() {
     { label: "Writing", items: ["Blog"] },
     { label: "Work", items: ["Portfolio", "Design"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Sign in"] },
   ]);
   assert.equal(await menu.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"], button').count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Blog");
@@ -1473,6 +1475,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
       { label: "Writing", items: ["Blog"] },
       { label: "Work", items: ["Portfolio", "Design"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Sign in"] },
     ]);
     assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
     const currentRoutes = menu.locator('[aria-current="page"]');

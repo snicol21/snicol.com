@@ -361,8 +361,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   text-transform: uppercase;
 }
 
-.site-shell-menu-group + .site-shell-menu-group,
-.site-shell-menu-sign-in {
+.site-shell-menu-group + .site-shell-menu-group {
   margin-top: var(--snicol-space-3);
   padding-top: var(--snicol-space-2);
   border-top: 1px solid var(--border);

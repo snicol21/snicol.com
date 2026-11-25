@@ -7,6 +7,8 @@ const timeoutMs = 2000;
 const revalidateSeconds = 600;
 const limit = 3;
 
+export const latestWritingTag = "latest-writing";
+
 export type LatestPost = {
   readonly slug: string;
   readonly title: string;
@@ -73,7 +75,7 @@ export async function loadLatestPosts(options?: LoadLatestPostsOptions): Promise
   const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
   try {
     const response = await fetchImpl(publishedPostsUrl(), {
-      next: { revalidate: revalidateSeconds },
+      next: { revalidate: revalidateSeconds, tags: [latestWritingTag] },
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {

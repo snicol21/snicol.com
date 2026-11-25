@@ -3,6 +3,7 @@ import type { Post } from "./payload-types";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type PublishedPost = {
+  readonly id: number | null;
   readonly slug: string;
   readonly title: string;
   readonly excerpt: string;
@@ -74,7 +75,9 @@ export function toPublishedPost(doc: unknown): PublishedPost | undefined {
     : [];
   const publishedAt = typeof doc.publishedAt === "string" ? doc.publishedAt : null;
   const author = typeof doc.author === "string" && doc.author.length > 0 ? doc.author : null;
+  const id = typeof doc.id === "number" && Number.isInteger(doc.id) ? doc.id : null;
   return {
+    id,
     slug: doc.slug,
     title: doc.title,
     excerpt: doc.excerpt,

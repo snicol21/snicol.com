@@ -8,6 +8,7 @@ import { publishedPostBySlug } from "@/posts";
 import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
 import { BlogCover } from "../blog-cover";
+import { EditPostLink } from "../edit-post-link";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,10 @@ export default async function BlogPostPage({ params }: Args) {
                 <p className="blog-meta">
                   {published ? <time dateTime={post.publishedAt ?? undefined}>{published}</time> : null}
                   {post.author ? <span>{post.author}</span> : null}
+                  {post.id !== null ? <EditPostLink id={post.id} /> : null}
                 </p>
+              ) : post.id !== null ? (
+                <EditPostLink id={post.id} />
               ) : null}
               <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
                 {post.title}

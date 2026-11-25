@@ -18,6 +18,21 @@ function componentPath(component: unknown): string | undefined {
   return undefined;
 }
 
+function specifiers(value: unknown, found: string[] = []): string[] {
+  if (typeof value === "string") {
+    if (value.includes("#")) found.push(value);
+    return found;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) specifiers(item, found);
+    return found;
+  }
+  if (typeof value === "object" && value !== null) {
+    for (const nested of Object.values(value)) specifiers(nested, found);
+  }
+  return found;
+}
+
 function collectComponentPaths(value: unknown, paths: string[] = []): string[] {
   if (typeof value === "string") {
     paths.push(value);
@@ -50,8 +65,21 @@ test("blob uploads cannot wrap the admin unless the handler is in the import map
   for (const path of components) {
     assert.ok(source.includes(path), `${path} is missing from the import map`);
   }
+  for (const collection of config.collections) {
+    for (const path of specifiers(collection.admin?.components)) {
+      assert.ok(source.includes(path), `${path} is missing from the import map`);
+    }
+    for (const field of collection.fields) {
+      if (typeof field !== "object" || field === null || !("admin" in field)) continue;
+      const { admin } = field;
+      if (typeof admin !== "object" || admin === null || !("components" in admin)) continue;
+      for (const path of specifiers(admin.components)) {
+        assert.ok(source.includes(path), `${path} is missing from the import map`);
+      }
+    }
+  }
   assert.equal(config.admin?.components?.Nav, "/admin/collection-nav#CmsNav");
-  assert.equal(config.admin?.components?.views, undefined);
+  assert.equal(config.admin?.components?.views?.account?.Component, "/admin/account#CmsAccountView");
   assert.equal(config.admin?.meta?.titleSuffix, "| snicol.com");
   assert.equal(config.admin?.meta?.defaultOGImageType, "off");
   assert.equal(config.admin?.meta?.openGraph?.siteName, "snicol.com");

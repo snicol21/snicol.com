@@ -68,6 +68,7 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/admin/notes").name, "home");
   assert.equal(owner("/api").name, "home");
   assert.equal(owner("/api/session").name, "home");
+  assert.equal(owner("/api/revalidate").name, "home");
   assert.equal(owner("/blog").name, "content");
   assert.equal(owner("/blog/fake-demo-quick-brown-fox").name, "content");
   assert.equal(owner("/blog/rss.xml").name, "content");

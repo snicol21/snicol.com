@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { loadLatestPosts } from "./latest-posts";
+import { latestWritingTag, loadLatestPosts } from "./latest-posts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -130,11 +130,13 @@ test("latest posts keep the excerpt and a reading time from the content", async 
 test("Home asks the public posts feed for three published rows", async () => {
   let requested: URL | undefined;
   let revalidate: number | false | undefined;
+  let tags: readonly string[] | undefined;
   let signal: AbortSignal | null | undefined;
   const fetchImpl: typeof fetch = async (input, init) => {
     const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     requested = new URL(href);
     revalidate = init?.next?.revalidate;
+    tags = init?.next?.tags;
     signal = init?.signal;
     return jsonResponse({ docs: [] });
   };
@@ -153,6 +155,7 @@ test("Home asks the public posts feed for three published rows", async () => {
   assert.equal(requested?.searchParams.get("select[publishedAt]"), "true");
   assert.equal(requested?.searchParams.get("select[_status]"), "true");
   assert.equal(revalidate, 600);
+  assert.deepEqual(tags, [latestWritingTag]);
   assert.ok(signal instanceof AbortSignal);
   const source = readFileSync(new URL("./latest-posts.ts", import.meta.url), "utf8");
   assert.match(source, /const timeoutMs = 2000;/);

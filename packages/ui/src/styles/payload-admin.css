@@ -613,24 +613,214 @@ html:root {
     }
   }
 
+  .snicol-cms-shell [class~="sort-column"] {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .snicol-cms-shell [class~="sort-column__label"] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .snicol-cms-shell [class~="sort-column__button"] {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+
   @media (max-width: 50rem) {
     .snicol-cms-shell [class~="table"] th,
     .snicol-cms-shell [class~="table"] td {
       padding: var(--snicol-space-4) 0;
     }
+  }
 
-    .snicol-cms-shell [class~="sort-column"] {
+  /* Payload pulls the list table left of the frame below 1024px. */
+  @media (max-width: 1024px) {
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] {
+      position: static;
+      left: auto;
+      width: 100%;
+      max-width: 100%;
+      padding-left: 0;
+    }
+  }
+
+  /*
+    Phone lists: the cell after the selection checkbox is the title line.
+    Later cells share a meta line and stay as wide as their text. Header
+    cells do the same, with each sort control beside its label.
+  */
+  @media (max-width: 640px) {
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] table,
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] thead,
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] tbody {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--snicol-space-3);
+      row-gap: var(--snicol-space-1);
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] th,
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] td {
+      display: block;
+      width: max-content;
+      max-width: 100%;
+      border-bottom: 0;
+      padding-top: var(--snicol-space-2);
+      padding-bottom: var(--snicol-space-2);
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"],
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] {
+      display: flex;
+      flex: 0 0 2.5rem;
+      align-items: center;
+      align-self: flex-start;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 2.5rem;
+      height: calc(var(--snicol-space-2) + 1lh);
+      padding-top: var(--snicol-space-2);
+      padding-bottom: 0;
+    }
+
+    /* Header cells share the row's top edge so the checkbox meets the label, not the text baseline. */
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] thead th {
+      align-self: flex-start;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] {
+      height: calc(var(--snicol-space-2) + 44px);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] [class~="checkbox-input"] {
+      position: relative;
+      top: 4px;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] ~ td,
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
+      flex: 0 1 auto;
+    }
+
+    /* Header cells carry two 44px buttons, so they sit 8px closer than the meta gap. */
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
+      margin-right: -8px;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] ~ td {
+      color: var(--muted-foreground);
+      font-size: var(--snicol-text-sm);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td {
+      flex: 1 1 calc(100% - 2.5rem - var(--snicol-space-3));
+      width: auto;
+      min-width: 0;
+      color: var(--foreground);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td a {
+      color: var(--foreground);
+      font-weight: var(--snicol-font-weight-medium);
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="sort-column"] {
+      gap: 0;
+    }
+
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] tr:not(:has([class~="cell-_select"])) > td,
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] tr:not(:has([id="heading-_select"])) > th {
+      flex: 0 1 auto;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) {
+      padding-bottom: 9rem;
+    }
+
+    .snicol-cms-shell [class~="collection-list__list-selection"] {
+      position: static;
+      bottom: auto;
+      left: auto;
+      right: auto;
+      box-sizing: border-box;
+      width: auto;
+      max-width: 100%;
+      padding: 0;
+    }
+
+    /* Pin the bar to the viewport with the same 32px inset as the list column. */
+    .snicol-cms-shell [class~="collection-list__list-selection"]:has([class~="list-selection"]) {
+      position: fixed;
+      z-index: 10;
+      bottom: 0;
+      left: 32px;
+      right: 32px;
+      width: auto;
+      max-width: none;
+      padding-top: 8px;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection"],
+    .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection__actions"],
+    .snicol-cms-shell [class~="collection-list__list-selection-actions"] {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      row-gap: 4px;
+      max-width: 100%;
     }
 
-    .snicol-cms-shell [class~="sort-column__label"] {
-      flex: 1 1 100%;
-      width: auto;
-      max-width: 100%;
-      overflow: visible;
-      white-space: normal;
+    .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection__actions"] {
+      column-gap: 8px;
+    }
+
+    .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection"] {
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection__button"] {
+      margin: 0;
+    }
+
+    .snicol-cms-shell [class~="collection-list__list-selection"] [class~="list-selection__button"][class~="btn--style-none"] {
+      box-sizing: border-box;
+      height: 44px;
+      min-height: 44px;
+      padding: 0 var(--snicol-space-2);
     }
   }
 
@@ -700,12 +890,12 @@ html:root {
     padding-right: var(--snicol-space-3);
   }
 
+  /* Below 768px Payload moves Columns and Filters onto a second row of this bar.
+     A fixed height lets that row cover the table header. */
   .snicol-cms-shell [class~="search-bar"],
   .snicol-cms-portal [class~="payload__modal-container"] [class~="search-bar"] {
     box-sizing: border-box;
-    height: 2.5rem;
     min-height: 2.5rem;
-    max-height: 2.5rem;
   }
 
   .snicol-cms-shell [class~="inline-toolbar-popup"],
@@ -786,5 +976,12 @@ html:root {
 
   .snicol-cms-shell [class~="payload-settings"] [class~="btn"] {
     margin-block: 0;
+  }
+}
+
+/* site-shell.css is unlayered, so this has to be too. Main stays above the footer only while a list row is selected. */
+@media (max-width: 640px) {
+  .snicol-cms-shell:has([class~="list-selection"]) .site-shell-main {
+    z-index: 2;
   }
 }

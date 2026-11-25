@@ -82,6 +82,13 @@ function ensurePostgres() {
   }
 }
 
+function passwordHashOk(value) {
+  if (!value || value.includes("\\")) return false;
+  const parts = value.split("$");
+  if (parts.length !== 7 || parts[0] !== "snicol-scrypt-v1") return false;
+  return Buffer.from(parts[5] ?? "", "base64url").length === 16 && Buffer.from(parts[6] ?? "", "base64url").length === 32;
+}
+
 function ensureEnv() {
   const contentEnv = resolve(root, "apps/content/.env.local");
   const existing = readEnvFile(contentEnv);
@@ -90,7 +97,7 @@ function ensureEnv() {
   if (!process.env.SNICOL_AUTH_SECRET) {
     process.env.SNICOL_AUTH_SECRET = existing.SNICOL_AUTH_SECRET ?? randomBytes(32).toString("hex");
   }
-  if (!process.env.SNICOL_AUTH_PASSWORD_HASH) {
+  if (!passwordHashOk(process.env.SNICOL_AUTH_PASSWORD_HASH)) {
     const salt = Buffer.from("snicol-drawer-ok");
     const digest = scryptSync("throwaway-local-only", salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
     process.env.SNICOL_AUTH_PASSWORD_HASH = [
@@ -132,6 +139,32 @@ function signSession(secretHex, nowMs) {
   return `${payload}.${mac}`;
 }
 
+async function expectRowSelectNames(scope) {
+  const rows = scope.locator("tbody tr");
+  await rows.first().waitFor();
+  const count = await rows.count();
+  assert.ok(count > 0, "list has no rows");
+  let named = 0;
+  for (let index = 0; index < count; index += 1) {
+    const row = rows.nth(index);
+    const input = row.locator(".cell-_select input");
+    if ((await input.count()) === 0) continue;
+    const title = (await row.locator("a").first().innerText()).replace(/\s+/g, " ").trim();
+    assert.ok(title.length > 0, "row has no title link");
+    const expected = `Select ${title}`;
+    const deadline = Date.now() + 5000;
+    let actual = "";
+    while (Date.now() < deadline) {
+      actual = (await input.getAttribute("aria-label")) ?? "";
+      if (actual === expected) break;
+      await scope.page().waitForTimeout(50);
+    }
+    assert.equal(actual, expected, `row checkbox name ${actual}`);
+    named += 1;
+  }
+  assert.ok(named > 0, "list has no row checkboxes");
+}
+
 async function originUp(origin) {
   try {
     const response = await fetch(new URL("/blog", origin), { redirect: "manual" });
@@ -148,6 +181,9 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
   if (!(await originUp(origin))) {
     ensurePostgres();
     ensureEnv();
+    // Next expands $ inside an env value that is already set, which breaks the scrypt hash.
+    // The file stores the hash with escaped dollars. Leave the variable unset so Next reads the file.
+    delete process.env.SNICOL_AUTH_PASSWORD_HASH;
     const runId = `drawers-${process.pid}`;
     const launch = spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "launch"], {
       cwd: root,
@@ -190,13 +226,7 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       await context.addCookies([{ name: "snicol_session", value: token, url: origin, httpOnly: true, sameSite: "Lax" }]);
       const page = await context.newPage({ viewport: { width: 1280, height: 900 } });
       await page.goto(new URL("/cms/collections/posts", origin).href, { waitUntil: "networkidle" });
-      const selectNames = await page.locator("tbody .cell-_select input").evaluateAll((inputs) =>
-        inputs.map((input) => input.getAttribute("aria-label")),
-      );
-      assert.ok(selectNames.length > 0, "posts list has no row checkboxes");
-      for (const label of selectNames) {
-        assert.match(label ?? "", /^Select \S/, `row checkbox name ${label}`);
-      }
+      await expectRowSelectNames(page.locator(".collection-list--posts"));
       await page.goto(new URL(`/cms/collections/posts/${postId}`, origin).href, { waitUntil: "networkidle" });
       const pageHeaders = await page.locator("[data-snicol-page-header]").count();
       assert.equal(pageHeaders, 1, `edit page headers ${pageHeaders}`);

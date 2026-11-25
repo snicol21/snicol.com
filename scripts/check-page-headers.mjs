@@ -220,6 +220,8 @@ let launched = false;
 if (!(await originUp())) {
   ensurePostgres();
   ensureEnv();
+  // Next expands $ inside an env value that is already set, which breaks the scrypt hash.
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   const runId = `headers-${process.pid}`;
   const launch = spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "launch"], {
     cwd: root,

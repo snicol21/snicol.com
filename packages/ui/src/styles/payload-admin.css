@@ -830,6 +830,25 @@ html:root {
     }
   }
 
+  /* Payload's list-drawer close control is --base tall, about 25px. */
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="list-drawer__header-close"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    overflow: visible;
+  }
+
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="list-drawer__header-close"] svg {
+    position: static;
+    width: 20px;
+    height: 20px;
+  }
+
   .snicol-cms-portal [class~="payload__modal-container"] [class~="drawer__content"],
   .snicol-cms-portal [class~="popup__content"] {
     background: var(--popover);

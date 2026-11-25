@@ -94,7 +94,7 @@ test("document views keep Edit, Versions, and API, and versions renders the tabl
 
   const list = await readFile(new URL("./collection-list.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(list, /\{Description\}/);
-  assert.match(list, /isInDrawer \? null : <SitePageHeader/);
+  assert.match(list, /isInDrawer && collectionConfig \? \([\s\S]*<ListHeader/);
   const header = await readFile(new URL("./document.tsx", import.meta.url), "utf8");
   assert.match(header, /editDepth > 1/);
 });

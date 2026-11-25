@@ -4,6 +4,7 @@ import {
   Button,
   Gutter,
   ListControls,
+  ListHeader,
   ListSelection,
   PageControls,
   RelationshipProvider,
@@ -67,7 +68,7 @@ export function CmsCollectionList(props: ListViewClientProps) {
   const { openModal } = useModal();
   const collectionConfig = getEntityConfig({ collectionSlug });
   const isUploadCollection = Boolean(collectionConfig?.upload);
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const { setStepNav } = useStepNav();
   const {
     breakpoints: { s: smallBreak },
@@ -117,6 +118,17 @@ export function CmsCollectionList(props: ListViewClientProps) {
           <SelectionProvider docs={docs} totalDocs={data?.totalDocs ?? 0}>
             {BeforeList}
             <Gutter className={`${baseClass}__wrap`} left={false} right={false}>
+              {isInDrawer && collectionConfig ? (
+                <ListHeader
+                  collectionConfig={collectionConfig}
+                  hasCreatePermission={hasCreatePermission}
+                  i18n={i18n}
+                  isBulkUploadEnabled={false}
+                  newDocumentURL={newDocumentURL}
+                  openBulkUpload={() => undefined}
+                  smallBreak={smallBreak}
+                />
+              ) : null}
               {!smallBreak && !isGroupingBy && collectionConfig ? (
                 <ListSelection
                   collectionConfig={collectionConfig}

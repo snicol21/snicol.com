@@ -140,6 +140,7 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
   };
   const token = signSession(env.SNICOL_AUTH_SECRET, Date.now());
   const cookie = `snicol_session=${token}`;
+  let mediaId;
 
   try {
     const posts = await fetch(new URL("/cms/api/posts?limit=1", origin), { headers: { cookie } });
@@ -153,6 +154,9 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
     const uploaded = await fetch(new URL("/cms/api/media", origin), { method: "POST", headers: { cookie }, body: form });
     const uploadedBody = await uploaded.text();
     assert.equal(uploaded.status, 201, `media upload returned ${uploaded.status}: ${uploadedBody.slice(0, 300)}`);
+    const created = JSON.parse(uploadedBody);
+    mediaId = created.doc?.id ?? created.id;
+    assert.ok(mediaId, "media upload did not return an id");
     const filename = "drawer-proof.png";
 
     const browser = await chromium.launch();
@@ -163,6 +167,18 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       await page.goto(new URL(`/cms/collections/posts/${postId}`, origin).href, { waitUntil: "networkidle" });
       const pageHeaders = await page.locator("[data-snicol-page-header]").count();
       assert.equal(pageHeaders, 1, `edit page headers ${pageHeaders}`);
+      const editHeader = await page.evaluate(() => {
+        const header = document.querySelector("[data-snicol-page-header]");
+        const label = header?.querySelector(".section-label, nav[aria-label='Breadcrumb']");
+        const title = header?.querySelector("h1");
+        return {
+          labelY: label instanceof HTMLElement ? label.getBoundingClientRect().y : null,
+          titleY: title instanceof HTMLElement ? title.getBoundingClientRect().y : null,
+        };
+      });
+      assert.ok(Math.abs(editHeader.labelY - 236) <= 2, `label y ${editHeader.labelY}`);
+      assert.ok(Math.abs(editHeader.titleY - 289) <= 2, `title y ${editHeader.titleY}`);
+      console.log(`posts edit label y=${editHeader.labelY.toFixed(1)} title y=${editHeader.titleY.toFixed(1)}`);
 
       const cover = page.locator(".field-type.upload").filter({ hasText: "Cover" });
       const remove = cover.locator("[class~='upload__remove'], [class~='relationship-content__remove']");
@@ -178,13 +194,36 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       const listDialog = page.locator("dialog[open]");
       await listDialog.waitFor();
       assert.equal(await listDialog.locator("[data-snicol-page-header]").count(), 0, "list drawer has a page header");
-      const offset = await listDialog.evaluate((dialog) => {
-        const list = dialog.querySelector(".collection-list, table");
-        if (!(list instanceof HTMLElement)) return null;
-        return Math.round(list.getBoundingClientRect().top - dialog.getBoundingClientRect().top);
-      });
-      assert.ok(offset !== null && offset < 160, `list starts ${offset}px below the drawer`);
-      console.log(`list drawer top offset ${offset}px`);
+      const title = listDialog.getByRole("heading", { name: "Media" });
+      await title.waitFor();
+      const close = listDialog.locator("[class~='list-drawer__header-close']");
+      const closeBox = await close.boundingBox();
+      assert.ok(closeBox && closeBox.width >= 44 && closeBox.height >= 44, `close box ${JSON.stringify(closeBox)}`);
+      const search = listDialog.locator(".search-filter__input");
+      const titleBox = await title.boundingBox();
+      const headerBottom = titleBox.y + titleBox.height;
+      const searchBox = await search.boundingBox();
+      assert.ok(searchBox && searchBox.y >= headerBottom - 1, `search y ${searchBox?.y} vs header ${headerBottom}`);
+      console.log(
+        `list drawer title=Media close=${Math.round(closeBox.width)}x${Math.round(closeBox.height)} search y=${searchBox.y.toFixed(1)}`,
+      );
+      await close.click();
+      await listDialog.waitFor({ state: "hidden" });
+
+      await cover.getByRole("button", { name: "Choose from existing" }).click();
+      await listDialog.waitFor();
+      await listDialog.getByText("Create New", { exact: true }).waitFor();
+      await listDialog.getByRole("button", { name: "Add new Media" }).click();
+      const nestedCreate = page.locator(".doc-drawer");
+      await nestedCreate.waitFor();
+      assert.equal(await nestedCreate.locator("[data-snicol-page-header]").count(), 0, "in-drawer create has a page header");
+      assert.match(page.url(), new RegExp(`/cms/collections/posts/${postId}`), page.url());
+      await page.keyboard.press("Escape");
+      if (await listDialog.isVisible()) await page.keyboard.press("Escape");
+      await listDialog.waitFor({ state: "hidden" });
+
+      await cover.getByRole("button", { name: "Choose from existing" }).click();
+      await listDialog.waitFor();
       const fileRow = listDialog.getByRole("row", { name: new RegExp(filename) });
       await fileRow.getByRole("button", { name: filename }).or(fileRow.getByRole("link", { name: filename })).click();
       await listDialog.waitFor({ state: "hidden" });
@@ -192,10 +231,31 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       await cover.getByText(filename).waitFor();
       assert.equal(await page.locator("[data-snicol-page-header]").count(), 1, "edit page lost its single header");
       console.log(`cover selected ${filename}`);
+
+      for (const width of [1280, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(new URL("/cms", origin).href, { waitUntil: "networkidle" });
+        const columns = await page.evaluate(() => {
+          const titleBox = document.querySelector("[data-snicol-page-header] h1")?.getBoundingClientRect();
+          const collections = document.querySelector("[class~='collections']")?.getBoundingClientRect();
+          return {
+            title: titleBox ? Math.round(titleBox.x) : null,
+            collections: collections ? Math.round(collections.x) : null,
+          };
+        });
+        const expected = width === 1280 ? 104 : 16;
+        assert.equal(columns.collections, expected, `${width} collections x ${columns.collections}`);
+        assert.equal(columns.title, expected, `${width} dashboard title x ${columns.title}`);
+        console.log(`collections ${width} x=${columns.collections}`);
+      }
     } finally {
       await browser.close();
     }
   } finally {
+    if (mediaId !== undefined) {
+      const removed = await fetch(new URL(`/cms/api/media/${mediaId}`, origin), { method: "DELETE", headers: { cookie } });
+      assert.ok(removed.ok, `media delete returned ${removed.status}`);
+    }
     if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
       spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {
         cwd: root,

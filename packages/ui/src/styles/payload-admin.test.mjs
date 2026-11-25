@@ -240,6 +240,7 @@ test("payload internals are only these attribute selectors", () => {
     "fixed-toolbar",
     "inline-toolbar-popup",
     "inline-toolbar-popup__group",
+    "list-drawer__header-close",
     "list-selection",
     "list-selection__actions",
     "list-selection__button",

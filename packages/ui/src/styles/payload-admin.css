@@ -19,6 +19,10 @@ html:root {
   min-height: 0;
 }
 
+.snicol-cms-shell {
+  --spacing-view-bottom: 0px;
+}
+
 .snicol-cms-shell .site-shell-main,
 .snicol-cms-shell .site-shell-main > .site-frame {
   flex-grow: 0;
@@ -35,9 +39,8 @@ html:root {
   }
 }
 
-/* The template is min-height 100vh inside a shell that already fills the viewport.
-   That leaves a blank field above the footer. The last child of the relative wrap is that template. */
-.snicol-cms-shell .site-frame > div > div:last-child {
+/* Payload's template is min-height 100vh. snicol-cms-document is the wrapper we own. */
+.snicol-cms-shell .snicol-cms-document [class~="template-default"] {
   min-height: 0;
 }
 
@@ -141,7 +144,7 @@ html:root {
     --theme-error-950: var(--foreground);
 
     --style-radius-s: var(--snicol-radius-md);
-    --style-radius-m: var(--snicol-space-3);
+    --style-radius-m: 0.75rem;
     --style-radius-l: var(--snicol-radius-lg);
     --accessibility-outline: 2px solid var(--ring);
     --accessibility-outline-offset: 3px;
@@ -152,7 +155,7 @@ html:root {
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
-  [class~="table"] tbody tr:focus-within {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] tbody tr:focus-within {
     outline: var(--accessibility-outline);
     outline-offset: var(--accessibility-outline-offset);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
@@ -162,7 +165,7 @@ html:root {
   select:focus-visible,
   textarea:focus-visible,
   button:focus-visible,
-  [class~="rs__control"]:focus-within {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="rs__control"]:focus-within {
     border-color: var(--ring);
   }
 
@@ -273,48 +276,48 @@ html:root {
     backdrop-filter: none;
   }
 
-  .snicol-cms-shell [class~="doc-controls__wrapper"],
-  .snicol-cms-shell [class~="doc-controls__content"],
-  .snicol-cms-shell [class~="doc-controls__meta"],
-  .snicol-cms-shell [class~="doc-controls__controls"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__wrapper"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__content"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__meta"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__controls"] {
     min-width: 0;
     max-width: 100%;
     height: auto;
   }
 
-  .snicol-cms-shell [class~="doc-controls__meta"],
-  .snicol-cms-shell [class~="doc-controls__controls"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__meta"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__controls"] {
     flex-wrap: wrap;
   }
 
-  .snicol-cms-shell [class~="doc-controls__content"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__content"] {
     overflow: hidden;
   }
 
-  .snicol-cms-shell [class~="doc-controls__label"],
-  .snicol-cms-shell [class~="doc-controls__value"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__label"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__value"] {
     white-space: normal;
   }
 
-  .snicol-cms-shell [class~="doc-controls__label"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__label"] {
     color: var(--muted-foreground);
     font-size: var(--snicol-text-sm);
     font-weight: var(--snicol-font-weight-medium);
   }
 
-  .snicol-cms-shell [class~="doc-controls__divider"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="doc-controls__divider"] {
     background: var(--border);
   }
 
   /* The settings rule draws a divider wider than the field, which widens the page. */
-  .snicol-cms-shell [class~="payload-settings"]::before,
-  .snicol-cms-shell [class~="payload-settings"]::after {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="payload-settings"]::before,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="payload-settings"]::after {
     width: 100%;
     left: 0;
   }
 
   /* Button metrics live on the control. :root elevations also color body text. */
-  .snicol-cms-shell [class~="btn"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn"] {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -328,7 +331,7 @@ html:root {
     line-height: calc(var(--snicol-text-base) + var(--snicol-space-1));
   }
 
-  .snicol-cms-shell [class~="btn--style-primary"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-primary"] {
     --color: var(--primary-foreground);
     --bg-color: var(--primary);
     --hover-bg: color-mix(in srgb, var(--primary) 90%, transparent);
@@ -336,7 +339,7 @@ html:root {
     --btn-border: 0;
   }
 
-  .snicol-cms-shell [class~="btn--style-secondary"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-secondary"] {
     --color: var(--foreground);
     --bg-color: var(--background);
     --btn-border: 1px solid var(--border);
@@ -345,8 +348,8 @@ html:root {
     --hover-btn-border: 1px solid var(--border);
   }
 
-  .snicol-cms-shell [class~="btn--style-pill"],
-  .snicol-cms-shell [class~="btn--style-subtle"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-pill"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-subtle"] {
     --color: var(--secondary-foreground);
     --bg-color: var(--secondary);
     --hover-bg: color-mix(in srgb, var(--secondary) 80%, transparent);
@@ -354,8 +357,8 @@ html:root {
     --btn-border: 0;
   }
 
-  .snicol-cms-shell [class~="btn--style-icon-label"],
-  .snicol-cms-shell [class~="btn--style-tab"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-icon-label"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-tab"] {
     --color: var(--foreground);
     --bg-color: transparent;
     --hover-bg: var(--accent);
@@ -363,14 +366,14 @@ html:root {
     --btn-border: 0;
   }
 
-  .snicol-cms-shell [class~="btn--style-none"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--style-none"] {
     height: auto;
     padding: 0;
     border-radius: 0;
     background: transparent;
   }
 
-  .snicol-cms-shell [class~="btn--icon-only"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn--icon-only"] {
     width: 2.25rem;
     height: 2.25rem;
     padding: 0;
@@ -380,8 +383,8 @@ html:root {
   .snicol-cms-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
   .snicol-cms-shell textarea,
   .snicol-cms-shell select,
-  .snicol-cms-shell [class~="rs__control"],
-  .snicol-cms-shell [class~="code-editor"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="rs__control"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="code-editor"] {
     box-sizing: border-box;
     border: 1px solid var(--input);
     border-radius: var(--snicol-radius-md);
@@ -406,13 +409,15 @@ html:root {
     padding: var(--snicol-space-2) var(--snicol-space-3);
   }
 
-  .snicol-cms-shell [class~="rs__control"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="rs__control"] {
+    box-sizing: border-box;
+    height: 2.5rem;
     min-height: 2.5rem;
-    height: auto;
+    max-height: 2.5rem;
     padding: 0 var(--snicol-space-3);
   }
 
-  .snicol-cms-shell [class~="code-editor"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="code-editor"] {
     height: auto;
     padding: 0;
     font-family: var(--snicol-font-mono);
@@ -422,22 +427,22 @@ html:root {
   .snicol-cms-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):focus-visible,
   .snicol-cms-shell textarea:focus-visible,
   .snicol-cms-shell select:focus-visible,
-  .snicol-cms-shell [class~="rs__control"]:focus-within,
-  .snicol-cms-shell [class~="btn"]:focus-visible,
-  .snicol-cms-shell [class~="drawer__header__close"]:focus-visible,
-  .snicol-cms-shell [class~="toolbar-popup__button"]:focus-visible {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="rs__control"]:focus-within,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="btn"]:focus-visible,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="drawer__header__close"]:focus-visible,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="toolbar-popup__button"]:focus-visible {
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
   }
 
-  .snicol-cms-shell [class~="payload-richtext-code-block"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="payload-richtext-code-block"] {
     border: 1px solid var(--input);
     border-radius: var(--snicol-radius-md);
     background: var(--background);
     box-shadow: none;
   }
 
-  .snicol-cms-shell [class~="field-label"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="field-label"] {
     color: var(--foreground);
     font-family: var(--snicol-font-text);
     font-size: var(--snicol-text-sm);
@@ -446,7 +451,7 @@ html:root {
     padding-bottom: var(--snicol-space-2);
   }
 
-  .snicol-cms-shell [class~="checkbox"] [class~="field-label"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="checkbox"] [class~="field-label"] {
     padding-bottom: 0;
   }
 
@@ -465,7 +470,7 @@ html:root {
     }
   }
 
-  .snicol-cms-shell [class~="card"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="card"] {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--snicol-space-3);
@@ -475,7 +480,7 @@ html:root {
       0 1px 2px -1px rgb(0 0 0 / 0.1);
   }
 
-  .snicol-cms-shell [class~="table"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] {
     max-width: 100%;
     overflow-x: hidden;
     color: var(--foreground);
@@ -483,15 +488,15 @@ html:root {
     font-size: var(--snicol-text-sm);
   }
 
-  .snicol-cms-shell [class~="table"] table {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] table {
     width: 100%;
     min-width: 0;
     max-width: 100%;
     table-layout: fixed;
   }
 
-  .snicol-cms-shell [class~="table"] th,
-  .snicol-cms-shell [class~="table"] td {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] th,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] td {
     min-width: 0;
     padding: var(--snicol-space-6) 0;
     border-bottom: 1px solid var(--border);
@@ -500,64 +505,55 @@ html:root {
     vertical-align: middle;
   }
 
-  .snicol-cms-shell [class~="table"] th:first-child,
-  .snicol-cms-shell [class~="table"] td:first-child {
-    width: var(--snicol-space-8);
-  }
-
-  .snicol-cms-shell [class~="table"] th:nth-child(2),
-  .snicol-cms-shell [class~="table"] td:nth-child(2) {
-    width: 38%;
-  }
-
-  .snicol-cms-shell [class~="table"] th:nth-child(3),
-  .snicol-cms-shell [class~="table"] td:nth-child(3) {
-    width: 24%;
-  }
-
-  .snicol-cms-shell [class~="table"] th,
-  .snicol-cms-shell [class~="table"] th button {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] th,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] th button {
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
   }
 
-  .snicol-cms-shell [class~="collection-list__list-selection"],
-  .snicol-cms-shell [class~="collection-list__list-selection-actions"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="collection-list__list-selection"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="collection-list__list-selection-actions"] {
     max-width: 100%;
   }
 
-  .snicol-cms-shell [class~="table"] thead {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] thead {
     color: var(--muted-foreground);
   }
 
-  .snicol-cms-shell [class~="table"] thead th {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] thead th {
     font-weight: var(--snicol-font-weight-medium);
   }
 
-  .snicol-cms-shell [class~="table"] tbody tr {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] tr,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] th,
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] td {
+    border-radius: 0;
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] tbody tr {
     background: transparent;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .snicol-cms-shell [class~="table"] tbody tr:hover {
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] tbody tr:hover {
       background: var(--muted);
     }
   }
 
   @media (max-width: 50rem) {
-    .snicol-cms-shell [class~="table"] th,
-    .snicol-cms-shell [class~="table"] td {
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] th,
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="table"] td {
       padding: var(--snicol-space-4) 0;
     }
 
-    .snicol-cms-shell [class~="sort-column"] {
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="sort-column"] {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
     }
 
-    .snicol-cms-shell [class~="sort-column__label"] {
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="sort-column__label"] {
       flex: 1 1 100%;
       width: auto;
       max-width: 100%;
@@ -566,8 +562,8 @@ html:root {
     }
   }
 
-  .snicol-cms-shell [class~="drawer__content"],
-  .snicol-cms-shell [class~="popup__content"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="drawer__content"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="popup__content"] {
     background: var(--popover);
     color: var(--popover-foreground);
     border: 1px solid var(--border);
@@ -577,8 +573,8 @@ html:root {
       0 1px 2px -1px rgb(0 0 0 / 0.1);
   }
 
-  .snicol-cms-shell [class~="toolbar-popup__button"],
-  .snicol-cms-shell [class~="toolbar-popup__dropdown"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="toolbar-popup__button"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="toolbar-popup__dropdown"] {
     box-sizing: border-box;
     height: var(--snicol-space-8);
     border: 1px solid transparent;
@@ -587,36 +583,89 @@ html:root {
     color: var(--foreground);
   }
 
-  .snicol-cms-shell [class~="toolbar-popup__button"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="toolbar-popup__button"] {
     width: var(--snicol-space-8);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .snicol-cms-shell [class~="toolbar-popup__button"]:hover,
-    .snicol-cms-shell [class~="toolbar-popup__dropdown"]:hover {
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="toolbar-popup__button"]:hover,
+    :is(.snicol-cms-shell, .snicol-cms-portal) [class~="toolbar-popup__dropdown"]:hover {
       background: var(--muted);
       border-color: var(--border);
     }
   }
 
-  .snicol-cms-shell [class~="fixed-toolbar"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="fixed-toolbar"] {
     border: 1px solid var(--border);
     background: var(--card);
   }
 
-  .snicol-cms-shell [class~="fixed-toolbar"]::before {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="fixed-toolbar"]::before {
     background: var(--card);
     opacity: 1;
   }
 
-  .snicol-cms-shell [class~="fixed-toolbar"]::after {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="fixed-toolbar"]::after {
     backdrop-filter: none;
   }
 
-  .snicol-cms-shell [class~="ContentEditable__root"],
-  .snicol-cms-shell [class~="LexicalEditorTheme__paragraph"] {
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="ContentEditable__root"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="LexicalEditorTheme__paragraph"] {
     font-family: var(--snicol-font-text);
     font-size: var(--snicol-text-base);
     color: var(--foreground);
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])[class~="search-filter__input"] {
+    padding-left: 2.5rem;
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="search-bar"] {
+    min-height: 2.5rem;
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="inline-toolbar-popup"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="fixed-toolbar"] {
+    box-sizing: border-box;
+    max-width: 100%;
+    border: 1px solid var(--border);
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="inline-toolbar-popup"] {
+    flex-wrap: wrap;
+    overflow-x: auto;
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="inline-toolbar-popup__group"] {
+    flex-wrap: wrap;
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="slash-menu-popup"] {
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="payload-toast-item"] {
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-medium);
+    color: var(--foreground);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-radius-md);
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="confirmation-modal__wrapper"],
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="confirmation-modal__content"] {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
+
+  :is(.snicol-cms-shell, .snicol-cms-portal) [class~="payload-settings"] {
+    margin-bottom: 0;
   }
 }

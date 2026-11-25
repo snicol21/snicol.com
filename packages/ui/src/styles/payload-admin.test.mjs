@@ -84,7 +84,11 @@ test("cms content starts below the scene and keeps the blog gap above the footer
     css,
     /@media \(max-width: 40rem\) \{\s*\.snicol-cms-shell \.site-shell-main \{\s*padding-bottom:\s*var\(--snicol-space-6\);\s*\}/,
   );
-  assert.match(css, /\.snicol-cms-shell \.site-frame > div > div:last-child \{\s*min-height:\s*0;\s*\}/);
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.snicol-cms-document \[class~="template-default"\] \{\s*min-height:\s*0;\s*\}/,
+  );
+  assert.doesNotMatch(css, /:nth-child\(/);
 });
 
 test("payload variables live only in the payload layer on :root", () => {
@@ -143,7 +147,7 @@ test("theme variables point at the site tokens", () => {
     ["--theme-elevation-950", "var(--foreground)"],
     ["--theme-elevation-1000", "var(--foreground)"],
     ["--style-radius-s", "var(--snicol-radius-md)"],
-    ["--style-radius-m", "var(--snicol-space-3)"],
+    ["--style-radius-m", "0.75rem"],
     ["--style-radius-l", "var(--snicol-radius-lg)"],
     ["--accessibility-outline", "2px solid var(--ring)"],
     ["--accessibility-outline-offset", "3px"],
@@ -190,6 +194,8 @@ test("payload internals are only these attribute selectors", () => {
     "code-editor",
     "collection-list__list-selection",
     "collection-list__list-selection-actions",
+    "confirmation-modal__content",
+    "confirmation-modal__wrapper",
     "doc-controls",
     "doc-controls__content",
     "doc-controls__controls",
@@ -202,15 +208,44 @@ test("payload internals are only these attribute selectors", () => {
     "drawer__header__close",
     "field-label",
     "fixed-toolbar",
+    "inline-toolbar-popup",
+    "inline-toolbar-popup__group",
     "payload-richtext-code-block",
     "payload-settings",
+    "payload-toast-item",
     "popup__content",
     "rs__control",
+    "search-bar",
+    "search-filter__input",
+    "slash-menu-popup",
     "sort-column",
     "sort-column__label",
     "table",
+    "template-default",
     "toolbar-popup__button",
     "toolbar-popup__dropdown",
   ];
   assert.deepEqual(used, allowed);
+});
+
+test("payload 3.94.1 is the pinned admin version", async () => {
+  const contentPackage = JSON.parse(
+    await readFile(new URL("../../../../apps/content/package.json", import.meta.url), "utf8"),
+  );
+  assert.equal(contentPackage.dependencies.payload, "3.94.1");
+  assert.equal(contentPackage.dependencies["@payloadcms/ui"], "3.94.1");
+  assert.equal(contentPackage.dependencies["@payloadcms/next"], "3.94.1");
+});
+
+test("every payload attribute selector sits under the shell or the portal root", () => {
+  const scopes = [".snicol-cms-shell", ".snicol-cms-portal"];
+  for (const match of css.matchAll(/\[class~="[^"]+"\]/g)) {
+    let start = match.index;
+    while (start > 0 && css[start - 1] !== "{" && css[start - 1] !== "}" && css[start - 1] !== ",") start -= 1;
+    let end = match.index;
+    while (end < css.length && css[end] !== "{" && css[end] !== ",") end += 1;
+    const selector = css.slice(start, end);
+    const scoped = scopes.some((scope) => selector.includes(scope));
+    assert.equal(scoped, true, selector.trim());
+  }
 });

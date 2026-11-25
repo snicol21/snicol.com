@@ -263,25 +263,32 @@ function throwawayPasswordHash() {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ colorScheme: "light" });
-  for (const path of ["/notes", "/journal"]) {
-    assert.equal(
-      publicRoutes.some((route) => route.path === path),
-      true,
-      `${path} must be measured with no session cookie`,
-    );
-  }
   const cookies = await page.context().cookies();
   assert.equal(
     cookies.some((cookie) => cookie.name === "snicol_session"),
     false,
     "the unsigned header check already has a session cookie",
   );
+  for (const path of ["/notes", "/journal"]) {
+    const response = await fetch(new URL(path, origin), { redirect: "manual" });
+    const location = response.headers.get("location");
+    const target = location ? `${new URL(location, origin).pathname}${new URL(location, origin).search}` : location;
+    assert.equal(response.status, 307, `${path} signed out returned ${response.status}`);
+    assert.equal(target, `/login?next=${encodeURIComponent(path)}`, `${path} signed out location ${target}`);
+  }
   for (const route of publicRoutes) {
     for (const width of widths) {
       await measure(page, route.path, width);
     }
   }
   const gated = pageHeaderRoutes.filter((route) => route.access === "gated" && route.path.split("/").length <= 2);
+  for (const path of ["/notes", "/journal", "/admin"]) {
+    assert.equal(
+      gated.some((route) => route.path === path),
+      true,
+      `${path} must be measured with a session cookie`,
+    );
+  }
   await page.context().addCookies([
     { name: "snicol_session", value: sessionToken(), url: origin, httpOnly: true, sameSite: "Lax" },
   ]);

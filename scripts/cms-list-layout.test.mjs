@@ -179,12 +179,78 @@ const stackFixture = `<!doctype html>
   </body>
 </html>`;
 
+const overlapRows = Array.from({ length: 12 }, (_, index) => index + 1)
+  .map(
+    (index) =>
+      `<tr style="min-height:56px"><td class="cell-_select"><input type="checkbox" aria-label="Select post ${index}" checked /></td><td class="cell-title"><a href="/post-${index}">Post ${index} about the selection bar</a></td></tr>`,
+  )
+  .join("");
+
+const overlapFixture = `<!doctype html>
+<html>
+  <head>
+    <style>html { scrollbar-width: none; } body { margin: 0; }</style>
+    <link rel="stylesheet" href="/apps/content/node_modules/@payloadcms/ui/dist/styles.css" />
+    <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
+  </head>
+  <body>
+    <div class="snicol-cms-shell">
+      <div class="site-shell-main">
+        <div class="collection-list collection-list--posts" id="posts">
+          <div class="gutter collection-list__wrap">
+            <div class="collection-list__tables">
+              <div class="table">
+                <table><tbody>${overlapRows}</tbody></table>
+              </div>
+            </div>
+            <div class="page-controls">
+              <div class="paginator" id="pager">1-12 of 12 / Per Page</div>
+              <div class="collection-list__list-selection" id="bar">
+                <div class="list-selection">
+                  <span id="count">1 selected</span>
+                  <div class="list-selection__actions">
+                    <button id="select-all" class="btn btn--style-none list-selection__button" type="button">Select all</button>
+                  </div>
+                  <div class="list-selection__actions">
+                    <button id="edit" class="btn btn--style-none list-selection__button" type="button">Edit</button>
+                    <button id="publish" class="btn btn--style-none list-selection__button" type="button">Publish</button>
+                    <button id="unpublish" class="btn btn--style-none list-selection__button" type="button">Unpublish</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="site-footer" id="footer">
+        <p id="copyright" style="margin:0;width:76px;height:18px;font:16px/18px sans-serif">(c) 2026 Spencer Nicol</p>
+      </footer>
+    </div>
+    <div class="snicol-cms-portal">
+      <div class="payload__modal-container">
+        <div class="drawer__content">
+          <div class="drawer__content-children" id="drawer-pad" style="box-sizing:border-box;padding-inline:24px">
+            <div class="collection-list">
+              <div class="collection-list__list-selection" id="empty-bar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`;
+
 function serve() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/fixture" || url.pathname === "/stack") {
+    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap") {
+      const pages = new Map([
+        ["/fixture", fixture],
+        ["/stack", stackFixture],
+        ["/overlap", overlapFixture],
+      ]);
       response.writeHead(200, { "content-type": "text/html" });
-      response.end(url.pathname === "/stack" ? stackFixture : fixture);
+      response.end(pages.get(url.pathname));
       return;
     }
     const relative = normalize(decodeURIComponent(url.pathname)).replace(/^[/\\]+/, "");
@@ -448,8 +514,8 @@ test("collection lists keep the controls above the header at every checked width
             assert.ok(button.height >= 44, `${theme} ${width} selection height ${button.height}`);
             assert.ok(button.left >= bar.left - 1 && button.right <= bar.right + 1, `${theme} ${width} selection bounds`);
           }
-          assert.ok(Math.abs(bar.left - measured.listLeft) <= 1, `${theme} ${width} selection left ${bar.left} vs list ${measured.listLeft}`);
-          assert.ok(Math.abs(bar.right - measured.listRight) <= 1, `${theme} ${width} selection right ${bar.right} vs list ${measured.listRight}`);
+          assert.ok(Math.abs(bar.left - (measured.listLeft + 32)) <= 1, `${theme} ${width} selection left ${bar.left} vs list ${measured.listLeft}`);
+          assert.ok(Math.abs((measured.listRight - 32) - bar.right) <= 1, `${theme} ${width} selection right ${bar.right} vs list ${measured.listRight}`);
           assert.ok(bar.top >= -1 && bar.bottom <= measured.viewportHeight + 1, `${theme} ${width} selection off screen ${bar.top}-${bar.bottom}`);
           assert.ok(Math.abs(measured.align[0]) <= 2, `${theme} ${width} wrapped title offset ${measured.align[0]} lines ${measured.wrappedLines}`);
           assert.ok(measured.wrappedLines > 1, `${theme} ${width} title did not wrap`);
@@ -514,7 +580,7 @@ test("a selected row keeps the selection bar above the footer", async () => {
               tag: top?.id || top?.tagName || null,
             };
           });
-          assert.equal(hit.position, "fixed", `${engine.name} ${width} bar position`);
+          assert.equal(hit.position, "sticky", `${engine.name} ${width} bar position`);
           assert.equal(hit.inView, true, `${engine.name} ${width} bar in view`);
           assert.equal(hit.hit, true, `${engine.name} ${width} pointer hit ${hit.tag}`);
           const point = await page.locator("#select-all").boundingBox();
@@ -571,22 +637,168 @@ test("an empty selection bar is not pinned and the footer gap stays 24px", async
               inView: bar.top >= -1 && bar.bottom <= window.innerHeight + 1,
             };
           });
-          assert.equal(pinned.position, "fixed", `${engine.name} ${width} selected bar`);
+          assert.equal(pinned.position, "sticky", `${engine.name} ${width} selected bar`);
           assert.equal(pinned.inView, true, `${engine.name} ${width} selected bar in view`);
           const chrome = await page.evaluate(() => {
             const list = document.querySelector(".collection-list");
             const bar = document.getElementById("bar");
+            const swatch = document.createElement("div");
+            swatch.style.background = "var(--background)";
+            document.body.append(swatch);
+            const token = getComputedStyle(swatch).backgroundColor;
+            swatch.remove();
             return {
               pad: list instanceof HTMLElement ? getComputedStyle(list).paddingBottom : "missing",
               background: bar instanceof HTMLElement ? getComputedStyle(bar).backgroundColor : "missing",
+              token,
             };
           });
           assert.equal(chrome.pad, "0px", `${engine.name} ${width} selection gap ${chrome.pad}`);
-          assert.equal(chrome.background, "rgba(0, 0, 0, 0)", `${engine.name} ${width} bar background ${chrome.background}`);
+          assert.equal(chrome.background, chrome.token, `${engine.name} ${width} bar background ${chrome.background}`);
+          assert.notEqual(chrome.background, "rgba(0, 0, 0, 0)", `${engine.name} ${width} bar is transparent`);
         }
       } finally {
         await browser.close();
       }
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("a pinned selection bar stays off the footer and the pager, and a drawer leaves the empty bar unpainted", async () => {
+  const { server, origin } = await serve();
+  const viewports = [
+    { width: 375, height: 700 },
+    { width: 375, height: 667 },
+    { width: 375, height: 812 },
+    { width: 390, height: 844 },
+  ];
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      for (const theme of ["light", "dark"]) {
+        for (const viewport of viewports) {
+          await page.setViewportSize(viewport);
+          await page.goto(`${origin}/overlap`, { waitUntil: "load" });
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const label = `${theme} ${viewport.width}x${viewport.height}`;
+          const read = () =>
+            page.evaluate(() => {
+              const box = (id) => {
+                const node = document.getElementById(id);
+                if (!(node instanceof HTMLElement)) return null;
+                const rect = node.getBoundingClientRect();
+                return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+              };
+              const bar = document.getElementById("bar");
+              const list = document.getElementById("posts");
+              const barBox = box("bar");
+              const listBox = list instanceof HTMLElement ? list.getBoundingClientRect() : null;
+              const point = barBox
+                ? { x: (barBox.left + barBox.right) / 2, y: (barBox.top + barBox.bottom) / 2 }
+                : null;
+              const top = point ? document.elementFromPoint(point.x, point.y) : null;
+              const swatch = document.createElement("div");
+              swatch.style.background = "var(--background)";
+              document.body.append(swatch);
+              const token = getComputedStyle(swatch).backgroundColor;
+              swatch.remove();
+              const empty = document.getElementById("empty-bar");
+              const pad = document.getElementById("drawer-pad");
+              const emptyBox = box("empty-bar");
+              const padBox = pad instanceof HTMLElement ? pad.getBoundingClientRect() : null;
+              const padLeft = pad instanceof HTMLElement ? Number.parseFloat(getComputedStyle(pad).paddingLeft) : 0;
+              const padRight = pad instanceof HTMLElement ? Number.parseFloat(getComputedStyle(pad).paddingRight) : 0;
+              const count = box("count");
+              const selectAll = box("select-all");
+              const edit = box("edit");
+              const publish = box("publish");
+              const unpublish = box("unpublish");
+              const pager = box("pager");
+              const copyright = box("copyright");
+              const hits = (a, b) =>
+                Boolean(a && b && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5);
+              return {
+                position: bar instanceof HTMLElement ? getComputedStyle(bar).position : "missing",
+                background: bar instanceof HTMLElement ? getComputedStyle(bar).backgroundColor : "missing",
+                token,
+                pad: list instanceof HTMLElement ? getComputedStyle(list).paddingBottom : "missing",
+                insetLeft: barBox && listBox ? barBox.left - listBox.left : null,
+                insetRight: barBox && listBox ? listBox.right - barBox.right : null,
+                through: top instanceof Element && bar instanceof HTMLElement ? bar.contains(top) : false,
+                countHits: hits(count, copyright) || hits(count, pager),
+                selectHits: hits(selectAll, copyright) || hits(selectAll, pager),
+                editHits: hits(edit, copyright) || hits(edit, pager),
+                publishHits: hits(publish, copyright) || hits(publish, pager),
+                unpublishHits: hits(unpublish, copyright) || hits(unpublish, pager),
+                pagerHeight: pager?.height ?? 0,
+                empty: {
+                  position: empty instanceof HTMLElement ? getComputedStyle(empty).position : "missing",
+                  background: empty instanceof HTMLElement ? getComputedStyle(empty).backgroundColor : "missing",
+                  height: emptyBox?.height ?? null,
+                  right: emptyBox?.right ?? null,
+                  contentRight: padBox ? padBox.right - padRight : null,
+                  contentLeft: padBox ? padBox.left + padLeft : null,
+                  left: emptyBox?.left ?? null,
+                },
+              };
+            });
+          const places = ["top", "half", "end"];
+          for (const place of places) {
+            await page.evaluate((name) => {
+              const max = document.documentElement.scrollHeight - window.innerHeight;
+              const next = name === "top" ? 0 : name === "end" ? max : max / 2;
+              window.scrollTo(0, next);
+            }, place);
+            const measured = await read();
+            assert.equal(measured.position, "sticky", `${label} ${place} position ${measured.position}`);
+            assert.equal(measured.background, measured.token, `${label} ${place} background ${measured.background}`);
+            assert.equal(measured.pad, "0px", `${label} ${place} list padding ${measured.pad}`);
+            assert.ok(measured.insetLeft !== null && Math.abs(measured.insetLeft - 32) <= 1, `${label} ${place} left inset ${measured.insetLeft}`);
+            assert.ok(measured.insetRight !== null && Math.abs(measured.insetRight - 32) <= 1, `${label} ${place} right inset ${measured.insetRight}`);
+            assert.equal(measured.countHits, false, `${label} ${place} 1 selected overlaps`);
+            assert.equal(measured.selectHits, false, `${label} ${place} Select all overlaps`);
+            assert.equal(measured.editHits, false, `${label} ${place} Edit overlaps`);
+            assert.equal(measured.publishHits, false, `${label} ${place} Publish overlaps`);
+            assert.equal(measured.unpublishHits, false, `${label} ${place} Unpublish overlaps`);
+            assert.ok(measured.pagerHeight > 8, `${label} ${place} pager height ${measured.pagerHeight}`);
+            assert.equal(measured.through, true, `${label} ${place} row text shows through the bar`);
+            if (viewport.width === 375 || viewport.width === 500) {
+              assert.equal(measured.empty.position, "static", `${label} empty drawer bar ${measured.empty.position}`);
+              assert.equal(measured.empty.background, "rgba(0, 0, 0, 0)", `${label} empty drawer bar painted ${measured.empty.background}`);
+              assert.ok((measured.empty.height ?? 99) < 8, `${label} empty drawer bar height ${measured.empty.height}`);
+              assert.ok(
+                measured.empty.right !== null && measured.empty.contentRight !== null && measured.empty.right <= measured.empty.contentRight + 1,
+                `${label} empty bar right ${measured.empty.right} past ${measured.empty.contentRight}`,
+              );
+            }
+          }
+        }
+      }
+      await page.setViewportSize({ width: 500, height: 900 });
+      await page.goto(`${origin}/overlap`, { waitUntil: "load" });
+      const at500 = await page.evaluate(() => {
+        const bar = document.getElementById("empty-bar");
+        const pad = document.getElementById("drawer-pad");
+        const rect = bar instanceof HTMLElement ? bar.getBoundingClientRect() : null;
+        const padRect = pad instanceof HTMLElement ? pad.getBoundingClientRect() : null;
+        const padRight = pad instanceof HTMLElement ? Number.parseFloat(getComputedStyle(pad).paddingRight) : 0;
+        return {
+          position: bar instanceof HTMLElement ? getComputedStyle(bar).position : "missing",
+          height: rect?.height ?? null,
+          right: rect?.right ?? null,
+          contentRight: padRect ? padRect.right - padRight : null,
+        };
+      });
+      assert.equal(at500.position, "static", `500 empty bar ${at500.position}`);
+      assert.ok((at500.height ?? 99) < 8, `500 empty bar height ${at500.height}`);
+      assert.ok(at500.right !== null && at500.contentRight !== null && at500.right <= at500.contentRight + 1, `500 empty bar right ${at500.right} past ${at500.contentRight}`);
+    } finally {
+      await browser.close();
     }
   } finally {
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));

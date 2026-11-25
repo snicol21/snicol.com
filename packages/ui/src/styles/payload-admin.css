@@ -1019,13 +1019,8 @@ html:root {
 
   @media (max-width: 40rem) {
     .snicol-cms-shell .snicol-cms-view-post {
-      margin-block: -12px;
+      margin-block: -12px 0;
       padding-block: 12px;
-    }
-
-    /* The link's padding hangs below the header. Padding keeps that strip inside the header so the tabs stay clear of it. */
-    .snicol-cms-shell .snicol-cms-document-header:has(.snicol-cms-view-post) {
-      padding-bottom: 16px;
     }
   }
 

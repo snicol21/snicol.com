@@ -535,6 +535,7 @@ async function drivePortfolio() {
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
+  assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
   assert.equal(await primaryNavigation.getByRole("link").count(), 4);
   for (const [label, path] of [
     ["Home", "/"],
@@ -697,6 +698,7 @@ async function drivePortfolio() {
   await page.getByRole("heading", { name: "Automated Insights", level: 1 }).waitFor();
   const detailNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
+  assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
   assert.equal(await detailNavigation.locator('[aria-current="page"]').count(), 1);
   assert.equal(
     (await detailNavigation.locator('[aria-current="page"]').textContent())?.trim(),
@@ -870,6 +872,7 @@ async function driveHomePortfolio() {
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
+  assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
   assert.equal(await primaryNavigation.getByRole("link").count(), 4);
   for (const [label, path] of [
     ["Home", "/"],
@@ -987,7 +990,18 @@ async function driveHomePortfolio() {
   ]) {
     assert.equal(await menu.getByRole("link", { name: label, exact: true }).getAttribute("href"), path);
   }
-  assert.equal(await menu.locator('a[href="/admin"]').count(), 0);
+  const groups = await menu.getByRole("group").evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
+      items: [...node.querySelectorAll("a, button")].map((item) => item.textContent.trim()),
+    })),
+  );
+  assert.deepEqual(groups, [
+    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
+    { label: "Writing", items: ["Blog"] },
+    { label: "Work", items: ["Portfolio", "Design"] },
+  ]);
+  assert.equal(await menu.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"], button').count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Home");
   await page.keyboard.press("Escape");
   assert.equal(await menuButton.getAttribute("aria-expanded"), "false");
@@ -1447,7 +1461,19 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Home", "Portfolio", "Blog", "Design", "About", "Now", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Home", "About", "Now", "Resume", "Blog", "Portfolio", "Design", "Sign in"]);
+    const groups = await menu.getByRole("group").evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
+        items: [...node.querySelectorAll("a, button")].map((item) => item.textContent.trim()),
+      })),
+    );
+    assert.deepEqual(groups, [
+      { label: "Main", items: ["Home", "About", "Now", "Resume"] },
+      { label: "Writing", items: ["Blog"] },
+      { label: "Work", items: ["Portfolio", "Design"] },
+    ]);
+    assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
     const currentRoutes = menu.locator('[aria-current="page"]');
     assert.equal(await currentRoutes.count(), 1, `Expected exactly one current route for ${activeLabel}`);
     assert.equal((await currentRoutes.textContent())?.trim(), activeLabel);

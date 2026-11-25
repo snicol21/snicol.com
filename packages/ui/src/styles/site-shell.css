@@ -59,7 +59,7 @@
   view-transition-name: site-shell;
 }
 
-.site-shell-bar:not([data-scrolled="true"]) {
+.site-shell-bar:not([data-scrolled="true"]) .site-shell-icon-button {
   --foreground: var(--site-shell-sky-ink);
   --muted-foreground: var(--site-shell-sky-ink);
   --brand-pop: var(--site-shell-sky-mark);
@@ -211,6 +211,13 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   gap: var(--snicol-space-1);
 }
 
+.site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark,
+.site-shell-bar:not([data-scrolled="true"]) .site-shell-nav {
+  --foreground: var(--site-shell-sky-ink);
+  --muted-foreground: var(--site-shell-sky-ink);
+  --brand-pop: var(--site-shell-sky-mark);
+}
+
 .site-shell-route {
   display: inline-flex;
   align-items: center;
@@ -263,11 +270,6 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   cursor: pointer;
 }
 
-.site-shell-account {
-  box-sizing: border-box;
-  border: 1px solid transparent;
-}
-
 .site-shell-route:focus-visible,
 .site-shell-icon-button:focus-visible,
 .site-shell-menu a:focus-visible,
@@ -280,8 +282,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   color: var(--foreground);
 }
 
-.site-shell-route[data-active="true"],
-.site-shell-account[data-active="true"] {
+.site-shell-route[data-active="true"] {
   border-color: var(--border);
   background: var(--muted);
   color: var(--foreground);
@@ -326,6 +327,8 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   padding: var(--snicol-space-2);
   border: 1px solid var(--border);
   border-radius: var(--snicol-radius-md);
+  display: grid;
+  gap: var(--snicol-space-2);
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--snicol-shadow-raised);
@@ -334,6 +337,21 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 
 .site-shell-menu[hidden] {
   display: none;
+}
+
+.site-shell-menu-group {
+  display: grid;
+  gap: var(--snicol-space-1);
+  margin: 0;
+  padding: 0;
+}
+
+.site-shell-menu-heading {
+  margin: 0;
+  padding-inline: var(--snicol-space-3);
+  color: var(--muted-foreground);
+  font-size: var(--snicol-text-xs);
+  font-weight: var(--snicol-font-weight-medium);
 }
 
 .site-shell-menu ul {

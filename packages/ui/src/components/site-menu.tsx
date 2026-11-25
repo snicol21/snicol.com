@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { signInRoute, siteMenuRoutes, type SiteMenuEntry, type SiteSection } from "../site-routes";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  menuLinkIsCurrent,
+  signInRoute,
+  visibleSiteMenuGroups,
+  type SiteMenuItem,
+  type SiteSection,
+} from "../site-routes";
 import { WordmarkText } from "./wordmark";
 
 type SiteMenuProps = {
   activeSection?: SiteSection;
-  menuItems?: readonly SiteMenuEntry[];
+  pathname?: string;
   signedIn?: boolean;
 };
 
@@ -33,30 +39,68 @@ function focusableMenuItems(menu: HTMLElement): HTMLElement[] {
   );
 }
 
-export function SiteMenu({ activeSection, menuItems = [], signedIn = false }: SiteMenuProps) {
+function MenuRow({
+  item,
+  current,
+  onNavigate,
+}: {
+  item: SiteMenuItem;
+  current: boolean;
+  onNavigate: () => void;
+}) {
+  if (item.kind === "sign-out") {
+    return (
+      <li>
+        <form action={item.action} method="post">
+          <button className="snicol-bar" type="submit">
+            {item.label}
+          </button>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <a className="snicol-bar" href={item.path} aria-current={current ? "page" : undefined} onClick={onNavigate}>
+        {item.label}
+      </a>
+    </li>
+  );
+}
+
+function MenuGroupView({
+  headingId,
+  label,
+  children,
+}: {
+  headingId: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="site-shell-menu-group" role="group" aria-labelledby={headingId}>
+      <p className="site-shell-menu-heading" id={headingId}>
+        {label}
+      </p>
+      <ul>{children}</ul>
+    </div>
+  );
+}
+
+export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenuProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
-  const links = [
-    ...siteMenuRoutes.map((route) => ({
-      href: route.path,
-      label: route.label,
-      current: route.id === activeSection,
-    })),
-    ...menuItems.map((item) => ({
-      href: item.href,
-      label: item.label,
-      current: false,
-    })),
-  ];
+  const groups = visibleSiteMenuGroups(signedIn);
+  const close = () => setOpen(false);
 
   useEffect(() => {
     if (!open) return;
     const menu = menuRef.current;
     if (menu) focusableMenuItems(menu)[0]?.focus();
 
-    const close = () => setOpen(false);
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -139,41 +183,39 @@ export function SiteMenu({ activeSection, menuItems = [], signedIn = false }: Si
           )}
         </svg>
       </button>
-      <nav
-        ref={menuRef}
-        id={menuId}
-        className="site-shell-menu"
-        aria-label="Site menu"
-        hidden={!open}
-      >
+      <nav ref={menuRef} id={menuId} className="site-shell-menu" aria-label="Site menu" hidden={!open}>
         <p className="site-shell-menu-mark" aria-hidden="true">
           <WordmarkText />
         </p>
-        <ul>
-          {links.map((link) => (
-            <li key={`${link.href}-${link.label}`}>
-              <a
-                className="snicol-bar"
-                href={link.href}
-                aria-current={link.current ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-          <li className="site-shell-menu-sign-in">
-            {signedIn ? (
-              <form action="/logout" method="post">
-                <button className="snicol-bar" type="submit">Sign out</button>
-              </form>
-            ) : (
-              <a className="snicol-bar" href={signInRoute.path} onClick={() => setOpen(false)}>
-                {signInRoute.label}
-              </a>
-            )}
-          </li>
-        </ul>
+        {groups.map((group) => {
+          const headingId = `${menuId}-${group.id}`;
+          return (
+            <MenuGroupView key={group.id} headingId={headingId} label={group.label}>
+              {group.items.map((item) => (
+                <MenuRow
+                  key={item.kind === "sign-out" ? "sign-out" : item.id}
+                  item={item}
+                  current={
+                    item.kind === "sign-out" ? false : menuLinkIsCurrent(item, { activeSection, pathname })
+                  }
+                  onNavigate={close}
+                />
+              ))}
+            </MenuGroupView>
+          );
+        })}
+        {signedIn ? null : (
+          <div className="site-shell-menu-sign-in">
+            <a
+              className="snicol-bar"
+              href={signInRoute.path}
+              aria-current={pathname === signInRoute.path ? "page" : undefined}
+              onClick={close}
+            >
+              {signInRoute.label}
+            </a>
+          </div>
+        )}
       </nav>
     </>
   );

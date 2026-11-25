@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import type { SiteMenuEntry, SiteSection } from "../site-routes";
+import type { SiteSection } from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
@@ -11,13 +11,11 @@ import { useSiteSession, type SiteSession } from "./site-session";
 import { wordmarkLabel } from "./wordmark";
 import { WordmarkIntro } from "./wordmark-intro";
 
-export type { SiteMenuEntry, SiteSession };
+export type { SiteSession };
 
 export type SiteShellProps = {
   activeSection?: SiteSection;
   children: ReactNode;
-  /** Extra menu links, after the public routes and before Sign in or Sign out. Omit private links when signed out. */
-  menuItems?: readonly SiteMenuEntry[];
   /**
    * "known" is Home's server check. "discover" asks same-origin GET /api/session.
    * Omitted means signed out, which is the public bar.
@@ -105,44 +103,14 @@ function SiteWordmark() {
   );
 }
 
-function isAdminPath(pathname: string | undefined): boolean {
-  return pathname === "/admin" || pathname?.startsWith("/admin/") === true;
-}
-
-function AccountLink({ current, enter }: { current: boolean; enter: boolean }) {
-  return (
-    <a
-      className="site-shell-icon-button site-shell-account snicol-bar"
-      href="/admin"
-      aria-label="Account"
-      aria-current={current ? "page" : undefined}
-      data-active={current ? "true" : undefined}
-      data-enter={enter ? "true" : undefined}
-    >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="5.5" r="2.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path
-          d="M3.5 13.25v-.3c0-1.9 2-3.2 4.5-3.2s4.5 1.3 4.5 3.2v.3"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    </a>
-  );
-}
-
 export function SiteShell({
   activeSection,
   children,
   footer = true,
-  menuItems,
   session = { kind: "known", signedIn: false },
   pathname,
 }: SiteShellProps) {
   const signedIn = useSiteSession(session);
-  const accountCurrent = isAdminPath(pathname);
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   useFrostedBar(barRef, sentinelRef);
@@ -157,8 +125,7 @@ export function SiteShell({
           <SiteNav activeSection={activeSection} />
           <div className="site-shell-tools">
             <SiteDisplayControl />
-            {signedIn ? <AccountLink current={accountCurrent} enter={session.kind === "discover"} /> : null}
-            <SiteMenu activeSection={activeSection} menuItems={menuItems} signedIn={signedIn} />
+            <SiteMenu activeSection={activeSection} pathname={pathname} signedIn={signedIn} />
           </div>
         </div>
       </header>

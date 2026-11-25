@@ -56,7 +56,144 @@ export function siteRouteLabel(id: SiteSection): (typeof routeLabels)[SiteSectio
   return routeLabels[id];
 }
 
-export type SiteMenuEntry = {
-  readonly href: string;
+type MenuSectionLink = {
+  readonly kind: "section";
+  readonly id: SiteSection;
   readonly label: string;
+  readonly path: string;
 };
+
+type PublicPageLink = {
+  readonly kind: "page";
+  readonly audience: "public";
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+};
+
+type SignedInPageLink = {
+  readonly kind: "page";
+  readonly audience: "signed-in";
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+};
+
+type MenuPageLink = PublicPageLink | SignedInPageLink;
+
+type MenuSignOut = {
+  readonly kind: "sign-out";
+  readonly label: "Sign out";
+  readonly action: "/logout";
+};
+
+type PublicMenuGroup = {
+  readonly id: "main" | "writing" | "work";
+  readonly label: "Main" | "Writing" | "Work";
+  readonly items: readonly (MenuSectionLink | MenuPageLink)[];
+};
+
+type AdminMenuGroup = {
+  readonly id: "admin";
+  readonly label: "Admin";
+  readonly items: readonly (SignedInPageLink | MenuSignOut)[];
+};
+
+export type SiteMenuGroup = PublicMenuGroup | AdminMenuGroup;
+export type SiteMenuItem = MenuSectionLink | MenuPageLink | MenuSignOut;
+
+/** One menu for every app. Private rows stay out until the session is known. */
+const publicMenuGroups = [
+  {
+    id: "main",
+    label: "Main",
+    items: [
+      { kind: "section", id: "home", label: "Home", path: "/" },
+      { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
+      { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
+      { kind: "page", audience: "public", id: "resume", label: "Resume", path: "/resume" },
+    ],
+  },
+  {
+    id: "writing",
+    label: "Writing",
+    items: [
+      { kind: "section", id: "blog", label: "Blog", path: "/blog" },
+      { kind: "page", audience: "signed-in", id: "notes", label: "Notes", path: "/notes" },
+      { kind: "page", audience: "signed-in", id: "journal", label: "Journal", path: "/journal" },
+    ],
+  },
+  {
+    id: "work",
+    label: "Work",
+    items: [
+      { kind: "section", id: "work", label: "Portfolio", path: "/portfolio" },
+      { kind: "section", id: "design", label: "Design", path: "/design" },
+    ],
+  },
+] as const satisfies readonly PublicMenuGroup[];
+
+function adminMenuGroup(group: AdminMenuGroup): AdminMenuGroup {
+  return group;
+}
+
+const signedInMenuGroup = adminMenuGroup({
+  id: "admin",
+  label: "Admin",
+  items: [
+    { kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" },
+    { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
+    { kind: "sign-out", label: "Sign out", action: "/logout" },
+  ],
+});
+
+export const siteMenuGroups = [...publicMenuGroups, signedInMenuGroup] as const;
+
+export type VisibleMenuGroup = {
+  readonly id: (typeof siteMenuGroups)[number]["id"];
+  readonly label: (typeof siteMenuGroups)[number]["label"];
+  readonly items: readonly SiteMenuItem[];
+};
+
+function itemVisible(item: SiteMenuItem, signedIn: boolean): boolean {
+  switch (item.kind) {
+    case "section":
+      return true;
+    case "page":
+      return item.audience === "public" || signedIn;
+    case "sign-out":
+      return signedIn;
+    default: {
+      const unreachable: never = item;
+      return unreachable;
+    }
+  }
+}
+
+export function visibleSiteMenuGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
+  const groups: VisibleMenuGroup[] = [];
+  for (const group of siteMenuGroups) {
+    const items = group.items.filter((item) => itemVisible(item, signedIn));
+    if (items.length === 0) continue;
+    groups.push({ id: group.id, label: group.label, items });
+  }
+  return groups;
+}
+
+function pathMatches(path: string, pathname: string): boolean {
+  if (path === "/") return pathname === "/";
+  return pathname === path || pathname.startsWith(`${path}/`);
+}
+
+/**
+ * Section links follow `activeSection`, because Portfolio and Design report `/` inside their own app.
+ * Page links follow the pathname, so `/administrator` does not mark Admin.
+ */
+export function menuLinkIsCurrent(
+  item: MenuSectionLink | MenuPageLink,
+  input: { readonly activeSection?: SiteSection; readonly pathname?: string },
+): boolean {
+  if (item.kind === "section") return item.id === input.activeSection;
+  if (input.pathname === undefined) return false;
+  return pathMatches(item.path, input.pathname);
+}

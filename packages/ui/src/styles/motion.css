@@ -28,20 +28,6 @@ button.snicol-card:focus-visible {
   border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
 }
 
-.site-shell-account[data-enter="true"] {
-  animation: site-shell-account-in var(--snicol-duration-enter) var(--snicol-ease-out) both;
-}
-
-@keyframes site-shell-account-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 .site-shell-theme-icon[data-icon="sun"] {
   opacity: 1;
 }
@@ -402,11 +388,6 @@ html:active-view-transition .site-shell-bar {
     transform: none;
     transition: none;
     animation: none;
-  }
-
-  .site-shell-account[data-enter="true"] {
-    animation: none;
-    transition: none;
   }
 
   html[data-wordmark-play] .site-shell-wordmark-play,

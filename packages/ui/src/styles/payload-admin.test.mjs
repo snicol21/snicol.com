@@ -96,6 +96,12 @@ test("cms content starts below the scene and keeps the blog gap above the footer
     css,
     /\.snicol-cms-shell \.snicol-cms-document \[class~="template-default"\] \{\s*min-height:\s*0;\s*\}/,
   );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.snicol-cms-document \[class~="template-default"\],\s*\.snicol-cms-shell \.snicol-cms-document \[class~="template-default__wrap"\] \{\s*background-color:\s*transparent;\s*\}/,
+  );
+  assert.match(css, /\.snicol-cms-shell \.snicol-cms-document \{\s*--gutter-h:\s*0px;\s*\}/);
+  assert.doesNotMatch(css, /gutter--left|gutter--right/);
   assert.doesNotMatch(css, /:nth-child\(/);
 });
 
@@ -218,12 +224,13 @@ test("payload internals are only these attribute selectors", () => {
     "doc-controls__meta",
     "doc-controls__value",
     "doc-controls__wrapper",
+    "doc-header",
+    "doc-header__after-header",
+    "doc-header__title",
     "drawer__content",
     "drawer__header__close",
     "field-label",
     "fixed-toolbar",
-    "gutter--left",
-    "gutter--right",
     "inline-toolbar-popup",
     "inline-toolbar-popup__group",
     "list-selection",
@@ -244,6 +251,7 @@ test("payload internals are only these attribute selectors", () => {
     "sort-column__label",
     "table",
     "template-default",
+    "template-default__wrap",
     "toolbar-popup__button",
     "toolbar-popup__dropdown",
     "toolbar-popup__dropdown-items",

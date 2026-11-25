@@ -43,7 +43,6 @@ export function CmsCollectionList(props: ListViewClientProps) {
     BeforeListTable,
     collectionSlug,
     columnState,
-    Description,
     disableBulkDelete,
     disableBulkEdit,
     disableQueryPresets,
@@ -118,7 +117,6 @@ export function CmsCollectionList(props: ListViewClientProps) {
           <SelectionProvider docs={docs} totalDocs={data?.totalDocs ?? 0}>
             {BeforeList}
             <Gutter className={`${baseClass}__wrap`} left={false} right={false}>
-              {Description}
               {!smallBreak && !isGroupingBy && collectionConfig ? (
                 <ListSelection
                   collectionConfig={collectionConfig}

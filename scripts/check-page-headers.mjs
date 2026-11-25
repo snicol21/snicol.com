@@ -34,7 +34,8 @@ assert.match(read("apps/content/src/payload.config.ts"), /beforeDashboard:\s*\["
 for (const collection of ["Posts.ts", "Media.ts", "Users.ts"]) {
   const source = read(`apps/content/src/collections/${collection}`);
   assert.match(source, /\/admin\/collection-list#CmsCollectionList/, collection);
-  assert.match(source, /\/admin\/document#CmsDocumentView/, collection);
+  assert.match(source, /Description:\s*"\/admin\/document#CmsDocumentHeader"/, collection);
+  assert.doesNotMatch(source, /edit:\s*\{/, collection);
 }
 console.log(`source mount ok (${pageHeaderRoutes.length} routes)`);
 
@@ -170,6 +171,16 @@ async function measure(page, path, width) {
   console.log(
     `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} x=${box.title.x.toFixed(1)} ${box.title.fontSize}/${box.title.fontWeight}/${box.title.lineHeight} "${box.title.text}"`,
   );
+  if (width === 1280 && (path === "/portfolio" || path === "/now")) {
+    const tops = await page.evaluate(() =>
+      [...document.querySelectorAll("main img")].map((img) => img.getBoundingClientRect().top),
+    );
+    assert.ok(tops.length > 0, `${path} has no content image at ${width}`);
+    for (const top of tops) {
+      assert.ok(top >= 235.5, `${path} image top ${top.toFixed(1)} is inside the scene band`);
+    }
+    console.log(`${path} ${width} image tops ${tops.map((top) => top.toFixed(1)).join(", ")}`);
+  }
 }
 
 let launched = false;

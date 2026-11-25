@@ -299,11 +299,13 @@ h1 {
 @media (min-width: 640px) {
   .portfolio-header {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
   }
 
   .portfolio-portrait {
     width: 11.25rem;
+    /* The 2deg tilt grows the box upward. The extra 4px keeps the tilted top at the label line. */
+    margin-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4) + 4px);
   }
 }
 

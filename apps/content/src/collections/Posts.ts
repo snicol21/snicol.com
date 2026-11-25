@@ -16,12 +16,8 @@ export const Posts: CollectionConfig = {
   slug: "posts",
   admin: {
     components: {
+      Description: "/admin/document#CmsDocumentHeader",
       views: {
-        edit: {
-          root: {
-            Component: "/admin/document#CmsDocumentView",
-          },
-        },
         list: {
           Component: "/admin/collection-list#CmsCollectionList",
         },

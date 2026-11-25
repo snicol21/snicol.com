@@ -1,8 +1,7 @@
 "use client";
 
-import { DefaultEditView, useConfig, useDocumentInfo } from "@payloadcms/ui";
+import { useConfig, useDocumentInfo } from "@payloadcms/ui";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import type { DocumentViewClientProps } from "payload";
 
 function textOf(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim().length > 0) return value;
@@ -12,10 +11,12 @@ function textOf(value: unknown): string | undefined {
   return undefined;
 }
 
-export function CmsDocumentView(props: DocumentViewClientProps) {
+export function CmsDocumentHeader() {
   const { id, collectionSlug, initialData } = useDocumentInfo();
   const { getEntityConfig } = useConfig();
-  const collectionConfig = collectionSlug ? getEntityConfig({ collectionSlug }) : undefined;
+  // List views also receive this Description slot. They have no document provider, so stay on the list header.
+  if (!collectionSlug) return null;
+  const collectionConfig = getEntityConfig({ collectionSlug });
   const plural = textOf(collectionConfig?.labels?.plural) ?? "CMS";
   const useAsTitle = collectionConfig?.admin?.useAsTitle;
   const named =
@@ -24,19 +25,15 @@ export function CmsDocumentView(props: DocumentViewClientProps) {
     textOf(initialData?.title) ??
     textOf(initialData?.name);
   const title = id ? named ?? "Untitled" : "New";
-  const listHref = collectionSlug ? `/cms/collections/${collectionSlug}` : "/cms";
 
   return (
-    <>
-      <SitePageHeader
-        breadcrumb={[
-          { href: "/cms", label: "CMS" },
-          { href: listHref, label: plural },
-          { label: title },
-        ]}
-        title={title}
-      />
-      <DefaultEditView {...props} />
-    </>
+    <SitePageHeader
+      breadcrumb={[
+        { href: "/cms", label: "CMS" },
+        { href: `/cms/collections/${collectionSlug}`, label: plural },
+        { label: title },
+      ]}
+      title={title}
+    />
   );
 }

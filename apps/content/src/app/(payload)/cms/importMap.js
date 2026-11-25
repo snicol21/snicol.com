@@ -1,4 +1,4 @@
-import { CmsDocumentView as CmsDocumentView_87c2c61bda36acbd5d3eb9e678cdc4f6 } from '../../../admin/document'
+import { CmsDocumentHeader as CmsDocumentHeader_87c2c61bda36acbd5d3eb9e678cdc4f6 } from '../../../admin/document'
 import { CmsCollectionList as CmsCollectionList_6b920de95fcd2e89dde31c5c90254211 } from '../../../admin/collection-list'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -41,7 +41,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 
 /** @type import('payload').ImportMap */
 export const importMap = {
-  "/admin/document#CmsDocumentView": CmsDocumentView_87c2c61bda36acbd5d3eb9e678cdc4f6,
+  "/admin/document#CmsDocumentHeader": CmsDocumentHeader_87c2c61bda36acbd5d3eb9e678cdc4f6,
   "/admin/collection-list#CmsCollectionList": CmsCollectionList_6b920de95fcd2e89dde31c5c90254211,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,

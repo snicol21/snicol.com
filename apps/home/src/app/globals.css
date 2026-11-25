@@ -321,6 +321,7 @@ body {
     grid-column: 2;
     grid-row: 1 / span 2;
     align-self: start;
+    margin-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
   }
 }
 

@@ -51,6 +51,29 @@ html:root {
   min-height: 0;
 }
 
+/* The template paints --theme-bg from the bar down and covers the scene. Keep that band clear. */
+.snicol-cms-shell .snicol-cms-document [class~="template-default"],
+.snicol-cms-shell .snicol-cms-document [class~="template-default__wrap"] {
+  background-color: transparent;
+}
+
+/* DocumentHeader puts AfterHeader under the tabs. The page header belongs above them. */
+.snicol-cms-shell .snicol-cms-document [class~="doc-header"] {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+}
+
+.snicol-cms-shell .snicol-cms-document [class~="doc-header__after-header"] {
+  order: -1;
+  padding-top: 0;
+}
+
+/* Payload's RenderTitle is a second h1. SitePageHeader in the description slot is the page title. */
+.snicol-cms-shell .snicol-cms-document [class~="doc-header__title"] {
+  display: none;
+}
+
 .snicol-cms-shell .site-shell-route:focus-visible,
 .snicol-cms-shell .site-shell-icon-button:focus-visible {
   border-color: var(--ring);
@@ -763,13 +786,13 @@ html:root {
       padding: 0;
     }
 
-    /* Pin the bar to the viewport with the same 32px inset as the list column. */
+    /* Pin the bar to the list column. At 640 and below the frame inset is 16px. */
     .snicol-cms-shell [class~="collection-list__list-selection"]:has([class~="list-selection"]) {
       position: fixed;
       z-index: 10;
       bottom: 0;
-      left: 32px;
-      right: 32px;
+      left: var(--snicol-space-4);
+      right: var(--snicol-space-4);
       width: auto;
       max-width: none;
       padding-top: 8px;
@@ -933,13 +956,9 @@ html:root {
     margin-bottom: 0;
   }
 
-  /* The dashboard gutter and the 6px widget pad put Collections past the title. */
-  .snicol-cms-shell .snicol-cms-document [class~="gutter--left"] {
-    padding-left: 0;
-  }
-
-  .snicol-cms-shell .snicol-cms-document [class~="gutter--right"] {
-    padding-right: 0;
+  /* Payload's .gutter--left is padding-left: var(--gutter-h). Zeroing it keeps the document on the frame edge. */
+  .snicol-cms-shell .snicol-cms-document {
+    --gutter-h: 0px;
   }
 
   .snicol-cms-shell [class~="collections"] {

@@ -768,7 +768,7 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.doesNotMatch(backdropCss, /:hover|cursor:/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
-  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
   assert.match(backdropCss, /--sky-top:\s*color-mix\(in srgb, var\(--brand-sun\) 42%/);
   assert.match(backdropCss, /\.site-backdrop-edge\[data-edge="top"\]\s*\{[^}]*height:\s*var\(--snicol-scene-height\);/);
   assert.doesNotMatch(backdropCss, /height:\s*13\.75rem/);
@@ -848,7 +848,7 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   for (let index = 0; index < 6; index += 1) {
     assert.match(play, new RegExp(String.raw`\[data-i="${index}"\]\s*\{\s*--leave-i:\s*${index};`));
   }
-  const comGo = play.slice(play.indexOf("html[data-wordmark-go] .site-shell-mark .site-shell-wordmark-com"));
+  const comGo = play.slice(play.indexOf("html[data-wordmark-go] .site-shell-wordmark .site-shell-mark .site-shell-wordmark-com"));
   const comGoBlock = comGo.slice(0, comGo.indexOf("}"));
   assert.match(comGoBlock, /transform:\s*none;/);
   assert.doesNotMatch(comGoBlock, /translate|scale|0\.08em|position:\s*absolute/);
@@ -859,7 +859,9 @@ test("the wordmark intro stays lowercase, then shows snicol.com, and reduced mot
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*display:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*animation:\s*none;/);
   assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark-play[\s\S]*transition:\s*none;/);
-  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
+  assert.match(reduced, /html\[data-wordmark-play\] \.site-shell-wordmark \.site-shell-mark\s*\{[^}]*opacity:\s*1;/);
+  assert.doesNotMatch(motionCss, /html\[data-wordmark-play\] \.site-shell-mark \.site-shell-wordmark-s/);
+  assert.doesNotMatch(motionCss, /html\[data-wordmark-go\] \.site-shell-mark \.site-shell-wordmark-com/);
 
   render(
     <SiteShell activeSection="home">

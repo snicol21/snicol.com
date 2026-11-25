@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { readingMinutes } from "@snicol/ui/reading-time";
+import { pageHeaderLabel } from "@snicol/ui/site-routes";
 import { publishedPosts } from "@/posts";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function BlogPage() {
   const posts = await publishedPosts();
   return (
     <main className="blog">
-      <SitePageHeader label="Blog" title="Blog" />
+      <SitePageHeader label={pageHeaderLabel("/blog")} title="Blog" />
       {posts.length === 0 ? (
         <p className="blog-empty">No posts yet.</p>
       ) : (

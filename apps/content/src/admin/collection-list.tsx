@@ -23,9 +23,51 @@ import { NoListResults } from "@payloadcms/ui/elements/NoListResults";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
-import { Fragment, useEffect, useMemo, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 const baseClass = "collection-list";
+
+function isRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function rowTitle(row: Record<string, unknown>, field: string): string {
+  const value = row[field];
+  if (typeof value === "string" && value.trim().length > 0) return value.trim();
+  for (const key of ["filename", "title", "name", "email"]) {
+    const fallback = row[key];
+    if (typeof fallback === "string" && fallback.trim().length > 0) return fallback.trim();
+  }
+  return "row";
+}
+
+function useRowSelectNames(field: string) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { data } = useListQuery();
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const docs = data?.docs ?? [];
+    // Payload's checkbox commits aria-label="" again after hydration. The name has to be put back.
+    const apply = () => {
+      for (const row of root.querySelectorAll("tbody tr")) {
+        if (!(row instanceof HTMLTableRowElement)) continue;
+        const input = row.querySelector(".cell-_select input");
+        if (!(input instanceof HTMLInputElement)) continue;
+        const doc = docs.find((item) => isRow(item) && String(item.id) === row.dataset.id);
+        const linkText = row.querySelector("td a")?.textContent?.replace(/\s+/g, " ").trim();
+        const title = isRow(doc) ? rowTitle(doc, field) : linkText && linkText.length > 0 ? linkText : "row";
+        const name = `Select ${title}`;
+        if (input.getAttribute("aria-label") !== name) input.setAttribute("aria-label", name);
+      }
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] });
+    return () => observer.disconnect();
+  }, [data, field]);
+  return rootRef;
+}
 
 function textOf(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim().length > 0) return value;
@@ -75,6 +117,7 @@ export function CmsCollectionList(props: ListViewClientProps) {
   } = useWindowInfo();
   const plural = textOf(collectionConfig?.labels?.plural) ?? collectionSlug;
   const singular = textOf(collectionConfig?.labels?.singular) ?? plural;
+  const listRef = useRowSelectNames(collectionConfig?.admin?.useAsTitle ?? "id");
   const docs = useMemo(() => {
     const rows = data?.docs ?? [];
     if (!isUploadCollection) return rows;
@@ -114,7 +157,7 @@ export function CmsCollectionList(props: ListViewClientProps) {
     <Fragment>
       {isInDrawer ? null : <SitePageHeader actions={createNew} label="CMS" title={plural} />}
       <TableColumnsProvider collectionSlug={collectionSlug} columnState={columnState}>
-        <div className={`${baseClass} ${baseClass}--${collectionSlug}`}>
+        <div className={`${baseClass} ${baseClass}--${collectionSlug}`} ref={listRef}>
           <SelectionProvider docs={docs} totalDocs={data?.totalDocs ?? 0}>
             {BeforeList}
             <Gutter className={`${baseClass}__wrap`} left={false} right={false}>

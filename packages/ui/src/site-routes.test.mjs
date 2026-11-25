@@ -21,6 +21,7 @@ const {
   siteCopyright,
   visibleSiteMenuGroups,
   menuLinkIsCurrent,
+  pageHeaderLabel,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
@@ -99,6 +100,17 @@ test("section links follow the active section, and page links follow the pathnam
   assert.equal(menuLinkIsCurrent(admin, { pathname: "/admin/notes" }), true);
   assert.equal(menuLinkIsCurrent(admin, { pathname: "/administrator" }), false);
   assert.equal(menuLinkIsCurrent(admin, { pathname: "/admin-console" }), false);
+});
+
+test("the page header label is the route group and it is not the page name", () => {
+  assert.equal(pageHeaderLabel("/"), "Spencer Nicol");
+  for (const path of ["/blog", "/notes", "/journal"]) assert.equal(pageHeaderLabel(path), "Writing");
+  for (const path of ["/portfolio", "/design"]) assert.equal(pageHeaderLabel(path), "Work");
+  for (const path of ["/about", "/now", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
+  for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
+  assert.equal(pageHeaderLabel("/cms"), "CMS");
+  assert.notEqual(pageHeaderLabel("/blog"), "Blog");
+  assert.notEqual(pageHeaderLabel("/admin"), "Admin");
 });
 
 test("the footer lists Blog after Portfolio", () => {

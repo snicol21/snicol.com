@@ -189,6 +189,48 @@ function pathMatches(path: string, pathname: string): boolean {
  * Section links follow `activeSection`, because Portfolio and Design report `/` inside their own app.
  * Page links follow the pathname, so `/administrator` does not mark Admin.
  */
+export type PageHeaderPath =
+  | "/"
+  | "/blog"
+  | "/notes"
+  | "/journal"
+  | "/portfolio"
+  | "/design"
+  | "/about"
+  | "/now"
+  | "/resume"
+  | "/login"
+  | "/admin"
+  | "/cms";
+
+/** Pink header label. It names the route's group, and it is not the page title. */
+export function pageHeaderLabel(path: PageHeaderPath): string {
+  switch (path) {
+    case "/":
+      return "Spencer Nicol";
+    case "/blog":
+    case "/notes":
+    case "/journal":
+      return "Writing";
+    case "/portfolio":
+    case "/design":
+      return "Work";
+    case "/about":
+    case "/now":
+    case "/resume":
+      return "About me";
+    case "/login":
+    case "/admin":
+      return "Account";
+    case "/cms":
+      return "CMS";
+    default: {
+      const missing: never = path;
+      return missing;
+    }
+  }
+}
+
 export function menuLinkIsCurrent(
   item: MenuSectionLink | MenuPageLink,
   input: { readonly activeSection?: SiteSection; readonly pathname?: string },

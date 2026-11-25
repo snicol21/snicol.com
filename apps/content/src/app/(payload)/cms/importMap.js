@@ -37,6 +37,7 @@ import { CmsIntro as CmsIntro_b42ac62a88748c738656d288b61ee74b } from '../../../
 import { SiteThemeSync as SiteThemeSync_4bbfdf6ab786726d7a6ff0163909bf6a } from '../../../admin/site-theme-sync'
 import { CmsShell as CmsShell_8fae8f5498f1d59d5bfdfbff54aadd7f } from '../../../admin/cms-shell'
 import { CmsAccountView as CmsAccountView_e2c366d8a58f822e17c84c860699a8ad } from '../../../admin/account'
+import { CmsLogoutView as CmsLogoutView_71925662047add68c45ce8100601323f } from '../../../admin/sign-out'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
@@ -81,6 +82,7 @@ export const importMap = {
   "/admin/site-theme-sync#SiteThemeSync": SiteThemeSync_4bbfdf6ab786726d7a6ff0163909bf6a,
   "/admin/cms-shell#CmsShell": CmsShell_8fae8f5498f1d59d5bfdfbff54aadd7f,
   "/admin/account#CmsAccountView": CmsAccountView_e2c366d8a58f822e17c84c860699a8ad,
+  "/admin/sign-out#CmsLogoutView": CmsLogoutView_71925662047add68c45ce8100601323f,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

@@ -221,14 +221,25 @@ test("logout clears the cookie and returns to /login", () => {
   const response = logoutResponse(new Request("https://snicol.com/logout", { method: "POST" }));
   assert.equal(response.status, 303);
   assert.equal(response.headers.get("location"), "/login");
-  const cookie = response.headers.get("set-cookie") ?? "";
-  assert.match(cookie, new RegExp(`^${sessionCookieName}=;`));
-  assert.match(cookie, /Max-Age=0/);
-  assert.match(cookie, /HttpOnly/);
-  assert.match(cookie, /Secure/);
-  assert.match(cookie, /SameSite=Lax/);
-  assert.match(cookie, /Path=\//);
-  assert.match(cookie, /Domain=\.snicol\.com/);
+  const cookies = response.headers.getSetCookie();
+  const site = cookies.find((cookie) => cookie.startsWith(`${sessionCookieName}=`));
+  const payload = cookies.find((cookie) => cookie.startsWith("payload-token="));
+  assert.ok(site, cookies.join("\n"));
+  assert.match(site, new RegExp(`^${sessionCookieName}=;`));
+  assert.match(site, /Max-Age=0/);
+  assert.match(site, /HttpOnly/);
+  assert.match(site, /Secure/);
+  assert.match(site, /SameSite=Lax/);
+  assert.match(site, /Path=\//);
+  assert.match(site, /Domain=\.snicol\.com/);
+  assert.ok(payload, cookies.join("\n"));
+  assert.match(payload, /^payload-token=;/);
+  assert.match(payload, /Max-Age=0/);
+  assert.match(payload, /HttpOnly/);
+  assert.match(payload, /Secure/);
+  assert.match(payload, /SameSite=Lax/);
+  assert.match(payload, /Path=\//);
+  assert.doesNotMatch(payload, /Domain=/);
 });
 
 test("GET /api/session reports only signedIn and does not store the response", async () => {

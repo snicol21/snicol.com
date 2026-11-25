@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { pageHeaderLabel } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { Separator } from "@snicol/ui/components/ui/separator";
 import { catalog } from "@/content/catalog";
@@ -18,7 +19,7 @@ export default function DesignCatalog() {
     <main className="frame">
       <div className="frame-inner">
         <SitePageHeader
-          label="Design"
+          label={pageHeaderLabel("/design")}
           subtitle={
             <p>
               Tokens, type scale, motion, component states, and the real home and portfolio pages that consume them.

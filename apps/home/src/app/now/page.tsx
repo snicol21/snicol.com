@@ -1,5 +1,5 @@
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { siteRouteLabel } from "@snicol/ui/site-routes";
+import { pageHeaderLabel, siteRouteLabel } from "@snicol/ui/site-routes";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
@@ -33,7 +33,7 @@ export default function NowPage() {
       <div className="now-layout">
         <SitePageHeader
           className="now-hero"
-          label="Now"
+          label={pageHeaderLabel("/now")}
           subtitle={
             <>
               <p>Last updated November 15, 2026</p>

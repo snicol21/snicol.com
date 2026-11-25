@@ -12,5 +12,5 @@ export const metadata = siteMetadata.sitePageMetadata("Notes", {
 
 export default async function NotesPage() {
   await requireVerifiedSession("/notes");
-  return <PrivatePlaceholder title="Notes" copy="Notes are not here yet." />;
+  return <PrivatePlaceholder copy="Notes are not here yet." path="/notes" title="Notes" />;
 }

@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, scryptSync } from "node:crypto";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { pageHeaderRoutes } from "./routes.mjs";
+
+const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "../packages/ui/package.json"));
+const { ModuleKind, ScriptTarget, transpileModule } = require("typescript");
+const routesSource = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../packages/ui/src/site-routes.ts"), "utf8");
+const compiledRoutes = transpileModule(routesSource, {
+  compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+}).outputText;
+const { pageHeaderLabel } = await import(`data:text/javascript;base64,${Buffer.from(compiledRoutes).toString("base64")}`);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const widths = [1280, 375];
@@ -106,19 +115,47 @@ function ensurePostgres() {
   process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
 }
 
+function envLine(name, value) {
+  return `${name}=${value.replaceAll("$", "\\$")}`;
+}
+
+function authSecretFrom(file) {
+  if (!existsSync(file)) return undefined;
+  const value = readFileSync(file, "utf8").match(/^SNICOL_AUTH_SECRET=(.+)$/m)?.[1]?.trim();
+  return value && value.length >= 64 ? value : undefined;
+}
+
 function ensureEnv() {
+  const contentEnv = resolve(root, "apps/content/.env.local");
+  const homeEnv = resolve(root, "apps/home/.env.local");
+  // Next uses an existing process env value instead of .env.local, so the launch secret is the one already in the file.
+  const savedSecret = authSecretFrom(contentEnv) ?? authSecretFrom(homeEnv);
+  if (savedSecret) process.env.SNICOL_AUTH_SECRET = savedSecret;
   if (!process.env.PAYLOAD_SECRET) process.env.PAYLOAD_SECRET = randomBytes(24).toString("hex");
   if (!process.env.SNICOL_AUTH_SECRET) process.env.SNICOL_AUTH_SECRET = randomBytes(32).toString("hex");
-  const contentEnv = resolve(root, "apps/content/.env.local");
+  if (!process.env.SNICOL_AUTH_PASSWORD_HASH) process.env.SNICOL_AUTH_PASSWORD_HASH = throwawayPasswordHash();
   if (!existsSync(contentEnv)) {
     writeFileSync(
       contentEnv,
-      `DATABASE_URL=${process.env.DATABASE_URL}\nDATABASE_URL_UNPOOLED=${process.env.DATABASE_URL_UNPOOLED}\nPAYLOAD_SECRET=${process.env.PAYLOAD_SECRET}\nSNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`,
+      [
+        envLine("DATABASE_URL", process.env.DATABASE_URL),
+        envLine("DATABASE_URL_UNPOOLED", process.env.DATABASE_URL_UNPOOLED),
+        envLine("PAYLOAD_SECRET", process.env.PAYLOAD_SECRET),
+        envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
+        envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
+        "",
+      ].join("\n"),
     );
   }
-  const homeEnv = resolve(root, "apps/home/.env.local");
   if (!existsSync(homeEnv)) {
-    writeFileSync(homeEnv, `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`);
+    writeFileSync(
+      homeEnv,
+      [
+        envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
+        envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
+        "",
+      ].join("\n"),
+    );
   }
 }
 
@@ -126,6 +163,8 @@ async function measure(page, path, width) {
   await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
   const response = await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
   assert.equal(response?.status(), 200, `${path} returned ${response?.status()} at ${width}`);
+  const landed = new URL(page.url()).pathname;
+  assert.equal(landed, path, `${path} landed on ${landed} at ${width}`);
   await page.evaluate(() => document.fonts.ready);
   const box = await page.evaluate(() => {
     const header = document.querySelector("[data-snicol-page-header]");
@@ -137,6 +176,7 @@ async function measure(page, path, width) {
       const rect = element.getBoundingClientRect();
       return {
         text: element.innerText.replace(/\s+/g, " ").trim(),
+        source: element.textContent.replace(/\s+/g, " ").trim(),
         x: rect.x,
         y: rect.y,
         fontSize: style.fontSize,
@@ -158,6 +198,10 @@ async function measure(page, path, width) {
   assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} scrolls sideways at ${width}`);
   assert.ok(box.label, `${path} is missing a label at ${width}`);
   assert.ok(box.title, `${path} is missing a title at ${width}`);
+  if (path.split("/").length <= 2) {
+    assert.equal(box.label.source, pageHeaderLabel(path), `${path} label is not its group at ${width}`);
+    assert.notEqual(box.label.source, box.title.source, `${path} label repeats the title at ${width}`);
+  }
   const wide = width > 640;
   near(box.label.y, 236, 1.25, `${path} label y ${width}`);
   near(Number.parseFloat(box.label.fontSize), 14, 0.2, `${path} label size ${width}`);
@@ -187,6 +231,8 @@ let launched = false;
 if (!(await originUp())) {
   ensurePostgres();
   ensureEnv();
+  // Next expands $ inside an env value that is already set, which breaks the scrypt hash.
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   const runId = `headers-${process.pid}`;
   const launch = spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "launch"], {
     cwd: root,
@@ -198,10 +244,55 @@ if (!(await originUp())) {
   process.env.SNICOL_VERIFY_RUN_ID = runId;
 }
 
+function sessionToken() {
+  const fromFile = authSecretFrom(resolve(root, "apps/content/.env.local"));
+  const secret = process.env.SNICOL_AUTH_SECRET || fromFile;
+  assert.ok(secret && secret.length >= 64, "SNICOL_AUTH_SECRET is missing");
+  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+  const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp })).toString("base64url");
+  const mac = createHmac("sha256", Buffer.from(secret, "hex")).update(payload).digest("base64url");
+  return `${payload}.${mac}`;
+}
+
+function throwawayPasswordHash() {
+  const salt = Buffer.from("snicol-header-check", "utf8").subarray(0, 16);
+  const digest = scryptSync("throwaway-local-only", salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  return ["snicol-scrypt-v1", 16384, 8, 1, 32, salt.toString("base64url"), digest.toString("base64url")].join("$");
+}
+
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ colorScheme: "light" });
+  const cookies = await page.context().cookies();
+  assert.equal(
+    cookies.some((cookie) => cookie.name === "snicol_session"),
+    false,
+    "the unsigned header check already has a session cookie",
+  );
+  for (const path of ["/notes", "/journal"]) {
+    const response = await fetch(new URL(path, origin), { redirect: "manual" });
+    const location = response.headers.get("location");
+    const target = location ? `${new URL(location, origin).pathname}${new URL(location, origin).search}` : location;
+    assert.equal(response.status, 307, `${path} signed out returned ${response.status}`);
+    assert.equal(target, `/login?next=${encodeURIComponent(path)}`, `${path} signed out location ${target}`);
+  }
   for (const route of publicRoutes) {
+    for (const width of widths) {
+      await measure(page, route.path, width);
+    }
+  }
+  const gated = pageHeaderRoutes.filter((route) => route.access === "gated" && route.path.split("/").length <= 2);
+  for (const path of ["/notes", "/journal", "/admin"]) {
+    assert.equal(
+      gated.some((route) => route.path === path),
+      true,
+      `${path} must be measured with a session cookie`,
+    );
+  }
+  await page.context().addCookies([
+    { name: "snicol_session", value: sessionToken(), url: origin, httpOnly: true, sameSite: "Lax" },
+  ]);
+  for (const route of gated) {
     for (const width of widths) {
       await measure(page, route.path, width);
     }

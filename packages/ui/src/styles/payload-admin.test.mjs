@@ -64,6 +64,13 @@ const layer = layerBlock(css);
 const root = rootBlock(layer);
 const vars = declarations(root);
 
+test("the collections offset says why the heading moves", () => {
+  assert.match(
+    source,
+    /\/\* Payload's collections widget pads 6px past the title\. \*\/\s*\.snicol-cms-shell \[class~="collections"\] \{\s*margin-inline: -6px;\s*\}/,
+  );
+});
+
 test("the admin root stays at the browser default so rem tokens match the site", () => {
   assert.match(css, /html:root\s*\{\s*font-size:\s*100%;\s*\}/);
 });

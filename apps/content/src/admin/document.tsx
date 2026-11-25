@@ -1,6 +1,6 @@
 "use client";
 
-import { useConfig, useDocumentInfo } from "@payloadcms/ui";
+import { useConfig, useDocumentInfo, useEditDepth } from "@payloadcms/ui";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 
 function textOf(value: unknown): string | undefined {
@@ -12,10 +12,11 @@ function textOf(value: unknown): string | undefined {
 }
 
 export function CmsDocumentHeader() {
+  const editDepth = useEditDepth();
   const { id, collectionSlug, initialData } = useDocumentInfo();
   const { getEntityConfig } = useConfig();
-  // List views also receive this Description slot. They have no document provider, so stay on the list header.
-  if (!collectionSlug) return null;
+  // List views have no document. A drawer is a nested edit view, so the page header stays on the page.
+  if (editDepth > 1 || !collectionSlug) return null;
   const collectionConfig = getEntityConfig({ collectionSlug });
   const plural = textOf(collectionConfig?.labels?.plural) ?? "CMS";
   const useAsTitle = collectionConfig?.admin?.useAsTitle;

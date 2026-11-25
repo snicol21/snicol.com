@@ -961,6 +961,7 @@ html:root {
     --gutter-h: 0px;
   }
 
+  /* Payload's collections widget pads 6px past the title. */
   .snicol-cms-shell [class~="collections"] {
     margin-inline: -6px;
   }

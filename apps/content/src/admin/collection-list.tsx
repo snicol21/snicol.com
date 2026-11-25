@@ -111,7 +111,7 @@ export function CmsCollectionList(props: ListViewClientProps) {
 
   return (
     <Fragment>
-      <SitePageHeader actions={createNew} label="CMS" title={plural} />
+      {isInDrawer ? null : <SitePageHeader actions={createNew} label="CMS" title={plural} />}
       <TableColumnsProvider collectionSlug={collectionSlug} columnState={columnState}>
         <div className={`${baseClass} ${baseClass}--${collectionSlug}`}>
           <SelectionProvider docs={docs} totalDocs={data?.totalDocs ?? 0}>

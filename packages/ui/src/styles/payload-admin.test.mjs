@@ -180,6 +180,7 @@ test("payload internals are only these attribute selectors", () => {
   const allowed = [
     "ContentEditable__root",
     "LexicalEditorTheme__paragraph",
+    "app-header",
     "btn",
     "btn--icon-only",
     "btn--style-icon-label",
@@ -190,8 +191,10 @@ test("payload internals are only these attribute selectors", () => {
     "btn--style-subtle",
     "btn--style-tab",
     "card",
+    "cell-_select",
     "checkbox",
     "code-editor",
+    "collection-list",
     "collection-list__list-selection",
     "collection-list__list-selection-actions",
     "confirmation-modal__content",
@@ -212,7 +215,9 @@ test("payload internals are only these attribute selectors", () => {
     "inline-toolbar-popup__group",
     "payload-richtext-code-block",
     "payload-settings",
+    "payload-toast-container",
     "payload-toast-item",
+    "payload__modal-container",
     "popup__content",
     "rs__control",
     "search-bar",
@@ -224,6 +229,7 @@ test("payload internals are only these attribute selectors", () => {
     "template-default",
     "toolbar-popup__button",
     "toolbar-popup__dropdown",
+    "toolbar-popup__dropdown-items",
   ];
   assert.deepEqual(used, allowed);
 });
@@ -237,15 +243,129 @@ test("payload 3.94.1 is the pinned admin version", async () => {
   assert.equal(contentPackage.dependencies["@payloadcms/next"], "3.94.1");
 });
 
-test("every payload attribute selector sits under the shell or the portal root", () => {
-  const scopes = [".snicol-cms-shell", ".snicol-cms-portal"];
-  for (const match of css.matchAll(/\[class~="[^"]+"\]/g)) {
-    let start = match.index;
-    while (start > 0 && css[start - 1] !== "{" && css[start - 1] !== "}" && css[start - 1] !== ",") start -= 1;
-    let end = match.index;
-    while (end < css.length && css[end] !== "{" && css[end] !== ",") end += 1;
-    const selector = css.slice(start, end);
-    const scoped = scopes.some((scope) => selector.includes(scope));
-    assert.equal(scoped, true, selector.trim());
+const portalSurfaces = [
+  "payload__modal-container",
+  "popup__content",
+  "payload-toast-container",
+  "toolbar-popup__dropdown-items",
+];
+
+function selectorAt(cssText, index) {
+  let start = index;
+  while (start > 0 && cssText[start - 1] !== "{" && cssText[start - 1] !== "}" && cssText[start - 1] !== ",") {
+    start -= 1;
   }
+  let end = index;
+  while (end < cssText.length && cssText[end] !== "{" && cssText[end] !== ",") end += 1;
+  return cssText.slice(start, end);
+}
+
+test("shell rules stay on the shell and every portal rule names its surface", () => {
+  assert.doesNotMatch(css, /:is\(\.snicol-cms-shell\s*,\s*\.snicol-cms-portal\)/);
+  for (const match of css.matchAll(/\[class~="[^"]+"\]/g)) {
+    const selector = selectorAt(css, match.index);
+    if (selector.includes(".snicol-cms-portal")) {
+      const named = portalSurfaces.some((surface) => selector.includes(`[class~="${surface}"]`));
+      assert.equal(named, true, selector.trim());
+    } else {
+      assert.equal(selector.includes(".snicol-cms-shell"), true, selector.trim());
+    }
+  }
+});
+
+function parseElements(html) {
+  const roots = [];
+  const stack = [];
+  const pattern = /<\/?([a-zA-Z][\w-]*)([^>]*)>|([^<]+)/g;
+  for (const match of html.matchAll(pattern)) {
+    if (match[3] != null) continue;
+    const tag = match[1].toLowerCase();
+    const raw = match[2] ?? "";
+    const closing = match[0].startsWith("</");
+    if (closing) {
+      while (stack.length > 0 && stack.pop().tag !== tag) {
+        /* skip mismatched closers */
+      }
+      continue;
+    }
+    const classes = raw.match(/class="([^"]*)"/)?.[1].split(/\s+/).filter(Boolean) ?? [];
+    const id = raw.match(/id="([^"]*)"/)?.[1] ?? "";
+    const node = { tag, classes, id, children: [] };
+    const parent = stack.at(-1);
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+    if (!match[0].endsWith("/>")) stack.push(node);
+  }
+  return roots;
+}
+
+function matchesSimple(node, simple) {
+  const token = simple.match(/^([a-zA-Z][\w-]*)/)?.[1];
+  if (token && node.tag !== token.toLowerCase()) return false;
+  const rest = token ? simple.slice(token.length) : simple;
+  if (rest.length === 0 && token) return true;
+  for (const part of rest.matchAll(/\.(-?[_a-zA-Z][\w-]*)|\[class~="([^"]+)"\]|\[id="([^"]+)"\]/g)) {
+    if (part[1] && !node.classes.includes(part[1])) return false;
+    if (part[2] && !node.classes.includes(part[2])) return false;
+    if (part[3] && node.id !== part[3]) return false;
+  }
+  return true;
+}
+
+function matchesSelector(node, selector, ancestors) {
+  const parts = selector.trim().split(/\s+/);
+  const last = parts.at(-1);
+  if (!matchesSimple(node, last)) return false;
+  let cursor = ancestors.length - 1;
+  for (let index = parts.length - 2; index >= 0; index -= 1) {
+    while (cursor >= 0 && !matchesSimple(ancestors[cursor], parts[index])) cursor -= 1;
+    if (cursor < 0) return false;
+    cursor -= 1;
+  }
+  return true;
+}
+
+function query(nodes, selector) {
+  const found = [];
+  const walk = (node, ancestors) => {
+    if (matchesSelector(node, selector, ancestors)) found.push(node);
+    for (const child of node.children) walk(child, [...ancestors, node]);
+  };
+  for (const node of nodes) walk(node, []);
+  return found;
+}
+
+const renderedCms = `
+  <div class="snicol-cms-shell">
+    <div class="site-frame">
+      <div class="snicol-cms-document">
+        <div>
+          <div class="template-default__nav-toggler-wrapper" id="nav-toggler"></div>
+          <div class="template-default">
+            <div class="template-default__wrap">
+              <header class="app-header"><button type="button">Menu</button></header>
+              <div class="list-header"><header>Posts</header></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+`;
+
+test("the app header hide matches the document wrapper, not a DOM depth", () => {
+  const hide = css.match(
+    /\.snicol-cms-shell \.snicol-cms-document \[class~="app-header"\],\s*\.snicol-cms-shell \.snicol-cms-document \[id="nav-toggler"\] \{\s*display:\s*none;\s*\}/,
+  );
+  assert.ok(hide, "header hide is not anchored on .snicol-cms-document");
+  assert.doesNotMatch(css, /div:last-child > header:first-child/);
+  const tree = parseElements(renderedCms);
+  const [headerSelector, togglerSelector] = hide[0].split("{")[0].split(",");
+  const headers = query(tree, headerSelector);
+  assert.equal(headers.length, 1);
+  assert.equal(headers[0].classes.includes("app-header"), true);
+  assert.equal(query(tree, togglerSelector).length, 1);
+  const withoutDocument = parseElements(renderedCms.replace('class="snicol-cms-document"', 'class="other"'));
+  assert.equal(query(withoutDocument, headerSelector).length, 0);
+  assert.equal(query(withoutDocument, togglerSelector).length, 0);
 });

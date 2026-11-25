@@ -16,6 +16,20 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: payload
+          POSTGRES_PASSWORD: payload_local_test
+          POSTGRES_DB: payload_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U payload -d payload_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,6 +58,15 @@ jobs:
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium webkit
+
+      - name: Create test databases
+        env:
+          PGPASSWORD: payload_local_test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_edit_link'
+          psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_columns'
 
       - name: Test
         run: pnpm test

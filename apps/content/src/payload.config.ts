@@ -13,6 +13,7 @@ import { Posts } from "./collections/Posts";
 import { Users } from "./collections/Users";
 import { seedDemoContent } from "./seed";
 import { shouldSeedContent } from "./seed-policy";
+import { ensureViewPostColumnHook } from "./view-post-column";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -92,6 +93,7 @@ export default buildConfig({
     disable: true,
   },
   onInit: async (payload) => {
+    ensureViewPostColumnHook(payload);
     if (!shouldSeedContent(process.env)) return;
     await seedDemoContent(payload);
   },

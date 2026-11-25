@@ -1,5 +1,10 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import { canDeletePosts, canEditPosts, canReadVersions, postsReadAccess } from "../access";
+import {
+  rememberPublishedBeforeChange,
+  revalidateHomeAfterChange,
+  revalidateHomeAfterDelete,
+} from "../revalidate-home";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -23,7 +28,7 @@ export const Posts: CollectionConfig = {
         },
       },
     },
-    defaultColumns: ["title", "_status", "publishedAt"],
+    defaultColumns: ["title", "_status", "publishedAt", "viewPost"],
     useAsTitle: "title",
   },
   access: {
@@ -37,7 +42,9 @@ export const Posts: CollectionConfig = {
     drafts: true,
   },
   hooks: {
-    beforeChange: [stampPublishedAt],
+    afterChange: [revalidateHomeAfterChange],
+    afterDelete: [revalidateHomeAfterDelete],
+    beforeChange: [rememberPublishedBeforeChange, stampPublishedAt],
   },
   fields: [
     { name: "title", type: "text", required: true },
@@ -64,5 +71,15 @@ export const Posts: CollectionConfig = {
     },
     { name: "tags", type: "text", hasMany: true },
     { name: "cover", type: "upload", relationTo: "media" },
+    {
+      name: "viewPost",
+      type: "ui",
+      label: "View post",
+      admin: {
+        components: {
+          Cell: "/admin/view-post#ViewPostCell",
+        },
+      },
+    },
   ],
 };

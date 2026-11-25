@@ -209,7 +209,7 @@ async function assertPostHero() {
       const scene = document.querySelector(".site-backdrop-edge[data-edge='top']");
       const slot = document.querySelector(".site-backdrop-divider-slot");
       const svg = document.querySelector(".site-backdrop-divider svg");
-      const back = document.querySelector(".post-hero .blog-back");
+      const back = document.querySelector(".post-hero [data-snicol-page-header]");
       const probe = document.createElement("div");
       probe.style.position = "absolute";
       probe.style.height = "var(--snicol-scene-height)";
@@ -241,7 +241,7 @@ async function assertPostHero() {
     assert.equal(hero.ratio, "none", "Divider SVG should stretch without a fixed ratio");
     assert.ok(
       hero.backY !== null && Math.abs(hero.backY - 236) <= 2,
-      `All posts starts at y ${hero.backY} at ${width}px`,
+      `Post breadcrumb starts at y ${hero.backY} at ${width}px`,
     );
   }
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -697,7 +697,7 @@ async function drivePortfolio() {
   await page.waitForLoadState("networkidle");
   await page.getByRole("heading", { name: "Automated Insights", level: 1 }).waitFor();
   const detailNavigation = page.getByRole("navigation", { name: "Primary" });
-  assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
+  assert.equal(await page.getByRole("navigation").count(), 3, "Expected the primary nav, the breadcrumb, and the footer nav");
   assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
   assert.equal(await detailNavigation.locator('[aria-current="page"]').count(), 1);
   assert.equal(
@@ -705,12 +705,13 @@ async function drivePortfolio() {
     "Portfolio",
   );
   const detailText = (await page.locator("body").innerText()).replace(/\s+/g, " ");
-  assert(detailText.includes("MAYO CLINIC PLATFORM, 2024 TO NOW"));
+  assert(detailText.includes("Mayo Clinic Platform, 2024 to now"));
   assert(detailText.includes("A research app that turns plain-language requests into patient cohorts."));
   assert(detailText.includes("I lead a team of three engineers building it."));
   const article = page.getByRole("article");
-  const allProjects = article.getByRole("link", { name: "Back to all work" });
+  const allProjects = article.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Portfolio" });
   assert.equal(await allProjects.getAttribute("href"), "/portfolio");
+  assert.equal(await article.getByRole("link", { name: "Back to all work" }).count(), 0);
   await page.screenshot({ path: resolve(evidenceDir, "portfolio-detail.png"), fullPage: true });
 
   await allProjects.click();
@@ -1324,10 +1325,11 @@ async function driveDesign() {
   await page.getByRole("heading", { name: "Tooltip", level: 1 }).waitFor();
   await assertSharedShell("Design", homeShell);
   await assertDisplayPreference("dark");
-  assert.equal(await page.getByRole("link", { name: "Back to catalog" }).getAttribute("href"), "/design");
+  const catalogCrumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Design" });
+  assert.equal(await catalogCrumb.getAttribute("href"), "/design");
   await page.screenshot({ path: resolve(evidenceDir, "design-catalog-detail.png"), fullPage: true });
 
-  await page.getByRole("link", { name: "Back to catalog" }).click();
+  await catalogCrumb.click();
   await page.waitForURL(new URL("/design", origin).href);
   await page.getByRole("link", { name: "Open the registry proof" }).click();
   await page.waitForURL(new URL("/design/registry-proof", origin).href);
@@ -1536,7 +1538,7 @@ async function driveRegistryProof() {
   assert.equal(packageFocus, copyFocus, "Package and copied Button focus rings differ");
 
   await page.screenshot({ path: resolve(evidenceDir, "01-registry-proof.png"), fullPage: true });
-  await page.getByRole("link", { name: "Back to design catalog" }).click();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Design" }).click();
   await page.waitForURL(new URL("/design", origin).href);
   await page.goBack({ waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Package import and local copy" }).waitFor();

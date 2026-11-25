@@ -12,6 +12,27 @@ export const routes = [
   { name: "home", prefixes: ["/"], port: 3000, originEnv: "HOME_ORIGIN" },
 ];
 
+/** First-level pages, plus the CMS collection lists that use the same header. */
+export const pageHeaderRoutes = [
+  { path: "/", access: "public", source: "apps/home/src/app/page.tsx" },
+  { path: "/portfolio", access: "public", source: "apps/portfolio/src/app/page.tsx" },
+  { path: "/resume", access: "public", source: "apps/home/src/app/resume/page.tsx" },
+  { path: "/now", access: "public", source: "apps/home/src/app/now/page.tsx" },
+  { path: "/about", access: "public", source: "apps/home/src/app/about/page.tsx" },
+  { path: "/blog", access: "public", source: "apps/content/src/app/(site)/blog/page.tsx" },
+  { path: "/design", access: "public", source: "apps/design/src/app/page.tsx" },
+  { path: "/notes", access: "gated", source: "apps/content/src/app/(site)/private-placeholder.tsx" },
+  { path: "/journal", access: "gated", source: "apps/content/src/app/(site)/private-placeholder.tsx" },
+  { path: "/cms", access: "gated", source: "apps/content/src/admin/intro.tsx" },
+  { path: "/login", access: "public", source: "packages/ui/src/components/login-panel.tsx" },
+  { path: "/admin", access: "gated", source: "apps/home/src/app/admin/page.tsx" },
+  { path: "/cms/collections/posts", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
+  { path: "/cms/collections/media", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
+  { path: "/cms/collections/users", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
+];
+
+export const firstLevelRoutes = pageHeaderRoutes.filter((route) => route.path.split("/").length <= 2);
+
 export function owner(pathname) {
   return (
     routes.find((route) =>

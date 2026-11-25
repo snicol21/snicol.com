@@ -7,6 +7,16 @@ const mediaDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 
 export const Media: CollectionConfig = {
   slug: "media",
+  admin: {
+    components: {
+      Description: "/admin/document#CmsDocumentHeader",
+      views: {
+        list: {
+          Component: "/admin/collection-list#CmsCollectionList",
+        },
+      },
+    },
+  },
   access: {
     create: ({ req }) => canEditPosts(req.user),
     delete: ({ req }) => adminOnly(req.user),

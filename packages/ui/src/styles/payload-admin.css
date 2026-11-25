@@ -29,8 +29,15 @@ html:root {
 }
 
 .snicol-cms-shell .site-shell-main {
-  padding-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
   padding-bottom: var(--snicol-space-8);
+}
+
+.snicol-cms-shell .site-shell-main:not(:has([data-snicol-page-header])) {
+  padding-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4));
+}
+
+.snicol-cms-shell .site-shell-main:has([data-snicol-page-header]) {
+  padding-top: 0;
 }
 
 @media (max-width: 40rem) {
@@ -42,6 +49,29 @@ html:root {
 /* Payload's template is min-height 100vh. snicol-cms-document is the wrapper we own. */
 .snicol-cms-shell .snicol-cms-document [class~="template-default"] {
   min-height: 0;
+}
+
+/* The template paints --theme-bg from the bar down and covers the scene. Keep that band clear. */
+.snicol-cms-shell .snicol-cms-document [class~="template-default"],
+.snicol-cms-shell .snicol-cms-document [class~="template-default__wrap"] {
+  background-color: transparent;
+}
+
+/* DocumentHeader puts AfterHeader under the tabs. The page header belongs above them. */
+.snicol-cms-shell .snicol-cms-document [class~="doc-header"] {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+}
+
+.snicol-cms-shell .snicol-cms-document [class~="doc-header__after-header"] {
+  order: -1;
+  padding-top: 0;
+}
+
+/* Payload's RenderTitle is a second h1. SitePageHeader in the description slot is the page title. */
+.snicol-cms-shell .snicol-cms-document [class~="doc-header__title"] {
+  display: none;
 }
 
 .snicol-cms-shell .site-shell-route:focus-visible,
@@ -211,30 +241,6 @@ html:root {
     color: var(--muted-foreground);
     font-size: var(--snicol-text-base);
     line-height: normal;
-  }
-
-  /* Same type as the /blog page title. The list reuses Payload's own h1. */
-  .snicol-cms-shell .snicol-cms-title,
-  .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
-    margin: 0;
-    color: var(--foreground);
-    font-family: var(--snicol-font-display);
-    font-size: var(--snicol-text-4xl);
-    font-weight: var(--snicol-font-weight-medium);
-    letter-spacing: var(--snicol-letter-spacing-tight);
-    line-height: var(--snicol-line-height-tight);
-    text-wrap: balance;
-  }
-
-  .snicol-cms-shell .snicol-cms-title {
-    margin-bottom: var(--snicol-space-6);
-  }
-
-  @media (max-width: 640px) {
-    .snicol-cms-shell .snicol-cms-title,
-    .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
-      font-size: var(--snicol-text-3xl);
-    }
   }
 
   .snicol-cms-intro a {
@@ -780,13 +786,13 @@ html:root {
       padding: 0;
     }
 
-    /* Pin the bar to the viewport with the same 32px inset as the list column. */
+    /* Pin the bar to the list column. At 640 and below the frame inset is 16px. */
     .snicol-cms-shell [class~="collection-list__list-selection"]:has([class~="list-selection"]) {
       position: fixed;
       z-index: 10;
       bottom: 0;
-      left: 32px;
-      right: 32px;
+      left: var(--snicol-space-4);
+      right: var(--snicol-space-4);
       width: auto;
       max-width: none;
       padding-top: 8px;
@@ -822,6 +828,25 @@ html:root {
       min-height: 44px;
       padding: 0 var(--snicol-space-2);
     }
+  }
+
+  /* Payload's list-drawer close control is --base tall, about 25px. */
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="list-drawer__header-close"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    overflow: visible;
+  }
+
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="list-drawer__header-close"] svg {
+    position: static;
+    width: 20px;
+    height: 20px;
   }
 
   .snicol-cms-portal [class~="payload__modal-container"] [class~="drawer__content"],
@@ -950,9 +975,14 @@ html:root {
     margin-bottom: 0;
   }
 
-  /* The create control is taller than the title, and flex-end drops the title. */
-  .snicol-cms-shell [class~="list-header__title-and-actions"] {
-    align-items: flex-start;
+  /* Payload's .gutter--left is padding-left: var(--gutter-h). Zeroing it keeps the document on the frame edge. */
+  .snicol-cms-shell .snicol-cms-document {
+    --gutter-h: 0px;
+  }
+
+  /* Payload's collections widget pads 6px past the title. */
+  .snicol-cms-shell [class~="collections"] {
+    margin-inline: -6px;
   }
 
   /*

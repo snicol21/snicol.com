@@ -24,7 +24,8 @@ body {
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  padding-block: 28px 36px;
+  padding-top: 0;
+  padding-bottom: 36px;
 }
 
 .text-link {
@@ -38,12 +39,12 @@ body {
   align-items: flex-start;
   gap: var(--snicol-space-6);
   max-width: 60rem;
-  padding: clamp(56px, 8vw, 104px) 0 clamp(52px, 7vw, 84px);
+  padding: 0 0 clamp(52px, 7vw, 84px);
 }
 
-.portfolio-intro {
+.portfolio-header .snicol-page-header {
   flex: 1 1 auto;
-  min-width: 0;
+  width: auto;
   max-width: 760px;
 }
 
@@ -275,8 +276,11 @@ h1 {
   margin-top: 20px;
 }
 
-.project-page .section-label {
-  margin-bottom: 18px;
+.project-meta {
+  margin: var(--snicol-space-4) 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-normal);
 }
 
 .project-page h1 {
@@ -295,21 +299,24 @@ h1 {
 @media (min-width: 640px) {
   .portfolio-header {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
   }
 
   .portfolio-portrait {
     width: 11.25rem;
+    /* The 2deg tilt grows the box upward. The extra 4px keeps the tilted top at the label line. */
+    margin-top: calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4) + 4px);
   }
 }
 
 @media (max-width: 640px) {
   .portfolio-shell {
-    padding-block: 22px 28px;
+    padding-top: 0;
+    padding-bottom: 28px;
   }
 
   .portfolio-header {
-    padding: 56px 0 60px;
+    padding: 0 0 60px;
   }
 
   .work-grid {

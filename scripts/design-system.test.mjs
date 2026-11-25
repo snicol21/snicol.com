@@ -65,7 +65,7 @@ test("shared stylesheet owns the faces and apps do not load fonts themselves", a
   assert.match(homePage, /className="font-hand home-aside"/);
   assert.match(homeStyles, /\.home-aside\s*\{[^}]*color:\s*var\(--foreground\);/);
   assert.match(homeStyles, /\.home-aside\s*\{[^}]*font-size:\s*var\(--snicol-text-2xl\);/);
-  assert.match(resumePage, /className="section-label"/);
+  assert.match(resumePage, /<SitePageHeader[\s\S]*label="Resume"/);
   assert.doesNotMatch(homeStyles, /background:\s*white/);
   assert.match(tokenCss, /@media screen\s*\{/);
   assert.match(portfolioStyles, /h1 \{[^}]*font-size:\s*var\(--snicol-text-5xl\)/);
@@ -78,15 +78,11 @@ test("shared stylesheet owns the faces and apps do not load fonts themselves", a
   assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*font-family:\s*var\(--font-sans\);/);
   assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*font-size:\s*var\(--snicol-text-xs\);/);
   assert.match(designStyles, /\.preview-eyebrow\s*\{[^}]*letter-spacing:\s*var\(--snicol-letter-spacing-wide\);/);
-  const catalogTitle = designStyles.match(/#catalog-title\s*\{[^}]*\}/)?.[0];
-  assert.ok(catalogTitle, "design catalog title is missing a single-line size rule");
-  assert.match(catalogTitle, /white-space:\s*nowrap/);
-  assert.match(catalogTitle, /font-size:\s*clamp\(var\(--snicol-text-2xl\),\s*4\.6875vw,\s*3\.25rem\)/);
-  assert.match(designStyles, /\.hero:has\(#catalog-title\)\s*\{[^}]*max-width:\s*none;/);
-  assert.match(
-    designStyles,
-    /@media \(max-width:\s*22\.99em\)\s*\{[\s\S]*?#catalog-title\s*\{[^}]*white-space:\s*normal;[^}]*text-wrap:\s*balance;[^}]*font-size:\s*var\(--snicol-text-3xl\);/,
-  );
+  const designPage = await readFile("apps/design/src/app/page.tsx", "utf8");
+  assert.match(designPage, /<SitePageHeader[\s\S]*label="Design"/);
+  assert.match(designPage, /titleId="catalog-title"/);
+  assert.doesNotMatch(designStyles, /#catalog-title\s*\{[^}]*white-space:\s*nowrap/);
+  assert.doesNotMatch(designStyles, /#catalog-title\s*\{[^}]*font-size:\s*clamp/);
 
   for (const appRoot of appRoots) {
     const files = await sourceFiles(appRoot);

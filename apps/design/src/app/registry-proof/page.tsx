@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Button as PackageButton } from "@snicol/ui/components/ui/button";
 import { Button as CopiedButton } from "@/registry-proof/button";
 
@@ -12,17 +12,20 @@ export default function RegistryProofPage() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <Link className="back-link snicol-link" href="/">
-          Back to design catalog
-        </Link>
-
-        <section className="hero" aria-labelledby="proof-title">
-          <h1 id="proof-title">Package import and local copy</h1>
-          <p>
-            Both columns render the canonical Button source. The right column is copied into this
-            fixture by the shadcn CLI.
-          </p>
-        </section>
+        <SitePageHeader
+          breadcrumb={[
+            { href: "/design", label: "Design" },
+            { label: "Package import and local copy" },
+          ]}
+          subtitle={
+            <p>
+              Both columns render the canonical Button source. The right column is copied into this
+              fixture by the shadcn CLI.
+            </p>
+          }
+          title="Package import and local copy"
+          titleId="proof-title"
+        />
 
         <section className="section" aria-labelledby="comparison-title">
           <div className="section-heading">

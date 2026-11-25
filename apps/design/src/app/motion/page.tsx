@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { snicolTheme } from "@snicol/ui";
 import { siteMetadata } from "@/site-metadata";
 import { MotionBoop } from "@/components/motion-boop";
@@ -13,14 +13,15 @@ export default function MotionPage() {
   return (
     <main className="frame">
       <div className="frame-inner">
-        <Link className="back-link snicol-link" href="/">
-          Back to catalog
-        </Link>
-
-        <section className="hero" aria-labelledby="motion-title">
-          <h1 id="motion-title">Motion</h1>
-          <p>Animate transform and opacity. Inline links transition color and underline, and they do not move.</p>
-        </section>
+        <SitePageHeader
+          breadcrumb={[
+            { href: "/design", label: "Design" },
+            { label: "Motion" },
+          ]}
+          subtitle={<p>Animate transform and opacity. Inline links transition color and underline, and they do not move.</p>}
+          title="Motion"
+          titleId="motion-title"
+        />
 
         <section className="section" aria-labelledby="motion-tokens-title">
           <div className="section-heading">

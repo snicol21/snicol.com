@@ -1,4 +1,5 @@
 import { PostRow } from "@snicol/ui/components/post-row";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { CardLink } from "@snicol/ui/components/ui/card";
 import { Image } from "@/components/site-image";
 import { loadLatestPosts, type LatestPost } from "@/content/latest-posts";
@@ -81,27 +82,31 @@ export default async function Home() {
     <main className="home-content">
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
-          <div className="hero-eyebrow">
-            <span className="hero-avatar">
-              <Image
-                alt={homePortraits.profile.alt}
-                height={48}
-                priority
-                sizes="48px"
-                src={homePortraits.profile.src}
-                width={48}
-              />
-            </span>
-            <p className="section-label">Spencer Nicol</p>
-          </div>
-          <h1 id="home-title">
-            I build design systems and front-end platforms at Mayo Clinic Platform.
-          </h1>
-          <p className="lede">
-            Off the clock I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
-            biggest fan on the soccer sideline. I still play indoor soccer too, just
-            older and a little short on wind.
-          </p>
+          <SitePageHeader
+            className="home-header"
+            label="Spencer Nicol"
+            leading={
+              <span className="hero-avatar">
+                <Image
+                  alt={homePortraits.profile.alt}
+                  height={48}
+                  priority
+                  sizes="48px"
+                  src={homePortraits.profile.src}
+                  width={48}
+                />
+              </span>
+            }
+            subtitle={
+              <p className="lede">
+                Off the clock I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s
+                biggest fan on the soccer sideline. I still play indoor soccer too, just
+                older and a little short on wind.
+              </p>
+            }
+            title="I build design systems and front-end platforms at Mayo Clinic Platform."
+            titleId="home-title"
+          />
           <aside className="font-hand home-aside">From Salt Lake City.</aside>
         </div>
         <ul className="portal">

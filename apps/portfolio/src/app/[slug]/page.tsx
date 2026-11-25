@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
 import { projectDescriptions } from "../../content/project-descriptions";
@@ -35,9 +36,15 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
   return (
     <main className="portfolio-shell">
       <article className="work-detail">
-        <p className="section-label">{project.label}</p>
-        <h1>{project.title}</h1>
-        <p className="lede">{project.summary}</p>
+        <SitePageHeader
+          breadcrumb={[
+            { href: "/portfolio", label: "Portfolio" },
+            { label: project.title },
+          ]}
+          subtitle={<p className="lede">{project.summary}</p>}
+          title={project.title}
+        />
+        <p className="project-meta">{project.label}</p>
         <MediaFrame media={{ kind: "motif", motif: project.slug, label: project.title }} />
         <section aria-labelledby="did-title">
           <h2 id="did-title">What I did</h2>
@@ -77,9 +84,6 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
           </p>
         ) : null}
         <footer className="work-footer">
-          <Link className="snicol-link" href="/">
-            Back to all work
-          </Link>
           <Link className="snicol-link" href={`/${next.slug}`}>
             Next: {next.title}
           </Link>

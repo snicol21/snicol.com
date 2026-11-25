@@ -1,4 +1,5 @@
 import { requireSession } from "@snicol/auth/require-session";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { CardLink } from "@snicol/ui/components/ui/card";
 import { Button } from "@snicol/ui/components/ui/button";
 import { siteMetadata } from "@/site-metadata";
@@ -14,10 +15,7 @@ export default async function AdminPage() {
   await requireSession("/admin");
   return (
     <main className="resume">
-      <div className="resume-column">
-        <h1>Admin</h1>
-        <p>Signed in as Spencer</p>
-      </div>
+      <SitePageHeader label="Admin" subtitle={<p>Signed in as Spencer</p>} title="Admin" />
       <ul className="portal admin-links">
         {adminLinks.map((link) => (
           <li key={link.href}>

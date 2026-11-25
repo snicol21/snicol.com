@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PostRow } from "@snicol/ui/components/post-row";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { readingMinutes } from "@snicol/ui/reading-time";
 import { publishedPosts } from "@/posts";
 
@@ -18,7 +19,7 @@ export default async function BlogPage() {
   const posts = await publishedPosts();
   return (
     <main className="blog">
-      <h1>Blog</h1>
+      <SitePageHeader label="Blog" title="Blog" />
       {posts.length === 0 ? (
         <p className="blog-empty">No posts yet.</p>
       ) : (

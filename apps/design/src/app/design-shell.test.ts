@@ -37,14 +37,17 @@ test("design index keeps catalog content and only the shared display control rem
 });
 
 test("catalog detail and registry proof rely on the root Design shell", () => {
-  assert.match(catalogDetailSource, /className="back-link snicol-link" href="\/"/);
-  assert.match(registryProofSource, /className="back-link snicol-link" href="\/"/);
+  assert.match(catalogDetailSource, /href: "\/design", label: "Design"/);
+  assert.match(registryProofSource, /href: "\/design", label: "Design"/);
+  assert.doesNotMatch(catalogDetailSource, /back-link/);
+  assert.doesNotMatch(registryProofSource, /back-link/);
   assert.doesNotMatch(catalogDetailSource, /SiteShell|ThemeToggle|Snicol \//);
   assert.doesNotMatch(registryProofSource, /SiteShell|ThemeToggle|Snicol \//);
 });
 
 test("the motion page relies on the root Design shell", () => {
-  assert.match(motionSource, /className="back-link snicol-link" href="\/"/);
+  assert.match(motionSource, /href: "\/design", label: "Design"/);
+  assert.doesNotMatch(motionSource, /back-link/);
   assert.match(motionSource, /prefers-reduced-motion/);
   assert.match(motionSource, /<MotionBoop \/>/);
   assert.doesNotMatch(motionSource, /SiteShell|ThemeToggle|Snicol \//);

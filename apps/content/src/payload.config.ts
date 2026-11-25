@@ -43,6 +43,11 @@ export default buildConfig({
     components: {
       afterLogin: ["/admin/login-fallback#CmsLoginFallback"],
       beforeDashboard: ["/admin/intro#CmsIntro"],
+      views: {
+        account: {
+          Component: "/admin/account#CmsAccountView",
+        },
+      },
       graphics: {
         Icon: "/admin/graphics#CmsIcon",
         Logo: "/admin/graphics#CmsLogo",

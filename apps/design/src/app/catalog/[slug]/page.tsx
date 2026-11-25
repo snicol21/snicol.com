@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
 import { catalogDescription } from "@/content/catalog-descriptions";
@@ -39,19 +39,16 @@ export default async function CatalogEntryPage({ params }: { params: Promise<{ s
   return (
     <main className="frame">
       <div className="frame-inner">
-        <Link className="back-link snicol-link" href="/">
-          ← Back to catalog
-        </Link>
-
-        <section className="hero" aria-labelledby="entry-title">
-          <div className="mb-3 flex items-center gap-3">
-            <h1 id="entry-title" className="!mb-0">
-              {entry.title}
-            </h1>
-            <Badge variant="outline">{STATUS_LABEL[entry.status]}</Badge>
-          </div>
-          <p>{entry.summary}</p>
-        </section>
+        <SitePageHeader
+          actions={<Badge variant="outline">{STATUS_LABEL[entry.status]}</Badge>}
+          breadcrumb={[
+            { href: "/design", label: "Design" },
+            { label: entry.title },
+          ]}
+          subtitle={<p>{entry.summary}</p>}
+          title={entry.title}
+          titleId="entry-title"
+        />
 
         {entry.serverExamples.length > 0 && (
           <section className="section" aria-labelledby="server-examples-title">

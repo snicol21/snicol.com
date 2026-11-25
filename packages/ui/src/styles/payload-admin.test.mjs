@@ -64,6 +64,13 @@ const layer = layerBlock(css);
 const root = rootBlock(layer);
 const vars = declarations(root);
 
+test("the collections offset says why the heading moves", () => {
+  assert.match(
+    source,
+    /\/\* Payload's collections widget pads 6px past the title\. \*\/\s*\.snicol-cms-shell \[class~="collections"\] \{\s*margin-inline: -6px;\s*\}/,
+  );
+});
+
 test("the admin root stays at the browser default so rem tokens match the site", () => {
   assert.match(css, /html:root\s*\{\s*font-size:\s*100%;\s*\}/);
 });
@@ -78,7 +85,15 @@ test("payload admin imports the shared font, token, and wordmark styles", () => 
 test("cms content starts below the scene and keeps the blog gap above the footer", () => {
   assert.match(
     css,
-    /\.snicol-cms-shell \.site-shell-main \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*padding-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+    /\.snicol-cms-shell \.site-shell-main \{\s*padding-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.site-shell-main:not\(:has\(\[data-snicol-page-header\]\)\) \{\s*padding-top:\s*calc\(var\(--snicol-scene-height\) - var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.site-shell-main:has\(\[data-snicol-page-header\]\) \{\s*padding-top:\s*0;\s*\}/,
   );
   assert.match(
     css,
@@ -88,6 +103,12 @@ test("cms content starts below the scene and keeps the blog gap above the footer
     css,
     /\.snicol-cms-shell \.snicol-cms-document \[class~="template-default"\] \{\s*min-height:\s*0;\s*\}/,
   );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \.snicol-cms-document \[class~="template-default"\],\s*\.snicol-cms-shell \.snicol-cms-document \[class~="template-default__wrap"\] \{\s*background-color:\s*transparent;\s*\}/,
+  );
+  assert.match(css, /\.snicol-cms-shell \.snicol-cms-document \{\s*--gutter-h:\s*0px;\s*\}/);
+  assert.doesNotMatch(css, /gutter--left|gutter--right/);
   assert.doesNotMatch(css, /:nth-child\(/);
 });
 
@@ -199,6 +220,7 @@ test("payload internals are only these attribute selectors", () => {
     "collection-list",
     "collection-list__list-selection",
     "collection-list__list-selection-actions",
+    "collections",
     "confirmation-modal__content",
     "confirmation-modal__wrapper",
     "doc-controls",
@@ -209,14 +231,16 @@ test("payload internals are only these attribute selectors", () => {
     "doc-controls__meta",
     "doc-controls__value",
     "doc-controls__wrapper",
+    "doc-header",
+    "doc-header__after-header",
+    "doc-header__title",
     "drawer__content",
     "drawer__header__close",
     "field-label",
     "fixed-toolbar",
     "inline-toolbar-popup",
     "inline-toolbar-popup__group",
-    "list-header__title",
-    "list-header__title-and-actions",
+    "list-drawer__header-close",
     "list-selection",
     "list-selection__actions",
     "list-selection__button",
@@ -235,6 +259,7 @@ test("payload internals are only these attribute selectors", () => {
     "sort-column__label",
     "table",
     "template-default",
+    "template-default__wrap",
     "toolbar-popup__button",
     "toolbar-popup__dropdown",
     "toolbar-popup__dropdown-items",

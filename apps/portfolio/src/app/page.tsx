@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Image } from "@/components/site-image";
 import { Card } from "@snicol/ui/components/ui/card";
 import { Separator } from "@snicol/ui/components/ui/separator";
@@ -17,14 +18,16 @@ export default function Portfolio() {
   return (
     <main className="portfolio-shell">
       <header className="portfolio-header">
-        <div className="portfolio-intro">
-          <p className="section-label">Selected portfolio</p>
-          <h1>Useful things, made with care.</h1>
-          <p className="lede">
-            A small selection of digital products and systems shaped around
-            people, not process.
-          </p>
-        </div>
+        <SitePageHeader
+          label="Portfolio"
+          subtitle={
+            <p className="lede">
+              A small selection of digital products and systems shaped around
+              people, not process.
+            </p>
+          }
+          title="Useful things, made with care."
+        />
         <div className="portfolio-portrait">
           <Card className="portrait-card gap-0 overflow-hidden p-0">
             <Image

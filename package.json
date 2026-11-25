@@ -14,6 +14,7 @@
     "auth:hash": "pnpm --filter @snicol/auth exec node --import tsx ./scripts/hash.mjs",
     "auth:secret": "node packages/auth/scripts/secret.mjs",
     "check:routes": "node scripts/check-routing.mjs",
+    "check:headers": "node scripts/check-page-headers.mjs",
     "icons:generate": "node scripts/generate-icons.mjs",
     "resume:pdf": "node scripts/resume-pdf.mjs",
     "registry:proof": "node scripts/design-registry.mjs proof",

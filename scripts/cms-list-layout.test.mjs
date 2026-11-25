@@ -72,7 +72,7 @@ const fixture = `<!doctype html>
     <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
   </head>
   <body>
-    <div class="snicol-cms-shell" style="box-sizing: border-box; padding-inline: 32px;">
+    <div class="snicol-cms-shell" style="box-sizing: border-box; padding-inline: 16px;">
       ${list(
         "posts",
         [
@@ -315,6 +315,7 @@ test("collection lists keep the controls above the header at every checked width
           window.scrollTo(0, 0);
           const selection = document.querySelector(".collection-list__list-selection");
           const selectionBox = selection instanceof HTMLElement ? selection.getBoundingClientRect() : null;
+          const postsColumn = document.getElementById("posts")?.getBoundingClientRect();
           const lineCenter = (node) => {
             const range = document.createRange();
             range.selectNodeContents(node);
@@ -361,6 +362,8 @@ test("collection lists keep the controls above the header at every checked width
             postsDisplay: postsTable instanceof HTMLElement ? getComputedStyle(postsTable).display : null,
             scrollWidth: document.documentElement.scrollWidth,
             clientWidth: document.documentElement.clientWidth,
+            listLeft: postsColumn?.left ?? null,
+            listRight: postsColumn?.right ?? null,
             selection: {
               left: selectionBox?.left ?? null,
               right: selectionBox?.right ?? null,
@@ -425,9 +428,9 @@ test("collection lists keep the controls above the header at every checked width
             assert.ok(button.height >= 44, `${theme} ${width} selection height ${button.height}`);
             assert.ok(button.left >= bar.left - 1 && button.right <= bar.right + 1, `${theme} ${width} selection bounds`);
           }
-          assert.ok(bar.width <= measured.clientWidth - 63, `${theme} ${width} selection width ${bar.width}`);
+          assert.ok(Math.abs(bar.left - measured.listLeft) <= 1, `${theme} ${width} selection left ${bar.left} vs list ${measured.listLeft}`);
+          assert.ok(Math.abs(bar.right - measured.listRight) <= 1, `${theme} ${width} selection right ${bar.right} vs list ${measured.listRight}`);
           assert.ok(bar.top >= -1 && bar.bottom <= measured.viewportHeight + 1, `${theme} ${width} selection off screen ${bar.top}-${bar.bottom}`);
-          assert.ok(bar.left >= 31 && bar.right <= measured.clientWidth - 31, `${theme} ${width} selection inset ${bar.left}-${bar.right}`);
           assert.ok(Math.abs(measured.align[0]) <= 2, `${theme} ${width} wrapped title offset ${measured.align[0]} lines ${measured.wrappedLines}`);
           assert.ok(measured.wrappedLines > 1, `${theme} ${width} title did not wrap`);
           assert.ok(Math.abs(measured.align[1]) <= 2, `${theme} ${width} short title offset ${measured.align[1]}`);

@@ -213,6 +213,30 @@ html:root {
     line-height: normal;
   }
 
+  /* Same type as the /blog page title. The list reuses Payload's own h1. */
+  .snicol-cms-shell .snicol-cms-title,
+  .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
+    margin: 0;
+    color: var(--foreground);
+    font-family: var(--snicol-font-display);
+    font-size: var(--snicol-text-4xl);
+    font-weight: var(--snicol-font-weight-medium);
+    letter-spacing: var(--snicol-letter-spacing-tight);
+    line-height: var(--snicol-line-height-tight);
+    text-wrap: balance;
+  }
+
+  .snicol-cms-shell .snicol-cms-title {
+    margin-bottom: var(--snicol-space-6);
+  }
+
+  @media (max-width: 640px) {
+    .snicol-cms-shell .snicol-cms-title,
+    .snicol-cms-shell .snicol-cms-document [class~="list-header__title"] {
+      font-size: var(--snicol-text-3xl);
+    }
+  }
+
   .snicol-cms-intro a {
     color: inherit;
     text-underline-offset: 0.15em;
@@ -317,10 +341,13 @@ html:root {
     left: 0;
   }
 
-  /* Button metrics live on the control. :root elevations also color body text. */
-  .snicol-cms-shell [class~="btn"],
-  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn"],
-  .snicol-cms-portal [class~="popup__content"] [class~="btn"] {
+  /*
+    Button metrics are for a visible control. .card__click is the empty link
+    Payload stretches over a dashboard card, so it keeps that full-card height.
+  */
+  .snicol-cms-shell [class~="btn"]:not([class~="card__click"]),
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn"]:not([class~="card__click"]),
+  .snicol-cms-portal [class~="popup__content"] [class~="btn"]:not([class~="card__click"]) {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -381,9 +408,9 @@ html:root {
     --btn-border: 0;
   }
 
-  .snicol-cms-shell [class~="btn--style-none"],
-  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-none"],
-  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-none"] {
+  .snicol-cms-shell [class~="btn--style-none"]:not([class~="card__click"]),
+  .snicol-cms-portal [class~="payload__modal-container"] [class~="btn--style-none"]:not([class~="card__click"]),
+  .snicol-cms-portal [class~="popup__content"] [class~="btn--style-none"]:not([class~="card__click"]) {
     height: auto;
     padding: 0;
     border-radius: 0;
@@ -516,6 +543,13 @@ html:root {
     box-shadow:
       0 1px 3px rgb(0 0 0 / 0.1),
       0 1px 2px -1px rgb(0 0 0 / 0.1);
+  }
+
+  @media (hover: hover) {
+    .snicol-cms-shell [class~="card"]:has([class~="card__click"]:hover) {
+      background: color-mix(in srgb, var(--muted) 70%, var(--card));
+      border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
+    }
   }
 
   .snicol-cms-shell [class~="table"] {
@@ -720,8 +754,15 @@ html:root {
     border-radius: var(--snicol-radius-md);
   }
 
+  /* Payload adds 5px of margin-top below 1024px, which drops the list title. */
   .snicol-cms-shell [class~="collection-list"] {
+    margin-top: 0;
     margin-bottom: 0;
+  }
+
+  /* The create control is taller than the title, and flex-end drops the title. */
+  .snicol-cms-shell [class~="list-header__title-and-actions"] {
+    align-items: flex-start;
   }
 
   /*

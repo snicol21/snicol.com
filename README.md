@@ -43,7 +43,7 @@ Home serves `/login`, `/logout`, `/admin`, and `GET /api/session`. The password 
 
 `apps/content` is the Payload 3 app. It deploys as its own Vercel project, `snicol-com-content`, and the proxy forwards `/blog`, `/notes`, `/journal`, `/cms`, and `/content-static` to it. The planned production origin is `https://snicol-com-content.vercel.app`.
 
-`/blog` and `/blog/[slug]` are public. `/notes` and `/journal` are signed-in placeholders. `/cms` is the Payload admin and `/cms/api` is its REST API. GraphQL is disabled. There is no Blog link in the top bar or the footer.
+`/blog` and `/blog/[slug]` are public. `/notes` and `/journal` render the Writing placeholder with no session. The menu still hides those links until sign-in, and robots keep them out of the index. `/cms` is the Payload admin and `/cms/api` is its REST API. GraphQL is disabled. There is no Blog link in the top bar or the footer.
 
 Payload does not ask for a second password. A custom strategy reads the `snicol_session` cookie through `@snicol/auth` and maps that session to a Payload user in `identityFromSession`. Spencer's session is the admin role. The other roles are editor and viewer. Signed out, `/cms` redirects to `/login?next=%2Fcms`.
 

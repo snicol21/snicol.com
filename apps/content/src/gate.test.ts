@@ -16,8 +16,10 @@ test("cms api stays open to the access rules and the admin redirects when signed
     location: "/login?next=%2Fcms",
   });
   assert.deepEqual(contentRequestDecision({ pathname: "/journal", token: undefined, nowMs, env }), {
-    kind: "redirect",
-    location: "/login?next=%2Fjournal",
+    kind: "allow",
+  });
+  assert.deepEqual(contentRequestDecision({ pathname: "/notes", token: undefined, nowMs, env }), {
+    kind: "allow",
   });
   const token = signSession(Buffer.from(secretHex, "hex"), nowMs);
   assert.deepEqual(contentRequestDecision({ pathname: "/cms", token, nowMs, env }), { kind: "allow" });

@@ -1,4 +1,3 @@
-import { requireVerifiedSession } from "@snicol/auth/require-session";
 import { siteMetadata } from "@/site-metadata";
 import { PrivatePlaceholder } from "../private-placeholder";
 
@@ -10,7 +9,6 @@ export const metadata = siteMetadata.sitePageMetadata("Journal", {
   robots: { index: false, follow: false },
 });
 
-export default async function JournalPage() {
-  await requireVerifiedSession("/journal");
+export default function JournalPage() {
   return <PrivatePlaceholder copy="Journal is not here yet." path="/journal" title="Journal" />;
 }

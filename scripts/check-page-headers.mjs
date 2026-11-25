@@ -119,11 +119,21 @@ function envLine(name, value) {
   return `${name}=${value.replaceAll("$", "\\$")}`;
 }
 
+function authSecretFrom(file) {
+  if (!existsSync(file)) return undefined;
+  const value = readFileSync(file, "utf8").match(/^SNICOL_AUTH_SECRET=(.+)$/m)?.[1]?.trim();
+  return value && value.length >= 64 ? value : undefined;
+}
+
 function ensureEnv() {
+  const contentEnv = resolve(root, "apps/content/.env.local");
+  const homeEnv = resolve(root, "apps/home/.env.local");
+  // Next uses an existing process env value instead of .env.local, so the launch secret is the one already in the file.
+  const savedSecret = authSecretFrom(contentEnv) ?? authSecretFrom(homeEnv);
+  if (savedSecret) process.env.SNICOL_AUTH_SECRET = savedSecret;
   if (!process.env.PAYLOAD_SECRET) process.env.PAYLOAD_SECRET = randomBytes(24).toString("hex");
   if (!process.env.SNICOL_AUTH_SECRET) process.env.SNICOL_AUTH_SECRET = randomBytes(32).toString("hex");
   if (!process.env.SNICOL_AUTH_PASSWORD_HASH) process.env.SNICOL_AUTH_PASSWORD_HASH = throwawayPasswordHash();
-  const contentEnv = resolve(root, "apps/content/.env.local");
   if (!existsSync(contentEnv)) {
     writeFileSync(
       contentEnv,
@@ -137,7 +147,6 @@ function ensureEnv() {
       ].join("\n"),
     );
   }
-  const homeEnv = resolve(root, "apps/home/.env.local");
   if (!existsSync(homeEnv)) {
     writeFileSync(
       homeEnv,
@@ -154,6 +163,8 @@ async function measure(page, path, width) {
   await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
   const response = await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
   assert.equal(response?.status(), 200, `${path} returned ${response?.status()} at ${width}`);
+  const landed = new URL(page.url()).pathname;
+  assert.equal(landed, path, `${path} landed on ${landed} at ${width}`);
   await page.evaluate(() => document.fonts.ready);
   const box = await page.evaluate(() => {
     const header = document.querySelector("[data-snicol-page-header]");
@@ -234,9 +245,8 @@ if (!(await originUp())) {
 }
 
 function sessionToken() {
-  const file = resolve(root, "apps/content/.env.local");
-  const fromFile = existsSync(file) ? readFileSync(file, "utf8").match(/^SNICOL_AUTH_SECRET=(.+)$/m)?.[1]?.trim() : undefined;
-  const secret = fromFile || process.env.SNICOL_AUTH_SECRET;
+  const fromFile = authSecretFrom(resolve(root, "apps/content/.env.local"));
+  const secret = process.env.SNICOL_AUTH_SECRET || fromFile;
   assert.ok(secret && secret.length >= 64, "SNICOL_AUTH_SECRET is missing");
   const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
   const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp })).toString("base64url");
@@ -253,6 +263,19 @@ function throwawayPasswordHash() {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ colorScheme: "light" });
+  for (const path of ["/notes", "/journal"]) {
+    assert.equal(
+      publicRoutes.some((route) => route.path === path),
+      true,
+      `${path} must be measured with no session cookie`,
+    );
+  }
+  const cookies = await page.context().cookies();
+  assert.equal(
+    cookies.some((cookie) => cookie.name === "snicol_session"),
+    false,
+    "the unsigned header check already has a session cookie",
+  );
   for (const route of publicRoutes) {
     for (const width of widths) {
       await measure(page, route.path, width);

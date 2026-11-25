@@ -259,8 +259,8 @@ assert.match(missingPostHtml, /Portfolio/);
 assert.match(missingPostHtml, /Design/);
 console.log("404 /blog/not-a-real-post");
 await checkRedirect("/cms", 307, "/login?next=%2Fcms");
-await checkRedirect("/notes", 307, "/login?next=%2Fnotes");
-await checkRedirect("/journal", 307, "/login?next=%2Fjournal");
+await checkPage("/notes", /<p class="section-label">Writing<\/p>[\s\S]*<h1>Notes<\/h1>[\s\S]*Notes are not here yet\./);
+await checkPage("/journal", /<p class="section-label">Writing<\/p>[\s\S]*<h1>Journal<\/h1>[\s\S]*Journal is not here yet\./);
 
 const rss = await fetch(new URL("/blog/rss.xml", base));
 assert.equal(rss.status, 200, `/blog/rss.xml returned ${rss.status}`);

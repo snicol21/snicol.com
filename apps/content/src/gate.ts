@@ -1,6 +1,6 @@
 import { verifiedSessionGate, type SessionGateResult } from "@snicol/auth/gate";
 
-const protectedPrefixes = ["/cms", "/notes", "/journal"] as const;
+const protectedPrefixes = ["/cms"] as const;
 
 const cmsHomeNextPaths = [
   "/cms/login",

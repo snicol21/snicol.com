@@ -430,63 +430,39 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 }
 
 .site-footer nav {
-  width: 100%;
+  box-sizing: border-box;
+  width: calc(100% + 2 * 6px);
+  min-width: 0;
+  /* 6px keeps the 2px focus ring and its 3px offset inside the clip. */
+  margin: -6px;
+  padding: 6px;
+  overflow: hidden;
 }
 
-.site-footer-groups {
+.site-footer-links {
   display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-.site-footer-group {
-  display: grid;
-  align-content: start;
-  gap: var(--snicol-space-2);
-  margin: 0;
-  padding: 0;
-}
-
-.site-footer-group + .site-footer-group {
-  margin-top: var(--snicol-space-6);
-  padding-top: var(--snicol-space-6);
-  border-top: 1px solid var(--border);
-}
-
-.site-footer-heading {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  font-weight: var(--snicol-font-weight-semibold);
-  letter-spacing: 0.08em;
-  line-height: 16px;
-  text-transform: uppercase;
-}
-
-.site-footer-group ul {
-  display: grid;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--snicol-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (min-width: 1280px) {
-  .site-footer-groups {
-    flex-direction: row;
-    align-items: stretch;
-    width: auto;
-    max-width: 100%;
-  }
+.site-footer-links > li {
+  position: relative;
+  max-width: 100%;
+}
 
-  .site-footer-group + .site-footer-group {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-    margin-left: var(--snicol-space-6);
-    padding-left: var(--snicol-space-6);
-    border-left: 1px solid var(--border);
-  }
+/* Half the link gap, so the rule sits between groups. A rule that starts a line falls outside nav and the clip hides it. */
+.site-footer-sep {
+  position: absolute;
+  inset-inline-start: calc(var(--snicol-space-4) / -2);
+  top: 0.3em;
+  width: 1px;
+  height: 1em;
+  background: var(--border);
+  pointer-events: none;
 }
 
 .site-shell-wordmark-play {

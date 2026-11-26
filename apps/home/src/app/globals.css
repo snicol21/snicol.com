@@ -191,7 +191,8 @@ body {
 .directory-group ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--snicol-space-4);
+  justify-items: center;
+  gap: var(--snicol-space-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -199,38 +200,74 @@ body {
 
 .directory-group li {
   min-width: 0;
+  max-width: 100%;
 }
 
 .directory-link {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--snicol-space-3);
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
   min-height: 2.75rem;
   color: inherit;
+  text-align: center;
   text-decoration: none;
+}
+
+.directory-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+a.directory-link[data-variant="card"]:hover {
+  background-color: transparent;
+}
+
+.directory-link[data-variant="text"] {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-width: 2.75rem;
+  padding-inline: var(--snicol-space-2);
+  text-align: start;
 }
 
 .directory-mark {
   display: block;
-  width: var(--snicol-space-16);
-  height: var(--snicol-space-16);
+  width: 152px;
+  height: 152px;
   flex: none;
   overflow: hidden;
   border-radius: var(--snicol-radius-pill);
-  box-shadow: 0 0 0 2px var(--border);
+  box-shadow: var(--snicol-shadow-subtle), 0 0 0 2px var(--border);
 }
 
 .directory-mark img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+
+.directory-mark[data-crop="circle"] img {
+  transform: scale(1.04);
+}
+
+.directory-mark[data-crop="photo"] img,
+.directory-mark[data-crop="about"] img,
+.directory-mark[data-crop="portrait"] img {
   transform: scale(1.06);
 }
 
 .directory-mark[data-crop="about"] img {
   object-position: center 28%;
+}
+
+.directory-mark[data-crop="portrait"] img {
+  object-position: 50% 15%;
 }
 
 .directory-mark[data-fallback] {
@@ -251,12 +288,6 @@ body {
   fill: var(--snicol-mark-lamp);
 }
 
-.directory-copy {
-  display: grid;
-  min-width: 0;
-  gap: var(--snicol-space-1);
-}
-
 .directory-label {
   color: var(--foreground);
   font-family: var(--font-display);
@@ -265,25 +296,17 @@ body {
   line-height: var(--snicol-line-height-tight);
 }
 
-.directory-hint {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--muted-foreground);
-  font-size: var(--snicol-text-base);
-  line-height: var(--snicol-line-height-relaxed);
-}
-
 @media (min-width: 500px) {
   .directory-group ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--snicol-space-6);
   }
 }
 
 @media (min-width: 1280px) {
   .directory-group ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--snicol-space-8);
   }
 }
 

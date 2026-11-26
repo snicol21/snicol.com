@@ -3,8 +3,13 @@ import {
   siteContacts,
   siteCopyright,
   visibleFooterGroups,
+  type SiteMenuItem,
   type SiteSection,
 } from "../site-routes";
+
+function isFooterLink(item: SiteMenuItem): item is Exclude<SiteMenuItem, { readonly kind: "sign-out" }> {
+  return item.kind !== "sign-out";
+}
 
 export function SiteFooter({
   activeSection,
@@ -21,31 +26,21 @@ export function SiteFooter({
     <footer className="site-footer">
       <div className="site-frame">
         <nav aria-label="Footer">
-          <div className="site-footer-groups">
-            {groups.map((group) => {
-              const headingId = `site-footer-${group.id}`;
-              return (
-                <div key={group.id} className="site-footer-group" role="group" aria-labelledby={headingId}>
-                  <p className="site-footer-heading" id={headingId}>
-                    {group.label}
-                  </p>
-                  <ul>
-                    {group.items.map((item) => {
-                      if (item.kind === "sign-out") return null;
-                      const current = menuLinkIsCurrent(item, { activeSection, pathname });
-                      return (
-                        <li key={item.id}>
-                          <a className="snicol-link" href={item.path} aria-current={current ? "page" : undefined}>
-                            {item.label}
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
+          <ul className="site-footer-links">
+            {groups.flatMap((group, groupIndex) =>
+              group.items.filter(isFooterLink).map((item, itemIndex) => {
+                const current = menuLinkIsCurrent(item, { activeSection, pathname });
+                return (
+                  <li key={item.id}>
+                    {groupIndex > 0 && itemIndex === 0 ? <span aria-hidden="true" className="site-footer-sep" /> : null}
+                    <a className="snicol-link" href={item.path} aria-current={current ? "page" : undefined}>
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              }),
+            )}
+          </ul>
         </nav>
         <ul className="site-footer-contact">
           {siteContacts.map((contact) => (

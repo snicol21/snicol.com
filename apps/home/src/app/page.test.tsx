@@ -30,14 +30,8 @@ for (const [key, value] of Object.entries(globals)) {
 const { cleanup, render, screen } = await import("@testing-library/react");
 const { HomeContent } = await import("./page");
 const { loadLatestPosts } = await import("../content/latest-posts");
-const { visibleDirectoryGroups, visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
+const { visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
 const { homePortraits } = await import("../content/portraits");
-
-const portfolioPage = readFileSync(new URL("../../../portfolio/src/app/page.tsx", import.meta.url), "utf8");
-const portfolioSuitAlt = portfolioPage.match(
-  /src: "\/portfolio\/spencer_suit_cartoon\.jpg"[\s\S]*?alt: "([^"]+)"/,
-)?.[1];
-if (portfolioSuitAlt === undefined) throw new Error("portfolio suit alt missing");
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
   return async () =>
@@ -59,50 +53,89 @@ async function renderHome(fetchImpl: typeof fetch, signedIn = false) {
   }
 }
 
-const directoryCartoons: Record<string, { readonly src: string; readonly alt: string; readonly crop: string }> = {
-  "/blog": {
-    src: "/spencer_blog_cartoon.webp",
-    alt: "Illustration of a bearded man in a black t-shirt typing on a laptop at a desk by a window.",
-    crop: "circle",
-  },
-  "/notes": {
-    src: "/spencer_notes_cartoon.webp",
-    alt: "Illustration of a bearded man in a black t-shirt, seen from behind, pressing a yellow sticky note onto a wall of other notes.",
-    crop: "circle",
-  },
-  "/journal": {
-    src: "/spencer_journal_cartoon.webp",
-    alt: "Illustration of a bearded man in a gray t-shirt sitting in bed at night, writing in an open journal by a lamp.",
-    crop: "circle",
-  },
-  "/design": {
-    src: "/spencer_design_cartoon.webp",
-    alt: "Illustration of a bearded man on a stool, holding a tablet and placing a color swatch on a board of color cards.",
-    crop: "circle",
-  },
-  "/portfolio": {
-    src: "/portfolio/spencer_suit_cartoon.jpg",
-    alt: portfolioSuitAlt,
-    crop: "portrait",
-  },
-  "/about": {
-    src: homePortraits.family.src,
-    alt: homePortraits.family.alt,
-    crop: "about",
-  },
-  "/now": {
-    src: homePortraits.cardshow.src,
-    alt: homePortraits.cardshow.alt,
-    crop: "photo",
-  },
-  "/resume": {
-    src: homePortraits.desk.src,
-    alt: homePortraits.desk.alt,
-    crop: "photo",
-  },
+const directoryCartoons: Record<string, string> = {
+  "/blog": "/spencer_blog_cartoon.webp",
+  "/notes": "/spencer_notes_cartoon.webp",
+  "/journal": "/spencer_journal_cartoon.webp",
+  "/design": "/spencer_design_cartoon.webp",
+  "/portfolio": "/portfolio/spencer_suit_cartoon.jpg",
+  "/about": homePortraits.family.src,
+  "/now": "/spencer_now_cartoon.webp",
+  "/resume": "/spencer_resume_cartoon.webp",
+  "/login": "/spencer_signin_cartoon.webp",
+  "/admin": "/spencer_admin_cartoon.webp",
+  "/cms": "/spencer_cms_cartoon.webp",
 };
 
-const directoryTextPaths = new Set(["/login", "/admin"]);
+const descriptionSources: Record<string, string> = {
+  "/blog": "../../../content/src/app/(site)/layout.tsx",
+  "/notes": "../../../content/src/app/(site)/notes/page.tsx",
+  "/journal": "../../../content/src/app/(site)/journal/page.tsx",
+  "/portfolio": "../../../portfolio/src/app/layout.tsx",
+  "/design": "../../../design/src/app/layout.tsx",
+  "/about": "./about/page.tsx",
+  "/now": "./now/page.tsx",
+  "/resume": "./resume/page.tsx",
+  "/login": "./login/page.tsx",
+};
+
+function metadataDescription(relativePath: string): string {
+  const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
+  const matched = source.match(/(?:const description =\s*|description:\s*)"([^"]+)"/);
+  assert.ok(matched?.[1], relativePath);
+  return matched[1];
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function assertDirectoryCard(link: Element, href: string) {
+  const src = directoryCartoons[href];
+  assert.ok(src, href);
+  assert.ok(link instanceof HTMLElement, href);
+  assert.equal(link.tagName, "A");
+  assert.equal(link.parentElement?.tagName, "LI");
+  assert.match(link.className, /snicol-lift/);
+  assert.doesNotMatch(link.className, /snicol-press|snicol-card/);
+  assert.equal(link.getAttribute("data-variant"), null);
+  const frame = link.querySelector(".directory-card-frame");
+  assert.ok(frame instanceof HTMLElement, href);
+  assert.match(frame.className, /rounded-xl/);
+  assert.match(frame.className, /border-border/);
+  assert.match(frame.className, /shadow-sm/);
+  const title = link.querySelector("[data-slot='card-title']");
+  assert.ok(title instanceof HTMLElement, href);
+  assert.match(title.className, /font-semibold/);
+  assert.match(title.className, /leading-none/);
+  assert.equal(link.getAttribute("aria-labelledby"), title.id);
+  const kicker = link.querySelector(".directory-card-kicker");
+  assert.ok(kicker instanceof HTMLElement, href);
+  const description = link.querySelector("[data-slot='card-description']");
+  const source = descriptionSources[href];
+  if (source) {
+    assert.ok(description instanceof HTMLElement, href);
+    assert.match(description.className, /text-sm/);
+    assert.match(description.className, /text-muted-foreground/);
+    assert.equal(description.textContent, metadataDescription(source));
+    assert.equal(link.getAttribute("aria-describedby"), description.id);
+  } else {
+    assert.equal(description, null, href);
+    assert.equal(link.getAttribute("aria-describedby"), null, href);
+  }
+  const image = link.querySelector("img");
+  assert.ok(image instanceof HTMLElement, href);
+  assert.equal(image.tagName, "IMG");
+  assert.equal(image.getAttribute("alt"), "");
+  assert.equal(image.getAttribute("width"), "160");
+  assert.equal(image.getAttribute("height"), "160");
+  assert.equal(image.getAttribute("loading"), "lazy");
+  assert.match(decodeURIComponent(image.getAttribute("src") ?? ""), new RegExp(escapeRegExp(src)));
+  if (href === "/portfolio") {
+    assert.equal(image.getAttribute("src"), "/portfolio/spencer_suit_cartoon.jpg");
+  }
+  assert.equal(link.querySelector(".directory-mark, [data-fallback], svg"), null, href);
+}
 const inventedDirectoryCopy = [
   "Work, education, volunteering, and how to reach me.",
   "A short list of what has my attention right now.",
@@ -126,28 +159,28 @@ function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
     .filter((group) => group.items.length > 0);
 }
 
-function renderedDirectory() {
+function expectedCards(signedIn: boolean) {
+  return visibleSiteMenuGroups(signedIn).flatMap((group) =>
+    group.items.flatMap((item) => {
+      if (item.kind === "sign-out") return [];
+      return [{ label: item.label, href: item.path, section: group.id === "cms" ? "Account" : group.label }];
+    }),
+  );
+}
+
+function renderedCards() {
   const directory = document.querySelector(".directory");
   assert.ok(directory instanceof HTMLElement);
-  return [...directory.querySelectorAll("[role='group']")].map((group) => {
-    const heading = group.querySelector(".directory-heading");
-    assert.ok(heading instanceof HTMLElement);
-    assert.equal(group.getAttribute("aria-labelledby"), heading.id);
-    assert.ok(group.querySelector(":scope > ul"));
-    const links = [...group.querySelectorAll("a")];
-    assert.ok(links.length > 0, heading.textContent ?? undefined);
-    return {
-      label: heading.textContent,
-      items: links.map((link) => ({
-        label: link.querySelector(".directory-label")?.textContent,
-        href: link.getAttribute("href"),
-        name: link.getAttribute("aria-labelledby")
-          ? document.getElementById(link.getAttribute("aria-labelledby") ?? "")?.textContent
-          : null,
-        hint: link.querySelector(".directory-hint")?.textContent ?? null,
-      })),
-    };
-  });
+  assert.equal(directory.tagName, "UL");
+  assert.equal(directory.querySelector(".directory-heading, [role='group']"), null);
+  return [...directory.querySelectorAll(":scope > li > a")].map((link) => ({
+    label: link.querySelector("[data-slot='card-title']")?.textContent,
+    href: link.getAttribute("href"),
+    section: link.querySelector(".directory-card-kicker")?.textContent,
+    name: link.getAttribute("aria-labelledby")
+      ? document.getElementById(link.getAttribute("aria-labelledby") ?? "")?.textContent
+      : null,
+  }));
 }
 
 after(() => {
@@ -195,94 +228,39 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
 
   const directory = document.querySelector(".directory");
   assert.ok(directory instanceof HTMLElement);
-  const rendered = renderedDirectory();
-  const expected = menuPageGroups(false, ["Home", "Sign out"]);
+  const rendered = renderedCards();
+  const expected = expectedCards(false);
+  assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
-    rendered.map((group) => ({
-      label: group.label,
-      items: group.items.map((item) => ({ label: item.label, href: item.href })),
-    })),
-    expected,
-  );
-  assert.deepEqual(
-    rendered.map((group) => ({
-      label: group.label,
-      items: group.items.map((item) => item.label),
-    })),
-    visibleDirectoryGroups(false).map((group) => ({
-      label: group.label,
-      items: group.items.map((item) => item.label),
-    })),
+    expected.map(({ label, href }) => ({ label, href })),
+    menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items),
   );
   const privateHrefs = ["/notes", "/journal", "/cms", "/admin", "/logout"];
   for (const href of privateHrefs) {
-    assert.equal(document.querySelector(`a[href="${href}"]`), null, href);
+    assert.equal(directory.innerHTML.includes(`href="${href}"`), false, href);
   }
   assert.equal(directory.textContent?.includes("Account"), true);
   assert.equal(directory.textContent?.includes("CMS"), false);
   assert.equal(directory.textContent?.includes("Admin"), false);
-  assert.equal(directory.querySelector('a[href="/login"] .directory-label')?.textContent, "Sign in");
-  assert.equal(directory.querySelector('a[href="/login"]')?.getAttribute("data-variant"), "text");
-  assert.equal(directory.querySelector('a[href="/login"] img'), null);
-  assert.equal(directory.querySelector('a[href="/login"] .directory-mark'), null);
   assert.equal(document.querySelector(".portal"), null);
-  assert.equal(directory.querySelector(".directory-hint"), null);
+  assert.equal(directory.querySelector(".directory-hint, .directory-heading, [data-fallback]"), null);
   for (const copy of inventedDirectoryCopy) {
     assert.equal(directory.textContent?.includes(copy), false, copy);
   }
   for (const src of ["/spencer_notes_cartoon.webp", "/spencer_journal_cartoon.webp"]) {
     assert.equal(directory.innerHTML.includes(src), false, src);
   }
-
-  for (const group of rendered) {
-    const heading: Element | undefined = [...directory.querySelectorAll(".directory-heading")].find(
-      (node) => node.textContent === group.label,
-    );
-    assert.ok(heading instanceof HTMLElement);
-    assert.equal(heading.closest("a, button"), null);
-    assert.equal(heading.tabIndex < 0, true);
-    for (const item of group.items) {
-      const link: Element | null = directory.querySelector(`a[href="${item.href}"]`);
-      assert.ok(link instanceof HTMLElement, item.href ?? undefined);
-      assert.equal(item.name, item.label);
-      assert.doesNotMatch(link.className, /snicol-press|snicol-card/);
-      assert.equal(link.parentElement?.tagName, "LI");
-      assert.equal(item.hint, null);
-      const href = item.href ?? "";
-      const cartoon = directoryCartoons[href];
-      const mark: Element | null = link.querySelector(".directory-mark");
-      if (directoryTextPaths.has(href)) {
-        assert.equal(link.getAttribute("data-variant"), "text");
-        assert.doesNotMatch(link.className, /snicol-lift/);
-        assert.equal(mark, null);
-        assert.equal(link.querySelector("img"), null);
-        continue;
-      }
-      assert.equal(link.getAttribute("data-variant"), "card");
-      assert.match(link.className, /snicol-lift/);
-      assert.ok(mark instanceof HTMLElement);
-      if (cartoon) {
-        const image: Element | null = mark.querySelector("img");
-        assert.ok(image instanceof HTMLElement);
-        assert.equal(image.getAttribute("alt"), cartoon.alt);
-        assert.equal(image.getAttribute("width"), "152");
-        assert.equal(image.getAttribute("height"), "152");
-        assert.match(
-          decodeURIComponent(image.getAttribute("src") ?? ""),
-          new RegExp(cartoon.src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
-        );
-        if (href === "/portfolio") {
-          assert.equal(image.getAttribute("src"), "/portfolio/spencer_suit_cartoon.jpg");
-        }
-        assert.equal(mark.getAttribute("data-crop"), cartoon.crop);
-        assert.equal(mark.getAttribute("data-fallback"), null);
-      } else {
-        assert.equal(mark.getAttribute("data-fallback"), "true");
-        assert.equal(mark.querySelector("img"), null);
-        assert.ok(mark.querySelector("svg"));
-        assert.equal(mark.querySelector("rect"), null);
-      }
-    }
+  const seen = new Set<string>();
+  for (const item of rendered) {
+    const href = item.href ?? "";
+    const link = directory.querySelector(`a[href="${href}"]`);
+    assert.ok(link instanceof HTMLElement, href);
+    assert.equal(item.name, item.label);
+    assertDirectoryCard(link, href);
+    const src = directoryCartoons[href];
+    assert.ok(src);
+    assert.equal(seen.has(src), false, src);
+    seen.add(src);
   }
 
   const avatar = screen.getByRole("img", {
@@ -302,53 +280,53 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.hero-avatar\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
   assert.match(css, /\.hero-avatar img\s*\{[^}]*object-fit:\s*cover/);
   assert.match(css, /\.hero-avatar img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
-  assert.match(css, /\.directory-mark\s*\{[^}]*width:\s*152px/);
-  assert.match(css, /\.directory-mark\s*\{[^}]*height:\s*152px/);
-  assert.match(css, /\.directory-mark\s*\{[^}]*box-shadow:\s*var\(--snicol-shadow-subtle\), 0 0 0 2px var\(--border\)/);
-  assert.match(css, /\.directory-mark img\s*\{[^}]*object-fit:\s*cover/);
-  assert.doesNotMatch(css, /\.directory-mark img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
-  assert.match(css, /\.directory-mark\[data-crop="circle"\] img\s*\{[^}]*transform:\s*scale\(1\.04\)/);
-  assert.match(
-    css,
-    /\.directory-mark\[data-crop="photo"\] img,\s*\n\.directory-mark\[data-crop="about"\] img,\s*\n\.directory-mark\[data-crop="portrait"\] img\s*\{[^}]*transform:\s*scale\(1\.06\)/,
-  );
-  assert.match(css, /\.directory-mark\[data-crop="about"\] img\s*\{[^}]*object-position:\s*center 28%/);
-  assert.match(css, /\.directory-mark\[data-crop="portrait"\] img\s*\{[^}]*object-position:\s*50% 15%/);
-  assert.match(css, /\.directory-group ul\s*\{[^}]*justify-items:\s*center/);
-  assert.doesNotMatch(css, /\.directory-group li:has\(> a\[data-variant="text"\]\)/);
-  assert.match(css, /\.directory-link\[data-variant="text"\]\s*\{[^}]*min-width:\s*2\.75rem/);
-  assert.match(css, /\.directory-mark\[data-fallback\]\s*\{[^}]*background:\s*var\(--brand\)/);
-  assert.match(css, /\.directory-link:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
-  assert.match(css, /\.directory-link\s*\{[^}]*width:\s*fit-content/);
-  assert.match(css, /a\.directory-link\[data-variant="card"\]:hover\s*\{[^}]*background-color:\s*transparent/);
-  assert.doesNotMatch(css, /\.directory-hint|filter:\s*invert|translateY\(/);
-  assert.match(css, /\.directory-group \+ \.directory-group\s*\{[^}]*border-top:\s*1px solid var\(--border\)/);
-  assert.match(css, /\.directory-group \+ \.directory-group\s*\{[^}]*margin-top:\s*var\(--snicol-space-6\)/);
-  assert.match(css, /\.directory-group \+ \.directory-group\s*\{[^}]*padding-top:\s*var\(--snicol-space-3\)/);
-  assert.match(css, /\.directory-group\s*\{[^}]*gap:\s*var\(--snicol-space-4\)/);
-  assert.match(css, /\.directory-heading\s*\{[^}]*font-size:\s*11px;/);
-  assert.match(css, /\.directory-heading\s*\{[^}]*letter-spacing:\s*0\.08em;/);
-  assert.match(css, /\.directory-heading\s*\{[^}]*font-weight:\s*var\(--snicol-font-weight-semibold\)/);
-  assert.match(css, /\.directory-heading\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
-  assert.match(css, /\.directory-heading\s*\{[^}]*text-transform:\s*uppercase/);
-  assert.match(css, /\.directory-label\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
-  assert.match(css, /\.directory-link\s*\{[^}]*min-height:\s*2\.75rem;/);
-  assert.match(css, /\.directory-group ul\s*\{[^}]*gap:\s*var\(--snicol-space-6\)/);
-  assert.match(css, /@media \(min-width: 500px\)[\s\S]*?\.directory-group ul\s*\{[^}]*repeat\(2,/);
-  assert.match(css, /@media \(min-width: 500px\)[\s\S]*?\.directory-group ul\s*\{[^}]*gap:\s*var\(--snicol-space-6\)/);
-  assert.match(css, /@media \(min-width: 1280px\)[\s\S]*?\.directory-group ul\s*\{[^}]*repeat\(3,/);
-  assert.match(css, /@media \(min-width: 1280px\)[\s\S]*?\.directory-group ul\s*\{[^}]*gap:\s*var\(--snicol-space-8\)/);
+  assert.match(css, /\.directory\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.directory\s*\{[^}]*gap:\s*var\(--snicol-space-6\)/);
+  assert.match(css, /\.directory-card-frame\s*\{[^}]*min-height:\s*176px/);
+  assert.match(css, /\.directory-card-frame\s*\{[^}]*overflow:\s*hidden/);
+  assert.match(css, /\.directory-card-frame\s*\{[^}]*padding:\s*var\(--snicol-space-6\)/);
+  assert.match(css, /\.directory-card-frame\s*\{[^}]*gap:\s*var\(--snicol-space-4\)/);
+  assert.match(css, /\.directory-card-kicker\s*\{[^}]*font-size:\s*11px/);
+  assert.match(css, /\.directory-card-kicker\s*\{[^}]*letter-spacing:\s*0\.08em/);
+  assert.match(css, /\.directory-card-kicker\s*\{[^}]*font-weight:\s*var\(--snicol-font-weight-semibold\)/);
+  assert.match(css, /\.directory-card-kicker\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
+  assert.match(css, /\.directory-card-kicker\s*\{[^}]*text-transform:\s*uppercase/);
+  assert.match(css, /\.directory-card-kicker\s*\{[^}]*margin:\s*var\(--snicol-space-1\)/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*margin-top:\s*var\(--snicol-space-2\)/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*object-fit:\s*cover/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*width:\s*128px/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*border:\s*0/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*box-shadow:\s*none/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-mode:\s*alpha/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*-webkit-mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 62%, transparent 100%\)/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 62%, transparent 100%\)/);
+  assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
+  assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
+  assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*outline:/);
+  assert.match(css, /@media \(min-width: 640px\)[\s\S]*?\.directory\s*\{[^}]*repeat\(2,/);
+  assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?\.directory\s*\{[^}]*repeat\(3,/);
+  assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?\.directory-card-image\s*\{[^}]*width:\s*160px/);
+  const hoverAt = css.indexOf(".directory-card:hover .directory-card-frame");
+  const reduceAt = css.indexOf("@media (prefers-reduced-motion: reduce)");
+  assert.ok(hoverAt > 0 && reduceAt > hoverAt);
+  const hover = css.slice(hoverAt, css.indexOf("}", hoverAt));
+  assert.match(hover, /border-color:\s*color-mix\(in srgb, var\(--ring\) 40%, var\(--border\)\)/);
+  assert.match(hover, /box-shadow:\s*var\(--shadow-md\)/);
+  assert.doesNotMatch(hover, /transform:/);
+  const reduce = css.slice(reduceAt, css.indexOf("}", css.indexOf("transform: none", reduceAt)) + 1);
+  assert.match(reduce, /\.directory-card:hover,\s*\n\s*\.directory-card:hover \.directory-card-frame\s*\{[^}]*transform:\s*none/);
+  assert.doesNotMatch(reduce, /box-shadow|border-color/);
+  assert.doesNotMatch(css, /\.directory-mark|\.directory-heading|\.directory-link\[data-variant="text"\]|data-fallback|translateY\(/);
   const pageSource = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
   const directorySource = readFileSync(new URL("./home-directory.tsx", import.meta.url), "utf8");
   assert.match(pageSource, /readCurrentSession/);
   assert.match(pageSource, /HomeDirectory/);
-  assert.match(directorySource, /visibleDirectoryGroups/);
-  assert.doesNotMatch(directorySource, /directoryDescription|directory-hint/);
-  const favicon = readFileSync(new URL("../../public/favicon.svg", import.meta.url), "utf8");
-  const glyph = favicon.match(/<path class="glyph"[^>]* d="([^"]+)"/)?.[1];
-  assert.ok(glyph);
-  assert.equal(directorySource.includes(glyph), true);
-  assert.equal(directorySource.includes("<rect"), false);
+  assert.match(directorySource, /visibleSiteMenuGroups/);
+  assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph/);
+  assert.match(directorySource, /TODO: Admin has no one-line description/);
+  assert.match(directorySource, /TODO: CMS has no one-line description/);
+  const cartoonSrcs = Object.values(directoryCartoons);
+  assert.equal(new Set(cartoonSrcs).size, cartoonSrcs.length);
 
   assert.equal(screen.queryByRole("contentinfo"), null);
   assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);
@@ -361,53 +339,34 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
 
 test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu", async () => {
   await renderHome(jsonFetch({ docs: [] }), true);
-  const rendered = renderedDirectory();
+  const rendered = renderedCards();
+  const expected = expectedCards(true);
+  assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
-    rendered.map((group) => ({
-      label: group.label,
-      items: group.items.map((item) => ({ label: item.label, href: item.href })),
-    })),
-    menuPageGroups(true, ["Home", "Sign out"]),
-  );
-  const writing = rendered.find((group) => group.label === "Writing");
-  const account = rendered.find((group) => group.label === "Account");
-  const cms = rendered.find((group) => group.label === "CMS");
-  assert.deepEqual(
-    writing?.items.map((item) => item.label),
-    ["Blog", "Notes", "Journal"],
+    rendered.map(({ label }) => label),
+    ["Blog", "Notes", "Journal", "Portfolio", "Design", "About", "Now", "Resume", "Admin", "CMS"],
   );
   assert.deepEqual(
-    account?.items.map((item) => item.label),
-    ["Admin"],
+    rendered.map(({ section }) => section),
+    ["Writing", "Writing", "Writing", "Work", "Work", "About me", "About me", "About me", "Account", "Account"],
   );
-  assert.deepEqual(
-    cms?.items.map((item) => item.label),
-    ["CMS"],
-  );
-  assert.equal(rendered.some((group) => group.label === "Main"), false);
   assert.equal(document.querySelector('a[href="/login"]'), null);
-  const admin = document.querySelector('a[href="/admin"]');
-  assert.ok(admin instanceof HTMLElement);
-  assert.equal(admin.getAttribute("data-variant"), "text");
-  assert.doesNotMatch(admin.className, /snicol-lift/);
-  assert.equal(admin.querySelector("img"), null);
-  assert.equal(admin.querySelector(".directory-mark"), null);
-  const cmsLink = document.querySelector('a[href="/cms"]');
-  assert.ok(cmsLink instanceof HTMLElement);
-  assert.equal(cmsLink.querySelector(".directory-mark")?.getAttribute("data-fallback"), "true");
-  assert.equal(cmsLink.querySelector("img"), null);
-  assert.ok(cmsLink.querySelector("svg"));
-  assert.equal(cmsLink.querySelector("rect"), null);
-  for (const href of ["/notes", "/journal", "/blog", "/design"] as const) {
-    const image = document.querySelector(`a[href="${href}"] img`);
-    assert.ok(image instanceof HTMLElement, href);
-    assert.equal(image.getAttribute("alt"), directoryCartoons[href]?.alt);
-    assert.match(decodeURIComponent(image.getAttribute("src") ?? ""), new RegExp(directoryCartoons[href]?.src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") ?? "$^"));
-  }
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);
-  assert.equal(document.querySelector(".directory-hint"), null);
-  assert.equal(document.querySelector('a[href="/blog"] .directory-hint'), null);
-  assert.equal(document.querySelector('a[href="/admin"] .directory-hint'), null);
+  const seen = new Set<string>();
+  for (const item of rendered) {
+    const href = item.href ?? "";
+    const link = document.querySelector(`a[href="${href}"]`);
+    assert.ok(link instanceof HTMLElement, href);
+    assert.equal(item.name, item.label);
+    assertDirectoryCard(link, href);
+    const src = directoryCartoons[href];
+    assert.ok(src);
+    assert.equal(seen.has(src), false, src);
+    seen.add(src);
+  }
+  for (const href of ["/admin", "/cms"] as const) {
+    assert.equal(document.querySelector(`a[href="${href}"] [data-slot='card-description']`), null, href);
+  }
   for (const copy of inventedDirectoryCopy) {
     assert.equal(document.querySelector(".directory")?.textContent?.includes(copy), false, copy);
   }

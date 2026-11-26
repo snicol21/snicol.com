@@ -30,17 +30,6 @@ export const siteMenuRoutes = [
 
 export const signInRoute = { id: "sign-in", label: "Sign in", path: "/login" } as const;
 
-/** Home, Portfolio, Blog, and Design, then About, Now, and Resume. */
-export const siteFooterRoutes = [
-  { id: "home", label: routeLabels.home, path: "/" },
-  { id: "work", label: routeLabels.work, path: "/portfolio" },
-  { id: "blog", label: routeLabels.blog, path: "/blog" },
-  { id: "design", label: routeLabels.design, path: "/design" },
-  { id: "about", label: "About", path: "/about" },
-  { id: "now", label: "Now", path: "/now" },
-  { id: "resume", label: "Resume", path: "/resume" },
-] as const;
-
 export const siteContacts = [
   { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
   { id: "linkedin", label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },
@@ -79,7 +68,15 @@ type SignedInPageLink = {
   readonly path: string;
 };
 
-type MenuPageLink = PublicPageLink | SignedInPageLink;
+type SignedOutPageLink = {
+  readonly kind: "page";
+  readonly audience: "signed-out";
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+};
+
+type MenuPageLink = PublicPageLink | SignedInPageLink | SignedOutPageLink;
 
 type MenuSignOut = {
   readonly kind: "sign-out";
@@ -88,32 +85,28 @@ type MenuSignOut = {
 };
 
 type PublicMenuGroup = {
-  readonly id: "main" | "writing" | "work";
-  readonly label: "Main" | "Writing" | "Work";
+  readonly id: "writing" | "work" | "about";
+  readonly label: "Writing" | "Work" | "About me";
   readonly items: readonly (MenuSectionLink | MenuPageLink)[];
 };
 
-type AdminMenuGroup = {
-  readonly id: "admin";
-  readonly label: "Admin";
-  readonly items: readonly (SignedInPageLink | MenuSignOut)[];
+type AccountMenuGroup = {
+  readonly id: "account";
+  readonly label: "Account";
+  readonly items: readonly (SignedInPageLink | SignedOutPageLink | MenuSignOut)[];
 };
 
-export type SiteMenuGroup = PublicMenuGroup | AdminMenuGroup;
+type CmsMenuGroup = {
+  readonly id: "cms";
+  readonly label: "CMS";
+  readonly items: readonly SignedInPageLink[];
+};
+
+export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup | CmsMenuGroup;
 export type SiteMenuItem = MenuSectionLink | MenuPageLink | MenuSignOut;
 
 /** One menu for every app. Private rows stay out until the session is known. */
 const publicMenuGroups = [
-  {
-    id: "main",
-    label: "Main",
-    items: [
-      { kind: "section", id: "home", label: "Home", path: "/" },
-      { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
-      { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
-      { kind: "page", audience: "public", id: "resume", label: "Resume", path: "/resume" },
-    ],
-  },
   {
     id: "writing",
     label: "Writing",
@@ -131,23 +124,35 @@ const publicMenuGroups = [
       { kind: "section", id: "design", label: "Design", path: "/design" },
     ],
   },
+  {
+    id: "about",
+    label: "About me",
+    items: [
+      { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
+      { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
+      { kind: "page", audience: "public", id: "resume", label: "Resume", path: "/resume" },
+    ],
+  },
 ] as const satisfies readonly PublicMenuGroup[];
 
-function adminMenuGroup(group: AdminMenuGroup): AdminMenuGroup {
-  return group;
-}
+const signedInMenuGroups = [
+  {
+    id: "account",
+    label: "Account",
+    items: [
+      { kind: "page", audience: "signed-out", id: "login", label: "Sign in", path: "/login" },
+      { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
+      { kind: "sign-out", label: "Sign out", action: "/logout" },
+    ],
+  },
+  {
+    id: "cms",
+    label: "CMS",
+    items: [{ kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" }],
+  },
+] as const satisfies readonly (AccountMenuGroup | CmsMenuGroup)[];
 
-const signedInMenuGroup = adminMenuGroup({
-  id: "admin",
-  label: "Admin",
-  items: [
-    { kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" },
-    { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
-    { kind: "sign-out", label: "Sign out", action: "/logout" },
-  ],
-});
-
-export const siteMenuGroups = [...publicMenuGroups, signedInMenuGroup] as const;
+export const siteMenuGroups = [...publicMenuGroups, ...signedInMenuGroups] as const;
 
 export type VisibleMenuGroup = {
   readonly id: (typeof siteMenuGroups)[number]["id"];
@@ -159,8 +164,21 @@ function itemVisible(item: SiteMenuItem, signedIn: boolean): boolean {
   switch (item.kind) {
     case "section":
       return true;
-    case "page":
-      return item.audience === "public" || signedIn;
+    case "page": {
+      const audience = item.audience;
+      switch (audience) {
+        case "public":
+          return true;
+        case "signed-in":
+          return signedIn;
+        case "signed-out":
+          return !signedIn;
+        default: {
+          const unreachable: never = audience;
+          return unreachable;
+        }
+      }
+    }
     case "sign-out":
       return signedIn;
     default: {
@@ -178,6 +196,37 @@ export function visibleSiteMenuGroups(signedIn: boolean): readonly VisibleMenuGr
     groups.push({ id: group.id, label: group.label, items });
   }
   return groups;
+}
+
+function visibleGroupsWithout(
+  signedIn: boolean,
+  omit: (item: SiteMenuItem) => boolean,
+): readonly VisibleMenuGroup[] {
+  const groups: VisibleMenuGroup[] = [];
+  for (const group of visibleSiteMenuGroups(signedIn)) {
+    const items = group.items.filter((item) => !omit(item));
+    if (items.length === 0) continue;
+    groups.push({ id: group.id, label: group.label, items });
+  }
+  return groups;
+}
+
+function omitsHome(item: SiteMenuItem): boolean {
+  return item.kind === "section" && item.id === "home";
+}
+
+function omitsSignOut(item: SiteMenuItem): boolean {
+  return item.kind === "sign-out";
+}
+
+/** Menu groups for the Home directory. Home and Sign out stay out. */
+export function visibleDirectoryGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
+  return visibleGroupsWithout(signedIn, (item) => omitsHome(item) || omitsSignOut(item));
+}
+
+/** Menu groups for the footer. Sign out stays in the menu. */
+export function visibleFooterGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
+  return visibleGroupsWithout(signedIn, omitsSignOut);
 }
 
 function pathMatches(path: string, pathname: string): boolean {

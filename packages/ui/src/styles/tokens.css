@@ -26,6 +26,7 @@
   --brand-pop-foreground: #ffffff;
   --brand-deep: #2a1580;
   --brand-sun: #8a5a00;
+  --snicol-mark-lamp: #ffcf5c;
   --snicol-illo-sky: color-mix(in srgb, var(--brand) 7%, var(--background));
   --snicol-illo-far: color-mix(in srgb, var(--brand) 28%, var(--background));
   --snicol-illo-near: color-mix(in srgb, var(--brand-deep) 75%, var(--background));
@@ -140,6 +141,7 @@
   --snicol-wordmark-accent: var(--snicol-brand-copper);
   --brand-deep: #d9b8ff;
   --brand-sun: #ffcf5c;
+  --snicol-mark-lamp: #d1005c;
   --snicol-illo-sky: color-mix(in srgb, var(--brand-deep) 14%, var(--background));
   --snicol-illo-far: color-mix(in srgb, var(--brand) 36%, var(--background));
   --snicol-illo-near: color-mix(in srgb, var(--foreground) 84%, var(--brand-deep));
@@ -186,6 +188,7 @@
     --snicol-wordmark-accent: var(--snicol-brand-copper);
     --brand-deep: #d9b8ff;
     --brand-sun: #ffcf5c;
+    --snicol-mark-lamp: #d1005c;
     --snicol-illo-sky: color-mix(in srgb, var(--brand-deep) 14%, var(--background));
     --snicol-illo-far: color-mix(in srgb, var(--brand) 36%, var(--background));
     --snicol-illo-near: color-mix(in srgb, var(--foreground) 84%, var(--brand-deep));

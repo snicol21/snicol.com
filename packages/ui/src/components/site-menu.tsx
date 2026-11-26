@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   menuLinkIsCurrent,
-  signInRoute,
   visibleSiteMenuGroups,
   type SiteMenuItem,
   type SiteSection,
@@ -204,18 +203,6 @@ export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenu
             </MenuGroupView>
           );
         })}
-        {signedIn ? null : (
-          <div className="site-shell-menu-sign-in">
-            <a
-              className="snicol-bar"
-              href={signInRoute.path}
-              aria-current={pathname === signInRoute.path ? "page" : undefined}
-              onClick={close}
-            >
-              {signInRoute.label}
-            </a>
-          </div>
-        )}
       </nav>
     </>
   );

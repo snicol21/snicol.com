@@ -469,7 +469,7 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
         }
         await signedOutPage.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
         await signedOutPage.getByRole("button", { name: "Open menu" }).click();
-        await signedOutPage.getByRole("link", { name: "Sign in" }).waitFor();
+        await signedOutPage.getByRole("navigation", { name: "Site menu" }).getByRole("link", { name: "Sign in" }).waitFor();
         assert.equal(await signedOutPage.getByRole("button", { name: "Sign out" }).count(), 0, `${entry} menu still signed in`);
       }
       await signIn();

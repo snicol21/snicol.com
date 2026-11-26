@@ -16,10 +16,11 @@ const {
   siteRoutes,
   siteMenuRoutes,
   signInRoute,
-  siteFooterRoutes,
   siteContacts,
   siteCopyright,
   visibleSiteMenuGroups,
+  visibleDirectoryGroups,
+  visibleFooterGroups,
   menuLinkIsCurrent,
   pageHeaderLabel,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
@@ -68,22 +69,28 @@ test("the grouped menu keeps public rows in order and omits private rows until s
       items: group.items.map((item) => item.label),
     }));
   assert.deepEqual(labels(false), [
-    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
     { label: "Writing", items: ["Blog"] },
     { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
-    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
     { label: "Writing", items: ["Blog", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design"] },
-    { label: "Admin", items: ["CMS", "Admin", "Sign out"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Admin", "Sign out"] },
+    { label: "CMS", items: ["CMS"] },
   ]);
   const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
+  assert.equal(signedOut.includes("/login"), true);
+  assert.equal(signedOut.includes("Account"), true);
   for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
     assert.equal(signedOut.includes(token), false, token);
   }
-  const signOut = visibleSiteMenuGroups(true).at(-1)?.items.at(-1);
-  assert.deepEqual(signOut, { kind: "sign-out", label: "Sign out", action: "/logout" });
+  const signedIn = JSON.stringify(visibleSiteMenuGroups(true));
+  assert.equal(signedIn.includes("/login"), false);
+  const account = visibleSiteMenuGroups(true).find((group) => group.label === "Account");
+  assert.deepEqual(account?.items.at(-1), { kind: "sign-out", label: "Sign out", action: "/logout" });
 });
 
 test("section links follow the active section, and page links follow the pathname", () => {
@@ -113,21 +120,41 @@ test("the page header label is the route group and it is not the page name", () 
   assert.notEqual(pageHeaderLabel("/admin"), "Admin");
 });
 
-test("the footer lists Blog after Portfolio", () => {
-  assert.deepEqual(
-    siteFooterRoutes.map(({ id, path }) => ({ id, path })),
-    [
-      { id: "home", path: "/" },
-      { id: "work", path: "/portfolio" },
-      { id: "blog", path: "/blog" },
-      { id: "design", path: "/design" },
-      { id: "about", path: "/about" },
-      { id: "now", path: "/now" },
-      { id: "resume", path: "/resume" },
-    ],
-  );
-  assert.equal(siteFooterRoutes.findIndex((route) => route.path === "/blog"), 2);
-  assert.equal(siteFooterRoutes.find((route) => route.id === "work")?.label, "Portfolio");
+function menuLabels(groups) {
+  return groups.map((group) => ({
+    label: group.label,
+    items: group.items.map((item) => item.label),
+  }));
+}
+
+function withoutLabels(groups, omitted) {
+  return groups
+    .map((group) => ({
+      label: group.label,
+      items: group.items.filter((item) => !omitted.includes(item.label)).map((item) => item.label),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+test("the home directory and footer groups come from the menu", () => {
+  for (const signedIn of [false, true]) {
+    const menu = visibleSiteMenuGroups(signedIn);
+    assert.deepEqual(menuLabels(visibleDirectoryGroups(signedIn)), withoutLabels(menu, ["Home", "Sign out"]));
+    assert.deepEqual(menuLabels(visibleFooterGroups(signedIn)), withoutLabels(menu, ["Sign out"]));
+  }
+  const signedOutFooter = JSON.stringify(visibleFooterGroups(false));
+  assert.equal(signedOutFooter.includes("/login"), true);
+  assert.equal(signedOutFooter.includes("Account"), true);
+  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
+    assert.equal(signedOutFooter.includes(token), false, token);
+  }
+  assert.equal(JSON.stringify(visibleFooterGroups(true)).includes("/login"), false);
+  assert.equal(visibleFooterGroups(false).some((group) => group.label === "Admin"), false);
+  assert.equal(visibleDirectoryGroups(true).some((group) => group.items.some((item) => item.label === "Home")), false);
+  assert.equal(visibleFooterGroups(true).some((group) => group.items.some((item) => item.kind === "sign-out")), false);
+});
+
+test("the footer keeps the published contacts and copyright", () => {
   assert.deepEqual(siteContacts, [
     { id: "email", label: "spencer.nicol@gmail.com", href: "mailto:spencer.nicol@gmail.com" },
     { id: "linkedin", label: "linkedin.com/in/snicol21", href: "https://www.linkedin.com/in/snicol21" },

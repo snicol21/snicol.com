@@ -29,7 +29,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
-const { siteRoutes } = await import("../site-routes");
+const { siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
 const { SiteShell } = await import("./site-shell");
 const { SiteBackdrop } = await import("./site-backdrop");
 const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOffset, packedX, springValue, wordmarkClickStays, wordmarkFrames, wordmarkMotionEnd } = await import("./wordmark-intro");
@@ -120,14 +120,15 @@ function assertNoAccount() {
 
 function assertSignedOutMenu(menu: HTMLElement) {
   assert.deepEqual(menuGroups(menu), [
-    { label: "Main", items: ["Home", "About", "Now", "Resume"] },
     { label: "Writing", items: ["Blog"] },
     { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Account", items: ["Sign in"] },
   ]);
-  const signIn = menu.querySelector(".site-shell-menu-sign-in a");
+  const signIn = menu.querySelector('a[href="/login"]');
   assert.equal(signIn?.textContent, "Sign in");
-  assert.equal(signIn?.getAttribute("href"), "/login");
-  assert.equal(signIn?.closest('[role="group"]'), null);
+  assert.equal(signIn?.closest('[role="group"]')?.getAttribute("aria-labelledby")?.endsWith("-account"), true);
+  assert.equal(menu.querySelector(".site-shell-menu-sign-in"), null);
   for (const href of privateMenuHrefs) {
     assert.equal(menu.querySelector(`a[href="${href}"]`), null, href);
   }
@@ -140,7 +141,7 @@ function assertSignedOutMenu(menu: HTMLElement) {
   assert.equal(menu.textContent?.includes("Admin"), false);
   assert.deepEqual(
     [...menu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Home", "About", "Now", "Resume", "Blog", "Portfolio", "Design", "Sign in"],
+    ["Blog", "Portfolio", "Design", "About", "Now", "Resume", "Sign in"],
   );
 }
 
@@ -215,13 +216,18 @@ test("exactly one primary route carries aria-current for each valid activeSectio
     assert.equal(current[0]?.textContent, activeRoute.label);
     const footer = screen.getByRole("navigation", { name: "Footer" });
     const footerCurrent = [...footer.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
-    assert.equal(footerCurrent.length, 1, activeRoute.id);
-    assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
     const menuCurrent = [...document.querySelectorAll(".site-shell-menu a")].filter(
       (link) => link.getAttribute("aria-current") === "page",
     );
-    assert.equal(menuCurrent.length, 1, activeRoute.id);
-    assert.equal(menuCurrent[0]?.textContent, activeRoute.label);
+    if (activeRoute.id === "home") {
+      assert.equal(footerCurrent.length, 0, activeRoute.id);
+      assert.equal(menuCurrent.length, 0, activeRoute.id);
+    } else {
+      assert.equal(footerCurrent.length, 1, activeRoute.id);
+      assert.equal(footerCurrent[0]?.getAttribute("href"), activeRoute.path);
+      assert.equal(menuCurrent.length, 1, activeRoute.id);
+      assert.equal(menuCurrent[0]?.textContent, activeRoute.label);
+    }
     cleanup();
   }
 
@@ -359,19 +365,60 @@ test("the footer lists the site routes, published contacts, and copyright inside
   const footer = screen.getByRole("contentinfo");
   const nav = screen.getByRole("navigation", { name: "Footer" });
   assert.ok(footer.contains(nav));
+  const footerSource = readFileSync(new URL("./site-footer.tsx", import.meta.url), "utf8");
+  assert.match(footerSource, /visibleFooterGroups/);
+  assert.doesNotMatch(footerSource, /siteFooterRoutes/);
+  const footerGroups = (signedIn: boolean) =>
+    visibleFooterGroups(signedIn).map((group) => ({
+      label: group.label,
+      items: group.items.flatMap((item) => (item.kind === "sign-out" ? [] : [item.label])),
+    }));
+  const menuWithoutSignOut = (signedIn: boolean) =>
+    visibleSiteMenuGroups(signedIn)
+      .map((group) => ({
+        label: group.label,
+        items: group.items.flatMap((item) => (item.kind === "sign-out" ? [] : [item.label])),
+      }))
+      .filter((group) => group.items.length > 0);
+  const readFooterGroups = () =>
+    [...nav.querySelectorAll(".site-footer-group")].map((group) => ({
+      label: group.querySelector(".site-footer-heading")?.textContent,
+      items: [...group.querySelectorAll("a")].map((link) => link.textContent),
+    }));
+  assert.deepEqual(readFooterGroups(), footerGroups(false));
+  assert.deepEqual(footerGroups(false), menuWithoutSignOut(false));
   assert.deepEqual(
     [...nav.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]),
     [
-      ["Home", "/"],
-      ["Portfolio", "/portfolio"],
       ["Blog", "/blog"],
+      ["Portfolio", "/portfolio"],
       ["Design", "/design"],
       ["About", "/about"],
       ["Now", "/now"],
       ["Resume", "/resume"],
+      ["Sign in", "/login"],
     ],
   );
-  assert.equal(nav.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
+  const signedOutFooter = nav.innerHTML;
+  for (const token of ['href="/notes"', 'href="/journal"', 'href="/cms"', 'href="/admin"', "CMS", "Admin", "Sign out"]) {
+    assert.equal(signedOutFooter.includes(token), false, token);
+  }
+  assert.equal(signedOutFooter.includes('href="/login"'), true);
+  assert.equal(signedOutFooter.includes("Account"), true);
+  assert.equal(nav.querySelectorAll(".site-footer-group").length, 4);
+  assert.match(shellCss, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*border-top:\s*1px solid var\(--border\);/);
+  assert.match(shellCss, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*margin-top:\s*var\(--snicol-space-6\);/);
+  assert.match(shellCss, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*padding-top:\s*var\(--snicol-space-6\);/);
+  const wideFooter = shellCss.slice(shellCss.indexOf("@media (min-width: 1280px)"));
+  assert.match(wideFooter, /\.site-footer-groups\s*\{[^}]*flex-direction:\s*row;/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*border-left:\s*1px solid var\(--border\);/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*border-top:\s*0;/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*margin-left:\s*var\(--snicol-space-6\);/);
+  assert.match(wideFooter, /\.site-footer-group \+ \.site-footer-group\s*\{[^}]*padding-left:\s*var\(--snicol-space-6\);/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*font-size:\s*11px;/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*letter-spacing:\s*0\.08em;/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*font-weight:\s*var\(--snicol-font-weight-semibold\);/);
+  assert.equal(nav.querySelector('a[aria-current="page"]'), null);
   assert.deepEqual(
     [...footer.querySelectorAll(".site-footer-contact a")].map((link) => [link.textContent, link.getAttribute("href")]),
     [
@@ -384,6 +431,25 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.equal(screen.getByText("© 2026 Spencer Nicol").textContent, "© 2026 Spencer Nicol");
   assert.match(shellCss, /\.site-footer\s*\{[^}]*border-top:\s*1px solid var\(--border\);/);
   assert.match(shellCss, /\.site-footer\s*\{[^}]*color:\s*var\(--muted-foreground\);/);
+  cleanup();
+
+  render(<SiteShell activeSection="home" pathname="/" session={{ kind: "known", signedIn: true }}>{null}</SiteShell>);
+  const signedInNav = screen.getByRole("navigation", { name: "Footer" });
+  assert.deepEqual(
+    [...signedInNav.querySelectorAll(".site-footer-group")].map((group) => ({
+      label: group.querySelector(".site-footer-heading")?.textContent,
+      items: [...group.querySelectorAll("a")].map((link) => link.textContent),
+    })),
+    footerGroups(true),
+  );
+  assert.deepEqual(footerGroups(true), menuWithoutSignOut(true));
+  assert.equal(signedInNav.querySelector('a[href="/notes"]')?.textContent, "Notes");
+  assert.equal(signedInNav.querySelector('a[href="/journal"]')?.textContent, "Journal");
+  assert.equal(signedInNav.querySelector('a[href="/cms"]')?.textContent, "CMS");
+  assert.equal(signedInNav.querySelector('a[href="/admin"]')?.textContent, "Admin");
+  assert.equal(signedInNav.querySelector('a[href="/login"]'), null);
+  assert.equal(signedInNav.querySelectorAll(".site-footer-group").length, 5);
+  assert.equal(signedInNav.textContent?.includes("Sign out"), false);
   cleanup();
 });
 
@@ -525,7 +591,7 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assertSignedOutMenu(closedMenu);
   assertNoAccount();
 
-  const headingRule = shellCss.slice(shellCss.indexOf(".site-shell-menu-heading {"), shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group,"));
+  const headingRule = shellCss.slice(shellCss.indexOf(".site-shell-menu-heading {"), shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group {"));
   assert.match(headingRule, /color:\s*var\(--muted-foreground\);/);
   assert.match(headingRule, /font-size:\s*11px;/);
   assert.match(headingRule, /font-weight:\s*var\(--snicol-font-weight-semibold\);/);
@@ -535,14 +601,14 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assert.doesNotMatch(headingRule, /brand-pop|section-label|:hover/);
   assert.doesNotMatch(shellCss, /\.site-shell-menu-heading:hover/);
   const dividerRule = shellCss.slice(
-    shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group,"),
+    shellCss.indexOf(".site-shell-menu-group + .site-shell-menu-group {"),
     shellCss.indexOf(".site-shell-menu ul {"),
   );
-  assert.match(dividerRule, /\.site-shell-menu-sign-in\s*\{/);
+  assert.doesNotMatch(dividerRule, /site-shell-menu-sign-in/);
   assert.match(dividerRule, /margin-top:\s*var\(--snicol-space-3\);/);
   assert.match(dividerRule, /padding-top:\s*var\(--snicol-space-2\);/);
   assert.match(dividerRule, /border-top:\s*1px solid var\(--border\);/);
-  assert.equal(shellCss.match(/\.site-shell-menu-sign-in/g)?.length, 1);
+  assert.equal(shellCss.includes("site-shell-menu-sign-in"), false);
   assert.match(shellCss, /\.site-shell-menu-group\s*\{[^}]*gap:\s*var\(--snicol-space-1\);/);
   assert.match(
     shellCss,
@@ -567,8 +633,8 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   assert.equal(button.getAttribute("aria-label"), "Close menu");
   assert.equal(menu.id, menuId);
   assert.equal(document.activeElement, menu.querySelector("a"));
-  assert.equal(document.activeElement?.textContent, "Home");
-  assert.equal(menu.querySelector('a[href="/"]')?.getAttribute("aria-current"), "page");
+  assert.equal(document.activeElement?.textContent, "Blog");
+  assert.equal(menu.querySelector('a[href="/"]'), null);
   assertSignedOutMenu(menu);
   cleanup();
 
@@ -576,7 +642,7 @@ test("the menu lists public routes, keeps Sign in last, and hides private links"
   const aboutMenu = document.querySelector(".site-shell-menu");
   assert.ok(aboutMenu instanceof HTMLElement);
   assert.equal(aboutMenu.querySelector('a[href="/about"]')?.getAttribute("aria-current"), "page");
-  assert.equal(aboutMenu.querySelector('a[href="/"]')?.getAttribute("aria-current"), null);
+  assert.equal(aboutMenu.querySelector('a[href="/"]'), null);
   cleanup();
 
   render(<SiteShell pathname="/login">{null}</SiteShell>);
@@ -642,7 +708,7 @@ test("Escape closes the menu and returns focus, and outside click or route chang
   cleanup();
 });
 
-test("a known signed-in session shows the Admin group and Sign out, and hides Sign in", async () => {
+test("a known signed-in session shows Account, CMS, and Sign out", async () => {
   const user = userEvent.setup();
   let fetched = false;
   const originalFetch = globalThis.fetch;
@@ -656,30 +722,31 @@ test("a known signed-in session shows the Admin group and Sign out, and hides Si
     assertNoAccount();
     const theme = screen.getByRole("button", { name: /theme/i });
     assert.equal(theme.classList.contains("site-shell-icon-button"), true);
-    assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
     const closed = document.querySelector(".site-shell-menu");
     assert.ok(closed instanceof HTMLElement);
+    assert.equal(closed.querySelector(".site-shell-menu-sign-in"), null);
+    assert.equal(closed.querySelector('a[href="/login"]'), null);
     assert.deepEqual(menuGroups(closed), [
-      { label: "Main", items: ["Home", "About", "Now", "Resume"] },
       { label: "Writing", items: ["Blog", "Notes", "Journal"] },
       { label: "Work", items: ["Portfolio", "Design"] },
-      { label: "Admin", items: ["CMS", "Admin", "Sign out"] },
+      { label: "About me", items: ["About", "Now", "Resume"] },
+      { label: "Account", items: ["Admin", "Sign out"] },
+      { label: "CMS", items: ["CMS"] },
     ]);
     assert.equal(closed.querySelector('a[href="/cms"]')?.getAttribute("aria-current"), "page");
-    assert.equal(closed.querySelector(".site-shell-menu-sign-in"), null);
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     const menu = screen.getByRole("navigation", { name: "Site menu" });
-    assert.equal(document.activeElement?.textContent, "Home");
+    assert.equal(document.activeElement?.textContent, "Blog");
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Home", "About", "Now", "Resume", "Blog", "Notes", "Journal", "Portfolio", "Design", "CMS", "Admin", "Sign out"],
+      ["Blog", "Notes", "Journal", "Portfolio", "Design", "About", "Now", "Resume", "Admin", "Sign out", "CMS"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
     assert.equal(signOut?.getAttribute("method"), "post");
-    assert.equal(signOut?.closest('[role="group"]')?.getAttribute("aria-labelledby")?.endsWith("-admin"), true);
+    assert.equal(signOut?.closest('[role="group"]')?.getAttribute("aria-labelledby")?.endsWith("-account"), true);
     assert.equal(menu.querySelector('a[href="/login"]'), null);
     assert.equal(fetched, false);
 
@@ -713,11 +780,24 @@ test("discovering a session leaves the public bar until the endpoint says signed
   try {
     render(<SiteShell session={{ kind: "discover" }}>{null}</SiteShell>);
     assertNoAccount();
+    assert.equal(document.querySelector('.site-footer a[href="/notes"]'), null);
+    assert.equal(document.querySelector('.site-footer a[href="/journal"]'), null);
+    assert.equal(document.querySelector('.site-footer a[href="/cms"]'), null);
+    assert.equal(document.querySelector('.site-footer a[href="/admin"]'), null);
+    assert.equal(
+      [...document.querySelectorAll(".site-footer-heading")].some((heading) => heading.textContent === "Admin" || heading.textContent === "CMS"),
+      false,
+    );
+    assert.equal(
+      [...document.querySelectorAll(".site-footer-heading")].some((heading) => heading.textContent === "Account"),
+      true,
+    );
     const before = document.querySelector(".site-shell-menu");
     assert.ok(before instanceof HTMLElement);
     assertSignedOutMenu(before);
     await user.click(screen.getByRole("button", { name: "Open menu" }));
-    assert.equal(screen.getByRole("link", { name: "Sign in" }).getAttribute("href"), "/login");
+    const signedOutMenu = screen.getByRole("navigation", { name: "Site menu" });
+    assert.equal(signedOutMenu.querySelector('a[href="/login"]')?.getAttribute("href"), "/login");
     assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
     assert.equal(calls.length, 1);
     assert.equal(calls[0]?.url, "/api/session");
@@ -730,9 +810,10 @@ test("discovering a session leaves the public bar until the endpoint says signed
     });
     assertNoAccount();
     const menu = screen.getByRole("navigation", { name: "Site menu" });
-    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Main", "Writing", "Work", "Admin"]);
-    assert.deepEqual(menuGroups(menu).at(-1)?.items, ["CMS", "Admin", "Sign out"]);
-    assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);
+    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work", "About me", "Account", "CMS"]);
+    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin", "Sign out"]);
+    assert.deepEqual(menuGroups(menu).find((group) => group.label === "CMS")?.items, ["CMS"]);
+    assert.equal(menu.querySelector('a[href="/login"]'), null);
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
     assert.equal(signOut?.getAttribute("method"), "post");

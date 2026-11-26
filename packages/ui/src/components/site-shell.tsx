@@ -132,7 +132,7 @@ export function SiteShell({
       <div className="site-shell-main">
         <div className="site-frame">{children}</div>
       </div>
-      {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} /> : null}
+      {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={signedIn} /> : null}
       {footer ? <SiteBackdrop place="ground" /> : null}
     </div>
   );

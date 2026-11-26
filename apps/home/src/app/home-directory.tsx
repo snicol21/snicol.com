@@ -14,17 +14,17 @@ type DirectoryEntry = {
 const directoryArt = { width: 160, height: 160 } as const;
 
 const directoryCartoons = {
-  "/blog": "/spencer_blog_cartoon.webp",
-  "/notes": "/spencer_notes_cartoon.webp",
-  "/journal": "/spencer_journal_cartoon.webp",
-  "/design": "/spencer_design_cartoon.webp",
-  "/portfolio": "/spencer_portfolio_cartoon.webp",
-  "/about": "/spencer_about_cartoon.webp",
-  "/now": "/spencer_now_cartoon.webp",
-  "/resume": "/spencer_resume_cartoon.webp",
-  "/login": "/spencer_signin_cartoon.webp",
-  "/admin": "/spencer_admin_cartoon.webp",
-  "/cms": "/spencer_cms_cartoon.webp",
+  "/blog": "/spencer_blog_cartoon_v4.webp",
+  "/notes": "/spencer_notes_cartoon_v4.webp",
+  "/journal": "/spencer_journal_cartoon_v4.webp",
+  "/design": "/spencer_design_cartoon_v4.webp",
+  "/portfolio": "/spencer_portfolio_cartoon_v4.webp",
+  "/about": "/spencer_about_cartoon_v4.webp",
+  "/now": "/spencer_now_cartoon_v4.webp",
+  "/resume": "/spencer_resume_cartoon_v4.webp",
+  "/login": "/spencer_signin_cartoon_v4.webp",
+  "/admin": "/spencer_admin_cartoon_v4.webp",
+  "/cms": "/spencer_cms_cartoon_v4.webp",
 } satisfies Record<DirectoryPath, string>;
 
 function isDirectoryPath(path: string): path is DirectoryPath {

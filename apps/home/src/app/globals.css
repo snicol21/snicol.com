@@ -233,8 +233,8 @@ body {
   box-shadow: none;
   object-fit: cover;
   mask-mode: alpha;
-  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side, var(--foreground) 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, var(--foreground) 70%, transparent 100%);
 }
 
 @media (hover: hover) and (pointer: fine) {

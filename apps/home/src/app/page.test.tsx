@@ -53,17 +53,17 @@ async function renderHome(fetchImpl: typeof fetch, signedIn = false) {
 }
 
 const directoryCartoons: Record<string, string> = {
-  "/blog": "/spencer_blog_cartoon.webp",
-  "/notes": "/spencer_notes_cartoon.webp",
-  "/journal": "/spencer_journal_cartoon.webp",
-  "/design": "/spencer_design_cartoon.webp",
-  "/portfolio": "/spencer_portfolio_cartoon.webp",
-  "/about": "/spencer_about_cartoon.webp",
-  "/now": "/spencer_now_cartoon.webp",
-  "/resume": "/spencer_resume_cartoon.webp",
-  "/login": "/spencer_signin_cartoon.webp",
-  "/admin": "/spencer_admin_cartoon.webp",
-  "/cms": "/spencer_cms_cartoon.webp",
+  "/blog": "/spencer_blog_cartoon_v4.webp",
+  "/notes": "/spencer_notes_cartoon_v4.webp",
+  "/journal": "/spencer_journal_cartoon_v4.webp",
+  "/design": "/spencer_design_cartoon_v4.webp",
+  "/portfolio": "/spencer_portfolio_cartoon_v4.webp",
+  "/about": "/spencer_about_cartoon_v4.webp",
+  "/now": "/spencer_now_cartoon_v4.webp",
+  "/resume": "/spencer_resume_cartoon_v4.webp",
+  "/login": "/spencer_signin_cartoon_v4.webp",
+  "/admin": "/spencer_admin_cartoon_v4.webp",
+  "/cms": "/spencer_cms_cartoon_v4.webp",
 };
 
 const directoryDescriptions: Record<string, string> = {
@@ -231,7 +231,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   for (const copy of inventedDirectoryCopy) {
     assert.equal(directory.textContent?.includes(copy), false, copy);
   }
-  for (const src of ["/spencer_notes_cartoon.webp", "/spencer_journal_cartoon.webp"]) {
+  for (const src of ["/spencer_notes_cartoon_v4.webp", "/spencer_journal_cartoon_v4.webp"]) {
     assert.equal(directory.innerHTML.includes(src), false, src);
   }
   const seen = new Set<string>();
@@ -283,8 +283,8 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card-image\s*\{[^}]*border:\s*0/);
   assert.match(css, /\.directory-card-image\s*\{[^}]*box-shadow:\s*none/);
   assert.match(css, /\.directory-card-image\s*\{[^}]*mask-mode:\s*alpha/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*-webkit-mask-image:\s*radial-gradient\(closest-side, #000 70%, transparent 100%\)/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-image:\s*radial-gradient\(closest-side, #000 70%, transparent 100%\)/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*-webkit-mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 70%, transparent 100%\)/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 70%, transparent 100%\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
   assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*outline:/);

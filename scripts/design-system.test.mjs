@@ -5,9 +5,6 @@ import { test } from "node:test";
 
 const appRoots = ["apps/home/src", "apps/portfolio/src", "apps/design/src"];
 const colorLiteral = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklab|oklch|color)\s*\(/i;
-function withoutAlphaMask(source) {
-  return source.replace(/#000(?=\s+70%)/g, "");
-}
 const rawColorUtility =
   /\b(?:bg|text|border|ring|outline|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/i;
 
@@ -35,7 +32,7 @@ test("apps import shared styles and contain no raw color declarations", async ()
     );
 
     for (const file of files) {
-      const source = withoutAlphaMask(await readFile(file, "utf8"));
+      const source = await readFile(file, "utf8");
       assert.doesNotMatch(source, colorLiteral, `${file} contains a raw color literal`);
       assert.doesNotMatch(source, rawColorUtility, `${file} contains a raw Tailwind color utility`);
       assert.doesNotMatch(source, /color-scheme\s*:/, `${file} sets color-scheme outside @snicol/ui`);
@@ -104,7 +101,7 @@ test("home keeps shared styles and contains no raw theme colors", async () => {
   assert.ok(globalStyles.includes('@import "@snicol/ui/styles.css";'), "home omits shared styles");
 
   for (const file of files) {
-    const source = withoutAlphaMask(await readFile(file, "utf8"));
+    const source = await readFile(file, "utf8");
     assert.doesNotMatch(source, colorLiteral, `${file} contains a raw color literal`);
     assert.doesNotMatch(source, rawColorUtility, `${file} contains a raw Tailwind color utility`);
   }

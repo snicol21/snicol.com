@@ -1,7 +1,6 @@
 import { CardDescription, CardTitle } from "@snicol/ui/components/ui/card";
 import { visibleSiteMenuGroups, type PageHeaderPath, type SiteMenuItem } from "@snicol/ui/site-routes";
 import { Image } from "@/components/site-image";
-import { homePortraits } from "@/content/portraits";
 
 type DirectoryPath = Exclude<PageHeaderPath, "/">;
 
@@ -14,17 +13,13 @@ type DirectoryEntry = {
 
 const directoryArt = { width: 160, height: 160 } as const;
 
-/**
- * Portfolio serves this file under its basePath. Home does not have a local copy,
- * so the image stays on that URL instead of going through the home optimizer.
- */
 const directoryCartoons = {
   "/blog": "/spencer_blog_cartoon.webp",
   "/notes": "/spencer_notes_cartoon.webp",
   "/journal": "/spencer_journal_cartoon.webp",
   "/design": "/spencer_design_cartoon.webp",
-  "/portfolio": "/portfolio/spencer_suit_cartoon.jpg",
-  "/about": homePortraits.family.src,
+  "/portfolio": "/spencer_portfolio_cartoon.webp",
+  "/about": "/spencer_about_cartoon.webp",
   "/now": "/spencer_now_cartoon.webp",
   "/resume": "/spencer_resume_cartoon.webp",
   "/login": "/spencer_signin_cartoon.webp",
@@ -43,32 +38,30 @@ function directoryCartoon(path: string): { readonly path: DirectoryPath; readonl
   return { path, src: directoryCartoons[path] };
 }
 
-function directoryDescription(path: DirectoryPath): string | undefined {
+function directoryDescription(path: DirectoryPath): string {
   switch (path) {
     case "/blog":
-      return "Posts by Spencer Nicol.";
+      return "Spencer's blog posts.";
     case "/notes":
-      return "Private notes.";
+      return "Spencer keeps private notes here, with pins and tags.";
     case "/journal":
-      return "A private journal.";
+      return "Spencer's private journal is grouped by date.";
     case "/portfolio":
-      return "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it.";
+      return "Six project pages cover Spencer's work at Mayo Clinic Platform, Health Catalyst, and snicol.com.";
     case "/design":
-      return "The design catalog for @snicol/ui. Tokens, type scale, motion, component states, and accessibility notes for the components behind snicol.com.";
+      return "The @snicol/ui catalog shows the tokens and components behind snicol.com.";
     case "/about":
-      return "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering.";
+      return "Spencer is a software engineer in Salt Lake City with more than a decade in healthcare software.";
     case "/now":
-      return "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform.";
+      return "Spencer is building snicol.com, its design system, and a research app at Mayo Clinic Platform.";
     case "/resume":
-      return "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.";
+      return "Spencer's resume, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.";
     case "/login":
       return "Sign in to snicol.com.";
     case "/admin":
-      // TODO: Admin has no one-line description in page metadata or the menu.
-      return undefined;
+      return "Signed-in links to Notes, Journal, and the CMS.";
     case "/cms":
-      // TODO: CMS has no one-line description in page metadata or the menu.
-      return undefined;
+      return "Edit blog posts in Payload.";
     default: {
       const missing: never = path;
       return missing;
@@ -92,7 +85,7 @@ function DirectoryCard({ item, section }: DirectoryEntry) {
 
   return (
     <a
-      aria-describedby={description ? descriptionId : undefined}
+      aria-describedby={descriptionId}
       aria-labelledby={titleId}
       className="directory-card snicol-lift"
       href={item.path}
@@ -103,11 +96,9 @@ function DirectoryCard({ item, section }: DirectoryEntry) {
             {item.label}
           </CardTitle>
           <p className="directory-card-kicker">{section}</p>
-          {description ? (
-            <CardDescription className="directory-card-description" id={descriptionId}>
-              {description}
-            </CardDescription>
-          ) : null}
+          <CardDescription className="directory-card-description" id={descriptionId}>
+            {description}
+          </CardDescription>
         </span>
         <span className="directory-card-art">
           <Image
@@ -115,9 +106,8 @@ function DirectoryCard({ item, section }: DirectoryEntry) {
             className="directory-card-image"
             height={directoryArt.height}
             loading="lazy"
-            sizes="(min-width: 1024px) 160px, 128px"
+            sizes="(min-width: 1024px) 160px, (min-width: 500px) 128px, 96px"
             src={cartoon.src}
-            unoptimized={cartoon.path === "/portfolio"}
             width={directoryArt.width}
           />
         </span>

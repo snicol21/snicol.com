@@ -31,7 +31,6 @@ const { cleanup, render, screen } = await import("@testing-library/react");
 const { HomeContent } = await import("./page");
 const { loadLatestPosts } = await import("../content/latest-posts");
 const { visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
-const { homePortraits } = await import("../content/portraits");
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
   return async () =>
@@ -58,8 +57,8 @@ const directoryCartoons: Record<string, string> = {
   "/notes": "/spencer_notes_cartoon.webp",
   "/journal": "/spencer_journal_cartoon.webp",
   "/design": "/spencer_design_cartoon.webp",
-  "/portfolio": "/portfolio/spencer_suit_cartoon.jpg",
-  "/about": homePortraits.family.src,
+  "/portfolio": "/spencer_portfolio_cartoon.webp",
+  "/about": "/spencer_about_cartoon.webp",
   "/now": "/spencer_now_cartoon.webp",
   "/resume": "/spencer_resume_cartoon.webp",
   "/login": "/spencer_signin_cartoon.webp",
@@ -67,24 +66,19 @@ const directoryCartoons: Record<string, string> = {
   "/cms": "/spencer_cms_cartoon.webp",
 };
 
-const descriptionSources: Record<string, string> = {
-  "/blog": "../../../content/src/app/(site)/layout.tsx",
-  "/notes": "../../../content/src/app/(site)/notes/page.tsx",
-  "/journal": "../../../content/src/app/(site)/journal/page.tsx",
-  "/portfolio": "../../../portfolio/src/app/layout.tsx",
-  "/design": "../../../design/src/app/layout.tsx",
-  "/about": "./about/page.tsx",
-  "/now": "./now/page.tsx",
-  "/resume": "./resume/page.tsx",
-  "/login": "./login/page.tsx",
+const directoryDescriptions: Record<string, string> = {
+  "/blog": "Spencer's blog posts.",
+  "/notes": "Spencer keeps private notes here, with pins and tags.",
+  "/journal": "Spencer's private journal is grouped by date.",
+  "/portfolio": "Six project pages cover Spencer's work at Mayo Clinic Platform, Health Catalyst, and snicol.com.",
+  "/design": "The @snicol/ui catalog shows the tokens and components behind snicol.com.",
+  "/about": "Spencer is a software engineer in Salt Lake City with more than a decade in healthcare software.",
+  "/now": "Spencer is building snicol.com, its design system, and a research app at Mayo Clinic Platform.",
+  "/resume": "Spencer's resume, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.",
+  "/login": "Sign in to snicol.com.",
+  "/admin": "Signed-in links to Notes, Journal, and the CMS.",
+  "/cms": "Edit blog posts in Payload.",
 };
-
-function metadataDescription(relativePath: string): string {
-  const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
-  const matched = source.match(/(?:const description =\s*|description:\s*)"([^"]+)"/);
-  assert.ok(matched?.[1], relativePath);
-  return matched[1];
-}
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -112,17 +106,11 @@ function assertDirectoryCard(link: Element, href: string) {
   const kicker = link.querySelector(".directory-card-kicker");
   assert.ok(kicker instanceof HTMLElement, href);
   const description = link.querySelector("[data-slot='card-description']");
-  const source = descriptionSources[href];
-  if (source) {
-    assert.ok(description instanceof HTMLElement, href);
-    assert.match(description.className, /text-sm/);
-    assert.match(description.className, /text-muted-foreground/);
-    assert.equal(description.textContent, metadataDescription(source));
-    assert.equal(link.getAttribute("aria-describedby"), description.id);
-  } else {
-    assert.equal(description, null, href);
-    assert.equal(link.getAttribute("aria-describedby"), null, href);
-  }
+  assert.ok(description instanceof HTMLElement, href);
+  assert.match(description.className, /text-sm/);
+  assert.match(description.className, /text-muted-foreground/);
+  assert.equal(description.textContent, directoryDescriptions[href], href);
+  assert.equal(link.getAttribute("aria-describedby"), description.id);
   const image = link.querySelector("img");
   assert.ok(image instanceof HTMLElement, href);
   assert.equal(image.tagName, "IMG");
@@ -131,9 +119,6 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.equal(image.getAttribute("height"), "160");
   assert.equal(image.getAttribute("loading"), "lazy");
   assert.match(decodeURIComponent(image.getAttribute("src") ?? ""), new RegExp(escapeRegExp(src)));
-  if (href === "/portfolio") {
-    assert.equal(image.getAttribute("src"), "/portfolio/spencer_suit_cartoon.jpg");
-  }
   assert.equal(link.querySelector(".directory-mark, [data-fallback], svg"), null, href);
 }
 const inventedDirectoryCopy = [
@@ -144,7 +129,6 @@ const inventedDirectoryCopy = [
   "Tokens, type scale, motion, and component states for @snicol/ui.",
   "Private notes, with pins and tags.",
   "Private journal, grouped by date.",
-  "Edit blog posts in Payload.",
 ];
 
 function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
@@ -294,18 +278,22 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*margin:\s*var\(--snicol-space-1\)/);
   assert.match(css, /\.directory-card-description\s*\{[^}]*margin-top:\s*var\(--snicol-space-2\)/);
   assert.match(css, /\.directory-card-image\s*\{[^}]*object-fit:\s*cover/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*width:\s*128px/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*width:\s*96px/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*height:\s*96px/);
   assert.match(css, /\.directory-card-image\s*\{[^}]*border:\s*0/);
   assert.match(css, /\.directory-card-image\s*\{[^}]*box-shadow:\s*none/);
   assert.match(css, /\.directory-card-image\s*\{[^}]*mask-mode:\s*alpha/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*-webkit-mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 62%, transparent 100%\)/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 62%, transparent 100%\)/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*-webkit-mask-image:\s*radial-gradient\(closest-side, #000 70%, transparent 100%\)/);
+  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-image:\s*radial-gradient\(closest-side, #000 70%, transparent 100%\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
   assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*outline:/);
-  assert.match(css, /@media \(min-width: 640px\)[\s\S]*?\.directory\s*\{[^}]*repeat\(2,/);
-  assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?\.directory\s*\{[^}]*repeat\(3,/);
-  assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?\.directory-card-image\s*\{[^}]*width:\s*160px/);
+  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-image\s*\{[^}]*width:\s*128px/);
+  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-image\s*\{[^}]*height:\s*128px/);
+  assert.match(css, /@media \(min-width: 900px\)\s*\{\s*\.directory\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-image\s*\{[^}]*width:\s*160px/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-image\s*\{[^}]*height:\s*160px/);
+  assert.doesNotMatch(css, /\.directory\s*\{[^}]*repeat\(3/);
   const hoverAt = css.indexOf(".directory-card:hover .directory-card-frame");
   const reduceAt = css.indexOf("@media (prefers-reduced-motion: reduce)");
   assert.ok(hoverAt > 0 && reduceAt > hoverAt);
@@ -322,9 +310,8 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(pageSource, /readCurrentSession/);
   assert.match(pageSource, /HomeDirectory/);
   assert.match(directorySource, /visibleSiteMenuGroups/);
-  assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph/);
-  assert.match(directorySource, /TODO: Admin has no one-line description/);
-  assert.match(directorySource, /TODO: CMS has no one-line description/);
+  assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph|TODO:/);
+  assert.doesNotMatch(directorySource, /unoptimized|spencer_suit_cartoon|spencer_family_cartoon/);
   const cartoonSrcs = Object.values(directoryCartoons);
   assert.equal(new Set(cartoonSrcs).size, cartoonSrcs.length);
 
@@ -363,9 +350,6 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
     assert.ok(src);
     assert.equal(seen.has(src), false, src);
     seen.add(src);
-  }
-  for (const href of ["/admin", "/cms"] as const) {
-    assert.equal(document.querySelector(`a[href="${href}"] [data-slot='card-description']`), null, href);
   }
   for (const copy of inventedDirectoryCopy) {
     assert.equal(document.querySelector(".directory")?.textContent?.includes(copy), false, copy);

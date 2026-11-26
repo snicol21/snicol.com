@@ -223,19 +223,18 @@ body {
 
 .directory-card-art {
   display: block;
-  flex: none;
 }
 
 .directory-card-image {
   display: block;
-  width: 128px;
-  height: 128px;
+  width: 96px;
+  height: 96px;
   border: 0;
   box-shadow: none;
   object-fit: cover;
   mask-mode: alpha;
-  -webkit-mask-image: radial-gradient(closest-side, var(--foreground) 62%, transparent 100%);
-  mask-image: radial-gradient(closest-side, var(--foreground) 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -245,17 +244,20 @@ body {
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 500px) {
+  .directory-card-image {
+    width: 128px;
+    height: 128px;
+  }
+}
+
+@media (min-width: 900px) {
   .directory {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  .directory {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .directory-card-image {
     width: 160px;
     height: 160px;

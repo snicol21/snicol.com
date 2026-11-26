@@ -550,6 +550,23 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   .site-shell-nav {
     display: none;
   }
+
+  .site-footer-links {
+    column-gap: var(--snicol-space-4);
+    row-gap: 0;
+  }
+
+  .site-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-footer-sep {
+    inset-inline-start: calc(var(--snicol-space-4) / -2 - 0.5px);
+    top: 50%;
+    translate: 0 -50%;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

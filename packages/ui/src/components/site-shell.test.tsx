@@ -413,6 +413,17 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*background:\s*var\(--border\);/);
   assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*pointer-events:\s*none;/);
   assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*inset-inline-start:\s*calc\(var\(--snicol-space-4\)\s*\/\s*-2\);/);
+  const narrowFooter = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
+  assert.match(narrowFooter, /\.site-footer-links\s*\{[^}]*column-gap:\s*var\(--snicol-space-4\);/);
+  assert.match(narrowFooter, /\.site-footer-links\s*\{[^}]*row-gap:\s*0;/);
+  assert.match(narrowFooter, /\.site-footer-links a\s*\{[^}]*display:\s*inline-flex;/);
+  assert.match(narrowFooter, /\.site-footer-links a\s*\{[^}]*min-height:\s*44px;/);
+  assert.match(narrowFooter, /\.site-footer-sep\s*\{[^}]*top:\s*50%;/);
+  assert.match(narrowFooter, /\.site-footer-sep\s*\{[^}]*translate:\s*0 -50%;/);
+  assert.match(
+    narrowFooter,
+    /\.site-footer-sep\s*\{[^}]*inset-inline-start:\s*calc\(var\(--snicol-space-4\)\s*\/\s*-2 - 0\.5px\);/,
+  );
   assert.doesNotMatch(shellCss, /site-footer-heading|site-footer-group/);
   assert.equal(shellCss.includes("1280px"), false);
   assert.equal(nav.querySelector('a[aria-current="page"]'), null);

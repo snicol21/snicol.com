@@ -203,10 +203,6 @@ body {
   max-width: 100%;
 }
 
-.directory-group li:has(> a[data-variant="text"]) {
-  justify-self: start;
-}
-
 .directory-link {
   display: flex;
   flex-direction: column;
@@ -256,13 +252,22 @@ a.directory-link[data-variant="card"]:hover {
   object-position: center;
 }
 
+.directory-mark[data-crop="circle"] img {
+  transform: scale(1.04);
+}
+
 .directory-mark[data-crop="photo"] img,
-.directory-mark[data-crop="about"] img {
+.directory-mark[data-crop="about"] img,
+.directory-mark[data-crop="portrait"] img {
   transform: scale(1.06);
 }
 
 .directory-mark[data-crop="about"] img {
   object-position: center 28%;
+}
+
+.directory-mark[data-crop="portrait"] img {
+  object-position: 50% 15%;
 }
 
 .directory-mark[data-fallback] {

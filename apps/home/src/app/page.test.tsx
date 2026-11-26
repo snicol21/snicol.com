@@ -83,7 +83,7 @@ const directoryCartoons: Record<string, { readonly src: string; readonly alt: st
   "/portfolio": {
     src: "/portfolio/spencer_suit_cartoon.jpg",
     alt: portfolioSuitAlt,
-    crop: "photo",
+    crop: "portrait",
   },
   "/about": {
     src: homePortraits.family.src,
@@ -307,8 +307,16 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-mark\s*\{[^}]*box-shadow:\s*var\(--snicol-shadow-subtle\), 0 0 0 2px var\(--border\)/);
   assert.match(css, /\.directory-mark img\s*\{[^}]*object-fit:\s*cover/);
   assert.doesNotMatch(css, /\.directory-mark img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
-  assert.match(css, /\.directory-mark\[data-crop="photo"\] img,\s*\n\.directory-mark\[data-crop="about"\] img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
+  assert.match(css, /\.directory-mark\[data-crop="circle"\] img\s*\{[^}]*transform:\s*scale\(1\.04\)/);
+  assert.match(
+    css,
+    /\.directory-mark\[data-crop="photo"\] img,\s*\n\.directory-mark\[data-crop="about"\] img,\s*\n\.directory-mark\[data-crop="portrait"\] img\s*\{[^}]*transform:\s*scale\(1\.06\)/,
+  );
   assert.match(css, /\.directory-mark\[data-crop="about"\] img\s*\{[^}]*object-position:\s*center 28%/);
+  assert.match(css, /\.directory-mark\[data-crop="portrait"\] img\s*\{[^}]*object-position:\s*50% 15%/);
+  assert.match(css, /\.directory-group ul\s*\{[^}]*justify-items:\s*center/);
+  assert.doesNotMatch(css, /\.directory-group li:has\(> a\[data-variant="text"\]\)/);
+  assert.match(css, /\.directory-link\[data-variant="text"\]\s*\{[^}]*min-width:\s*2\.75rem/);
   assert.match(css, /\.directory-mark\[data-fallback\]\s*\{[^}]*background:\s*var\(--brand\)/);
   assert.match(css, /\.directory-link:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
   assert.match(css, /\.directory-link\s*\{[^}]*width:\s*fit-content/);

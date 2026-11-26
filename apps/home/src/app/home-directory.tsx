@@ -12,7 +12,7 @@ const faviconGlyph =
 /** Same string as `suitPortrait.alt` in apps/portfolio/src/app/page.tsx. */
 const portfolioSuitAlt = "Illustration of Spencer winking in a suit, jacket over his shoulder";
 
-type CartoonCrop = "circle" | "photo" | "about";
+type CartoonCrop = "circle" | "photo" | "about" | "portrait";
 
 type DirectoryCartoon = {
   readonly kind: "cartoon";
@@ -62,7 +62,7 @@ function directoryMark(path: string): DirectoryMarkModel {
         "circle",
       );
     case "/portfolio":
-      return cartoon("/portfolio/spencer_suit_cartoon.jpg", portfolioSuitAlt, "photo", true);
+      return cartoon("/portfolio/spencer_suit_cartoon.jpg", portfolioSuitAlt, "portrait", true);
     case "/about":
       return cartoon(homePortraits.family.src, homePortraits.family.alt, "about");
     case "/now":

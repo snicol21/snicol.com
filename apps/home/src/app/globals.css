@@ -162,23 +162,52 @@ body {
 
 .directory {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--snicol-space-6);
   min-width: 0;
-}
-
-.directory-group {
-  display: grid;
-  gap: var(--snicol-space-4);
-  min-width: 0;
-}
-
-.directory-group + .directory-group {
-  margin-top: var(--snicol-space-6);
-  padding-top: var(--snicol-space-3);
-  border-top: 1px solid var(--border);
-}
-
-.directory-heading {
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.directory > li {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.directory-card {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-xl);
+  color: inherit;
+  text-decoration: none;
+}
+
+.directory-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.directory-card-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--snicol-space-4);
+  flex: 1;
+  min-width: 0;
+  min-height: 176px;
+  padding: var(--snicol-space-6);
+  overflow: hidden;
+}
+
+.directory-card-copy {
+  min-width: 0;
+}
+
+.directory-card-kicker {
+  margin: var(--snicol-space-1) 0 0;
   color: var(--muted-foreground);
   font-family: var(--font-sans);
   font-size: 11px;
@@ -188,125 +217,57 @@ body {
   text-transform: uppercase;
 }
 
-.directory-group ul {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--snicol-space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.directory-card-description {
+  margin-top: var(--snicol-space-2);
 }
 
-.directory-group li {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.directory-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--snicol-space-3);
-  width: fit-content;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  color: inherit;
-  text-align: center;
-  text-decoration: none;
-}
-
-.directory-link:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-
-a.directory-link[data-variant="card"]:hover {
-  background-color: transparent;
-}
-
-.directory-link[data-variant="text"] {
-  flex-direction: row;
-  justify-content: flex-start;
-  min-width: 2.75rem;
-  padding-inline: var(--snicol-space-2);
-  text-align: start;
-}
-
-.directory-mark {
+.directory-card-art {
   display: block;
-  width: 152px;
-  height: 152px;
-  flex: none;
-  overflow: hidden;
-  border-radius: var(--snicol-radius-pill);
-  box-shadow: var(--snicol-shadow-subtle), 0 0 0 2px var(--border);
 }
 
-.directory-mark img {
+.directory-card-image {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 96px;
+  height: 96px;
+  border: 0;
+  box-shadow: none;
   object-fit: cover;
-  object-position: center;
+  mask-mode: alpha;
+  -webkit-mask-image: radial-gradient(closest-side, var(--foreground) 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, var(--foreground) 70%, transparent 100%);
 }
 
-.directory-mark[data-crop="circle"] img {
-  transform: scale(1.04);
-}
-
-.directory-mark[data-crop="photo"] img,
-.directory-mark[data-crop="about"] img,
-.directory-mark[data-crop="portrait"] img {
-  transform: scale(1.06);
-}
-
-.directory-mark[data-crop="about"] img {
-  object-position: center 28%;
-}
-
-.directory-mark[data-crop="portrait"] img {
-  object-position: 50% 15%;
-}
-
-.directory-mark[data-fallback] {
-  display: grid;
-  background: var(--brand);
-}
-
-.directory-mark[data-fallback] svg {
-  width: 100%;
-  height: 100%;
-}
-
-.directory-mark-glyph {
-  fill: var(--brand-foreground);
-}
-
-.directory-mark-lamp {
-  fill: var(--snicol-mark-lamp);
-}
-
-.directory-label {
-  color: var(--foreground);
-  font-family: var(--font-display);
-  font-size: var(--snicol-text-xl);
-  font-weight: var(--snicol-font-weight-medium);
-  line-height: var(--snicol-line-height-tight);
-}
-
-@media (min-width: 500px) {
-  .directory-group ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--snicol-space-6);
+@media (hover: hover) and (pointer: fine) {
+  .directory-card:hover .directory-card-frame {
+    border-color: color-mix(in srgb, var(--ring) 40%, var(--border));
+    box-shadow: var(--shadow-md);
   }
 }
 
-@media (min-width: 1280px) {
-  .directory-group ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--snicol-space-8);
+@media (min-width: 500px) {
+  .directory-card-image {
+    width: 128px;
+    height: 128px;
+  }
+}
+
+@media (min-width: 900px) {
+  .directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .directory-card-image {
+    width: 160px;
+    height: 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .directory-card:hover,
+  .directory-card:hover .directory-card-frame {
+    transform: none;
   }
 }
 

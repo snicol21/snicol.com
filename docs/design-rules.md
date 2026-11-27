@@ -1,0 +1,68 @@
+# Design rules
+
+The Drive doc '06 Design Direction' stays the decision log. This file is the quick reference. If they conflict, 06 wins, and this file gets fixed.
+
+## Page header
+
+The section label is the route group from `pageHeaderLabel` in `packages/ui/src/site-routes.ts`. The label is not the page title.
+
+`scripts/check-page-headers.mjs` expects the label at y 236. `.snicol-page-header .section-label` sets three properties. `font-size` is `var(--snicol-text-sm)`, which is `0.875rem`. `font-weight` is `var(--snicol-font-weight-regular)`, which is `400`. `line-height` is `var(--snicol-line-height-normal)`, which is `1.5`. At a 16px root that is 14px type on a 21px line.
+
+The title is `header.snicol-page-header h1`. `font-size` is `var(--snicol-text-5xl)`, which is `3.5rem` and 56px at a 16px root. Inside `@media (max-width: 640px)`, `font-size` is `var(--snicol-text-4xl)`, which is `2.5rem` and 40px. `font-weight` is `var(--snicol-font-weight-medium)`, which is `500`. `line-height` is `var(--snicol-line-height-tight)`, which is `0.98`.
+
+The same check expects the title at y 289. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`.
+
+A depth-2 page passes `breadcrumb` to `SitePageHeader` instead of `label`. The component renders that trail in the label slot. It sets `data-first-line="breadcrumb"`.
+
+## Footer
+
+These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
+
+- `.site-footer .site-frame` uses `gap: var(--snicol-space-6)`, `padding-top: var(--snicol-space-6)`, and `padding-bottom: var(--snicol-space-6)`. `--snicol-space-6` is `1.5rem`, which is 24px at a 16px root.
+- `.site-footer-links` uses `gap: var(--snicol-space-4)`. `--snicol-space-4` is `1rem`, which is 16px at a 16px root.
+- At `@media (max-width: 50rem)`, `.site-footer-links` uses `column-gap: var(--snicol-space-4)` and `row-gap: 0`.
+- `.site-footer-contact` uses `gap: var(--snicol-space-2) var(--snicol-space-4)`. `--snicol-space-2` is `0.5rem`.
+
+`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. It does not print group names. The first link of each group after the first includes `<span aria-hidden="true" className="site-footer-sep" />`. `.site-footer-sep` is `width: 1px` and `background: var(--border)`.
+
+The groups follow `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` drops Sign out.
+
+## Routes
+
+First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-routes.ts`:
+
+`/`, `/blog`, `/notes`, `/journal`, `/portfolio`, `/design`, `/about`, `/now`, `/resume`, `/login`, `/admin`, `/cms`.
+
+`scripts/routes.mjs` exports that same set as `firstLevelRoutes`. `scripts/routes.test.mjs` locks the list. `pnpm check:routes` is `scripts/check-routing.mjs`. It requests the public pages, and the signed-out redirects for `/admin`, `/cms`, `/notes`, and `/journal`, on a running proxy.
+
+## Menu and directory
+
+`siteMenuGroups` in `packages/ui/src/site-routes.ts` is the menu. `visibleSiteMenuGroups` keeps an item only when `itemVisible` allows it for the session. Private items are absent from the signed-out HTML. They are not hidden with CSS.
+
+Signed out, Writing lists Blog. Work lists Portfolio and Design. About me lists About, Now, and Resume. Account lists Sign in.
+
+Signed in, Writing also lists Notes and Journal. Account lists Admin and Sign out. CMS lists CMS.
+
+`visibleFooterGroups` drops Sign out. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. Its kicker for the CMS group is Account.
+
+## Payload CSS
+
+Every Payload selector in `packages/ui/src/styles/payload-admin.css` is scoped to `.snicol-cms-shell`, or to `.snicol-cms-portal` plus a named portal surface. Payload classes use `[class~="..."]`.
+
+The named surfaces in the scope test are `payload__modal-container`, `popup__content`, `payload-toast-container`, and `toolbar-popup__dropdown-items`.
+
+Payload is pinned at `3.94.1` in `apps/content/package.json`. The scope test is `packages/ui/src/styles/payload-admin.test.mjs`, "shell rules stay on the shell and every portal rule names its surface".
+
+`apps/content/src/admin/collection-list.tsx` names `useWindowInfo().breakpoints.s` as `smallBreak`. In Payload `3.94.1` that breakpoint is `(max-width: 768px)`.
+
+## Cartoon
+
+The home directory uses one cartoon per linked page. Each file is a 1024 square WebP with alpha. The files live under `apps/home/public/` as `spencer_<page>_cartoon_v4.webp`. `apps/home/src/app/home-directory.tsx` maps the route to the file. The sign-in file is `spencer_signin_cartoon_v4.webp`. Bump the version in the filename when the art changes, so caches do not serve the old image.
+
+`.directory-card-image` is 96px by 96px. It is 128px from `@media (min-width: 500px)`, and 160px from `@media (min-width: 1024px)`. The mask is `radial-gradient(closest-side, var(--foreground) 70%, transparent 100%)` on both `mask-image` and `-webkit-mask-image`.
+
+New art needs Director review before the build.
+
+## Theme
+
+Theme tokens live only in `@snicol/ui`. The values are in `packages/ui/src/styles/tokens.css`. Apps import them through `@snicol/ui/styles.css`. No app redeclares a token.

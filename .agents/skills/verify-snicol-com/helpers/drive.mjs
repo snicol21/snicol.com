@@ -1475,7 +1475,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
       { label: "Writing", items: ["Blog"] },
       { label: "Work", items: ["Portfolio", "Design"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
-    { label: "Account", items: ["Sign in"] },
+      { label: "Account", items: ["Sign in"] },
     ]);
     assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);
     const currentRoutes = menu.locator('[aria-current="page"]');

@@ -45,15 +45,7 @@ same base path at `http://127.0.0.1:<design-port>/design`.
 
 ## Driving it with Playwright
 
-Set `SNICOL_VERIFY_FEATURE=design` and drive the proxy. The helper uses the
-launched run's proxy port by default. You can point it at a specific proxy
-origin with `SNICOL_VERIFY_ORIGIN`:
-
-```sh
-SNICOL_VERIFY_FEATURE=design \
-SNICOL_VERIFY_ORIGIN="http://127.0.0.1:${SNICOL_PROXY_PORT:-43102}" \
-  ./.agents/skills/verify-snicol-com/helpers/drive.mjs
-```
+Set `SNICOL_VERIFY_FEATURE=design` and `SNICOL_VERIFY_ORIGIN` to the Vercel preview, as `SKILL.md` describes. Then run `helpers/drive.mjs`.
 
 The driver navigates Home, Work, `/portfolio/projects/example`, Design,
 `/design/catalog/tooltip`, and `/design/registry-proof` through the proxy. It

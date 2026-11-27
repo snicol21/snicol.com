@@ -1,6 +1,8 @@
 # snicol.com feature map
 
-The browser surface is the local proxy. It routes the home page at `/` to the home app. It routes `/design` and `/portfolio` with their descendants to the matching apps without stripping either prefix.
+The browser surface is the Vercel preview. Set `SNICOL_VERIFY_ORIGIN` to that proxy URL, as `SKILL.md` describes. Use local dev only as the fallback.
+
+The proxy routes `/` to the home app. It routes `/design` and `/portfolio`, with their descendants, to the matching apps without stripping either prefix.
 
 | Feature | Route | Proof |
 | --- | --- | --- |
@@ -11,10 +13,10 @@ The browser surface is the local proxy. It routes the home page at `/` to the ho
 | [Design catalog](design.md) | `/design` | The shared Design route is active while tokens, type scale, component states, the typed catalog, registry proof link, and real page previews render. |
 | [Registry proof](design.md) | `/design/registry-proof` | The shared Design route remains active, and the package Button and shadcn CLI copy match in behavior, style, focus, and disabled state. |
 
-For a release-level routing check, run `pnpm check:routes` against the active proxy:
+For a routing check, point `pnpm check:routes` at the same preview:
 
 ```sh
-ROUTING_ORIGIN="http://127.0.0.1:${SNICOL_PROXY_PORT:-43102}" pnpm check:routes
+ROUTING_ORIGIN="$SNICOL_VERIFY_ORIGIN" pnpm check:routes
 ```
 
-The command uses port `43102` when `SNICOL_PROXY_PORT` is unset.
+On the local fallback, set `ROUTING_ORIGIN` to that run's proxy origin.

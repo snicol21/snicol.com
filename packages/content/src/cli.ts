@@ -204,7 +204,6 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "",
       "For agents",
       "  snicol never prompts. A missing flag is a usage error, exit 2.",
-      "  Pass every required flag. A missing flag is a usage error.",
       "  --body <text> sets the body. Piped stdin is ignored.",
       "  --body - reads stdin. A terminal stdin is a usage error.",
       "  --file <path> reads the file. Piped stdin is ignored.",

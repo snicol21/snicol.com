@@ -1014,6 +1014,35 @@ test("collection lists are cards at 375 and 500 and stay tables at 1280", async 
             });
             assert.equal(danger.color, danger.token, `${label} delete color ${danger.color}`);
             assert.notEqual(danger.color, danger.edit, `${label} delete matches edit`);
+            const exposed = await deleteItem.evaluate((button) => {
+              const box = button.getBoundingClientRect();
+              const point = { x: box.left + box.width / 2, y: box.top + Math.min(box.height / 2, box.height - 2) };
+              const top = document.elementFromPoint(point.x, point.y);
+              const clips = [];
+              let node = button.parentElement;
+              while (node) {
+                const style = getComputedStyle(node);
+                const clipping = [style.overflowX, style.overflowY].some((value) => value !== "visible");
+                if (clipping) {
+                  const frame = node.getBoundingClientRect();
+                  const cut =
+                    box.bottom > frame.bottom + 0.5 ||
+                    box.top < frame.top - 0.5 ||
+                    box.right > frame.right + 0.5 ||
+                    box.left < frame.left - 0.5;
+                  if (cut) clips.push(`${node.tagName}.${String(node.className).slice(0, 40)} ${style.overflowX}/${style.overflowY}`);
+                }
+                node = node.parentElement;
+              }
+              return {
+                hit: top === button || (top instanceof Node && button.contains(top)),
+                clips,
+                inView: box.top >= -1 && box.bottom <= window.innerHeight + 1,
+              };
+            });
+            assert.equal(exposed.hit, true, `${label} delete is covered`);
+            assert.deepEqual(exposed.clips, [], `${label} delete clipped ${exposed.clips.join("; ")}`);
+            assert.equal(exposed.inView, true, `${label} delete is off screen`);
             await deleteItem.hover();
             const hoverBackground = await deleteItem.evaluate((button) => getComputedStyle(button).backgroundColor);
             assert.notEqual(hoverBackground, "rgba(0, 0, 0, 0)", `${label} delete hover`);

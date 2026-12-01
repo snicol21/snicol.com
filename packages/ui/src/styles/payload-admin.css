@@ -690,6 +690,13 @@ html:root {
       width: 100%;
       min-width: 0;
       max-width: 100%;
+      overflow: visible;
+    }
+
+    /* Payload sets overflow:auto on the table, which clips the actions menu. */
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tr,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td {
+      overflow: visible;
     }
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] thead {
@@ -707,6 +714,8 @@ html:root {
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr {
       display: grid;
+      box-sizing: border-box;
+      min-width: 0;
       grid-template-columns: 2.5rem minmax(0, 1fr);
       column-gap: var(--snicol-space-3);
       row-gap: var(--snicol-space-2);
@@ -722,7 +731,12 @@ html:root {
       box-shadow: var(--snicol-shadow-subtle);
     }
 
-    /* Later card rows paint after the title, so the open menu has to sit in the title cell's layer. */
+    /* Later rows paint after this one, so the open menu has to rise above the following card. */
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr:has(.snicol-cms-row-menu[open]) {
+      position: relative;
+      z-index: 5;
+    }
+
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr:has(.snicol-cms-row-menu[open]) td[data-card-title] {
       position: relative;
       z-index: 4;
@@ -773,6 +787,11 @@ html:root {
       grid-column: 1 / -1;
     }
 
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td a {
+      max-width: 100%;
+      white-space: normal;
+    }
+
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td[data-card-title] a {
       flex: 1 1 auto;
       min-width: 0;
@@ -788,6 +807,7 @@ html:root {
       align-items: baseline;
       column-gap: var(--snicol-space-3);
       width: max-content;
+      min-width: 0;
       max-width: 100%;
       color: var(--foreground);
       font-size: var(--snicol-text-sm);

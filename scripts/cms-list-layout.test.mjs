@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { extname, join, normalize, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { chromium, webkit } from "playwright";
+
+const require = createRequire(fileURLToPath(new URL("../packages/ui/package.json", import.meta.url)));
+const { transpileModule, ModuleKind, ScriptTarget } = require("typescript");
+
+function browserScript(source) {
+  return transpileModule(source, {
+    compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+  }).outputText;
+}
 
 const root = new URL("..", import.meta.url).pathname;
 const types = new Map([
@@ -134,7 +145,7 @@ const fixture = `<!doctype html>
       </div>
     </div>
     <script type="module">
-      import { enhanceListCards } from "/apps/content/src/admin/list-cards.js";
+      import { enhanceListCards } from "/apps/content/src/admin/list-cards.ts";
       const lists = [
         ["posts", "title"],
         ["media", "filename"],
@@ -284,7 +295,7 @@ const scrollFixture = `<!doctype html>
       </div>
     </div>
     <script type="module">
-      import { enhanceListCards } from "/apps/content/src/admin/list-cards.js";
+      import { enhanceListCards } from "/apps/content/src/admin/list-cards.ts";
       const root = document.getElementById("wide");
       document.documentElement.dataset.listMode = enhanceListCards(root, { titleField: "name", canDelete: false });
     </script>
@@ -340,6 +351,12 @@ function serve() {
       return;
     }
     try {
+      if (extname(path) === ".ts") {
+        const source = await readFile(path, "utf8");
+        response.writeHead(200, { "content-type": "text/javascript" });
+        response.end(browserScript(source));
+        return;
+      }
       const body = await readFile(path);
       response.writeHead(200, { "content-type": types.get(extname(path)) ?? "application/octet-stream" });
       response.end(body);

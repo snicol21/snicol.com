@@ -4,11 +4,19 @@
 
 const blocked = "table, iframe, video, canvas";
 
-function viewOf(root) {
+export type ListCardMode = "cards" | "scroll";
+
+export type ListCardOptions = {
+  readonly titleField: string;
+  readonly canDelete: boolean;
+  readonly grouped?: boolean;
+};
+
+function viewOf(root: HTMLElement): Window | null {
   return root.ownerDocument.defaultView;
 }
 
-function findCell(row, accessor) {
+function findCell(row: HTMLTableRowElement, accessor: string): HTMLTableCellElement | undefined {
   const name = `cell-${accessor}`;
   for (const cell of row.querySelectorAll("td")) {
     if (cell.classList.contains(name)) return cell;
@@ -16,14 +24,14 @@ function findCell(row, accessor) {
   return undefined;
 }
 
-function cellAccessor(cell) {
+function cellAccessor(cell: HTMLTableCellElement): string | undefined {
   for (const name of cell.classList) {
     if (name.startsWith("cell-")) return name.slice("cell-".length);
   }
   return undefined;
 }
 
-function headingLabel(table, accessor) {
+function headingLabel(table: HTMLTableElement, accessor: string): string {
   const id = `heading-${accessor}`;
   for (const heading of table.querySelectorAll("thead th")) {
     if (heading.id !== id) continue;
@@ -34,7 +42,7 @@ function headingLabel(table, accessor) {
   return "";
 }
 
-function titleCell(row, titleField) {
+function titleCell(row: HTMLTableRowElement, titleField: string): HTMLTableCellElement | undefined {
   const named = findCell(row, titleField);
   if (named?.querySelector("a[href]")) return named;
   const link = row.querySelector("td a[href]");
@@ -43,13 +51,13 @@ function titleCell(row, titleField) {
   return named;
 }
 
-function cellFits(cell, isTitle) {
+function cellFits(cell: HTMLTableCellElement, isTitle: boolean): boolean {
   if (cell.querySelector(blocked)) return false;
   if (!isTitle && cell.querySelector("img")) return false;
   return true;
 }
 
-function rowFits(row, titleField) {
+function rowFits(row: HTMLTableRowElement, titleField: string): boolean {
   const cells = [...row.querySelectorAll("td")].filter((cell) => !cell.classList.contains("cell-_select"));
   if (cells.length === 0) return false;
   const title = titleCell(row, titleField);
@@ -57,14 +65,16 @@ function rowFits(row, titleField) {
   return cells.every((cell) => cellFits(cell, cell === title));
 }
 
-function listMode(root, options) {
+function listMode(root: ParentNode, options: ListCardOptions): ListCardMode {
   if (options.grouped) return "scroll";
-  const rows = [...root.querySelectorAll("tbody tr")].filter((row) => row.querySelector("td"));
+  const rows = [...root.querySelectorAll("tbody tr")].filter(
+    (row): row is HTMLTableRowElement => row instanceof HTMLTableRowElement && row.querySelector("td") !== null,
+  );
   if (rows.length === 0) return "cards";
   return rows.every((row) => rowFits(row, options.titleField)) ? "cards" : "scroll";
 }
 
-function clearCards(root) {
+function clearCards(root: ParentNode): void {
   for (const menu of root.querySelectorAll(".snicol-cms-row-menu")) menu.remove();
   for (const node of root.querySelectorAll("[data-card-title], [data-label]")) {
     node.removeAttribute("data-card-title");
@@ -72,18 +82,18 @@ function clearCards(root) {
   }
 }
 
-function menuSignature(editHref, title, hasSelect, canDelete) {
+function menuSignature(editHref: string, title: string, hasSelect: boolean, canDelete: boolean): string {
   return [editHref, title, hasSelect ? "select" : "", canDelete ? "delete" : ""].join("\n");
 }
 
-function ensureMenu(cell, editHref, title, canDelete) {
+function ensureMenu(cell: HTMLTableCellElement, editHref: string, title: string, canDelete: boolean): void {
   const doc = cell.ownerDocument;
   const checkbox = cell.closest("tr")?.querySelector(".cell-_select input");
   const hasSelect = checkbox instanceof HTMLInputElement;
   const signature = menuSignature(editHref, title, hasSelect, canDelete);
-  let menu = cell.querySelector(":scope > .snicol-cms-row-menu");
-  if (!(menu instanceof HTMLDetailsElement)) {
-    menu = doc.createElement("details");
+  const existing = cell.querySelector(":scope > .snicol-cms-row-menu");
+  const menu = existing instanceof HTMLDetailsElement ? existing : doc.createElement("details");
+  if (!(existing instanceof HTMLDetailsElement)) {
     menu.className = "snicol-cms-row-menu";
     const summary = doc.createElement("summary");
     summary.className = "snicol-cms-row-menu__button";
@@ -124,7 +134,7 @@ function ensureMenu(cell, editHref, title, canDelete) {
   }
 }
 
-function markRow(row, table, options) {
+function markRow(row: HTMLTableRowElement, table: HTMLTableElement, options: ListCardOptions): void {
   const title = titleCell(row, options.titleField);
   for (const cell of row.querySelectorAll("td")) {
     if (cell === title) {
@@ -151,7 +161,7 @@ function markRow(row, table, options) {
   ensureMenu(title, href, text && text.length > 0 ? text : "row", options.canDelete);
 }
 
-function selectOnly(row) {
+function selectOnly(row: HTMLTableRowElement): void {
   const body = row.closest("tbody");
   if (!body) return;
   for (const box of body.querySelectorAll(".cell-_select input")) {
@@ -161,15 +171,16 @@ function selectOnly(row) {
   }
 }
 
-function selectionReady(root, row) {
-  const checked = [];
+function selectionReady(root: ParentNode, row: HTMLTableRowElement): boolean {
+  const checked: HTMLInputElement[] = [];
   for (const box of root.querySelectorAll("tbody .cell-_select input")) {
     if (box instanceof HTMLInputElement && box.checked) checked.push(box);
   }
-  return checked.length === 1 && checked[0].closest("tr") === row;
+  const only = checked[0];
+  return checked.length === 1 && only instanceof HTMLInputElement && only.closest("tr") === row;
 }
 
-function listDeleteButton(root) {
+function listDeleteButton(root: HTMLElement): HTMLButtonElement | undefined {
   const scope = root.closest(".snicol-cms-shell") ?? root;
   for (const button of scope.querySelectorAll("button")) {
     if (!(button instanceof HTMLButtonElement)) continue;
@@ -180,7 +191,7 @@ function listDeleteButton(root) {
   return undefined;
 }
 
-function armDelete(root, row) {
+function armDelete(root: HTMLElement, row: HTMLTableRowElement): void {
   const view = viewOf(root);
   if (!view) return;
   selectOnly(row);
@@ -200,7 +211,7 @@ function armDelete(root, row) {
   view.setTimeout(tick, 16);
 }
 
-function onAction(event) {
+function onAction(event: Event): void {
   const root = event.currentTarget;
   if (!(root instanceof HTMLElement)) return;
   const target = event.target;
@@ -219,13 +230,13 @@ function onAction(event) {
   if (action.dataset.snicolAction === "delete") armDelete(root, row);
 }
 
-function bindActions(root) {
+function bindActions(root: HTMLElement): void {
   if (root.dataset.snicolCardsBound === "true") return;
   root.dataset.snicolCardsBound = "true";
   root.addEventListener("click", onAction);
 }
 
-export function enhanceListCards(root, options) {
+export function enhanceListCards(root: HTMLElement, options: ListCardOptions): ListCardMode {
   const mode = listMode(root, options);
   root.dataset.listLayout = mode;
   if (mode === "scroll") {

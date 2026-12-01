@@ -24,7 +24,7 @@ import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
-import { enhanceListCards } from "./list-cards.js";
+import { enhanceListCards } from "./list-cards";
 
 const baseClass = "collection-list";
 

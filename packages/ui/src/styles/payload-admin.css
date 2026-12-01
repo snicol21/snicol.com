@@ -723,9 +723,10 @@ html:root {
         0 1px 2px -1px rgb(0 0 0 / 0.1);
     }
 
-    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr:has(.snicol-cms-row-menu[open]) {
+    /* Later card rows paint after the title, so the open menu has to sit in the title cell's layer. */
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr:has(.snicol-cms-row-menu[open]) td[data-card-title] {
       position: relative;
-      z-index: 3;
+      z-index: 4;
     }
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] th,
@@ -750,6 +751,12 @@ html:root {
       width: 2.5rem;
       height: 1lh;
       padding: 0;
+      font-size: var(--snicol-text-sm);
+      line-height: var(--snicol-line-height-normal);
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] [class~="cell-_select"] input {
+      margin: 0;
     }
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] [class~="cell-_select"] + td,

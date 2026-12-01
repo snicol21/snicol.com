@@ -211,8 +211,11 @@ test("agent keys hash, scope, journal create, and revocation", async () => {
     const row = hashed.docs[0];
     assert.ok(row);
     assert.equal(row.tokenHash, createHash("sha256").update(token).digest("hex"));
-    assert.equal(token.startsWith(row.prefix), true);
-    assert.equal(row.prefix.length < token.length, true);
+    const prefix = row.prefix;
+    assert.equal(typeof prefix, "string");
+    if (typeof prefix !== "string") return;
+    assert.equal(token.startsWith(prefix), true);
+    assert.equal(prefix.length < token.length, true);
 
     const editor = await payload.create({
       collection: "users",

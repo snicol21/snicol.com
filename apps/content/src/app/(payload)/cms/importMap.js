@@ -28,6 +28,8 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ViewPostCell as ViewPostCell_2a560ca797dae9baaa4108150279dd0c } from '../../../admin/view-post'
+import { ApiKeyStatusCell as ApiKeyStatusCell_537da1084385795455e3906a15809e6e } from '../../../admin/api-key-revoke'
+import { ApiKeyRevokeField as ApiKeyRevokeField_537da1084385795455e3906a15809e6e } from '../../../admin/api-key-revoke'
 import { ApiKeyTokenField as ApiKeyTokenField_d6d3b7f18d134aeb4f225b57af924ab0 } from '../../../admin/api-key-token'
 import { CmsNav as CmsNav_4cc07099d10df08c53ea2e7263b88d87 } from '../../../admin/collection-nav'
 import { CmsSignOut as CmsSignOut_71925662047add68c45ce8100601323f } from '../../../admin/sign-out'
@@ -74,6 +76,8 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/admin/view-post#ViewPostCell": ViewPostCell_2a560ca797dae9baaa4108150279dd0c,
+  "/admin/api-key-revoke#ApiKeyStatusCell": ApiKeyStatusCell_537da1084385795455e3906a15809e6e,
+  "/admin/api-key-revoke#ApiKeyRevokeField": ApiKeyRevokeField_537da1084385795455e3906a15809e6e,
   "/admin/api-key-token#ApiKeyTokenField": ApiKeyTokenField_d6d3b7f18d134aeb4f225b57af924ab0,
   "/admin/collection-nav#CmsNav": CmsNav_4cc07099d10df08c53ea2e7263b88d87,
   "/admin/sign-out#CmsSignOut": CmsSignOut_71925662047add68c45ce8100601323f,

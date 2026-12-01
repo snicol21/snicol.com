@@ -39,7 +39,7 @@ test("the dashboard intro links the blog phrase", () => {
   assert.match(markup, /<h1>Dashboard<\/h1>/);
   assert.match(
     markup,
-    /<p class="snicol-cms-intro">Write posts, notes, and journal entries here\. Published posts appear on <a href="\/blog">the Blog<\/a>\. Notes and journal stay private\. Create and revoke agent keys in <a href="\/cms\/collections\/api-keys">API keys<\/a>\.<\/p>/,
+    /<p class="snicol-cms-intro">Write posts, notes, and journal entries here\. Published posts appear on <a href="\/blog">the Blog<\/a>\. Notes and journal stay private\. Create and revoke API keys in <a href="\/cms\/collections\/api-keys">API keys<\/a>\.<\/p>/,
   );
   assert.equal(markup.match(/<h1/g)?.length, 1);
   assert.doesNotMatch(markup, /snicol-cms-title/);

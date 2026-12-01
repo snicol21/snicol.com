@@ -27,8 +27,10 @@ function capture() {
 test("help is available on every command and does not need env", async () => {
   const root = capture();
   assert.equal(await run({ argv: ["--help"], env: {}, fetch: unusedFetch, ...root }), 0);
-  assert.match(root.text().stdout, /SNICOL_CONTENT_URL/);
-  assert.match(root.text().stdout, /A key cannot list, get, or update journal entries/);
+  assert.match(root.text().stdout, /snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol\.com\./);
+  assert.match(root.text().stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
+  assert.match(root.text().stdout, /The server returns 403\./);
+  assert.match(root.text().stdout, /list prints at most 100 results\./);
   for (const collection of collections) {
     for (const command of commands) {
       const io = capture();
@@ -36,7 +38,11 @@ test("help is available on every command and does not need env", async () => {
       assert.equal(code, 0, `${collection} ${command}`);
       assert.match(io.text().stdout, new RegExp(`snicol ${collection} ${command}`));
       if (collection === "journal" && command !== "create") {
-        assert.match(io.text().stdout, /cannot list, get, or update/);
+        assert.match(io.text().stdout, /API keys cannot run this command on journal entries\. The server returns 403\./);
+        assert.doesNotMatch(io.text().stdout, /^Example$/m);
+      }
+      if (collection === "blog" && command === "update") {
+        assert.match(io.text().stdout, /snicol blog update --slug queueing-theory --title "Queueing"/);
       }
     }
   }
@@ -112,6 +118,18 @@ test("journal list and a revoked key are refused without echoing the token", asy
   assert.equal(revokedCode, 1);
   assert.match(revoked.text().stderr, /401 Unauthorized/);
   assert.equal(revoked.text().stderr.includes(token), false);
+});
+
+test("create rejects --id", async () => {
+  const io = capture();
+  const code = await run({
+    argv: ["blog", "create", "--id", "5"],
+    env: { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "https://snicol.com" },
+    fetch: unusedFetch,
+    ...io,
+  });
+  assert.equal(code, 1);
+  assert.equal(io.text().stderr, "snicol: create does not take --id\n");
 });
 
 test("plain text round trips through a lexical paragraph", () => {

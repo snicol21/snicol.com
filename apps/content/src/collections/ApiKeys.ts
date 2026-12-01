@@ -45,7 +45,7 @@ export const ApiKeys: CollectionConfig = {
       },
     },
     defaultColumns: ["name", "prefix", "scopes", "revoked"],
-    description: "The secret is shown once, after you save a new key. Check Revoked and save to refuse the key.",
+    description: "The key is shown once, after you save a new key. To revoke a key, choose Revoke and save.",
     useAsTitle: "name",
   },
   access: {
@@ -73,7 +73,11 @@ export const ApiKeys: CollectionConfig = {
       type: "text",
       required: true,
       index: true,
-      admin: { readOnly: true, description: "A short label for this key. It is not a secret." },
+      admin: {
+        condition: (_data, _sibling, { operation }) => operation === "update",
+        description: "A short label for this key.",
+        readOnly: true,
+      },
     },
     {
       name: "tokenHash",
@@ -103,15 +107,21 @@ export const ApiKeys: CollectionConfig = {
       name: "revoked",
       type: "checkbox",
       defaultValue: false,
-      admin: { description: "A revoked key receives 401 on every call. Revocation stays on." },
+      label: "Status",
+      admin: {
+        condition: (_data, _sibling, { operation }) => operation === "update",
+        description: "You cannot undo a revoke.",
+        components: {
+          Cell: "/admin/api-key-revoke#ApiKeyStatusCell",
+          Field: "/admin/api-key-revoke#ApiKeyRevokeField",
+        },
+      },
     },
     {
       name: "token",
       type: "text",
       virtual: true,
       admin: {
-        readOnly: true,
-        description: "Copy this key after you save. It is shown once.",
         components: {
           Field: "/admin/api-key-token#ApiKeyTokenField",
         },

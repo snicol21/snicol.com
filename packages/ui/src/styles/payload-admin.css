@@ -1312,6 +1312,78 @@ html:root {
     }
   }
 
+  .snicol-cms-api-key-shown {
+    display: grid;
+    gap: var(--snicol-space-3);
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .snicol-cms-api-key-warning {
+    margin: 0;
+    padding: var(--snicol-space-3) var(--snicol-space-4);
+    border: 1px solid var(--status-caution);
+    border-radius: var(--snicol-radius-md);
+    background: color-mix(in srgb, var(--status-caution) 16%, var(--background));
+    color: var(--foreground);
+    font-size: var(--snicol-text-sm);
+    line-height: var(--snicol-line-height-normal);
+  }
+
+  .snicol-cms-api-key-value {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: var(--snicol-space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--snicol-radius-md);
+    background: var(--muted);
+    color: var(--foreground);
+    font-family: var(--snicol-font-mono);
+    font-size: var(--snicol-text-sm);
+    line-height: var(--snicol-line-height-normal);
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  .snicol-cms-shell button.snicol-cms-api-key-copy,
+  .snicol-cms-shell button.snicol-cms-api-key-revoke {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--snicol-space-4);
+    border-radius: var(--snicol-radius-md);
+    font: inherit;
+    font-size: var(--snicol-text-sm);
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .snicol-cms-api-key-copy {
+    justify-self: start;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .snicol-cms-api-key-revoke {
+    border: 1px solid var(--destructive);
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+
+  .snicol-cms-api-key-revoke:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+
+  .snicol-cms-api-key-status--revoked {
+    color: var(--destructive);
+  }
+
   .snicol-cms-shell .snicol-cms-view-post:hover {
     text-decoration: underline;
   }

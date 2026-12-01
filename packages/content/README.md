@@ -1,6 +1,6 @@
 # snicol
 
-`snicol` creates, updates, lists, and gets content on snicol.com. It reads two environment variables and does not read a config file.
+snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.
 
 ## Install
 
@@ -11,13 +11,13 @@ pnpm install
 node packages/content/src/bin.ts --help
 ```
 
-The bin name is `snicol`. Node 22 runs the TypeScript file directly.
+The bin name is `snicol`. Node 22.18 or later runs the TypeScript file directly. The examples write snicol for node packages/content/src/bin.ts.
 
 ## Set the environment
 
 `SNICOL_CONTENT_URL` is the site origin, such as `https://snicol.com`. For a local content server, use `http://127.0.0.1:3004`.
 
-`SNICOL_CONTENT_TOKEN` is an agent key. The CMS shows the key once, when an admin creates it. This is a placeholder, not a working key:
+`SNICOL_CONTENT_TOKEN` is an API key. The CMS shows it once, when an admin creates it. This is a placeholder, not a working key:
 
 ```sh
 export SNICOL_CONTENT_URL=https://snicol.com
@@ -26,13 +26,13 @@ export SNICOL_CONTENT_TOKEN=sk_live_xxx
 
 If either variable is missing, `snicol` names the missing variable and exits. It does not print the key.
 
-## Commands
+## Collections and commands
 
 `blog` is a post. `note` is a note. `journal` is a journal entry.
 
-A key needs the matching scope. Blog and note scopes can create, update, list, and get. The journal scope can create. A key cannot list, get, or update journal entries. The server refuses those calls.
+An API key needs the matching scope. Blog and note scopes can create, update, list, and get. The journal scope can create. An API key cannot list, get, or update journal entries. The server returns 403.
 
-`--slug` uses lowercase letters, numbers, and hyphens. `list` prints at most 100 documents.
+`--slug` uses lowercase letters, numbers, and hyphens. `list` prints at most 100 results.
 
 ```sh
 snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."
@@ -46,17 +46,14 @@ snicol note list
 snicol note get --slug pins
 
 snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."
-snicol journal update --slug tuesday --title "Nope"
-snicol journal list
-snicol journal get --slug tuesday
 ```
 
-`--excerpt` is required for `blog create`. It is optional for a note or a journal entry. `--body` is the document text.
+`--excerpt` is required for `blog create`. It is optional for a note or a journal entry. `--body` is the text of the post, note, or entry.
 
 `snicol --help` prints the overview. `snicol blog create --help` prints one command. The same `--help` form works for `blog`, `note`, and `journal`, and for `create`, `update`, `list`, and `get`.
 
-## Revoke a key
+## Create and revoke a key
 
-Sign in as an admin and open `/cms/collections/api-keys`. Open the key, check **Revoked**, and save. Revocation stays on. The next call with that key receives 401.
+Create a key at `/cms/collections/api-keys`. Copy the key before you leave the page. The server stores a hash and a short prefix, not the key.
 
-Create a key on that same screen. Copy the secret before you leave the page. The server stores a hash and a short prefix, not the secret.
+Sign in as an admin and open the key. Choose Revoke, then save. You cannot undo a revoke. The next call with that key receives 401.

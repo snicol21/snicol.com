@@ -84,10 +84,27 @@ export function textFromLexical(value: unknown): string {
     .join("\n\n");
 }
 
+const journalRefusal = "API keys cannot run this command on journal entries. The server returns 403.";
+
+function subject(collection: CollectionName, plural: boolean): string {
+  switch (collection) {
+    case "blog":
+      return plural ? "blog posts" : "a blog post";
+    case "note":
+      return plural ? "notes" : "a note";
+    case "journal":
+      return plural ? "journal entries" : "a journal entry";
+    default: {
+      const unreachable: never = collection;
+      return unreachable;
+    }
+  }
+}
+
 function helpText(collection?: CollectionName, command?: CommandName): string {
   if (!collection) {
     return [
-      "snicol writes blog posts, notes, and journal entries.",
+      "snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.",
       "",
       "Usage",
       "  snicol <collection> <command> [options]",
@@ -105,24 +122,24 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  get",
       "",
       "Options",
-      "  --title <text>",
+      "  --title <text>     Required for create.",
       "  --slug <slug>      Lowercase letters, numbers, and hyphens.",
       "  --excerpt <text>   Required for blog create.",
       "  --body <text>      Required for create.",
-      "  --id <id>",
+      "  --id <id>          Numeric id, from list or get.",
       "  --help",
       "",
       "Environment",
-      "  SNICOL_CONTENT_URL     Base URL, such as https://snicol.com",
-      "  SNICOL_CONTENT_TOKEN   Agent key, such as sk_live_xxx",
+      "  SNICOL_CONTENT_URL     Site origin, such as https://snicol.com",
+      "  SNICOL_CONTENT_TOKEN   API key from /cms, such as sk_live_xxx",
       "",
-      "A key with the blog scope can create, update, list, and get posts.",
-      "A key with the note scope can create, update, list, and get notes.",
-      "A key with the journal scope can create a journal entry.",
-      "A key cannot list, get, or update journal entries. The server refuses those calls.",
-      "Create and revoke keys at /cms/collections/api-keys while signed in as an admin.",
-      "The CMS shows a new key once. A revoked key receives 401 on every call.",
-      "list returns at most 100 documents.",
+      "An API key with the blog scope can create, update, list, and get posts.",
+      "An API key with the note scope can create, update, list, and get notes.",
+      "An API key with the journal scope can create a journal entry.",
+      "API keys cannot list, get, or update journal entries. The server returns 403.",
+      "Create and revoke API keys at /cms/collections/api-keys while signed in as an admin.",
+      "The CMS shows a new API key once. A revoked API key receives 401 on every call.",
+      "list prints at most 100 results.",
       "",
     ].join("\n");
   }
@@ -138,15 +155,16 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "",
       `Run snicol ${collection} <command> --help for one command.`,
     ];
-    if (collection === "journal") lines.push("A key cannot list, get, or update journal entries.");
+    if (collection === "journal") lines.push("API keys cannot list, get, or update journal entries. The server returns 403.");
     lines.push("");
     return lines.join("\n");
   }
   const usage = commandUsage(collection, command);
   const lines = [`${usage.summary}`, "", "Usage", `  ${usage.usage}`, "", "Options", ...usage.options.map((option) => `  ${option}`)];
   if (usage.note) lines.push("", usage.note);
-  lines.push("", "Example", `  ${usage.example}`, "", "Environment", "  SNICOL_CONTENT_URL", "  SNICOL_CONTENT_TOKEN", "");
-  return lines.join("\n");
+  if (usage.example) lines.push("", "Example", `  ${usage.example}`);
+  lines.push("", "Environment", "  SNICOL_CONTENT_URL", "  SNICOL_CONTENT_TOKEN", "");
+  return `${lines.join("\n")}\n`;
 }
 
 function commandUsage(collection: CollectionName, command: CommandName): {
@@ -154,54 +172,69 @@ function commandUsage(collection: CollectionName, command: CommandName): {
   readonly usage: string;
   readonly options: readonly string[];
   readonly note?: string;
-  readonly example: string;
+  readonly example?: string;
 } {
-  const journalRefusal = "A key cannot list, get, or update journal entries. The server refuses this command.";
   const options = ["--title <text>", "--slug <slug>", "--excerpt <text>", "--body <text>", "--id <id>", "--help"];
+  const examples = {
+    blog: {
+      create: 'snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."',
+      get: "snicol blog get --slug queueing-theory",
+      list: "snicol blog list",
+      update: 'snicol blog update --slug queueing-theory --title "Queueing"',
+    },
+    journal: {
+      create: 'snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."',
+    },
+    note: {
+      create: 'snicol note create --title "Pins" --slug pins --body "A private note."',
+      get: "snicol note get --slug pins",
+      list: "snicol note list",
+      update: 'snicol note update --slug pins --excerpt "Pins and tags."',
+    },
+  } as const;
   switch (command) {
     case "create":
       return {
-        summary: `Create one ${collection} document.`,
+        summary: `Create ${subject(collection, false)}.`,
         usage:
           collection === "blog"
             ? "snicol blog create --title <text> --slug <slug> --excerpt <text> --body <text>"
             : `snicol ${collection} create --title <text> --slug <slug> --body <text>`,
         options,
-        note: collection === "blog" ? "--excerpt is required for a blog post. --body is the post text." : "--excerpt is optional. --body is the document text.",
-        example:
+        note:
           collection === "blog"
-            ? 'snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."'
-            : `snicol ${collection} create --title "Tuesday" --slug tuesday --body "The first paragraph."`,
+            ? "--excerpt is required for a blog post. --body is the post text."
+            : collection === "note"
+              ? "--excerpt is optional. --body is the note text."
+              : "--excerpt is optional. --body is the entry text.",
+        example: examples[collection].create,
       };
     case "update":
       return {
-        summary: `Update one ${collection} document.`,
+        summary: `Update ${subject(collection, false)}.`,
         usage: `snicol ${collection} update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--excerpt <text>] [--body <text>]`,
         options,
         note:
           collection === "journal"
             ? journalRefusal
             : "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.",
-        example:
-          collection === "journal"
-            ? "snicol journal update --slug tuesday --title \"Nope\""
-            : `snicol ${collection} update --slug tuesday --title "A new title"`,
+        example: collection === "journal" ? undefined : examples[collection].update,
       };
     case "list":
       return {
-        summary: `List ${collection} documents.`,
+        summary: `List ${subject(collection, true)}.`,
         usage: `snicol ${collection} list`,
         options: ["--help"],
-        note: collection === "journal" ? journalRefusal : "The command prints at most 100 documents.",
-        example: `snicol ${collection} list`,
+        note: collection === "journal" ? journalRefusal : "list prints at most 100 results.",
+        example: collection === "journal" ? undefined : examples[collection].list,
       };
     case "get":
       return {
-        summary: `Get one ${collection} document.`,
+        summary: `Get ${subject(collection, false)}.`,
         usage: `snicol ${collection} get (--id <id> | --slug <slug>)`,
         options: ["--id <id>", "--slug <slug>", "--help"],
         note: collection === "journal" ? journalRefusal : undefined,
-        example: `snicol ${collection} get --slug tuesday`,
+        example: collection === "journal" ? undefined : examples[collection].get,
       };
     default: {
       const unreachable: never = command;
@@ -394,14 +427,14 @@ export async function run(io: RunIO): Promise<number> {
     }
     const docs = typeof result.value === "object" && result.value !== null && "docs" in result.value ? result.value.docs : undefined;
     if (!Array.isArray(docs)) {
-      write("the list response was not a document list");
+      write("the list response was not a list");
       return 1;
     }
     const views: DocumentView[] = [];
     for (const doc of docs) {
       const view = documentView(doc);
       if (!view) {
-        write("the list response included a document without an id, title, and slug");
+        write("the list response included a result without an id, title, and slug");
         return 1;
       }
       views.push(view);
@@ -411,6 +444,10 @@ export async function run(io: RunIO): Promise<number> {
   }
 
   if (commandArg === "create") {
+    if (values.id !== undefined) {
+      write("create does not take --id");
+      return 1;
+    }
     const title = values.title;
     const slug = values.slug;
     const body = values.body;
@@ -441,7 +478,7 @@ export async function run(io: RunIO): Promise<number> {
     }
     const view = documentView(docOf(result.value));
     if (!view) {
-      write("the create response was not a document");
+      write("the create response was missing an id, title, and slug");
       return 1;
     }
     printJson(io, view, token);
@@ -489,7 +526,7 @@ export async function run(io: RunIO): Promise<number> {
     }
     const view = documentView(docOf(result.value));
     if (!view) {
-      write("the get response was not a document");
+      write("the get response was missing an id, title, and slug");
       return 1;
     }
     printJson(io, view, token);
@@ -522,7 +559,7 @@ export async function run(io: RunIO): Promise<number> {
   }
   const view = documentView(docOf(result.value));
   if (!view) {
-    write("the update response was not a document");
+    write("the update response was missing an id, title, and slug");
     return 1;
   }
   printJson(io, view, token);
@@ -545,9 +582,9 @@ async function locate(input: {
   if ("error" in result) return result;
   if (result.status !== 200) return { error: failure(result.status, result.value) };
   const docs = typeof result.value === "object" && result.value !== null && "docs" in result.value ? result.value.docs : undefined;
-  if (!Array.isArray(docs) || docs.length === 0) return { error: "no document matched that slug" };
-  if (docs.length > 1) return { error: "more than one document matched that slug" };
+  if (!Array.isArray(docs) || docs.length === 0) return { error: "nothing matched that slug" };
+  if (docs.length > 1) return { error: "more than one result matched that slug" };
   const view = documentView(docs[0]);
-  if (!view) return { error: "the matched document had no id" };
+  if (!view) return { error: "the matched result had no id" };
   return { id: String(view.id) };
 }

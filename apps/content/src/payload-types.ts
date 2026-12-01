@@ -249,7 +249,7 @@ export interface Journal {
   createdAt: string;
 }
 /**
- * The secret is shown once, after you save a new key. Check Revoked and save to refuse the key.
+ * The key is shown once, after you save a new key. To revoke a key, choose Revoke and save.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "api-keys".
@@ -258,21 +258,18 @@ export interface ApiKey {
   id: number;
   name: string;
   /**
-   * A short label for this key. It is not a secret.
+   * A short label for this key.
    */
-  prefix: string;
+  prefix?: string | null;
   tokenHash: string;
   /**
    * Journal allows create only. Blog and note allow create, update, list, and get.
    */
   scopes: ('blog' | 'note' | 'journal')[];
   /**
-   * A revoked key receives 401 on every call. Revocation stays on.
+   * You cannot undo a revoke.
    */
   revoked?: boolean | null;
-  /**
-   * Copy this key after you save. It is shown once.
-   */
   token?: string | null;
   updatedAt: string;
   createdAt: string;

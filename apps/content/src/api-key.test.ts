@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { decideAgentAuth, hashApiKey, isApiKeyToken, mintApiKey, type StoredApiKey } from "./api-key";
-import { shownApiKey } from "./admin/shown-api-key";
+import { apiKeyFromSave, shownApiKey } from "./admin/shown-api-key";
 
 test("a minted key is stored as sha256 and the hash does not contain the token", () => {
   const minted = mintApiKey();
@@ -38,6 +38,14 @@ test("a revoked key and an unknown key are rejected and the decision omits the t
   assert.deepEqual(otherScheme, { kind: "anonymous" });
   assert.equal(JSON.stringify(revoked).includes(minted.token), false);
   assert.equal(JSON.stringify(unknown).includes(minted.token), false);
+});
+
+test("a create response supplies the key for that row only", () => {
+  const minted = mintApiKey();
+  const update = { operation: "create", entitySlug: "api-keys", doc: { id: 4, token: minted.token } };
+  assert.equal(apiKeyFromSave({ documentId: 4, update }), minted.token);
+  assert.equal(apiKeyFromSave({ documentId: 5, update }), null);
+  assert.equal(apiKeyFromSave({ documentId: 4, update: { operation: "update", entitySlug: "api-keys", doc: { id: 4, token: minted.token } } }), null);
 });
 
 test("the admin field shows a key once and then the remembered copy", () => {

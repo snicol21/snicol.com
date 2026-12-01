@@ -11,6 +11,7 @@ import { databaseSettings } from "./db";
 import { Media } from "./collections/Media";
 import { Posts } from "./collections/Posts";
 import { Users } from "./collections/Users";
+import { proxyPreviewOrigin } from "../../../scripts/preview-host";
 import { seedDemoContent } from "./seed";
 import { shouldSeedContent } from "./seed-policy";
 import { ensureViewPostColumnHook } from "./view-post-column";
@@ -30,6 +31,8 @@ function allowedOrigins(env: NodeJS.ProcessEnv): string[] {
     origins.add("http://127.0.0.1:3002");
     origins.add("http://127.0.0.1:3004");
   }
+  const proxyOrigin = proxyPreviewOrigin(env);
+  if (proxyOrigin) origins.add(proxyOrigin);
   return [...origins];
 }
 

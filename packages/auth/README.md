@@ -18,7 +18,7 @@ Set these on the Home app. Leave them unset on proxy, portfolio, and design.
 
 - `SNICOL_AUTH_PASSWORD_HASH` is the hash from `pnpm auth:hash`. In `apps/home/.env.local`, write each `$` in the hash as `\$`. Next expands `$` in that file, and quotes do not stop it. An expanded hash leaves sign-in unconfigured. Vercel stores the value as entered, so the production variable keeps the plain `$`.
 - `SNICOL_AUTH_SECRET` is the hex from `pnpm auth:secret`.
-- `SNICOL_AUTH_COOKIE_DOMAIN` is optional. Set `.snicol.com` in production when the cookie should be sent to suite hosts. Leave it unset for a host-only cookie. Preview hosts should leave it unset.
+- `SNICOL_AUTH_COOKIE_DOMAIN` is optional. Set `.snicol.com` in production when the cookie should be sent to suite hosts. Leave it unset for a host-only cookie. Preview hosts should leave it unset. A Vercel preview (`VERCEL_ENV` is `preview`) always sets a host-only cookie, including when this variable is present. Production and local development still use the configured domain.
 
 If either required variable is missing or invalid, sign-in does not grant a session. `/login` says sign-in is not configured.
 

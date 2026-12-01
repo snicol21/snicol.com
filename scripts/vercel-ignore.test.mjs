@@ -103,6 +103,10 @@ test("home watches the auth package and the other apps do not", () => {
   assert.equal(watchPaths("apps/home").includes("apps/portfolio/src/content/projects.ts"), true);
   assert.equal(watchPaths("apps/home").includes("apps/design/src/content/catalog.ts"), true);
   assert.equal(watchPaths("apps/content").includes("packages/auth"), true);
+  assert.equal(watchPaths("apps/home").includes("scripts/preview-host.ts"), true);
+  assert.equal(watchPaths("apps/content").includes("scripts/preview-host.ts"), true);
+  assert.equal(watchPaths("apps/proxy").includes("scripts/preview-host.ts"), true);
+  assert.equal(watchPaths("apps/portfolio").includes("scripts/preview-host.ts"), false);
   assert.equal(watchPaths("apps/content").includes("packages/ui"), true);
   assert.equal(watchPaths("apps/content").includes("apps/content"), true);
   assert.equal(watchPaths("apps/portfolio").includes("packages/auth"), false);

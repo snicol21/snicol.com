@@ -39,6 +39,8 @@ Home serves `/login`, `/logout`, `/admin`, and `GET /api/session`. The password 
 
 `GET /api/session` returns `{"signedIn":true}` or `{"signedIn":false}` and sets `Cache-Control: no-store`. Home reads the cookie in its layout and passes that boolean into the shared bar. That layout is dynamic, so a prerender cannot freeze the signed-out bar. Portfolio and Design ask the same path from the browser. They do not read the secret. A signed-in visit to `/login` redirects to the safe `next` path, or to `/admin`. The bar shows an Account link to `/admin` and a Sign out form only after that check succeeds. `/cms` is a safe `next` path, so a signed-out visit returns to the Payload admin after sign-in.
 
+On a pull request preview, sign in through the proxy's git branch URL, at `/login?next=/cms`, with the same password as snicol.com. The preview home deployment checks that password and sets a host-only `snicol_session` cookie on the proxy host. The preview content deployment reads that cookie and creates Spencer's CMS user on the preview database. There is no separate preview password. Opening the content deployment's own `/cms` URL sends you to that same proxy login. `/design` and `/portfolio` on a proxy preview still come from the production apps.
+
 ## Content
 
 `apps/content` is the Payload 3 app. It deploys as its own Vercel project, `snicol-com-content`, and the proxy forwards `/blog`, `/notes`, `/journal`, `/cms`, and `/content-static` to it. The planned production origin is `https://snicol-com-content.vercel.app`.
@@ -75,3 +77,5 @@ pnpm config:vercel
 ```
 
 `scripts/routes.mjs` defines route order, prefixes, local port, and required deployment origin names. The generator retains `/design` and `/portfolio` in forwarded paths, matching each app's base path. Content paths are forwarded whole. It fails if origins are missing. The `snicol-com-proxy` Vercel project deploys only `apps/proxy`. The local gateway proxies HTTP and WebSocket requests, but it does not emulate Vercel's edge runtime, deployment domain, or production image optimization.
+
+Those rewrites are the production origins, and production keeps them. On a preview deployment the proxy forwards `/`, `/login`, and the other home paths to that pull request's home deployment, and `/blog`, `/notes`, `/journal`, `/cms`, and `/content-static` to that pull request's content deployment. The branch host is computed from `VERCEL_GIT_COMMIT_REF` and this deployment's project and team slug, so it does not wait for the other project's build. `relatedProjects` is only a fallback. A one-off deployment URL redirects to the git branch URL first, so the session cookie and the CMS stay on one host. Signed-out `/cms` on the content deployment sends the browser to `https://<proxy branch host>/login?next=/cms`. If that host cannot be computed, the redirect is `https://snicol.com/login` instead of a relative `/login`.

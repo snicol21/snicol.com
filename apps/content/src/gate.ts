@@ -1,4 +1,5 @@
 import { verifiedSessionGate, type SessionGateResult } from "@snicol/auth/gate";
+import { absolutePreviewLogin } from "../../../scripts/preview-host";
 
 const protectedPrefixes = ["/cms", "/notes", "/journal"] as const;
 
@@ -22,8 +23,9 @@ export function contentRequestDecision(input: {
 }): SessionGateResult {
   if (input.pathname === "/cms/api" || input.pathname.startsWith("/cms/api/")) return { kind: "allow" };
   const decision = verifiedSessionGate({ ...input, prefixes: protectedPrefixes });
-  if (decision.kind === "redirect" && usesCmsHomeNext(input.pathname)) {
-    return { kind: "redirect", location: `/login?${new URLSearchParams({ next: "/cms" }).toString()}` };
-  }
-  return decision;
+  if (decision.kind === "allow") return decision;
+  const location = usesCmsHomeNext(input.pathname)
+    ? `/login?${new URLSearchParams({ next: "/cms" }).toString()}`
+    : decision.location;
+  return { kind: "redirect", location: absolutePreviewLogin(location, input.env) };
 }

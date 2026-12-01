@@ -7,6 +7,7 @@ export function proxy(request: NextRequest) {
     pathname: request.nextUrl.pathname,
     token: request.cookies.get(sessionCookieName)?.value,
     nowMs: Date.now(),
+    env: process.env,
   });
   if (decision.kind === "allow") return NextResponse.next();
   return NextResponse.redirect(new URL(decision.location, request.url), 307);

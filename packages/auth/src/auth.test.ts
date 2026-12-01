@@ -20,7 +20,7 @@ import {
 } from "./session";
 import { verifiedSession } from "./verified-session";
 
-const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "SNICOL_AUTH_COOKIE_DOMAIN", "NODE_ENV"] as const;
+const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "SNICOL_AUTH_COOKIE_DOMAIN", "NODE_ENV", "VERCEL_ENV"] as const;
 const savedEnv = new Map<string, string | undefined>(envKeys.map((key) => [key, process.env[key]]));
 
 function restoreEnv() {
@@ -213,6 +213,40 @@ test("eight failures from one address block the next attempt", async () => {
     nowMs: 1_000_100,
   });
   assert.equal(blocked.kind, "rejected");
+});
+
+test("a preview cookie stays host-only and production still sends the configured domain", async () => {
+  await configuredEnv(".snicol.com");
+  process.env.NODE_ENV = "production";
+  process.env.VERCEL_ENV = "production";
+  const production = await authenticate({
+    password: "right-password",
+    next: "/cms",
+    forwardedFor: "203.0.113.40",
+    realIp: null,
+  });
+  assert.equal(production.kind, "accepted");
+  if (production.kind !== "accepted") return;
+  assert.equal(production.cookie.options.domain, ".snicol.com");
+  assert.match(serializeSessionCookie(production.cookie), /Domain=\.snicol\.com/);
+  assert.match(serializeSessionCookie(production.cookie), /Secure/);
+
+  process.env.VERCEL_ENV = "preview";
+  const preview = await authenticate({
+    password: "right-password",
+    next: "/cms",
+    forwardedFor: "203.0.113.41",
+    realIp: null,
+  });
+  assert.equal(preview.kind, "accepted");
+  if (preview.kind !== "accepted") return;
+  assert.equal(preview.cookie.options.domain, undefined);
+  assert.equal(preview.cookie.options.secure, true);
+  assert.doesNotMatch(serializeSessionCookie(preview.cookie), /Domain=/);
+  const cleared = logoutResponse(new Request("https://preview.example/logout", { method: "POST" }));
+  const clearedCookie = cleared.headers.getSetCookie().find((cookie) => cookie.startsWith(`${sessionCookieName}=`));
+  assert.ok(clearedCookie);
+  assert.doesNotMatch(clearedCookie, /Domain=/);
 });
 
 test("logout clears the cookie and returns to /login", () => {

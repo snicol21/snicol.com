@@ -7,7 +7,7 @@
     "snicol": "./src/bin.ts"
   },
   "scripts": {
-    "test": "node --import tsx --test src/cli.test.ts",
+    "test": "node --import tsx --test src/cli.test.ts src/cli-bin.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

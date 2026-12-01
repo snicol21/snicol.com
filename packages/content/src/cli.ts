@@ -10,7 +10,12 @@ type RunIO = {
   readonly argv: readonly string[];
   readonly env: NodeJS.ProcessEnv;
   readonly fetch: typeof fetch;
+  readonly readFile: (path: string) => Promise<string>;
   readonly stderr: (text: string) => void;
+  readonly stdin: {
+    readonly isTTY: boolean;
+    read: () => Promise<string>;
+  };
   readonly stdout: (text: string) => void;
 };
 
@@ -21,6 +26,45 @@ type DocumentView = {
   readonly excerpt: string | null;
   readonly body: string;
 };
+
+type FailureCode = "api" | "auth" | "internal" | "usage";
+
+type Failure = {
+  readonly code: FailureCode;
+  readonly message: string;
+  readonly status: number | null;
+};
+
+type CallResult = { readonly kind: "ok"; readonly status: number; readonly value: unknown } | { readonly kind: "error"; readonly failure: Failure };
+
+type LoadedBody = { readonly kind: "absent" } | { readonly kind: "empty" } | { readonly kind: "text"; readonly text: string } | { readonly kind: "error"; readonly failure: Failure };
+
+export const exitSuccess = 0;
+export const exitInternal = 1;
+export const exitUsage = 2;
+export const exitAuth = 3;
+export const exitApi = 4;
+
+function exitFor(code: FailureCode): number {
+  switch (code) {
+    case "internal":
+      return exitInternal;
+    case "usage":
+      return exitUsage;
+    case "auth":
+      return exitAuth;
+    case "api":
+      return exitApi;
+    default: {
+      const unreachable: never = code;
+      return unreachable;
+    }
+  }
+}
+
+function usage(message: string): Failure {
+  return { code: "usage", message, status: null };
+}
 
 function isCollection(value: string): value is CollectionName {
   return collections.some((collection) => collection === value);
@@ -86,6 +130,10 @@ export function textFromLexical(value: unknown): string {
 
 const journalRefusal = "API keys cannot run this command on journal entries. The server returns 403.";
 
+function journalNote(): string {
+  return `${journalRefusal} snicol exits ${exitAuth}.`;
+}
+
 function subject(collection: CollectionName, plural: boolean): string {
   switch (collection) {
     case "blog":
@@ -99,6 +147,17 @@ function subject(collection: CollectionName, plural: boolean): string {
       return unreachable;
     }
   }
+}
+
+function exitCodeLines(): readonly string[] {
+  return [
+    "Exit codes",
+    `  ${exitSuccess}  Success.`,
+    `  ${exitInternal}  Unexpected internal error. A success response snicol cannot read, or a fault in snicol.`,
+    `  ${exitUsage}  Usage error. Bad arguments, a missing flag, a bad URL, or an unreadable body file.`,
+    `  ${exitAuth}  Auth error. A missing token, a revoked token, 401, or 403.`,
+    `  ${exitApi}  API error. Another non-2xx status, a redirect, or a network error.`,
+  ];
 }
 
 function helpText(collection?: CollectionName, command?: CommandName): string {
@@ -126,7 +185,9 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  --slug <slug>      Lowercase letters, numbers, and hyphens.",
       "  --excerpt <text>   Required for blog create.",
       "  --body <text>      Required for create.",
+      "  --file <path>      Read the body from a file.",
       "  --id <id>          Numeric id, from list or get.",
+      "  --json             Print one JSON document.",
       "  --help",
       "",
       "Environment",
@@ -140,6 +201,23 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "Create and revoke API keys at /cms/collections/api-keys while signed in as an admin.",
       "The CMS shows a new API key once. A revoked API key receives 401 on every call.",
       "list prints at most 100 results.",
+      "",
+      "For agents",
+      "  snicol never prompts. A missing flag is a usage error, exit 2.",
+      "  --body <text> sets the body. Piped stdin is ignored.",
+      "  --body - reads stdin. A terminal stdin is a usage error.",
+      "  --file <path> reads the file. Piped stdin is ignored.",
+      "  Passing --body and --file together is a usage error. snicol reads neither source.",
+      "  Create reads stdin when --body and --file are omitted and stdin is not a terminal.",
+      "  Pass --body - to read stdin on update.",
+      "  Success prints one JSON document on stdout with or without --json.",
+      "  Create, update, and get print the record. List prints an array of at most 100 records.",
+      "  With --json, an error is one JSON document on stderr and stdout is empty.",
+      '  The error shape is {"error":{"code","message","status"}}.',
+      "  code is usage, auth, api, or internal. status is an HTTP status, or null.",
+      `  Journal list, get, and update return 403. snicol exits ${exitAuth}.`,
+      "",
+      ...exitCodeLines(),
       "",
     ].join("\n");
   }
@@ -155,26 +233,35 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "",
       `Run snicol ${collection} <command> --help for one command.`,
     ];
-    if (collection === "journal") lines.push("API keys cannot list, get, or update journal entries. The server returns 403.");
+    if (collection === "journal") lines.push(journalNote());
     lines.push("");
     return lines.join("\n");
   }
   const usage = commandUsage(collection, command);
   const lines = [`${usage.summary}`, "", "Usage", `  ${usage.usage}`, "", "Options", ...usage.options.map((option) => `  ${option}`)];
   if (usage.note) lines.push("", usage.note);
+  if (usage.body) lines.push("", "Body", ...usage.body.map((line) => `  ${line}`));
   if (usage.example) lines.push("", "Example", `  ${usage.example}`);
   lines.push("", "Environment", "  SNICOL_CONTENT_URL", "  SNICOL_CONTENT_TOKEN", "");
   return `${lines.join("\n")}\n`;
 }
+
+const bodyLines = [
+  "--body <text> sets the body. Piped stdin is ignored.",
+  "--body - reads stdin. A terminal stdin is a usage error.",
+  "--file <path> reads the file. Piped stdin is ignored.",
+  "Passing --body and --file together is a usage error.",
+];
 
 function commandUsage(collection: CollectionName, command: CommandName): {
   readonly summary: string;
   readonly usage: string;
   readonly options: readonly string[];
   readonly note?: string;
+  readonly body?: readonly string[];
   readonly example?: string;
 } {
-  const options = ["--title <text>", "--slug <slug>", "--excerpt <text>", "--body <text>", "--id <id>", "--help"];
+  const options = ["--title <text>", "--slug <slug>", "--excerpt <text>", "--body <text>", "--file <path>", "--id <id>", "--json", "--help"];
   const examples = {
     blog: {
       create: 'snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."',
@@ -207,6 +294,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
             : collection === "note"
               ? "--excerpt is optional. --body is the note text."
               : "--excerpt is optional. --body is the entry text.",
+        body: [...bodyLines, "Omit --body and --file to read a piped stdin."],
         example: examples[collection].create,
       };
     case "update":
@@ -216,24 +304,25 @@ function commandUsage(collection: CollectionName, command: CommandName): {
         options,
         note:
           collection === "journal"
-            ? journalRefusal
+            ? journalNote()
             : "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.",
+        body: bodyLines,
         example: collection === "journal" ? undefined : examples[collection].update,
       };
     case "list":
       return {
         summary: `List ${subject(collection, true)}.`,
         usage: `snicol ${collection} list`,
-        options: ["--help"],
-        note: collection === "journal" ? journalRefusal : "list prints at most 100 results.",
+        options: ["--json", "--help"],
+        note: collection === "journal" ? journalNote() : "list prints at most 100 results.",
         example: collection === "journal" ? undefined : examples[collection].list,
       };
     case "get":
       return {
         summary: `Get ${subject(collection, false)}.`,
         usage: `snicol ${collection} get (--id <id> | --slug <slug>)`,
-        options: ["--id <id>", "--slug <slug>", "--help"],
-        note: collection === "journal" ? journalRefusal : undefined,
+        options: ["--id <id>", "--slug <slug>", "--json", "--help"],
+        note: collection === "journal" ? journalNote() : undefined,
         example: collection === "journal" ? undefined : examples[collection].get,
       };
     default: {
@@ -246,6 +335,10 @@ function commandUsage(collection: CollectionName, command: CommandName): {
 function scrub(text: string, token: string | undefined): string {
   if (!token) return text;
   return text.split(token).join("<redacted>");
+}
+
+function wantsJson(argv: readonly string[]): boolean {
+  return argv.some((arg) => arg === "--json" || arg.startsWith("--json="));
 }
 
 function contentBase(value: string): URL | { readonly error: string } {
@@ -301,13 +394,41 @@ function printJson(io: RunIO, value: unknown, token: string): void {
   io.stdout(`${scrub(JSON.stringify(value, null, 2), token)}\n`);
 }
 
+function report(io: RunIO, token: string | undefined, json: boolean, failure: Failure): number {
+  const message = scrub(failure.message, token);
+  if (json) {
+    const document = { error: { code: failure.code, message, status: failure.status } };
+    io.stderr(`${scrub(JSON.stringify(document, null, 2), token)}\n`);
+  } else {
+    io.stderr(`snicol: ${message}\n`);
+  }
+  return exitFor(failure.code);
+}
+
+function reportMany(io: RunIO, token: string | undefined, json: boolean, failures: readonly Failure[], code: FailureCode): number {
+  const first = failures[0];
+  if (!first) return exitFor(code);
+  if (failures.length === 1) return report(io, token, json, first);
+  if (json) {
+    return report(io, token, json, { code, message: failures.map((failure) => failure.message).join(" "), status: null });
+  }
+  for (const failure of failures) io.stderr(`snicol: ${scrub(failure.message, token)}\n`);
+  return exitFor(code);
+}
+
+function httpFailure(status: number, value: unknown): Failure {
+  const message = errorMessage(value);
+  const code = status === 401 || status === 403 ? "auth" : "api";
+  return { code, message: message ? `${status} ${message}` : `${status}`, status };
+}
+
 async function call(input: {
   readonly body?: unknown;
   readonly fetch: typeof fetch;
   readonly method: "GET" | "PATCH" | "POST";
   readonly token: string;
   readonly url: URL;
-}): Promise<{ readonly error: string } | { readonly status: number; readonly value: unknown }> {
+}): Promise<CallResult> {
   let response: Response;
   try {
     response = await input.fetch(input.url, {
@@ -321,9 +442,14 @@ async function call(input: {
       redirect: "manual",
     });
   } catch {
-    return { error: `could not reach ${input.url.origin}` };
+    return { kind: "error", failure: { code: "api", message: `could not reach ${input.url.origin}`, status: null } };
   }
-  if (response.status >= 300 && response.status < 400) return { error: "the content server redirected the request" };
+  if (response.status >= 300 && response.status < 400) {
+    return {
+      kind: "error",
+      failure: { code: "api", message: "the content server redirected the request", status: response.status },
+    };
+  }
   const text = await response.text();
   let value: unknown;
   if (text.length === 0) value = undefined;
@@ -335,20 +461,62 @@ async function call(input: {
       value = undefined;
     }
   }
-  return { status: response.status, value };
+  return { kind: "ok", status: response.status, value };
 }
 
-function failure(status: number, value: unknown): string {
-  const message = errorMessage(value);
-  return message ? `${status} ${message}` : `${status}`;
+async function readStdinBody(io: RunIO): Promise<LoadedBody> {
+  if (io.stdin.isTTY) return { kind: "error", failure: usage("stdin is a terminal. Pass --body <text> or --file <path>.") };
+  try {
+    const text = await io.stdin.read();
+    if (text.length === 0) return { kind: "empty" };
+    return { kind: "text", text };
+  } catch {
+    return { kind: "error", failure: usage("could not read stdin") };
+  }
+}
+
+async function loadBody(io: RunIO, command: CommandName, bodyFlag: string | undefined, fileFlag: string | undefined): Promise<LoadedBody> {
+  if (command !== "create" && command !== "update") return { kind: "absent" };
+  if (fileFlag !== undefined) {
+    if (fileFlag.length === 0 || fileFlag === "-") return { kind: "error", failure: usage("--file needs a path. Pass --body - to read stdin.") };
+    try {
+      const text = await io.readFile(fileFlag);
+      if (text.length === 0) return { kind: "empty" };
+      return { kind: "text", text };
+    } catch {
+      return { kind: "error", failure: usage(`could not read --file ${fileFlag}`) };
+    }
+  }
+  if (bodyFlag === "-") return readStdinBody(io);
+  if (bodyFlag !== undefined) {
+    if (bodyFlag.length === 0) return { kind: "empty" };
+    return { kind: "text", text: bodyFlag };
+  }
+  if (command === "create" && !io.stdin.isTTY) {
+    const piped = await readStdinBody(io);
+    if (piped.kind === "empty") return { kind: "absent" };
+    return piped;
+  }
+  return { kind: "absent" };
+}
+
+function parseFailure(error: unknown): Failure {
+  const message = error instanceof Error ? error.message : "";
+  const unknown = message.match(/^Unknown option '(--[a-z-]+)'/);
+  if (unknown) return usage(`unknown option ${unknown[1]}`);
+  const missing = message.match(/^Option '(--[a-z-]+)(?: <[^>]+>)?' argument missing/);
+  if (missing) return usage(`${missing[1]} needs a value`);
+  return usage("could not read the arguments. Run snicol --help.");
 }
 
 export async function run(io: RunIO): Promise<number> {
   let values: {
     body?: string;
     excerpt?: string;
+    file?: string;
     help?: boolean;
     id?: string;
+    json?: boolean;
     slug?: string;
     title?: string;
   };
@@ -360,8 +528,10 @@ export async function run(io: RunIO): Promise<number> {
       options: {
         body: { type: "string" },
         excerpt: { type: "string" },
+        file: { type: "string" },
         help: { type: "boolean", short: "h" },
         id: { type: "string" },
+        json: { type: "boolean" },
         slug: { type: "string" },
         title: { type: "string" },
       },
@@ -370,45 +540,69 @@ export async function run(io: RunIO): Promise<number> {
     values = parsed.values;
     positionals = parsed.positionals;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const unknown = message.match(/^Unknown option '(--[a-z-]+)'/);
-    io.stderr(unknown ? `snicol: unknown option ${unknown[1]}\n` : "snicol: could not read the arguments. Run snicol --help.\n");
-    return 1;
+    return report(io, undefined, wantsJson(io.argv), parseFailure(error));
   }
 
+  const json = values.json === true;
   const [collectionArg, commandArg, extra] = positionals;
   if (values.help) {
     const collection = collectionArg && isCollection(collectionArg) ? collectionArg : undefined;
     const command = commandArg && isCommand(commandArg) ? commandArg : undefined;
     io.stdout(helpText(collection, command));
-    return 0;
+    return exitSuccess;
   }
-  if (extra !== undefined) {
-    io.stderr("snicol: too many arguments. Run snicol --help.\n");
-    return 1;
+  if (extra !== undefined) return report(io, undefined, json, usage("too many arguments. Run snicol --help."));
+  if (!collectionArg || !isCollection(collectionArg)) return report(io, undefined, json, usage("choose a collection: blog, note, or journal."));
+  if (!commandArg || !isCommand(commandArg)) return report(io, undefined, json, usage("choose a command: create, update, list, or get."));
+
+  if (values.body !== undefined && values.file !== undefined) {
+    return report(io, undefined, json, usage("--body and --file cannot be used together"));
   }
-  if (!collectionArg || !isCollection(collectionArg)) {
-    io.stderr("snicol: choose a collection: blog, note, or journal.\n");
-    return 1;
+  if ((commandArg === "list" || commandArg === "get") && (values.body !== undefined || values.file !== undefined)) {
+    return report(io, undefined, json, usage(`${commandArg} does not take --body or --file`));
   }
-  if (!commandArg || !isCommand(commandArg)) {
-    io.stderr("snicol: choose a command: create, update, list, or get.\n");
-    return 1;
+
+  const createTitle = values.title;
+  const createSlug = values.slug;
+  let createBody = "";
+  if (commandArg === "create") {
+    if (values.id !== undefined) return report(io, undefined, json, usage("create does not take --id"));
+    const missing: string[] = [];
+    if (!createTitle) missing.push("--title");
+    if (!createSlug) missing.push("--slug");
+    if (collectionArg === "blog" && !values.excerpt) missing.push("--excerpt");
+    if (missing.length > 0) return report(io, undefined, json, usage(`${collectionArg} create needs ${missing.join(", ")}`));
+    const loaded = await loadBody(io, commandArg, values.body, values.file);
+    if (loaded.kind === "error") return report(io, undefined, json, loaded.failure);
+    if (loaded.kind === "empty") return report(io, undefined, json, usage("the body is empty"));
+    if (loaded.kind === "absent") return report(io, undefined, json, usage(`${collectionArg} create needs --body`));
+    createBody = loaded.text;
+  }
+
+  const id = values.id?.trim();
+  let updateBody: LoadedBody = { kind: "absent" };
+  if (commandArg === "get" || commandArg === "update") {
+    if (id !== undefined && !/^[1-9][0-9]*$/.test(id)) return report(io, undefined, json, usage("--id must be a positive integer"));
+    if (!id && !values.slug) return report(io, undefined, json, usage(`${collectionArg} ${commandArg} needs --id or --slug`));
+    if (commandArg === "update") {
+      updateBody = await loadBody(io, commandArg, values.body, values.file);
+      if (updateBody.kind === "error") return report(io, undefined, json, updateBody.failure);
+      if (updateBody.kind === "empty") return report(io, undefined, json, usage("the body is empty"));
+    }
   }
 
   const token = io.env.SNICOL_CONTENT_TOKEN?.trim();
   const urlValue = io.env.SNICOL_CONTENT_URL?.trim();
-  const problems: string[] = [];
-  if (!urlValue) problems.push("SNICOL_CONTENT_URL is not set.");
-  if (!token) problems.push("SNICOL_CONTENT_TOKEN is not set.");
+  const problems: Failure[] = [];
+  if (!urlValue) problems.push(usage("SNICOL_CONTENT_URL is not set."));
+  if (!token) problems.push({ code: "auth", message: "SNICOL_CONTENT_TOKEN is not set.", status: null });
   const base = urlValue ? contentBase(urlValue) : undefined;
-  if (base && "error" in base) problems.push(base.error);
+  if (base && "error" in base) problems.push(usage(base.error));
   if (problems.length > 0 || !token || !base || "error" in base) {
-    for (const problem of problems) io.stderr(`snicol: ${scrub(problem, token)}\n`);
-    return 1;
+    const code = problems.some((problem) => problem.code === "auth") ? "auth" : "usage";
+    return reportMany(io, token, json, problems, code);
   }
 
-  const write = (text: string) => io.stderr(`snicol: ${scrub(text, token)}\n`);
   const slugName = collectionSlug(collectionArg);
   const query: Record<string, string> = { depth: "0" };
   if (collectionArg === "blog") query.draft = "false";
@@ -417,82 +611,42 @@ export async function run(io: RunIO): Promise<number> {
   if (commandArg === "list") {
     root.searchParams.set("limit", "100");
     const result = await call({ fetch: io.fetch, method: "GET", token, url: root });
-    if ("error" in result) {
-      write(result.error);
-      return 1;
-    }
-    if (result.status !== 200) {
-      write(failure(result.status, result.value));
-      return 1;
-    }
+    if (result.kind === "error") return report(io, token, json, result.failure);
+    if (result.status !== 200) return report(io, token, json, httpFailure(result.status, result.value));
     const docs = typeof result.value === "object" && result.value !== null && "docs" in result.value ? result.value.docs : undefined;
-    if (!Array.isArray(docs)) {
-      write("the list response was not a list");
-      return 1;
-    }
+    if (!Array.isArray(docs)) return report(io, token, json, { code: "internal", message: "the list response was not a list", status: result.status });
     const views: DocumentView[] = [];
     for (const doc of docs) {
       const view = documentView(doc);
       if (!view) {
-        write("the list response included a result without an id, title, and slug");
-        return 1;
+        return report(io, token, json, {
+          code: "internal",
+          message: "the list response included a result without an id, title, and slug",
+          status: result.status,
+        });
       }
       views.push(view);
     }
     printJson(io, views, token);
-    return 0;
+    return exitSuccess;
   }
 
   if (commandArg === "create") {
-    if (values.id !== undefined) {
-      write("create does not take --id");
-      return 1;
-    }
-    const title = values.title;
-    const slug = values.slug;
-    const body = values.body;
-    const missing: string[] = [];
-    if (!title) missing.push("--title");
-    if (!slug) missing.push("--slug");
-    if (collectionArg === "blog" && !values.excerpt) missing.push("--excerpt");
-    if (!body) missing.push("--body");
-    if (!title || !slug || !body || missing.length > 0) {
-      write(`${collectionArg} create needs ${missing.join(", ")}`);
-      return 1;
-    }
+    if (!createTitle || !createSlug) return report(io, token, json, { code: "internal", message: "create lost its required flags", status: null });
     const data: Record<string, unknown> = {
-      content: lexicalFromText(body),
-      slug,
-      title,
+      content: lexicalFromText(createBody),
+      slug: createSlug,
+      title: createTitle,
     };
     if (values.excerpt) data.excerpt = values.excerpt;
     if (collectionArg === "blog") data._status = "published";
     const result = await call({ body: data, fetch: io.fetch, method: "POST", token, url: root });
-    if ("error" in result) {
-      write(result.error);
-      return 1;
-    }
-    if (result.status !== 200 && result.status !== 201) {
-      write(failure(result.status, result.value));
-      return 1;
-    }
+    if (result.kind === "error") return report(io, token, json, result.failure);
+    if (result.status !== 200 && result.status !== 201) return report(io, token, json, httpFailure(result.status, result.value));
     const view = documentView(docOf(result.value));
-    if (!view) {
-      write("the create response was missing an id, title, and slug");
-      return 1;
-    }
+    if (!view) return report(io, token, json, { code: "internal", message: "the create response was missing an id, title, and slug", status: result.status });
     printJson(io, view, token);
-    return 0;
-  }
-
-  const id = values.id?.trim();
-  if (id !== undefined && !/^[1-9][0-9]*$/.test(id)) {
-    write("--id must be a positive integer");
-    return 1;
-  }
-  if (!id && !values.slug) {
-    write(`${collectionArg} ${commandArg} needs --id or --slug`);
-    return 1;
+    return exitSuccess;
   }
 
   const located = await locate({
@@ -504,10 +658,7 @@ export async function run(io: RunIO): Promise<number> {
     slugName,
     token,
   });
-  if ("error" in located) {
-    write(located.error);
-    return 1;
-  }
+  if ("code" in located) return report(io, token, json, located);
 
   if (commandArg === "get") {
     const result = await call({
@@ -516,31 +667,21 @@ export async function run(io: RunIO): Promise<number> {
       token,
       url: endpoint(base, `/cms/api/${slugName}/${located.id}`, query),
     });
-    if ("error" in result) {
-      write(result.error);
-      return 1;
-    }
-    if (result.status !== 200) {
-      write(failure(result.status, result.value));
-      return 1;
-    }
+    if (result.kind === "error") return report(io, token, json, result.failure);
+    if (result.status !== 200) return report(io, token, json, httpFailure(result.status, result.value));
     const view = documentView(docOf(result.value));
-    if (!view) {
-      write("the get response was missing an id, title, and slug");
-      return 1;
-    }
+    if (!view) return report(io, token, json, { code: "internal", message: "the get response was missing an id, title, and slug", status: result.status });
     printJson(io, view, token);
-    return 0;
+    return exitSuccess;
   }
 
   const data: Record<string, unknown> = {};
   if (values.title) data.title = values.title;
   if (values.slug && id) data.slug = values.slug;
   if (values.excerpt) data.excerpt = values.excerpt;
-  if (values.body) data.content = lexicalFromText(values.body);
+  if (updateBody.kind === "text") data.content = lexicalFromText(updateBody.text);
   if (Object.keys(data).length === 0) {
-    write(`${collectionArg} update needs --title, --slug, --excerpt, or --body`);
-    return 1;
+    return report(io, token, json, usage(`${collectionArg} update needs --title, --slug, --excerpt, or --body`));
   }
   const result = await call({
     body: data,
@@ -549,21 +690,12 @@ export async function run(io: RunIO): Promise<number> {
     token,
     url: endpoint(base, `/cms/api/${slugName}/${located.id}`, query),
   });
-  if ("error" in result) {
-    write(result.error);
-    return 1;
-  }
-  if (result.status !== 200) {
-    write(failure(result.status, result.value));
-    return 1;
-  }
+  if (result.kind === "error") return report(io, token, json, result.failure);
+  if (result.status !== 200) return report(io, token, json, httpFailure(result.status, result.value));
   const view = documentView(docOf(result.value));
-  if (!view) {
-    write("the update response was missing an id, title, and slug");
-    return 1;
-  }
+  if (!view) return report(io, token, json, { code: "internal", message: "the update response was missing an id, title, and slug", status: result.status });
   printJson(io, view, token);
-  return 0;
+  return exitSuccess;
 }
 
 async function locate(input: {
@@ -574,17 +706,17 @@ async function locate(input: {
   readonly slug: string | undefined;
   readonly slugName: "journal" | "notes" | "posts";
   readonly token: string;
-}): Promise<{ readonly error: string } | { readonly id: string }> {
+}): Promise<Failure | { readonly id: string }> {
   if (input.id) return { id: input.id };
   const url = endpoint(input.base, `/cms/api/${input.slugName}`, { ...input.query, limit: "2" });
   url.searchParams.set("where[slug][equals]", input.slug ?? "");
   const result = await call({ fetch: input.fetch, method: "GET", token: input.token, url });
-  if ("error" in result) return result;
-  if (result.status !== 200) return { error: failure(result.status, result.value) };
+  if (result.kind === "error") return result.failure;
+  if (result.status !== 200) return httpFailure(result.status, result.value);
   const docs = typeof result.value === "object" && result.value !== null && "docs" in result.value ? result.value.docs : undefined;
-  if (!Array.isArray(docs) || docs.length === 0) return { error: "nothing matched that slug" };
-  if (docs.length > 1) return { error: "more than one result matched that slug" };
+  if (!Array.isArray(docs) || docs.length === 0) return usage("nothing matched that slug");
+  if (docs.length > 1) return usage("more than one result matched that slug");
   const view = documentView(docs[0]);
-  if (!view) return { error: "the matched result had no id" };
+  if (!view) return { code: "internal", message: "the matched result had no id", status: result.status };
   return { id: String(view.id) };
 }

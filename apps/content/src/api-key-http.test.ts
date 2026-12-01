@@ -312,7 +312,7 @@ test("agent keys hash, scope, journal create, and revocation", async () => {
       ["journal", "update", "--slug", journalSlug, "--title", "Nope"],
     ]) {
       const refused = await snicol(args, token);
-      assert.equal(refused.status, 1, refused.stderr);
+      assert.equal(refused.status, 3, refused.stderr);
       assert.match(refused.stderr, /403/);
     }
     const journalRead = await fetch(`${baseUrl}/cms/api/journal`, { headers: { authorization: `Bearer ${token}` } });
@@ -338,7 +338,7 @@ test("agent keys hash, scope, journal create, and revocation", async () => {
     assert.equal(stuck.revoked, true);
 
     const revokedCall = await snicol(["blog", "list"], token);
-    assert.equal(revokedCall.status, 1, revokedCall.stderr);
+    assert.equal(revokedCall.status, 3, revokedCall.stderr);
     assert.match(revokedCall.stderr, /401/);
     const revokedHttp = await fetch(`${baseUrl}/cms/api/posts`, { headers: { authorization: `Bearer ${token}` } });
     assert.equal(revokedHttp.status, 401);

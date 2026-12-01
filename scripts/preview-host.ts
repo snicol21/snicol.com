@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export type RelatedProject = {
   readonly project?: {
     readonly name?: string;
@@ -7,6 +9,13 @@ export type RelatedProject = {
     readonly customEnvironment?: string;
   };
 };
+
+/** Public login. Used only when a preview cannot name the proxy branch host. */
+const closedLoginOrigin = "https://snicol.com";
+
+const proxyProjectName = "snicol-com-proxy";
+const homeProjectName = "snicol-com-home";
+const contentProjectName = "snicol-com-content";
 
 const platformHostPattern = /^snicol-com-[a-z0-9-]+\.vercel\.app$/;
 
@@ -49,23 +58,77 @@ export function relatedPreviewHost(raw: string | undefined, projectName: string)
   return undefined;
 }
 
+function slugifyBranch(branch: string): string {
+  return branch
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Vercel's git branch hostname. The hash is sha256(`git-${branch}${project}`),
+ * and the label is shortened to 63 characters. `relatedProjects` is copied when
+ * the deployment is created, so a sibling branch URL is often still empty.
+ */
+export function branchPreviewLabel(projectName: string, branch: string, teamSlug: string): string | undefined {
+  if (!/^[a-z0-9-]+$/.test(projectName) || !/^[a-z0-9-]+$/.test(teamSlug)) return undefined;
+  const slug = slugifyBranch(branch);
+  if (!slug) return undefined;
+  const deploymentName = `${projectName}-git-${slug}-${teamSlug}`;
+  if (deploymentName.length <= 63) return deploymentName;
+  const hash = createHash("sha256").update(`git-${branch}${projectName}`).digest("hex").slice(0, 6);
+  const suffix = `${hash}-${teamSlug}`;
+  const truncated = deploymentName.slice(0, 62 - suffix.length).replace(/-+$/, "");
+  if (!truncated) return undefined;
+  const label = `${truncated}-${suffix}`;
+  if (label.length > 63) return undefined;
+  return label;
+}
+
+/** Team slug from this deployment's unique `project-hash-team.vercel.app` URL. */
+export function teamSlugFromDeploymentUrl(projectName: string | undefined, vercelUrl: string | undefined): string | undefined {
+  if (!projectName || !/^[a-z0-9-]+$/.test(projectName)) return undefined;
+  const host = platformHost(vercelUrl);
+  if (!host) return undefined;
+  const label = host.slice(0, -".vercel.app".length);
+  const marker = `${projectName}-`;
+  if (!label.startsWith(marker)) return undefined;
+  const match = /^[a-z0-9]{9}-([a-z0-9-]+)$/.exec(label.slice(marker.length));
+  const team = match?.[1];
+  if (!team || team.startsWith("-") || team.endsWith("-")) return undefined;
+  return team;
+}
+
+export function derivedPreviewHost(env: NodeJS.ProcessEnv, projectName: string): string | undefined {
+  const branch = env.VERCEL_GIT_COMMIT_REF?.trim();
+  const team = teamSlugFromDeploymentUrl(env.VERCEL_PROJECT_NAME, env.VERCEL_URL);
+  if (!branch || !team) return undefined;
+  const label = branchPreviewLabel(projectName, branch, team);
+  if (!label) return undefined;
+  return branchAliasHost(`${label}.vercel.app`);
+}
+
+function previewHost(env: NodeJS.ProcessEnv, projectName: string): string | undefined {
+  return derivedPreviewHost(env, projectName) ?? relatedPreviewHost(env.VERCEL_RELATED_PROJECTS, projectName);
+}
+
 export function proxyPreviewOrigin(env: NodeJS.ProcessEnv): string | undefined {
   if (env.VERCEL_ENV !== "preview") return undefined;
-  const host = relatedPreviewHost(env.VERCEL_RELATED_PROJECTS, "snicol-com-proxy");
+  const host = previewHost(env, proxyProjectName);
   if (!host) return undefined;
   return `https://${host}`;
 }
 
 export function absolutePreviewLogin(location: string, env: NodeJS.ProcessEnv | undefined): string {
   if (!location.startsWith("/login")) return location;
-  const origin = env ? proxyPreviewOrigin(env) : undefined;
-  if (!origin) return location;
-  return `${origin}${location}`;
+  if (!env || env.VERCEL_ENV !== "preview") return location;
+  return `${proxyPreviewOrigin(env) ?? closedLoginOrigin}${location}`;
 }
 
 export function previewServerActionOrigins(env: NodeJS.ProcessEnv): readonly string[] | undefined {
   if (env.VERCEL_ENV !== "preview") return undefined;
-  const host = relatedPreviewHost(env.VERCEL_RELATED_PROJECTS, "snicol-com-proxy");
+  const host = previewHost(env, proxyProjectName);
   if (!host) return undefined;
   return [host];
 }
@@ -94,6 +157,9 @@ export function previewRoutingDecision(input: {
   readonly branchHost: string | undefined;
   readonly pathname: string;
   readonly search: string;
+  readonly gitCommitRef?: string | undefined;
+  readonly projectName?: string | undefined;
+  readonly deploymentUrl?: string | undefined;
 }): PreviewRoutingDecision {
   if (input.vercelEnv !== "preview") return { kind: "next" };
   if (!safePath(input.pathname)) return { kind: "next" };
@@ -105,8 +171,17 @@ export function previewRoutingDecision(input: {
   }
 
   if (isPassthrough(input.pathname)) return { kind: "next" };
-  const projectName = isContentPath(input.pathname) ? "snicol-com-content" : "snicol-com-home";
-  const host = relatedPreviewHost(input.relatedProjects, projectName);
+  const projectName = isContentPath(input.pathname) ? contentProjectName : homeProjectName;
+  const derived = input.gitCommitRef
+    ? branchPreviewLabel(
+        projectName,
+        input.gitCommitRef,
+        teamSlugFromDeploymentUrl(input.projectName, input.deploymentUrl) ?? "",
+      )
+    : undefined;
+  const host =
+    (derived ? branchAliasHost(`${derived}.vercel.app`) : undefined) ??
+    relatedPreviewHost(input.relatedProjects, projectName);
   if (!host || host === input.requestHost) return { kind: "next" };
   return { kind: "rewrite", destination: `https://${host}${input.pathname}${input.search}` };
 }
@@ -121,6 +196,9 @@ export function previewRoutingResponse(request: Request, env: NodeJS.ProcessEnv)
     branchHost: env.VERCEL_BRANCH_URL,
     pathname: url.pathname,
     search: url.search,
+    gitCommitRef: env.VERCEL_GIT_COMMIT_REF,
+    projectName: env.VERCEL_PROJECT_NAME,
+    deploymentUrl: env.VERCEL_URL,
   });
   if (decision.kind === "redirect") return Response.redirect(decision.location, 307);
   if (decision.kind === "rewrite") {

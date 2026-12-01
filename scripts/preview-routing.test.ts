@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { owner, routes } from "./routes.mjs";
 import {
   absolutePreviewLogin,
+  branchPreviewLabel,
   previewRoutingDecision,
   previewRoutingResponse,
   previewServerActionOrigins,
@@ -101,6 +102,67 @@ test("a preview deployment URL redirects to the branch alias before sign-in", ()
     kind: "rewrite",
     destination: `https://${home}/login`,
   });
+});
+
+const team = "spencer-nicols-projects";
+const knownAliases = [
+  ["snicol-com-proxy", "cursor/team-efficiency-docs-f586", "snicol-com-proxy-git-cursor-team-588554-spencer-nicols-projects"],
+  ["snicol-com-content", "cursor/team-efficiency-docs-f586", "snicol-com-content-git-cursor-te-2074de-spencer-nicols-projects"],
+  ["snicol-com-home", "cursor/team-efficiency-docs-f586", "snicol-com-home-git-cursor-team-7b4637-spencer-nicols-projects"],
+  ["snicol-com-portfolio", "cursor/team-efficiency-docs-f586", "snicol-com-portfolio-git-cursor-058b6e-spencer-nicols-projects"],
+  ["snicol-com-design", "cursor/team-efficiency-docs-f586", "snicol-com-design-git-cursor-tea-1777fb-spencer-nicols-projects"],
+  ["snicol-com-proxy", "cursor/preview-cms-signin-6c56", "snicol-com-proxy-git-cursor-prev-ce6fa2-spencer-nicols-projects"],
+  ["snicol-com-content", "cursor/preview-cms-signin-6c56", "snicol-com-content-git-cursor-pr-df34d2-spencer-nicols-projects"],
+  ["snicol-com-proxy", "main", "snicol-com-proxy-git-main-spencer-nicols-projects"],
+] as const;
+
+test("branch hosts match the aliases Vercel already issued", () => {
+  for (const [project, branch, label] of knownAliases) {
+    assert.equal(branchPreviewLabel(project, branch, team), label, `${project} ${branch}`);
+  }
+});
+
+test("a missing relatedProjects snapshot still names the proxy branch host", () => {
+  const branch = "cursor/preview-cms-signin-6c56";
+  const proxyHost = "snicol-com-proxy-git-cursor-prev-ce6fa2-spencer-nicols-projects.vercel.app";
+  const contentHost = "snicol-com-content-git-cursor-pr-df34d2-spencer-nicols-projects.vercel.app";
+  const homeHost = "snicol-com-home-git-cursor-previ-9aeb3d-spencer-nicols-projects.vercel.app";
+  const env = {
+    VERCEL_ENV: "preview",
+    VERCEL_GIT_COMMIT_REF: branch,
+    VERCEL_PROJECT_NAME: "snicol-com-content",
+    VERCEL_URL: "snicol-com-content-69mntxuef-spencer-nicols-projects.vercel.app",
+  };
+  assert.equal(proxyPreviewOrigin(env), `https://${proxyHost}`);
+  assert.equal(absolutePreviewLogin("/login?next=%2Fcms", env), `https://${proxyHost}/login?next=%2Fcms`);
+  assert.equal(
+    absolutePreviewLogin("/login?next=%2Fcms%2Fcollections%2Fposts", env),
+    `https://${proxyHost}/login?next=%2Fcms%2Fcollections%2Fposts`,
+  );
+  assert.deepEqual(previewServerActionOrigins(env), [proxyHost]);
+  assert.equal(
+    absolutePreviewLogin("/login?next=%2Fcms", { VERCEL_ENV: "preview" }),
+    "https://snicol.com/login?next=%2Fcms",
+  );
+  assert.equal(previewServerActionOrigins({ VERCEL_ENV: "preview" }), undefined);
+  assert.deepEqual(
+    decide("/cms", {
+      relatedProjects: undefined,
+      gitCommitRef: branch,
+      projectName: "snicol-com-proxy",
+      deploymentUrl: "snicol-com-proxy-ki59ym0e4-spencer-nicols-projects.vercel.app",
+    }),
+    { kind: "rewrite", destination: `https://${contentHost}/cms` },
+  );
+  assert.deepEqual(
+    decide("/login", {
+      relatedProjects: undefined,
+      gitCommitRef: branch,
+      projectName: "snicol-com-proxy",
+      deploymentUrl: "snicol-com-proxy-ki59ym0e4-spencer-nicols-projects.vercel.app",
+    }),
+    { kind: "rewrite", destination: `https://${homeHost}/login` },
+  );
 });
 
 test("unsafe hosts and missing related projects do not rewrite", () => {

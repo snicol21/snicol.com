@@ -56,4 +56,29 @@ test("cms api stays open to the access rules and the admin redirects when signed
     kind: "redirect",
     location: "/login?next=%2Fcms",
   });
+
+  const derivedEnv = {
+    ...env,
+    VERCEL_ENV: "preview",
+    VERCEL_RELATED_PROJECTS: "",
+    VERCEL_GIT_COMMIT_REF: "cursor/preview-cms-signin-6c56",
+    VERCEL_PROJECT_NAME: "snicol-com-content",
+    VERCEL_URL: "snicol-com-content-69mntxuef-spencer-nicols-projects.vercel.app",
+  };
+  const proxyBranch = "https://snicol-com-proxy-git-cursor-prev-ce6fa2-spencer-nicols-projects.vercel.app";
+  assert.deepEqual(contentRequestDecision({ pathname: "/cms", token: undefined, nowMs, env: derivedEnv }), {
+    kind: "redirect",
+    location: `${proxyBranch}/login?next=%2Fcms`,
+  });
+  assert.deepEqual(
+    contentRequestDecision({ pathname: "/cms/collections/posts", token: undefined, nowMs, env: derivedEnv }),
+    {
+      kind: "redirect",
+      location: `${proxyBranch}/login?next=%2Fcms%2Fcollections%2Fposts`,
+    },
+  );
+  assert.deepEqual(
+    contentRequestDecision({ pathname: "/cms", token: undefined, nowMs, env: { ...env, VERCEL_ENV: "preview", VERCEL_RELATED_PROJECTS: "" } }),
+    { kind: "redirect", location: "https://snicol.com/login?next=%2Fcms" },
+  );
 });

@@ -82,8 +82,10 @@ test("help is available on every command and does not need env", async () => {
   assert.match(root.stdout, / {2}2 {2}Usage error\./);
   assert.match(root.stdout, / {2}3 {2}Auth error\./);
   assert.match(root.stdout, / {2}4 {2}API error\./);
-  assert.match(root.stdout, /snicol does not prompt, including when stdin is not a terminal\./);
-  assert.match(root.stdout, /--body and --file together is a usage error/);
+  assert.match(root.stdout, /snicol never prompts\. A missing flag is a usage error, exit 2\./);
+  assert.match(root.stdout, /Create, update, and get print the record\. List prints an array of at most 100 records\./);
+  assert.match(root.stdout, /Passing --body and --file together is a usage error\./);
+  assert.match(root.stdout, /Pass --body - to read stdin on update\./);
   for (const collection of collections) {
     for (const command of commands) {
       const io = await invoke({ argv: [collection, command, "--help"] });
@@ -98,7 +100,9 @@ test("help is available on every command and does not need env", async () => {
       if (command === "create" || command === "update") {
         assert.match(io.stdout, /--file <path>/);
         assert.match(io.stdout, /--body -/);
+        assert.match(io.stdout, /Passing --body and --file together is a usage error\./);
       }
+      if (command === "update") assert.doesNotMatch(io.stdout, /Pass --body - to read stdin\./);
       if (command === "create") assert.doesNotMatch(io.stdout, /--id/);
       if (collection === "blog" && command === "update") {
         assert.match(io.stdout, /--id <id>/);

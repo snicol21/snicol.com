@@ -60,7 +60,7 @@ snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."
 
 `--file <path>` reads the body from that file. Piped stdin is ignored.
 
-`--body` and `--file` together is a usage error. snicol reads neither source.
+Passing `--body` and `--file` together is a usage error. snicol reads neither source.
 
 On create, stdin is the body when `--body` and `--file` are omitted and stdin is not a terminal.
 
@@ -75,7 +75,7 @@ snicol note create --title "Pins" --slug pins --file pins.txt
 
 Pass `--json` to print one JSON document.
 
-Create and update print the record. List prints an array of at most 100 records. A record has `id`, `title`, `slug`, `excerpt`, and `body`.
+Create, update, and get print the record. List prints an array of at most 100 records. A record has `id`, `title`, `slug`, `excerpt`, and `body`.
 
 Success prints that document with or without `--json`. Stdout has no other text.
 
@@ -101,7 +101,7 @@ Journal list, get, and update return 403. A journal key can create an entry. It 
 
 ## For agents
 
-snicol does not prompt. When stdin is not a terminal, a missing flag is exit 2.
+snicol never prompts. A missing flag is a usage error, exit 2.
 
 Pass `--json`. Branch on the exit code. Read the record or the error document. Do not scrape the `snicol:` line.
 

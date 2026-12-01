@@ -203,16 +203,16 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "list prints at most 100 results.",
       "",
       "For agents",
-      "  snicol does not prompt, including when stdin is not a terminal.",
+      "  snicol never prompts. A missing flag is a usage error, exit 2.",
       "  Pass every required flag. A missing flag is a usage error.",
       "  --body <text> sets the body. Piped stdin is ignored.",
       "  --body - reads stdin. A terminal stdin is a usage error.",
       "  --file <path> reads the file. Piped stdin is ignored.",
-      "  --body and --file together is a usage error. snicol reads neither source.",
+      "  Passing --body and --file together is a usage error. snicol reads neither source.",
       "  Create reads stdin when --body and --file are omitted and stdin is not a terminal.",
       "  Pass --body - to read stdin on update.",
       "  Success prints one JSON document on stdout with or without --json.",
-      "  Create and update print the record. List prints the array.",
+      "  Create, update, and get print the record. List prints an array of at most 100 records.",
       "  With --json, an error is one JSON document on stderr and stdout is empty.",
       '  The error shape is {"error":{"code","message","status"}}.',
       "  code is usage, auth, api, or internal. status is an HTTP status, or null.",
@@ -251,7 +251,7 @@ const bodyLines = [
   "--body <text> sets the body. Piped stdin is ignored.",
   "--body - reads stdin. A terminal stdin is a usage error.",
   "--file <path> reads the file. Piped stdin is ignored.",
-  "--body and --file together is a usage error.",
+  "Passing --body and --file together is a usage error.",
 ];
 
 function commandUsage(collection: CollectionName, command: CommandName): {
@@ -307,7 +307,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
           collection === "journal"
             ? journalNote()
             : "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.",
-        body: [...bodyLines, "Pass --body - to read stdin."],
+        body: bodyLines,
         example: collection === "journal" ? undefined : examples[collection].update,
       };
     case "list":

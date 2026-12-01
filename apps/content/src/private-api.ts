@@ -11,11 +11,14 @@ export function marksPrivateApi(input: {
 }): boolean {
   const [root, second] = input.slug ?? [];
   if (root !== undefined && privateRoots.has(root)) return true;
-  if (root === "media" && second === "file") {
+  if (root !== "media") return false;
+  if (second === "file") {
     if (input.status === 401 || input.status === 403) return true;
     return (input.cookie ?? "").includes(`${sessionCookieName}=`);
   }
-  return false;
+  const isCollection = second === undefined;
+  const isDocument = second !== undefined && input.slug?.length === 2;
+  return (isCollection || isDocument) && (input.status === 401 || input.status === 403);
 }
 
 export function privateDenied(): Response {

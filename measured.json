@@ -72,6 +72,20 @@
       "robots": "noindex"
     },
     {
+      "path": "/cms/api/media",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/media/1",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
       "path": "/cms/api/media/file/fixture-published-cover.png",
       "status": 200,
       "location": null,

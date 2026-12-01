@@ -235,10 +235,16 @@ test("payload internals are only these attribute selectors", () => {
     "doc-header",
     "doc-header__after-header",
     "doc-header__title",
+    "document-fields",
+    "document-fields__edit",
+    "document-fields__sidebar-fields",
     "drawer__content",
     "drawer__content-children",
     "drawer__header__close",
+    "field-description",
+    "field-description--margin-bottom",
     "field-label",
+    "field-type",
     "fixed-toolbar",
     "inline-toolbar-popup",
     "inline-toolbar-popup__group",
@@ -256,6 +262,7 @@ test("payload internals are only these attribute selectors", () => {
     "payload__modal-container",
     "per-page",
     "popup__content",
+    "render-fields",
     "rs__control",
     "search-bar",
     "search-filter__input",
@@ -269,6 +276,7 @@ test("payload internals are only these attribute selectors", () => {
     "toolbar-popup__button",
     "toolbar-popup__dropdown",
     "toolbar-popup__dropdown-items",
+    "where-builder",
   ];
   assert.deepEqual(used, allowed);
 });

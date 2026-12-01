@@ -433,3 +433,26 @@ test("list controls can grow and phone rows stack from the selection cell", () =
   assert.doesNotMatch(css, /:nth-child\(/);
   assert.doesNotMatch(css, /:nth-of-type\(/);
 });
+
+test("a section divider has space-8 above the line and space-8 below it", () => {
+  assert.match(
+    css,
+    /\.snicol-cms-shell \[class~="render-fields"\] > \[class~="field-type"\]:has\(\+ \.snicol-cms-api-key-revoke-field\),\s*\.snicol-cms-shell \[class~="render-fields"\] > \[class~="field-type"\]:has\(\+ \.snicol-cms-api-key-pending\),\s*\.snicol-cms-shell \[class~="render-fields"\] > \[class~="field-type"\]:has\(\+ \.snicol-cms-api-key-shown\) \{\s*margin-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \[class~="render-fields"\] > \.snicol-cms-api-key-revoke-field,\s*\.snicol-cms-shell \[class~="render-fields"\] > \.snicol-cms-api-key-shown,\s*\.snicol-cms-shell \[class~="render-fields"\] > \.snicol-cms-api-key-pending \{\s*border-top:\s*1px solid var\(--border\);\s*padding-top:\s*var\(--snicol-space-8\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 1024px\) \{\s*\.snicol-cms-shell \[class~="document-fields__sidebar-fields"\] \{\s*margin-top:\s*var\(--snicol-space-8\);\s*border-top:\s*1px solid var\(--border\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-api-key-revoke-field \{\s*display:\s*grid;\s*gap:\s*var\(--snicol-space-2\);\s*max-width:\s*100%;\s*margin-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 375px\) \{\s*\.snicol-cms-shell \.snicol-cms-api-key-revoke-field,\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*scroll-margin-bottom:\s*7rem;\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*margin-bottom:\s*7rem;\s*\}/,
+  );
+});

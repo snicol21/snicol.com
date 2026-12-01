@@ -19,6 +19,7 @@ export const siteRoutes = [
 /** Root-absolute paths. Plain anchors keep Next basePath from prefixing them. */
 export const siteMenuRoutes = [
   ...siteRoutes,
+  { id: "cli", label: "CLI", path: "/cli" },
   { id: "about", label: "About", path: "/about" },
   { id: "now", label: "Now", path: "/now" },
   { id: "resume", label: "Resume", path: "/resume" },
@@ -122,6 +123,7 @@ const publicMenuGroups = [
     items: [
       { kind: "section", id: "work", label: "Portfolio", path: "/portfolio" },
       { kind: "section", id: "design", label: "Design", path: "/design" },
+      { kind: "page", audience: "public", id: "cli", label: "CLI", path: "/cli" },
     ],
   },
   {
@@ -245,6 +247,7 @@ export type PageHeaderPath =
   | "/journal"
   | "/portfolio"
   | "/design"
+  | "/cli"
   | "/about"
   | "/now"
   | "/resume"
@@ -263,6 +266,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
       return "Writing";
     case "/portfolio":
     case "/design":
+    case "/cli":
       return "Work";
     case "/about":
     case "/now":

@@ -105,6 +105,13 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         await page.locator("#field-scopes").click();
         await page.getByRole("option", { name: "blog", exact: true }).click();
         await page.locator("#action-save").click();
+        await page.waitForURL(
+          (url) => {
+            const id = url.pathname.match(/^\/cms\/collections\/api-keys\/([^/]+)\/?$/)?.[1];
+            return id !== undefined && id !== "create";
+          },
+          { waitUntil: "networkidle" },
+        );
         const key = page.locator("[data-snicol-api-key]");
         await key.waitFor();
         const value = await key.innerText();
@@ -112,7 +119,6 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         assert.equal(value.length > "sk_live_".length, true);
         const copy = page.locator("button.snicol-cms-api-key-copy");
         await copy.waitFor();
-        await page.waitForTimeout(400);
         await copy.scrollIntoViewIfNeeded();
         const copyInfo = await copy.evaluate((node) => {
           const style = getComputedStyle(node);

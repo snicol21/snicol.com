@@ -50,6 +50,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
       { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "blog", label: "Blog", path: "/blog" },
       { id: "design", label: "Design", path: "/design" },
+      { id: "cli", label: "CLI", path: "/cli" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },
       { id: "resume", label: "Resume", path: "/resume" },
@@ -70,13 +71,13 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     }));
   assert.deepEqual(labels(false), [
     { label: "Writing", items: ["Blog"] },
-    { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
     { label: "Writing", items: ["Blog", "Notes", "Journal"] },
-    { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Admin", "Sign out"] },
     { label: "CMS", items: ["CMS"] },
@@ -112,11 +113,11 @@ test("section links follow the active section, and page links follow the pathnam
 test("the page header label is the route group and it is not the page name", () => {
   assert.equal(pageHeaderLabel("/"), "Spencer Nicol");
   for (const path of ["/blog", "/notes", "/journal"]) assert.equal(pageHeaderLabel(path), "Writing");
-  for (const path of ["/portfolio", "/design"]) assert.equal(pageHeaderLabel(path), "Work");
+  for (const path of ["/portfolio", "/design", "/cli"]) assert.equal(pageHeaderLabel(path), "Work");
   for (const path of ["/about", "/now", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
   for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
   assert.equal(pageHeaderLabel("/cms"), "CMS");
-  assert.notEqual(pageHeaderLabel("/blog"), "Blog");
+  assert.notEqual(pageHeaderLabel("/cli"), "CLI");
   assert.notEqual(pageHeaderLabel("/admin"), "Admin");
 });
 

@@ -2,7 +2,7 @@ import { CardDescription, CardTitle } from "@snicol/ui/components/ui/card";
 import { visibleSiteMenuGroups, type PageHeaderPath, type SiteMenuItem } from "@snicol/ui/site-routes";
 import { Image } from "@/components/site-image";
 
-type DirectoryPath = Exclude<PageHeaderPath, "/">;
+type DirectoryPath = Exclude<PageHeaderPath, "/" | "/cli">;
 
 type DirectoryLinkItem = Exclude<SiteMenuItem, { readonly kind: "sign-out" }>;
 
@@ -119,7 +119,7 @@ function DirectoryCard({ item, section }: DirectoryEntry) {
 export function HomeDirectory({ signedIn }: { readonly signedIn: boolean }) {
   const entries = visibleSiteMenuGroups(signedIn).flatMap((group) =>
     group.items.flatMap((item) => {
-      if (!isDirectoryLink(item)) return [];
+      if (!isDirectoryLink(item) || !isDirectoryPath(item.path)) return [];
       return [{ item, section: directorySection(group) }];
     }),
   );

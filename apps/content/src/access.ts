@@ -1,4 +1,5 @@
 import type { Payload } from "payload";
+import type { ApiKeyScope } from "./api-key";
 import { publishedMediaIds } from "./published-media";
 
 export const contentRoles = ["admin", "editor", "viewer"] as const;
@@ -28,6 +29,11 @@ export function isApiKeyPrincipal(user: unknown): user is ApiKeyPrincipal {
   return user.kind === "api-key";
 }
 
+export function apiKeyAllows(user: unknown, scope: ApiKeyScope): boolean {
+  if (!isApiKeyPrincipal(user) || !("scopes" in user) || !Array.isArray(user.scopes)) return false;
+  return user.scopes.some((item) => item === scope);
+}
+
 export type AccessPrincipal = { readonly kind: "admin" } | { readonly kind: "api-key" } | { readonly kind: "none" };
 
 /** An API key wins over any roles on the same object, so a key cannot become an admin by carrying a role. */
@@ -37,16 +43,22 @@ export function accessPrincipal(user: unknown): AccessPrincipal {
   return { kind: "none" };
 }
 
-export function notesAccess(user: unknown): boolean {
+export function notesReadAccess(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "note");
   return accessPrincipal(user).kind === "admin";
+}
+
+export function notesDeleteAccess(user: unknown): boolean {
+  return !isApiKeyPrincipal(user) && accessPrincipal(user).kind === "admin";
 }
 
 export function journalCreateAccess(user: unknown): boolean {
   const kind = accessPrincipal(user).kind;
   switch (kind) {
     case "admin":
-    case "api-key":
       return true;
+    case "api-key":
+      return apiKeyAllows(user, "journal");
     case "none":
       return false;
     default: {
@@ -77,30 +89,41 @@ export async function mediaReadAccess(args: {
   return { id: { in: ids } };
 }
 
-export function postsReadAccess(user: unknown): true | { _status: { equals: "published" } } {
+export function postsReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
+  if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "blog");
   if (hasContentRole(user, contentRoles)) return true;
   return { _status: { equals: "published" } };
 }
 
 export function canEditPosts(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "blog");
   return hasContentRole(user, ["admin", "editor"]);
 }
 
 export function canDeletePosts(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return false;
   return hasContentRole(user, ["admin"]);
 }
 
 export function canReadVersions(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return false;
   return hasContentRole(user, contentRoles);
 }
 
 export function adminOnly(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return false;
   return hasContentRole(user, ["admin"]);
+}
+
+export function canAccessAdmin(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return false;
+  return hasContentRole(user, contentRoles);
 }
 
 export function usersReadAccess(
   user: unknown,
 ): boolean | { id: { equals: string | number } } {
+  if (isApiKeyPrincipal(user)) return false;
   if (adminOnly(user)) return true;
   if (!hasContentRole(user, contentRoles)) return false;
   if (typeof user !== "object" || user === null || !("id" in user)) return false;

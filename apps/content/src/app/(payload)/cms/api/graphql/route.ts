@@ -1,8 +1,17 @@
+import { unauthorizedAgentResponse } from "@/agent-auth";
 import { privateDenied } from "@/private-api";
 
-export const GET = privateDenied;
-export const POST = privateDenied;
-export const PUT = privateDenied;
-export const PATCH = privateDenied;
-export const DELETE = privateDenied;
-export const OPTIONS = privateDenied;
+async function deny(request?: Request): Promise<Response> {
+  if (request) {
+    const rejected = await unauthorizedAgentResponse(request);
+    if (rejected) return rejected;
+  }
+  return privateDenied();
+}
+
+export const GET = deny;
+export const POST = deny;
+export const PUT = deny;
+export const PATCH = deny;
+export const DELETE = deny;
+export const OPTIONS = deny;

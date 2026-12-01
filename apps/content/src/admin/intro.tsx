@@ -10,7 +10,7 @@ export function CmsIntro() {
         label="CMS"
         subtitle={
           <p className="snicol-cms-intro">
-            Write posts, notes, and journal entries here. Published posts appear on <a href="/blog">the Blog</a>. Notes and journal stay private.
+            Write posts, notes, and journal entries here. Published posts appear on <a href="/blog">the Blog</a>. Notes and journal stay private. Create and revoke agent keys in <a href="/cms/collections/api-keys">API keys</a>.
           </p>
         }
         title="Dashboard"

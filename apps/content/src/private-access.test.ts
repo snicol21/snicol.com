@@ -190,7 +190,7 @@ test("private collections and media files follow the access rules", async () => 
     const journal = await payload.create({
       collection: "journal",
       overrideAccess: false,
-      user: { kind: "api-key" },
+      user: { kind: "api-key", scopes: ["journal"] },
       data: {
         title: "Key entry",
         slug: `key-entry-${stamp}`,
@@ -209,7 +209,7 @@ test("private collections and media files follow the access rules", async () => 
         collection: "journal",
         id: journal.id,
         overrideAccess: false,
-        user: { kind: "api-key" },
+        user: { kind: "api-key", scopes: ["journal"] },
         data: { title: "Changed" },
       }),
     );
@@ -220,7 +220,7 @@ test("private collections and media files follow the access rules", async () => 
       payload.create({
         collection: "notes",
         overrideAccess: false,
-        user: { kind: "api-key" },
+        user: { kind: "api-key", scopes: ["journal"] },
         data: {
           title: "No",
           slug: `key-note-${stamp}`,

@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
-import { adminOnly, usersReadAccess } from "../access";
+import { adminOnly, canAccessAdmin, usersReadAccess } from "../access";
+import { apiKeyStrategy } from "../auth/api-key-strategy";
 import { snicolSessionStrategy } from "../auth/strategy";
 
 export const Users: CollectionConfig = {
@@ -17,9 +18,10 @@ export const Users: CollectionConfig = {
   },
   auth: {
     disableLocalStrategy: true,
-    strategies: [snicolSessionStrategy],
+    strategies: [apiKeyStrategy, snicolSessionStrategy],
   },
   access: {
+    admin: ({ req }) => canAccessAdmin(req.user),
     create: ({ req }) => adminOnly(req.user),
     delete: ({ req }) => adminOnly(req.user),
     read: ({ req }) => usersReadAccess(req.user),

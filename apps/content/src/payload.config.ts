@@ -8,6 +8,7 @@ import { siteOrigin } from "@snicol/ui/site-title";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 import { databaseSettings } from "./db";
+import { ApiKeys } from "./collections/ApiKeys";
 import { Media } from "./collections/Media";
 import { Journal, Notes } from "./collections/private-writing";
 import { Posts } from "./collections/Posts";
@@ -85,7 +86,7 @@ export default buildConfig({
     theme: "all",
     user: Users.slug,
   },
-  collections: [Users, Media, Posts, Notes, Journal],
+  collections: [Users, Media, Posts, Notes, Journal, ApiKeys],
   cors: origins,
   csrf: origins,
   db: postgresAdapter({

@@ -995,6 +995,36 @@ test("collection lists are cards at 375 and 500 and stay tables at 1280", async 
           if (width <= 640) {
             const card = page.locator("#posts tbody tr").first();
             const box = card.locator(".cell-_select input");
+            if (width === 375) {
+              const viewLink = await page.evaluate(() => {
+                const row = document.querySelector("#posts tbody tr");
+                const link = row?.querySelector(".snicol-cms-view-post");
+                if (!(row instanceof HTMLElement) || !(link instanceof HTMLElement)) return null;
+                const rowStyle = getComputedStyle(row);
+                const contentWidth = row.clientWidth - Number.parseFloat(rowStyle.paddingLeft) - Number.parseFloat(rowStyle.paddingRight);
+                const range = document.createRange();
+                range.selectNodeContents(link);
+                const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+                const style = getComputedStyle(link);
+                return {
+                  linkWidth: link.getBoundingClientRect().width,
+                  contentWidth,
+                  lines: new Set(rects.map((rect) => Math.round(rect.top))).size,
+                  lineBox: rects[0]?.height ?? 0,
+                  decoration: style.textDecorationLine,
+                  thickness: style.textDecorationThickness,
+                };
+              });
+              assert.ok(viewLink, `${label} view post link`);
+              assert.ok(
+                Math.abs(viewLink.linkWidth - viewLink.contentWidth) <= 1,
+                `${label} view post width ${viewLink.linkWidth} vs card ${viewLink.contentWidth}`,
+              );
+              assert.equal(viewLink.lines, 1, `${label} view post lines ${viewLink.lines}`);
+              assert.ok(viewLink.lineBox > 0 && viewLink.lineBox < 32, `${label} view post line box ${viewLink.lineBox}`);
+              assert.equal(viewLink.decoration, "underline", `${label} view post decoration ${viewLink.decoration}`);
+              assert.equal(viewLink.thickness, "1px", `${label} view post thickness ${viewLink.thickness}`);
+            }
             assert.equal(await box.isChecked(), false, `${label} starts clear`);
             await card.locator(".snicol-cms-row-menu__button").click();
             await card.locator(".snicol-cms-row-menu__list").waitFor();

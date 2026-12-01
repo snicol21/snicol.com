@@ -787,9 +787,33 @@ html:root {
       grid-column: 1 / -1;
     }
 
-    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td a {
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td a:not(.snicol-cms-view-post) {
       max-width: 100%;
       white-space: normal;
+    }
+
+    /* A cell with no label, such as View post, still spans the card. The checkbox and title keep their columns. */
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td:not([data-label]):not([data-card-title]):not([class~="cell-_select"]) {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] .snicol-cms-view-post {
+      max-width: 100%;
+      white-space: nowrap;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] .snicol-cms-view-post:not([aria-disabled="true"]) {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      color: var(--snicol-wordmark-accent);
+      text-decoration-line: underline;
+      text-decoration-thickness: 1px;
+      text-decoration-color: currentColor;
+      text-underline-offset: 0.15em;
     }
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td[data-card-title] a {

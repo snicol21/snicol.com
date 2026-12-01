@@ -91,12 +91,14 @@ const fixture = `<!doctype html>
           { name: "title", label: "Title", value: '<a href="/post">A very long published title about asymptotic notation and the cost of nested loops across a narrow phone column</a>' },
           { name: "_status", label: "Status", value: "Draft" },
           { name: "publishedAt", label: "Published At", value: "March 28th 2023, 6:00 PM" },
+          { name: "viewPost", label: "View post", value: '<a class="snicol-cms-view-post" href="/blog/post">View post</a>' },
         ],
         [[
           { select: true },
           { name: "title", value: '<a href="/short">Short title</a>' },
           { name: "_status", value: "Published" },
           { name: "publishedAt", value: "June 2nd 2024, 3:30 PM" },
+          { name: "viewPost", value: '<a class="snicol-cms-view-post" href="/blog/short">View post</a>' },
         ]],
       )}
       <div style="height: 1600px"></div>
@@ -996,8 +998,37 @@ test("collection lists are cards at 375 and 500 and stay tables at 1280", async 
             assert.equal(await box.isChecked(), false, `${label} starts clear`);
             await card.locator(".snicol-cms-row-menu__button").click();
             await card.locator(".snicol-cms-row-menu__list").waitFor();
+            const deleteItem = card.locator("[data-snicol-action='delete']");
+            const danger = await deleteItem.evaluate((button) => {
+              const swatch = document.createElement("span");
+              swatch.style.color = "var(--destructive)";
+              document.body.append(swatch);
+              const token = getComputedStyle(swatch).color;
+              swatch.remove();
+              const edit = button.parentElement?.querySelector("a");
+              return {
+                token,
+                color: getComputedStyle(button).color,
+                edit: edit instanceof HTMLElement ? getComputedStyle(edit).color : null,
+              };
+            });
+            assert.equal(danger.color, danger.token, `${label} delete color ${danger.color}`);
+            assert.notEqual(danger.color, danger.edit, `${label} delete matches edit`);
+            await deleteItem.hover();
+            const hoverBackground = await deleteItem.evaluate((button) => getComputedStyle(button).backgroundColor);
+            assert.notEqual(hoverBackground, "rgba(0, 0, 0, 0)", `${label} delete hover`);
+            await deleteItem.focus();
+            const focusBackground = await deleteItem.evaluate((button) => getComputedStyle(button).backgroundColor);
+            assert.notEqual(focusBackground, "rgba(0, 0, 0, 0)", `${label} delete focus`);
             await card.locator("[data-snicol-action='select']").click();
             assert.equal(await box.isChecked(), true, `${label} select`);
+            const viewPost = await page.evaluate(() => {
+              const cell = document.querySelector("#posts .cell-viewPost");
+              if (!(cell instanceof HTMLElement)) return null;
+              return { label: cell.getAttribute("data-label"), before: getComputedStyle(cell, "::before").content };
+            });
+            assert.equal(viewPost?.label, null, `${label} view post label`);
+            assert.equal(viewPost?.before, "none", `${label} view post marker ${viewPost?.before}`);
             await card.locator(".snicol-cms-row-menu__button").click();
             const deleted = page.locator(".collection-list__list-selection .list-selection__button", { hasText: "Delete" });
             await deleted.evaluate((button) => {
@@ -1038,25 +1069,40 @@ test("a list that cannot be cards scrolls inside the table", async () => {
         const frame = document.querySelector("#wide .table");
         const table = frame?.querySelector("table");
         const first = frame?.querySelector("tbody td");
-        if (!(frame instanceof HTMLElement) || !(table instanceof HTMLElement) || !(first instanceof HTMLElement)) return null;
-        frame.scrollLeft = 80;
+        const title = frame?.querySelector("tbody .cell-name");
+        const notes = frame?.querySelector("tbody .cell-notes");
+        if (!(frame instanceof HTMLElement) || !(table instanceof HTMLElement) || !(first instanceof HTMLElement) || !(title instanceof HTMLElement) || !(notes instanceof HTMLElement)) return null;
+        const notesBefore = notes.getBoundingClientRect().left;
+        frame.scrollLeft = 120;
         const frameBox = frame.getBoundingClientRect();
         const firstBox = first.getBoundingClientRect();
+        const titleBox = title.getBoundingClientRect();
+        const notesAfter = notes.getBoundingClientRect().left;
         return {
           display: getComputedStyle(table).display,
           sticky: getComputedStyle(first).position,
+          titleSticky: getComputedStyle(title).position,
           frameScroll: frame.scrollWidth > frame.clientWidth + 8,
           pageScroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
           pinned: Math.abs(firstBox.left - frameBox.left) <= 1,
+          titlePinned: Math.abs(titleBox.left - firstBox.right) <= 1,
+          titleEdge: getComputedStyle(title).boxShadow,
+          selectEdge: getComputedStyle(first).boxShadow,
+          notesMoved: notesBefore - notesAfter > 40,
           menu: document.querySelector(".snicol-cms-row-menu") instanceof HTMLElement,
         };
       });
       assert.ok(measured, "scroll fixture");
       assert.equal(measured.display, "table", `scroll display ${measured.display}`);
       assert.equal(measured.sticky, "sticky", `pinned column ${measured.sticky}`);
+      assert.equal(measured.titleSticky, "sticky", `title column ${measured.titleSticky}`);
       assert.equal(measured.frameScroll, true, "table does not scroll inside the frame");
       assert.equal(measured.pageScroll, true, "the page scrolls sideways");
-      assert.equal(measured.pinned, true, "the first column leaves the frame");
+      assert.equal(measured.pinned, true, "the checkbox leaves the frame");
+      assert.equal(measured.titlePinned, true, "the title slides under the checkbox");
+      assert.notEqual(measured.titleEdge, "none", "the title column has no edge");
+      assert.equal(measured.selectEdge, "none", `checkbox edge ${measured.selectEdge}`);
+      assert.equal(measured.notesMoved, true, "the notes column did not scroll");
       assert.equal(measured.menu, false, "scroll list has a card menu");
     } finally {
       await browser.close();

@@ -680,6 +680,7 @@ html:root {
   @media (max-width: 640px) {
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] {
       position: relative;
+      overflow: visible;
     }
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] table,
@@ -716,11 +717,9 @@ html:root {
       margin: 0 0 var(--snicol-space-3);
       padding: var(--snicol-space-3) var(--snicol-space-4);
       border: 1px solid var(--border);
-      border-radius: var(--snicol-space-3);
+      border-radius: var(--snicol-radius-lg);
       background: var(--card);
-      box-shadow:
-        0 1px 3px rgb(0 0 0 / 0.1),
-        0 1px 2px -1px rgb(0 0 0 / 0.1);
+      box-shadow: var(--snicol-shadow-subtle);
     }
 
     /* Later card rows paint after the title, so the open menu has to sit in the title cell's layer. */
@@ -848,9 +847,7 @@ html:root {
       border-radius: var(--snicol-radius-md);
       background: var(--popover);
       color: var(--popover-foreground);
-      box-shadow:
-        0 1px 3px rgb(0 0 0 / 0.1),
-        0 1px 2px -1px rgb(0 0 0 / 0.1);
+      box-shadow: var(--snicol-shadow-subtle);
     }
 
     .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list a,
@@ -870,6 +867,17 @@ html:root {
       text-align: start;
       text-decoration: none;
       cursor: pointer;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list [data-snicol-action="delete"] {
+      color: var(--destructive);
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list [data-snicol-action="delete"]:hover,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list [data-snicol-action="delete"]:focus,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list [data-snicol-action="delete"]:focus-visible {
+      background: color-mix(in srgb, var(--destructive) 14%, transparent);
+      color: var(--destructive);
     }
 
     .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] {
@@ -893,11 +901,23 @@ html:root {
       white-space: nowrap;
     }
 
-    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] th:first-child,
-    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] td:first-child {
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] [class~="cell-_select"],
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] [id="heading-_select"] {
       position: sticky;
       left: 0;
-      z-index: 1;
+      z-index: 2;
+      width: 2.5rem;
+      min-width: 2.5rem;
+      max-width: 2.5rem;
+      background: var(--background);
+      box-shadow: none;
+    }
+
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] [class~="cell-_select"] + td,
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] [id="heading-_select"] + th {
+      position: sticky;
+      left: 2.5rem;
+      z-index: 2;
       background: var(--background);
       box-shadow: 1px 0 0 var(--border);
     }

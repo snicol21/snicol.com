@@ -149,7 +149,9 @@ function markRow(row: HTMLTableRowElement, table: HTMLTableElement, options: Lis
     }
     const accessor = cellAccessor(cell);
     const label = accessor ? headingLabel(table, accessor) : "";
-    if (label) cell.setAttribute("data-label", label);
+    const value = (cell.textContent ?? "").replace(/\s+/g, " ").trim();
+    const repeated = accessor === "viewPost" || (label.length > 0 && label === value);
+    if (label && !repeated) cell.setAttribute("data-label", label);
     else cell.removeAttribute("data-label");
   }
   if (!(title instanceof HTMLTableCellElement)) return;

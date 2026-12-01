@@ -5,6 +5,7 @@ import { lexicalFromText, run, textFromLexical } from "./cli.ts";
 const collections = ["blog", "note", "journal"] as const;
 const commands = ["create", "update", "list", "get"] as const;
 const token = "sk_live_exampletokenvalue0001";
+const env = { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "http://127.0.0.1:3004" };
 
 function capture() {
   const out: string[] = [];
@@ -24,49 +25,106 @@ function capture() {
   };
 }
 
+const terminalStdin = {
+  isTTY: true,
+  read: async () => {
+    throw new Error("stdin was read");
+  },
+};
+
+function unreadFile(): Promise<string> {
+  throw new Error("file was read");
+}
+
+async function invoke(input: {
+  readonly argv: readonly string[];
+  readonly env?: NodeJS.ProcessEnv;
+  readonly fetch?: typeof fetch;
+  readonly readFile?: (path: string) => Promise<string>;
+  readonly stdin?: { readonly isTTY: boolean; read: () => Promise<string> };
+}) {
+  const io = capture();
+  const code = await run({
+    argv: input.argv,
+    env: input.env ?? {},
+    fetch: input.fetch ?? unusedFetch,
+    readFile: input.readFile ?? unreadFile,
+    stderr: io.stderr,
+    stdin: input.stdin ?? terminalStdin,
+    stdout: io.stdout,
+  });
+  return { code, ...io.text() };
+}
+
+function docResponse(doc: { readonly body: string; readonly excerpt?: string; readonly id?: number; readonly slug: string; readonly title: string }) {
+  return Response.json({
+    doc: {
+      content: lexicalFromText(doc.body),
+      excerpt: doc.excerpt ?? null,
+      id: doc.id ?? 4,
+      slug: doc.slug,
+      title: doc.title,
+    },
+  });
+}
+
 test("help is available on every command and does not need env", async () => {
-  const root = capture();
-  assert.equal(await run({ argv: ["--help"], env: {}, fetch: unusedFetch, ...root }), 0);
-  assert.match(root.text().stdout, /snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol\.com\./);
-  assert.match(root.text().stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
-  assert.match(root.text().stdout, /The server returns 403\./);
-  assert.match(root.text().stdout, /list prints at most 100 results\./);
+  const root = await invoke({ argv: ["--help"] });
+  assert.equal(root.code, 0);
+  assert.match(root.stdout, /snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol\.com\./);
+  assert.match(root.stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
+  assert.match(root.stdout, /The server returns 403\./);
+  assert.match(root.stdout, /list prints at most 100 results\./);
+  assert.match(root.stdout, /For agents/);
+  assert.match(root.stdout, /Exit codes/);
+  assert.match(root.stdout, / {2}0 {2}Success\./);
+  assert.match(root.stdout, / {2}1 {2}Unexpected internal error\./);
+  assert.match(root.stdout, / {2}2 {2}Usage error\./);
+  assert.match(root.stdout, / {2}3 {2}Auth error\./);
+  assert.match(root.stdout, / {2}4 {2}API error\./);
+  assert.match(root.stdout, /snicol does not prompt, including when stdin is not a terminal\./);
+  assert.match(root.stdout, /--body and --file together is a usage error/);
   for (const collection of collections) {
     for (const command of commands) {
-      const io = capture();
-      const code = await run({ argv: [collection, command, "--help"], env: {}, fetch: unusedFetch, ...io });
-      assert.equal(code, 0, `${collection} ${command}`);
-      assert.match(io.text().stdout, new RegExp(`snicol ${collection} ${command}`));
+      const io = await invoke({ argv: [collection, command, "--help"] });
+      assert.equal(io.code, 0, `${collection} ${command}`);
+      assert.match(io.stdout, new RegExp(`snicol ${collection} ${command}`));
+      assert.match(io.stdout, /--json/);
       if (collection === "journal" && command !== "create") {
-        assert.match(io.text().stdout, /API keys cannot run this command on journal entries\. The server returns 403\./);
-        assert.doesNotMatch(io.text().stdout, /^Example$/m);
+        assert.match(io.stdout, /API keys cannot run this command on journal entries\. The server returns 403\./);
+        assert.match(io.stdout, /snicol exits 3\./);
+        assert.doesNotMatch(io.stdout, /^Example$/m);
       }
-      if (command === "create") assert.doesNotMatch(io.text().stdout, /--id/);
+      if (command === "create" || command === "update") {
+        assert.match(io.stdout, /--file <path>/);
+        assert.match(io.stdout, /--body -/);
+      }
+      if (command === "create") assert.doesNotMatch(io.stdout, /--id/);
       if (collection === "blog" && command === "update") {
-        assert.match(io.text().stdout, /--id <id>/);
-        assert.match(io.text().stdout, /snicol blog update --slug queueing-theory --title "Queueing"/);
+        assert.match(io.stdout, /--id <id>/);
+        assert.match(io.stdout, /snicol blog update --slug queueing-theory --title "Queueing"/);
       }
     }
   }
 });
 
 test("missing env is named and the token is not printed", async () => {
-  const io = capture();
-  const code = await run({
-    argv: ["blog", "list"],
-    env: { SNICOL_CONTENT_TOKEN: token },
-    fetch: unusedFetch,
-    ...io,
-  });
-  assert.equal(code, 1);
-  assert.match(io.text().stderr, /SNICOL_CONTENT_URL is not set/);
-  assert.equal(io.text().stderr.includes(token), false);
-  assert.equal(io.text().stdout.includes(token), false);
+  const io = await invoke({ argv: ["blog", "list"], env: { SNICOL_CONTENT_TOKEN: token } });
+  assert.equal(io.code, 2);
+  assert.match(io.stderr, /SNICOL_CONTENT_URL is not set/);
+  assert.equal(io.stderr.includes(token), false);
+  assert.equal(io.stdout.includes(token), false);
+});
+
+test("a missing token is an auth error", async () => {
+  const io = await invoke({ argv: ["blog", "list"], env: { SNICOL_CONTENT_URL: "http://127.0.0.1:3004" } });
+  assert.equal(io.code, 3);
+  assert.match(io.stderr, /SNICOL_CONTENT_TOKEN is not set/);
+  assert.equal(io.stdout, "");
 });
 
 test("blog create sends a published post and scrubs the token from output", async () => {
   const seen: { authorization?: string; body?: unknown; url?: string } = {};
-  const io = capture();
   const fetchImpl: typeof fetch = async (input, init) => {
     seen.url = String(input);
     seen.authorization = new Headers(init?.headers).get("authorization") ?? undefined;
@@ -80,64 +138,350 @@ test("blog create sends a published post and scrubs the token from output", asyn
     };
     return Response.json({ doc, echo: token });
   };
-  const code = await run({
+  const io = await invoke({
     argv: ["blog", "create", "--title", "Queueing theory", "--slug", "queueing-theory", "--excerpt", "Why queues grow.", "--body", "The first paragraph."],
-    env: { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "http://127.0.0.1:3004" },
+    env,
     fetch: fetchImpl,
-    ...io,
   });
-  assert.equal(code, 0);
+  assert.equal(io.code, 0);
   assert.equal(seen.authorization, `Bearer ${token}`);
   assert.match(seen.url ?? "", /\/cms\/api\/posts/);
   assert.match(seen.url ?? "", /draft=false/);
   assert.equal(typeof seen.body === "object" && seen.body !== null && "_status" in seen.body && seen.body._status, "published");
-  const printed: unknown = JSON.parse(io.text().stdout);
+  const printed: unknown = JSON.parse(io.stdout);
   assert.equal(typeof printed === "object" && printed !== null && "id" in printed && printed.id, 4);
   assert.equal(typeof printed === "object" && printed !== null && "body" in printed && printed.body, "The first paragraph.");
-  assert.equal(io.text().stdout.includes(token), false);
+  assert.equal(io.stdout.includes(token), false);
+  assert.equal(io.stderr, "");
 });
 
 test("journal list and a revoked key are refused without echoing the token", async () => {
-  const io = capture();
-  const code = await run({
+  const io = await invoke({
     argv: ["journal", "list"],
     env: { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "https://snicol.com" },
     fetch: async () => Response.json({ errors: [{ message: `nope ${token}` }] }, { status: 403 }),
-    ...io,
   });
-  assert.equal(code, 1);
-  assert.match(io.text().stderr, /403/);
-  assert.equal(io.text().stderr.includes(token), false);
-  assert.match(io.text().stderr, /<redacted>/);
+  assert.equal(io.code, 3);
+  assert.match(io.stderr, /403/);
+  assert.equal(io.stderr.includes(token), false);
+  assert.match(io.stderr, /<redacted>/);
 
-  const revoked = capture();
-  const revokedCode = await run({
+  const revoked = await invoke({
     argv: ["blog", "list"],
     env: { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "https://snicol.com" },
     fetch: async () => Response.json({ errors: [{ message: "Unauthorized" }] }, { status: 401 }),
-    ...revoked,
   });
-  assert.equal(revokedCode, 1);
-  assert.match(revoked.text().stderr, /401 Unauthorized/);
-  assert.equal(revoked.text().stderr.includes(token), false);
+  assert.equal(revoked.code, 3);
+  assert.match(revoked.stderr, /401 Unauthorized/);
+  assert.equal(revoked.stderr.includes(token), false);
+});
+
+test("journal get and update return 403 and exit 3", async () => {
+  for (const argv of [
+    ["journal", "get", "--slug", "tuesday"],
+    ["journal", "update", "--slug", "tuesday", "--title", "Nope"],
+  ]) {
+    const io = await invoke({
+      argv,
+      env,
+      fetch: async () => Response.json({ errors: [{ message: "You are not allowed to perform this action." }] }, { status: 403 }),
+    });
+    assert.equal(io.code, 3, argv.join(" "));
+    assert.match(io.stderr, /403 You are not allowed to perform this action\./);
+    assert.equal(io.stdout, "");
+  }
 });
 
 test("create rejects --id", async () => {
-  const io = capture();
-  const code = await run({
-    argv: ["blog", "create", "--id", "5"],
-    env: { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "https://snicol.com" },
-    fetch: unusedFetch,
-    ...io,
-  });
-  assert.equal(code, 1);
-  assert.equal(io.text().stderr, "snicol: create does not take --id\n");
+  const io = await invoke({ argv: ["blog", "create", "--id", "5"], env });
+  assert.equal(io.code, 2);
+  assert.equal(io.stderr, "snicol: create does not take --id\n");
 });
 
 test("plain text round trips through a lexical paragraph", () => {
   assert.equal(textFromLexical(lexicalFromText("One paragraph.")), "One paragraph.");
   assert.equal(textFromLexical(lexicalFromText("First.\n\nSecond.")), "First.\n\nSecond.");
 });
+
+test("a non-TTY stdin does not prompt when a required flag is missing", async () => {
+  let reads = 0;
+  const io = await invoke({
+    argv: ["blog", "create", "--slug", "queueing-theory", "--excerpt", "Why queues grow."],
+    env,
+    stdin: {
+      isTTY: false,
+      read: async () => {
+        reads += 1;
+        return "typed on a pipe";
+      },
+    },
+  });
+  assert.equal(io.code, 2);
+  assert.equal(reads, 0);
+  assert.match(io.stderr, /blog create needs --title/);
+  assert.equal(io.stdout, "");
+  assert.doesNotMatch(io.stderr, /enter|password|\?/i);
+});
+
+test("--body - and a piped create read stdin", async () => {
+  const seen: unknown[] = [];
+  const fetchImpl: typeof fetch = async (_input, init) => {
+    const sent: unknown = JSON.parse(String(init?.body));
+    seen.push(sent);
+    return docResponse({
+      body: textFromLexical(typeof sent === "object" && sent !== null && "content" in sent ? sent.content : undefined),
+      excerpt: "Why queues grow.",
+      slug: "queueing-theory",
+      title: "Queueing theory",
+    });
+  };
+  const flagged = await invoke({
+    argv: ["blog", "create", "--title", "Queueing theory", "--slug", "queueing-theory", "--excerpt", "Why queues grow.", "--body", "-"],
+    env,
+    fetch: fetchImpl,
+    stdin: { isTTY: false, read: async () => "From stdin." },
+  });
+  assert.equal(flagged.code, 0);
+  assert.equal(bodyText(seen[0]), "From stdin.");
+
+  const piped = await invoke({
+    argv: ["note", "create", "--title", "Pins", "--slug", "pins"],
+    env,
+    fetch: fetchImpl,
+    stdin: { isTTY: false, read: async () => "A private note." },
+  });
+  assert.equal(piped.code, 0);
+  assert.equal(bodyText(seen[1]), "A private note.");
+  const printed: unknown = JSON.parse(piped.stdout);
+  assert.equal(typeof printed === "object" && printed !== null && "body" in printed && printed.body, "A private note.");
+});
+
+test("update reads stdin only for --body -", async () => {
+  let reads = 0;
+  const stdin = {
+    isTTY: false,
+    read: async () => {
+      reads += 1;
+      return "Replaced.";
+    },
+  };
+  const fetchImpl: typeof fetch = async (input, init) => {
+    if (init?.method === "GET") return Response.json({ docs: [{ id: 8, title: "Pins", slug: "pins", content: lexicalFromText("Old.") }] });
+    assert.equal(String(input).includes("/notes/8"), true);
+    return docResponse({ body: textFromLexical(JSON.parse(String(init?.body)).content), id: 8, slug: "pins", title: "Renamed" });
+  };
+  const implicit = await invoke({
+    argv: ["note", "update", "--slug", "pins", "--title", "Renamed"],
+    env,
+    fetch: fetchImpl,
+    stdin,
+  });
+  assert.equal(implicit.code, 0);
+  assert.equal(reads, 0);
+  const printed: unknown = JSON.parse(implicit.stdout);
+  assert.equal(typeof printed === "object" && printed !== null && "title" in printed && printed.title, "Renamed");
+
+  const flagged = await invoke({
+    argv: ["note", "update", "--slug", "pins", "--body", "-"],
+    env,
+    fetch: async (input, init) => {
+      if (init?.method === "GET") return Response.json({ docs: [{ id: 8, title: "Pins", slug: "pins", content: lexicalFromText("Old.") }] });
+      assert.equal(bodyText(JSON.parse(String(init?.body))), "Replaced.");
+      return docResponse({ body: "Replaced.", id: 8, slug: "pins", title: "Pins" });
+    },
+    stdin,
+  });
+  assert.equal(flagged.code, 0);
+  assert.equal(reads, 1);
+  const replaced: unknown = JSON.parse(flagged.stdout);
+  assert.equal(typeof replaced === "object" && replaced !== null && "body" in replaced && replaced.body, "Replaced.");
+});
+
+test("--body text is used and stdin is not read", async () => {
+  let reads = 0;
+  let sent = "";
+  const io = await invoke({
+    argv: ["note", "create", "--title", "Pins", "--slug", "pins", "--body", "Typed."],
+    env,
+    fetch: async (_input, init) => {
+      sent = bodyText(JSON.parse(String(init?.body)));
+      return docResponse({ body: "Typed.", slug: "pins", title: "Pins" });
+    },
+    stdin: {
+      isTTY: false,
+      read: async () => {
+        reads += 1;
+        return "Piped.";
+      },
+    },
+  });
+  assert.equal(io.code, 0);
+  assert.equal(reads, 0);
+  assert.equal(sent, "Typed.");
+});
+
+test("--body - on a terminal is a usage error and does not read stdin", async () => {
+  let reads = 0;
+  const io = await invoke({
+    argv: ["note", "create", "--title", "Pins", "--slug", "pins", "--body", "-"],
+    env,
+    stdin: {
+      isTTY: true,
+      read: async () => {
+        reads += 1;
+        return "typed";
+      },
+    },
+  });
+  assert.equal(io.code, 2);
+  assert.equal(reads, 0);
+  assert.match(io.stderr, /stdin is a terminal/);
+});
+
+test("--file supplies the body and a conflict with --body reads neither", async () => {
+  let reads = 0;
+  let files = 0;
+  const fromFile = await invoke({
+    argv: ["note", "update", "--slug", "pins", "--file", "pins.txt"],
+    env,
+    fetch: async (input, init) => {
+      const url = String(input);
+      if (init?.method === "GET") return Response.json({ docs: [{ id: 8, title: "Pins", slug: "pins", content: lexicalFromText("Old.") }] });
+      assert.match(url, /\/cms\/api\/notes\/8/);
+      assert.equal(bodyText(JSON.parse(String(init?.body))), "From a file.");
+      return docResponse({ body: "From a file.", id: 8, slug: "pins", title: "Pins" });
+    },
+    readFile: async (path) => {
+      files += 1;
+      assert.equal(path, "pins.txt");
+      return "From a file.";
+    },
+    stdin: {
+      isTTY: false,
+      read: async () => {
+        reads += 1;
+        return "Piped.";
+      },
+    },
+  });
+  assert.equal(fromFile.code, 0);
+  assert.equal(files, 1);
+  assert.equal(reads, 0);
+  const printed: unknown = JSON.parse(fromFile.stdout);
+  assert.equal(typeof printed === "object" && printed !== null && "body" in printed && printed.body, "From a file.");
+
+  const conflict = await invoke({
+    argv: ["note", "create", "--title", "Pins", "--slug", "pins", "--body", "Typed.", "--file", "pins.txt"],
+    env,
+    readFile: async () => {
+      files += 1;
+      return "From a file.";
+    },
+    stdin: {
+      isTTY: false,
+      read: async () => {
+        reads += 1;
+        return "Piped.";
+      },
+    },
+  });
+  assert.equal(conflict.code, 2);
+  assert.equal(conflict.stderr, "snicol: --body and --file cannot be used together\n");
+  assert.equal(files, 1);
+  assert.equal(reads, 0);
+  assert.equal(conflict.stdout, "");
+});
+
+test("--json prints one document on success and one error document on stderr", async () => {
+  const created = await invoke({
+    argv: ["note", "create", "--json", "--title", "Pins", "--slug", "pins", "--body", "A private note."],
+    env,
+    fetch: async () => docResponse({ body: "A private note.", id: 3, slug: "pins", title: "Pins" }),
+  });
+  assert.equal(created.code, 0);
+  assert.equal(created.stderr, "");
+  const record = jsonValue(created.stdout);
+  assert.deepEqual(record, { id: 3, title: "Pins", slug: "pins", excerpt: null, body: "A private note." });
+
+  const listed = await invoke({
+    argv: ["blog", "list", "--json"],
+    env,
+    fetch: async () =>
+      Response.json({
+        docs: [{ id: 4, title: "Queueing theory", slug: "queueing-theory", excerpt: "Why queues grow.", content: lexicalFromText("The first paragraph.") }],
+      }),
+  });
+  assert.equal(listed.code, 0);
+  assert.deepEqual(jsonValue(listed.stdout), [
+    { id: 4, title: "Queueing theory", slug: "queueing-theory", excerpt: "Why queues grow.", body: "The first paragraph." },
+  ]);
+
+  const missing = await invoke({ argv: ["blog", "create", "--json"], env });
+  assert.equal(missing.code, 2);
+  assert.equal(missing.stdout, "");
+  assert.deepEqual(jsonValue(missing.stderr), {
+    error: { code: "usage", message: "blog create needs --title, --slug, --excerpt", status: null },
+  });
+
+  const denied = await invoke({
+    argv: ["journal", "list", "--json"],
+    env,
+    fetch: async () => Response.json({ errors: [{ message: "You are not allowed to perform this action." }] }, { status: 403 }),
+  });
+  assert.equal(denied.code, 3);
+  assert.equal(denied.stdout, "");
+  assert.deepEqual(jsonValue(denied.stderr), {
+    error: { code: "auth", message: "403 You are not allowed to perform this action.", status: 403 },
+  });
+
+  const broken = await invoke({
+    argv: ["blog", "list", "--json"],
+    env,
+    fetch: async () => Response.json({ errors: [{ message: "no" }] }, { status: 500 }),
+  });
+  assert.equal(broken.code, 4);
+  assert.deepEqual(jsonValue(broken.stderr), { error: { code: "api", message: "500 no", status: 500 } });
+
+  const offline = await invoke({
+    argv: ["blog", "list", "--json"],
+    env: { SNICOL_CONTENT_TOKEN: token, SNICOL_CONTENT_URL: "http://127.0.0.1:9" },
+    fetch: async () => {
+      throw new Error("connect failed");
+    },
+  });
+  assert.equal(offline.code, 4);
+  assert.deepEqual(jsonValue(offline.stderr), { error: { code: "api", message: "could not reach http://127.0.0.1:9", status: null } });
+
+  const malformed = await invoke({
+    argv: ["note", "list", "--json"],
+    env,
+    fetch: async () => Response.json({ docs: { not: "a list" } }),
+  });
+  assert.equal(malformed.code, 1);
+  assert.equal(malformed.stdout, "");
+  assert.deepEqual(jsonValue(malformed.stderr), {
+    error: { code: "internal", message: "the list response was not a list", status: 200 },
+  });
+});
+
+test("an unknown option is a usage error", async () => {
+  const io = await invoke({ argv: ["blog", "list", "--nope"], env });
+  assert.equal(io.code, 2);
+  assert.equal(io.stderr, "snicol: unknown option --nope\n");
+});
+
+function bodyText(value: unknown): string {
+  assert.equal(typeof value, "object");
+  assert.notEqual(value, null);
+  if (typeof value !== "object" || value === null || !("content" in value)) throw new Error("request has no content");
+  return textFromLexical(value.content);
+}
+
+function jsonValue(text: string): unknown {
+  const parsed: unknown = JSON.parse(text);
+  assert.equal(text.trimEnd(), JSON.stringify(parsed, null, 2));
+  return parsed;
+}
 
 function unusedFetch(): Promise<Response> {
   throw new Error("fetch should not be called");

@@ -24,7 +24,7 @@ export SNICOL_CONTENT_URL=https://snicol.com
 export SNICOL_CONTENT_TOKEN=sk_live_xxx
 ```
 
-If either variable is missing, `snicol` names the missing variable and exits. It does not print the key.
+If either variable is missing, `snicol` names the missing variable and exits. It does not print the key. A missing URL is exit 2. A missing token is exit 3.
 
 ## Collections and commands
 
@@ -51,6 +51,59 @@ snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."
 `--excerpt` is required for `blog create`. It is optional for a note or a journal entry. `--body` is the text of the post, note, or entry.
 
 `snicol --help` prints the overview. `snicol blog create --help` prints one command. The same `--help` form works for `blog`, `note`, and `journal`, and for `create`, `update`, `list`, and `get`.
+
+## Pass a body
+
+`--body <text>` sets the body to that text. Piped stdin is ignored.
+
+`--body -` reads the body from stdin. A terminal stdin is a usage error.
+
+`--file <path>` reads the body from that file. Piped stdin is ignored.
+
+`--body` and `--file` together is a usage error. snicol reads neither source.
+
+On create, stdin is the body when `--body` and `--file` are omitted and stdin is not a terminal.
+
+On update, pass `--body -` to read stdin.
+
+```sh
+printf '%s\n' "The first paragraph." | snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body -
+snicol note create --title "Pins" --slug pins --file pins.txt
+```
+
+## Print JSON
+
+Pass `--json` to print one JSON document.
+
+Create and update print the record. List prints an array of at most 100 records. A record has `id`, `title`, `slug`, `excerpt`, and `body`.
+
+Success prints that document with or without `--json`. Stdout has no other text.
+
+With `--json`, an error is one JSON document on stderr and stdout is empty:
+
+```json
+{"error":{"code":"usage","message":"blog create needs --title","status":null}}
+```
+
+`code` is `usage`, `auth`, `api`, or `internal`. `status` is an HTTP status, or `null`.
+
+Without `--json`, an error is one `snicol:` line on stderr.
+
+## Exit codes
+
+- `0` is success.
+- `1` is an unexpected internal error. snicol got a success response it cannot read, or snicol failed.
+- `2` is a usage error. The arguments, the URL, or a body file is wrong.
+- `3` is an auth error. The token is missing or revoked, or the server returned 401 or 403.
+- `4` is an API error. The server returned another non-2xx status, redirected, or could not be reached.
+
+Journal list, get, and update return 403. A journal key can create an entry. It cannot read or update one. snicol exits 3.
+
+## For agents
+
+snicol does not prompt. When stdin is not a terminal, a missing flag is exit 2.
+
+Pass `--json`. Branch on the exit code. Read the record or the error document. Do not scrape the `snicol:` line.
 
 ## Create and revoke a key
 

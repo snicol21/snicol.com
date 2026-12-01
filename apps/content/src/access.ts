@@ -1,3 +1,6 @@
+import type { Payload } from "payload";
+import { publishedMediaIds } from "./published-media";
+
 export const contentRoles = ["admin", "editor", "viewer"] as const;
 
 export type ContentRole = (typeof contentRoles)[number];
@@ -18,16 +21,60 @@ export function hasContentRole(user: unknown, allowed: readonly ContentRole[]): 
   return allowed.some((role) => roles.includes(role));
 }
 
-export function mediaReadAccess(args: {
+export type ApiKeyPrincipal = { readonly kind: "api-key" };
+
+export function isApiKeyPrincipal(user: unknown): user is ApiKeyPrincipal {
+  if (typeof user !== "object" || user === null || !("kind" in user)) return false;
+  return user.kind === "api-key";
+}
+
+export type AccessPrincipal = { readonly kind: "admin" } | { readonly kind: "api-key" } | { readonly kind: "none" };
+
+/** An API key wins over any roles on the same object, so a key cannot become an admin by carrying a role. */
+export function accessPrincipal(user: unknown): AccessPrincipal {
+  if (isApiKeyPrincipal(user)) return { kind: "api-key" };
+  if (adminOnly(user)) return { kind: "admin" };
+  return { kind: "none" };
+}
+
+export function notesAccess(user: unknown): boolean {
+  return accessPrincipal(user).kind === "admin";
+}
+
+export function journalCreateAccess(user: unknown): boolean {
+  const kind = accessPrincipal(user).kind;
+  switch (kind) {
+    case "admin":
+    case "api-key":
+      return true;
+    case "none":
+      return false;
+    default: {
+      const unreachable: never = kind;
+      return unreachable;
+    }
+  }
+}
+
+export function journalAdminAccess(user: unknown): boolean {
+  return accessPrincipal(user).kind === "admin";
+}
+
+export async function mediaReadAccess(args: {
   readonly isReadingStaticFile?: boolean;
-  readonly req: { readonly user?: unknown };
-}): true | false | { readonly id: { readonly exists: true } } {
+  readonly req: { readonly payload?: Payload; readonly user?: unknown };
+}): Promise<true | false | { readonly id: { readonly in: number[] } }> {
+  if (isApiKeyPrincipal(args.req.user)) return false;
   if (hasContentRole(args.req.user, contentRoles)) return true;
+  if (args.isReadingStaticFile !== true || !args.req.payload) return false;
   // A bare true skips the file lookup. The blob handler then reads media
   // without the static-file flag and the anonymous request fails. A Where
-  // loads the file, including its storage prefix.
-  if (args.isReadingStaticFile === true) return { id: { exists: true } };
-  return false;
+  // loads the file, including its storage prefix. The Where is the published
+  // post media set, so an unreferenced file or a notes, journal, or draft
+  // file does not match and Payload returns 403.
+  const ids = await publishedMediaIds(args.req.payload);
+  if (ids.length === 0) return false;
+  return { id: { in: ids } };
 }
 
 export function postsReadAccess(user: unknown): true | { _status: { equals: "published" } } {

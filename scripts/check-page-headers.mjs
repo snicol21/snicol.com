@@ -36,11 +36,21 @@ for (const route of pageHeaderRoutes) {
   assert.match(source, /<SitePageHeader[\s>/]/, `${route.path} does not mount SitePageHeader in ${route.source}`);
 }
 
-assert.match(read("apps/content/src/app/(site)/notes/page.tsx"), /PrivatePlaceholder/);
-assert.match(read("apps/content/src/app/(site)/journal/page.tsx"), /PrivatePlaceholder/);
+for (const page of ["notes", "journal"]) {
+  const source = read(`apps/content/src/app/(site)/${page}/page.tsx`);
+  const detail = read(`apps/content/src/app/(site)/${page}/[slug]/page.tsx`);
+  assert.match(source, /export const dynamic = "force-dynamic"/, page);
+  assert.match(source, /requireVerifiedSession/, page);
+  assert.match(source, /index:\s*false/, page);
+  assert.doesNotMatch(source, /generateStaticParams/, page);
+  assert.match(detail, /export const dynamic = "force-dynamic"/, `${page} detail`);
+  assert.match(detail, /requireVerifiedSession/, `${page} detail`);
+  assert.match(detail, /index:\s*false/, `${page} detail`);
+  assert.doesNotMatch(detail, /generateStaticParams/, `${page} detail`);
+}
 assert.match(read("apps/content/src/payload.config.ts"), /\/admin\/account#CmsAccountView/);
 assert.match(read("apps/content/src/payload.config.ts"), /beforeDashboard:\s*\["\/admin\/intro#CmsIntro"\]/);
-for (const collection of ["Posts.ts", "Media.ts", "Users.ts"]) {
+for (const collection of ["Posts.ts", "Media.ts", "Users.ts", "private-writing.ts"]) {
   const source = read(`apps/content/src/collections/${collection}`);
   assert.match(source, /\/admin\/collection-list#CmsCollectionList/, collection);
   assert.match(source, /Description:\s*"\/admin\/document#CmsDocumentHeader"/, collection);
@@ -193,6 +203,13 @@ async function measure(page, path, width) {
       title: read(title),
     };
   });
+  if (path === "/notes" || path === "/journal") {
+    const cache = response?.headers()["cache-control"] ?? "";
+    assert.match(cache, /\bprivate\b/, `${path} cache at ${width}: ${cache}`);
+    assert.match(cache, /\bno-store\b/, `${path} cache at ${width}: ${cache}`);
+    const robots = await page.locator('meta[name="robots"]').getAttribute("content");
+    assert.match(robots ?? "", /noindex/, `${path} robots at ${width}: ${robots}`);
+  }
   assert.equal(box.firstLine, "label", `${path} first line at ${width}`);
   assert.equal(box.headings, 1, `${path} h1 count at ${width}`);
   assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} scrolls sideways at ${width}`);

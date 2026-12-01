@@ -1,10 +1,8 @@
-function disabled() {
-  return new Response(null, { status: 404 });
-}
+import { privateDenied } from "@/private-api";
 
-export const GET = disabled;
-export const POST = disabled;
-export const PUT = disabled;
-export const PATCH = disabled;
-export const DELETE = disabled;
-export const OPTIONS = disabled;
+export const GET = privateDenied;
+export const POST = privateDenied;
+export const PUT = privateDenied;
+export const PATCH = privateDenied;
+export const DELETE = privateDenied;
+export const OPTIONS = privateDenied;

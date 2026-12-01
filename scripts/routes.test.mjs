@@ -24,6 +24,8 @@ test("the page header list is the first-level routes plus the CMS collection lis
       "/cms/collections/posts",
       "/cms/collections/media",
       "/cms/collections/users",
+      "/cms/collections/notes",
+      "/cms/collections/journal",
     ],
   );
   assert.equal(pageHeaderRoutes.some((route) => route.path === "/work"), false);

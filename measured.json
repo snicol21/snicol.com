@@ -1,17 +1,558 @@
 {
-  "contentPreview": {
-    "host": "snicol-com-content-git-cursor-pr-df34d2-spencer-nicols-projects.vercel.app",
-    "signedOut": [
-      {
-        "path": "/cms",
-        "status": 307,
-        "location": "https://snicol-com-proxy-git-cursor-prev-ce6fa2-spencer-nicols-projects.vercel.app/login?next=%2Fcms"
+  "origin": "http://127.0.0.1:3002",
+  "signedOut": [
+    {
+      "path": "/notes",
+      "status": 307,
+      "location": "/login?next=%2Fnotes",
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/notes/field-note",
+      "status": 307,
+      "location": "/login?next=%2Fnotes%2Ffield-note",
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/journal",
+      "status": 307,
+      "location": "/login?next=%2Fjournal",
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/journal/morning-pages",
+      "status": 307,
+      "location": "/login?next=%2Fjournal%2Fmorning-pages",
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/notes",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/notes/1",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/journal",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/journal/1",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/graphql",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/graphql-playground",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/media/file/fixture-published-cover.png",
+      "status": 200,
+      "location": null,
+      "cacheControl": null,
+      "robots": null
+    },
+    {
+      "path": "/cms/api/media/file/fixture-private-cover.png",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "/cms/api/media/file/fixture-unreferenced.png",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "POST /cms/api/graphql",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    },
+    {
+      "path": "POST /cms/api/journal",
+      "status": 403,
+      "location": null,
+      "cacheControl": "private, no-store",
+      "robots": "noindex"
+    }
+  ],
+  "measurements": [
+    {
+      "name": "notes-list",
+      "path": "/notes",
+      "width": 1280,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 104
       },
-      {
-        "path": "/cms/collections/posts",
-        "status": 307,
-        "location": "https://snicol-com-proxy-git-cursor-prev-ce6fa2-spencer-nicols-projects.vercel.app/login?next=%2Fcms%2Fcollections%2Fposts"
+      "title": {
+        "text": "Notes",
+        "y": 289,
+        "x": 104
       }
-    ]
-  }
+    },
+    {
+      "name": "notes-detail",
+      "path": "/notes/field-note",
+      "width": 1280,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "Notes Field note",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Field note",
+        "y": 471.0625,
+        "x": 104
+      }
+    },
+    {
+      "name": "journal-list",
+      "path": "/journal",
+      "width": 1280,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Journal",
+        "y": 289,
+        "x": 104
+      }
+    },
+    {
+      "name": "journal-detail",
+      "path": "/journal/morning-pages",
+      "width": 1280,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "Journal Morning pages",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Morning pages",
+        "y": 471.0625,
+        "x": 104
+      }
+    },
+    {
+      "name": "cms-note-create",
+      "path": "/cms/collections/notes/create",
+      "width": 1280,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "CMS Notes New",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "New",
+        "y": 289,
+        "x": 104
+      }
+    },
+    {
+      "name": "notes-list",
+      "path": "/notes",
+      "width": 375,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Notes",
+        "y": 289,
+        "x": 16
+      }
+    },
+    {
+      "name": "notes-detail",
+      "path": "/notes/field-note",
+      "width": 375,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "Notes",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Field note",
+        "y": 420.109375,
+        "x": 16
+      }
+    },
+    {
+      "name": "journal-list",
+      "path": "/journal",
+      "width": 375,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Journal",
+        "y": 289,
+        "x": 16
+      }
+    },
+    {
+      "name": "journal-detail",
+      "path": "/journal/morning-pages",
+      "width": 375,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "Journal",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Morning pages",
+        "y": 434.5,
+        "x": 16
+      }
+    },
+    {
+      "name": "cms-note-create",
+      "path": "/cms/collections/notes/create",
+      "width": 375,
+      "theme": "light",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "Notes",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "New",
+        "y": 289,
+        "x": 16
+      }
+    },
+    {
+      "name": "notes-list",
+      "path": "/notes",
+      "width": 1280,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Notes",
+        "y": 289,
+        "x": 104
+      }
+    },
+    {
+      "name": "notes-detail",
+      "path": "/notes/field-note",
+      "width": 1280,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "Notes Field note",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Field note",
+        "y": 471.0625,
+        "x": 104
+      }
+    },
+    {
+      "name": "journal-list",
+      "path": "/journal",
+      "width": 1280,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Journal",
+        "y": 289,
+        "x": 104
+      }
+    },
+    {
+      "name": "journal-detail",
+      "path": "/journal/morning-pages",
+      "width": 1280,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "Journal Morning pages",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "Morning pages",
+        "y": 471.0625,
+        "x": 104
+      }
+    },
+    {
+      "name": "cms-note-create",
+      "path": "/cms/collections/notes/create",
+      "width": 1280,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "label": {
+        "text": "CMS Notes New",
+        "y": 236,
+        "x": 104
+      },
+      "title": {
+        "text": "New",
+        "y": 289,
+        "x": 104
+      }
+    },
+    {
+      "name": "notes-list",
+      "path": "/notes",
+      "width": 375,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Notes",
+        "y": 289,
+        "x": 16
+      }
+    },
+    {
+      "name": "notes-detail",
+      "path": "/notes/field-note",
+      "width": 375,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "Notes",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Field note",
+        "y": 420.109375,
+        "x": 16
+      }
+    },
+    {
+      "name": "journal-list",
+      "path": "/journal",
+      "width": 375,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "label",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "WRITING",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Journal",
+        "y": 289,
+        "x": 16
+      }
+    },
+    {
+      "name": "journal-detail",
+      "path": "/journal/morning-pages",
+      "width": 375,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "Journal",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "Morning pages",
+        "y": 434.5,
+        "x": 16
+      }
+    },
+    {
+      "name": "cms-note-create",
+      "path": "/cms/collections/notes/create",
+      "width": 375,
+      "theme": "dark",
+      "status": 200,
+      "overflow": 0,
+      "firstLine": "breadcrumb",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "label": {
+        "text": "Notes",
+        "y": 236,
+        "x": 16
+      },
+      "title": {
+        "text": "New",
+        "y": 289,
+        "x": 16
+      }
+    }
+  ],
+  "sentinel": "SENTINEL-PRIVATE-ENTRY-9f3c",
+  "sentinelInSourceOrBuild": "",
+  "files": [
+    "notes-list-1280-light.png",
+    "notes-detail-1280-light.png",
+    "journal-list-1280-light.png",
+    "journal-detail-1280-light.png",
+    "cms-note-create-1280-light.png",
+    "notes-list-375-light.png",
+    "notes-detail-375-light.png",
+    "journal-list-375-light.png",
+    "journal-detail-375-light.png",
+    "cms-note-create-375-light.png",
+    "notes-list-1280-dark.png",
+    "notes-detail-1280-dark.png",
+    "journal-list-1280-dark.png",
+    "journal-detail-1280-dark.png",
+    "cms-note-create-1280-dark.png",
+    "notes-list-375-dark.png",
+    "notes-detail-375-dark.png",
+    "journal-list-375-dark.png",
+    "journal-detail-375-dark.png",
+    "cms-note-create-375-dark.png",
+    "grid.png",
+    "measured.json"
+  ]
 }

@@ -10,6 +10,8 @@ export type PostRowProps = {
   readonly excerpt: string;
   readonly readingMinutes?: number;
   readonly headingLevel: "h2" | "h3";
+  readonly href?: string;
+  readonly cue?: string;
 };
 
 function titleTag(level: PostRowProps["headingLevel"]): "h2" | "h3" {
@@ -54,7 +56,16 @@ function ChevronIcon() {
   );
 }
 
-export function PostRow({ slug, title, date, excerpt, readingMinutes, headingLevel }: PostRowProps) {
+export function PostRow({
+  slug,
+  title,
+  date,
+  excerpt,
+  readingMinutes,
+  headingLevel,
+  href = `/blog/${slug}`,
+  cue = "Read post",
+}: PostRowProps) {
   const Title = titleTag(headingLevel);
   const published = date === null ? null : formatPublishedDate(date);
   const showExcerpt = excerpt.trim().length > 0;
@@ -66,7 +77,7 @@ export function PostRow({ slug, title, date, excerpt, readingMinutes, headingLev
       aria-describedby={showExcerpt ? excerptId : undefined}
       aria-labelledby={`${titleId} ${cueId}`}
       className="post-row"
-      href={`/blog/${slug}`}
+      href={href}
     >
       <p className="post-row-meta">
         {published && date ? <time dateTime={date}>{published}</time> : null}
@@ -87,7 +98,7 @@ export function PostRow({ slug, title, date, excerpt, readingMinutes, headingLev
           </p>
         ) : null}
         <p className="post-row-cue">
-          <span id={cueId}>Read post</span>
+          <span id={cueId}>{cue}</span>
           <span aria-hidden="true" className="post-row-trail">
             <ArrowIcon />
             <ChevronIcon />

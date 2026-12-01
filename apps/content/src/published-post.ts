@@ -23,7 +23,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isEditorState(value: unknown): value is Post["content"] {
+export function isEditorState(value: unknown): value is Post["content"] {
   if (!isRecord(value) || !isRecord(value.root)) return false;
   const { root } = value;
   if (root.type !== "root" || !Array.isArray(root.children)) return false;
@@ -55,7 +55,7 @@ function coverUrl(value: string): string | undefined {
   return `/cms${value}`;
 }
 
-function coverFrom(value: unknown): PublishedPost["cover"] {
+export function coverFrom(value: unknown): PublishedPost["cover"] {
   if (!isRecord(value)) return null;
   if (typeof value.url !== "string" || typeof value.alt !== "string" || value.alt.length === 0) return null;
   const url = coverUrl(value.url);

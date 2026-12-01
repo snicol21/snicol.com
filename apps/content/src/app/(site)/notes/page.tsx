@@ -1,6 +1,7 @@
 import { requireVerifiedSession } from "@snicol/auth/require-session";
 import { siteMetadata } from "@/site-metadata";
-import { PrivatePlaceholder } from "../private-placeholder";
+import { listPrivateEntries } from "@/private-entries";
+import { PrivateWritingList } from "../private-writing-view";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +13,6 @@ export const metadata = siteMetadata.sitePageMetadata("Notes", {
 
 export default async function NotesPage() {
   await requireVerifiedSession("/notes");
-  return <PrivatePlaceholder copy="Notes are not here yet." path="/notes" title="Notes" />;
+  const entries = await listPrivateEntries("notes");
+  return <PrivateWritingList collection="notes" entries={entries} />;
 }

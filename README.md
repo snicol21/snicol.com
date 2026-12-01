@@ -45,11 +45,11 @@ On a pull request preview, sign in through the proxy's git branch URL, at `/logi
 
 `apps/content` is the Payload 3 app. It deploys as its own Vercel project, `snicol-com-content`, and the proxy forwards `/blog`, `/notes`, `/journal`, `/cms`, and `/content-static` to it. The planned production origin is `https://snicol-com-content.vercel.app`.
 
-`/blog` and `/blog/[slug]` are public. `/notes` and `/journal` are signed-in placeholders. `/cms` is the Payload admin and `/cms/api` is its REST API. GraphQL is disabled. There is no Blog link in the top bar or the footer.
+`/blog` and `/blog/[slug]` are public. `/notes` and `/journal` are private. A signed-out visit redirects to `/login`, and the REST, GraphQL, and preview paths for those collections return 403. Signed-in admins read them on the site and create or edit them in `/cms`. GraphQL stays disabled. There is no Blog link in the top bar or the footer.
 
 Payload does not ask for a second password. A custom strategy reads the `snicol_session` cookie through `@snicol/auth` and maps that session to a Payload user in `identityFromSession`. Spencer's session is the admin role. The other roles are editor and viewer. Signed out, `/cms` redirects to `/login?next=%2Fcms`.
 
-Anonymous REST can read published posts and nothing else. Drafts stay off that response. Users, media, and writes return 403. The public pages read published posts through one query that filters on `_status: published`.
+Anonymous REST can read published posts, and a media file only when a published post references it. Drafts stay off that response. Users, notes, journal, unreferenced media, and writes return 403. A signed-in admin can read every media file. The public pages read published posts through one query that filters on `_status: published`.
 
 Posts use Lexical rich text, drafts, a slug, an excerpt, `publishedAt`, tags, and a cover image. Media uses Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, and local disk when it is not. The running app uses the pooled `DATABASE_URL`. `payload migrate` uses `DATABASE_URL_UNPOOLED` when that variable is set, and falls back to `DATABASE_URL` locally. `push` is off in every environment. Migrations in `apps/content/src/migrations` run from the content build. Content does not read `NEON_AUTH_BASE_URL` or `VITE_NEON_AUTH_URL`.
 

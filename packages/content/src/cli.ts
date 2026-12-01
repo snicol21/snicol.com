@@ -200,7 +200,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
           collection === "blog"
             ? "snicol blog create --title <text> --slug <slug> --excerpt <text> --body <text>"
             : `snicol ${collection} create --title <text> --slug <slug> --body <text>`,
-        options,
+        options: options.filter((option) => option !== "--id <id>"),
         note:
           collection === "blog"
             ? "--excerpt is required for a blog post. --body is the post text."

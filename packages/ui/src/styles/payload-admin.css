@@ -1312,11 +1312,51 @@ html:root {
     }
   }
 
+  .snicol-cms-api-key-revoke-field {
+    display: grid;
+    gap: var(--snicol-space-2);
+    max-width: 100%;
+    margin-bottom: var(--snicol-space-6);
+  }
+
+  .snicol-cms-api-key-label {
+    margin: 0;
+    color: var(--foreground);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-medium);
+  }
+
+  .snicol-cms-api-key-revoke-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--snicol-space-3);
+    max-width: 100%;
+  }
+
+  .snicol-cms-api-key-revoke-note {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--snicol-text-sm);
+    line-height: var(--snicol-line-height-normal);
+  }
+
   .snicol-cms-api-key-shown {
     display: grid;
     gap: var(--snicol-space-3);
     max-width: 100%;
     min-width: 0;
+  }
+
+  @media (max-width: 375px) {
+    .snicol-cms-shell .snicol-cms-api-key-revoke-field,
+    .snicol-cms-shell .snicol-cms-api-key-shown {
+      scroll-margin-bottom: 7rem;
+    }
+
+    .snicol-cms-shell .snicol-cms-api-key-shown {
+      margin-bottom: 7rem;
+    }
   }
 
   .snicol-cms-api-key-warning {

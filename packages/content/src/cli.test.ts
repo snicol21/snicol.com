@@ -41,7 +41,9 @@ test("help is available on every command and does not need env", async () => {
         assert.match(io.text().stdout, /API keys cannot run this command on journal entries\. The server returns 403\./);
         assert.doesNotMatch(io.text().stdout, /^Example$/m);
       }
+      if (command === "create") assert.doesNotMatch(io.text().stdout, /--id/);
       if (collection === "blog" && command === "update") {
+        assert.match(io.text().stdout, /--id <id>/);
         assert.match(io.text().stdout, /snicol blog update --slug queueing-theory --title "Queueing"/);
       }
     }

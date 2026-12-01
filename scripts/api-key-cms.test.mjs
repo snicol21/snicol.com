@@ -140,7 +140,19 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         const revokeBox = await revoke.boundingBox();
         assert.ok(revokeBox && revokeBox.height >= 44);
         await dismissToast(page);
+        if (shots && theme === "light") {
+          await page.locator(".snicol-cms-api-key-revoke-field").scrollIntoViewIfNeeded();
+          await maskKey(page);
+          await page.setViewportSize({ width: 1280, height: 900 });
+          await page.screenshot({ fullPage: true, path: resolve(shots, "edit-1280.png") });
+          await page.setViewportSize({ width: 375, height: 800 });
+          await page.locator(".snicol-cms-api-key-revoke-field").scrollIntoViewIfNeeded();
+          await maskKey(page);
+          await page.screenshot({ fullPage: true, path: resolve(shots, "edit-375.png") });
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
         if (shots) {
+          await page.setViewportSize({ width: 375, height: 800 });
           await maskKey(page);
           await page.screenshot({ fullPage: true, path: resolve(shots, `shown-375-${theme}.png`) });
           await page.setViewportSize({ width: 1280, height: 900 });
@@ -185,6 +197,7 @@ async function maskKey(page) {
       if (node.textContent?.includes("sk_live_")) node.textContent = node.textContent.replace(/sk_live_\S*/g, "sk_live_xxxxxxxx");
       node = walker.nextNode();
     }
+    document.querySelectorAll("nextjs-portal").forEach((node) => node.remove());
     for (const input of document.querySelectorAll("input, textarea")) {
       if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
         if (input.value.includes("sk_live_")) input.value = "sk_live_xxxxxxxx";

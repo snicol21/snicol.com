@@ -9,6 +9,7 @@ import { buildConfig } from "payload";
 import sharp from "sharp";
 import { databaseSettings } from "./db";
 import { Media } from "./collections/Media";
+import { Journal, Notes } from "./collections/private-writing";
 import { Posts } from "./collections/Posts";
 import { Users } from "./collections/Users";
 import { proxyPreviewOrigin } from "../../../scripts/preview-host";
@@ -84,7 +85,7 @@ export default buildConfig({
     theme: "all",
     user: Users.slug,
   },
-  collections: [Users, Media, Posts],
+  collections: [Users, Media, Posts, Notes, Journal],
   cors: origins,
   csrf: origins,
   db: postgresAdapter({

@@ -80,6 +80,23 @@ test("a post row is one link named with the title and Read post", () => {
   assert.equal(link.querySelector(".blog-tags"), null);
 });
 
+test("a note row keeps the post row and points at its own path", () => {
+  render(
+    <PostRow
+      cue="Read note"
+      date="2026-02-02T00:00:00.000Z"
+      excerpt="Kept off the public site."
+      headingLevel="h2"
+      href="/notes/field-note"
+      slug="field-note"
+      title="Field note"
+    />,
+  );
+  const link = screen.getByRole("link", { name: "Field note Read note" });
+  assert.equal(link.getAttribute("href"), "/notes/field-note");
+  assert.equal(link.querySelector("#post-row-cue-field-note")?.textContent, "Read note");
+});
+
 test("an empty excerpt is omitted and the home row uses an h3", () => {
   render(
     <PostRow

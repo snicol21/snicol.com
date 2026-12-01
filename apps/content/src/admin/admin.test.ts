@@ -39,7 +39,7 @@ test("the dashboard intro links the blog phrase", () => {
   assert.match(markup, /<h1>Dashboard<\/h1>/);
   assert.match(
     markup,
-    /<p class="snicol-cms-intro">Write and edit blog posts here\. Published posts appear on <a href="\/blog">the Blog<\/a>\.<\/p>/,
+    /<p class="snicol-cms-intro">Write posts, notes, and journal entries here\. Published posts appear on <a href="\/blog">the Blog<\/a>\. Notes and journal stay private\.<\/p>/,
   );
   assert.equal(markup.match(/<h1/g)?.length, 1);
   assert.doesNotMatch(markup, /snicol-cms-title/);

@@ -1,5 +1,6 @@
 import http from "node:http";
 import proxy from "http-proxy";
+import { isPrivateCachePath, privateCacheControl } from "./private-cache.mjs";
 import { owner, routes } from "./routes.mjs";
 
 function port(name, fallback) {
@@ -34,6 +35,15 @@ const target = (request) => {
   const pathname = new URL(request.url, "http://localhost").pathname;
   return `http://localhost:${ports[owner(pathname).name]}`;
 };
+
+// Next dev replaces a document's Cache-Control with "no-store" after the app
+// sets "private, no-store". Put both directives back on the gateway response.
+gateway.on("proxyRes", (proxyRes, request) => {
+  const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+  if (!isPrivateCachePath(pathname)) return;
+  proxyRes.headers["cache-control"] = privateCacheControl;
+  proxyRes.headers["x-robots-tag"] = "noindex";
+});
 
 const server = http.createServer((request, response) => {
   gateway.web(request, response, { target: target(request) });

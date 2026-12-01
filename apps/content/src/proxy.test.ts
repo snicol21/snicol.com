@@ -57,6 +57,14 @@ test("the content proxy keeps a production redirect on the request host", () => 
     const response = proxy(new NextRequest("https://snicol.com/cms"));
     assert.equal(response.status, 307);
     assert.equal(response.headers.get("location"), "https://snicol.com/login?next=%2Fcms");
+    const notes = proxy(new NextRequest("https://snicol.com/notes/field"));
+    assert.equal(notes.status, 307);
+    assert.equal(notes.headers.get("location"), "https://snicol.com/login?next=%2Fnotes%2Ffield");
+    assert.equal(notes.headers.get("cache-control"), "private, no-store");
+    assert.match(notes.headers.get("x-robots-tag") ?? "", /noindex/);
+    const journal = proxy(new NextRequest("https://snicol.com/journal"));
+    assert.equal(journal.headers.get("cache-control"), "private, no-store");
+    assert.match(journal.headers.get("x-robots-tag") ?? "", /noindex/);
   } finally {
     restore(saved);
   }

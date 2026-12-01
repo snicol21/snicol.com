@@ -259,8 +259,22 @@ assert.match(missingPostHtml, /Portfolio/);
 assert.match(missingPostHtml, /Design/);
 console.log("404 /blog/not-a-real-post");
 await checkRedirect("/cms", 307, "/login?next=%2Fcms");
-await checkRedirect("/notes", 307, "/login?next=%2Fnotes");
-await checkRedirect("/journal", 307, "/login?next=%2Fjournal");
+
+async function checkPrivateRedirect(path) {
+  const response = await fetch(new URL(path, base), { redirect: "manual" });
+  assert.equal(response.status, 307, `${path} returned ${response.status}`);
+  assert.equal(requestTarget(response.headers.get("location")), `/login?next=${encodeURIComponent(path)}`, path);
+  const cache = response.headers.get("cache-control") ?? "";
+  assert.match(cache, /\bprivate\b/, `${path} cache ${cache}`);
+  assert.match(cache, /\bno-store\b/, `${path} cache ${cache}`);
+  assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/i, path);
+  console.log(`307 ${path} private`);
+}
+
+await checkPrivateRedirect("/notes");
+await checkPrivateRedirect("/notes/private-entry");
+await checkPrivateRedirect("/journal");
+await checkPrivateRedirect("/journal/private-entry");
 
 const rss = await fetch(new URL("/blog/rss.xml", base));
 assert.equal(rss.status, 200, `/blog/rss.xml returned ${rss.status}`);
@@ -278,6 +292,10 @@ const blogSitemapXml = await blogSitemap.text();
 assert.match(blogSitemapXml, /<urlset[^>]*xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/);
 assert.match(blogSitemapXml, /<loc>https:\/\/snicol.com\/blog<\/loc>/);
 assert.doesNotMatch(blogSitemapXml, /fake-demo-draft-unsent/);
+assert.doesNotMatch(sitemapXml, /\/notes/);
+assert.doesNotMatch(sitemapXml, /\/journal/);
+assert.doesNotMatch(blogSitemapXml, /\/notes/);
+assert.doesNotMatch(blogSitemapXml, /\/journal/);
 console.log("200 /blog/sitemap.xml");
 
 const anonymousPosts = await fetch(new URL("/cms/api/posts?draft=true", base));
@@ -301,15 +319,33 @@ const anonymousWrite = await fetch(new URL("/cms/api/posts", base), {
 assert.equal(anonymousWrite.status, 403, `POST /cms/api/posts returned ${anonymousWrite.status}`);
 console.log("403 POST /cms/api/posts");
 
-await check("/cms/api/graphql", 404);
-await check("/cms/api/graphql-playground", 404);
-const graphqlPost = await fetch(new URL("/cms/api/graphql", base), {
+async function checkPrivateApi(path, init) {
+  const response = await fetch(new URL(path, base), { redirect: "manual", ...init });
+  assert.ok(response.status === 401 || response.status === 403, `${path} returned ${response.status}`);
+  assert.equal(response.headers.get("location"), null, `${path} redirected`);
+  const cache = response.headers.get("cache-control") ?? "";
+  assert.match(cache, /\bprivate\b/, `${path} cache ${cache}`);
+  assert.match(cache, /\bno-store\b/, `${path} cache ${cache}`);
+  assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/i, path);
+  console.log(`${response.status} ${path}`);
+}
+
+await checkPrivateApi("/cms/api/notes");
+await checkPrivateApi("/cms/api/notes/1");
+await checkPrivateApi("/cms/api/journal");
+await checkPrivateApi("/cms/api/journal/1");
+await checkPrivateApi("/cms/api/journal", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: "{}",
+});
+await checkPrivateApi("/cms/api/graphql");
+await checkPrivateApi("/cms/api/graphql-playground");
+await checkPrivateApi("/cms/api/graphql", {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: '{"query":"{ __typename }"}',
 });
-assert.equal(graphqlPost.status, 404, `POST /cms/api/graphql returned ${graphqlPost.status}`);
-console.log("404 /cms/api/graphql");
 
 await check("/favicon.ico", 200, null, /^image\/(?:x-icon|vnd\.microsoft\.icon)\b/);
 await check("/favicon.svg", 200, /prefers-color-scheme:\s*dark/, /^image\/svg\+xml\b/);

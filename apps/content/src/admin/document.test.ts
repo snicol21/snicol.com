@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { Media } from "../collections/Media";
+import { Journal, Notes } from "../collections/private-writing";
 import { Posts } from "../collections/Posts";
 import { Users } from "../collections/Users";
 
@@ -23,7 +24,7 @@ async function loadExport(relativePath: string, exportName: string, prelude: str
 }
 
 test("document views keep Edit, Versions, and API, and versions renders the table", async () => {
-  for (const collection of [Posts, Media, Users]) {
+  for (const collection of [Posts, Media, Users, Notes, Journal]) {
     assert.equal(collection.admin?.components?.views?.edit, undefined, collection.slug);
     assert.equal(collection.admin?.components?.Description, "/admin/document#CmsDocumentHeader", collection.slug);
   }

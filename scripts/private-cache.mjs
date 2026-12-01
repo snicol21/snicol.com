@@ -3,6 +3,7 @@ const privatePaths = [
   "/journal",
   "/cms/api/notes",
   "/cms/api/journal",
+  "/cms/api/api-keys",
   "/cms/api/graphql",
   "/cms/api/graphql-playground",
 ];

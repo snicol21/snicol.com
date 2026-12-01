@@ -1,5 +1,5 @@
 import type { CollectionConfig } from "payload";
-import { journalAdminAccess, journalCreateAccess, notesAccess } from "../access";
+import { journalAdminAccess, journalCreateAccess, notesDeleteAccess, notesReadAccess } from "../access";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -49,10 +49,10 @@ export const Notes: CollectionConfig = writingCollection({
   singular: "Note",
   plural: "Notes",
   access: {
-    create: ({ req }) => notesAccess(req.user),
-    delete: ({ req }) => notesAccess(req.user),
-    read: ({ req }) => notesAccess(req.user),
-    update: ({ req }) => notesAccess(req.user),
+    create: ({ req }) => notesReadAccess(req.user),
+    delete: ({ req }) => notesDeleteAccess(req.user),
+    read: ({ req }) => notesReadAccess(req.user),
+    update: ({ req }) => notesReadAccess(req.user),
   },
 });
 

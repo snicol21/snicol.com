@@ -72,6 +72,7 @@ export interface Config {
     posts: Post;
     notes: Note;
     journal: Journal;
+    'api-keys': ApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +85,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     notes: NotesSelect<false> | NotesSelect<true>;
     journal: JournalSelect<false> | JournalSelect<true>;
+    'api-keys': ApiKeysSelect<false> | ApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -247,6 +249,32 @@ export interface Journal {
   createdAt: string;
 }
 /**
+ * The key is shown once, after you save a new key. To revoke a key, choose Revoke and save.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "api-keys".
+ */
+export interface ApiKey {
+  id: number;
+  name: string;
+  /**
+   * A short label for this key.
+   */
+  prefix?: string | null;
+  tokenHash: string;
+  /**
+   * Journal allows create only. Blog and note allow create, update, list, and get.
+   */
+  scopes: ('blog' | 'note' | 'journal')[];
+  /**
+   * You cannot undo a revoke.
+   */
+  revoked?: boolean | null;
+  token?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -289,6 +317,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'journal';
         value: number | Journal;
+      } | null)
+    | ({
+        relationTo: 'api-keys';
+        value: number | ApiKey;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -404,6 +436,20 @@ export interface JournalSelect<T extends boolean = true> {
   excerpt?: T;
   content?: T;
   cover?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "api-keys_select".
+ */
+export interface ApiKeysSelect<T extends boolean = true> {
+  name?: T;
+  prefix?: T;
+  tokenHash?: T;
+  scopes?: T;
+  revoked?: T;
+  token?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   adminOnly,
+  canAccessAdmin,
   canDeletePosts,
   canEditPosts,
   canReadVersions,
   journalAdminAccess,
   journalCreateAccess,
   mediaReadAccess,
-  notesAccess,
+  notesDeleteAccess,
+  notesReadAccess,
   postsReadAccess,
   usersReadAccess,
 } from "./access";
@@ -31,27 +33,49 @@ test("anonymous visitors cannot list media, and a static read without published 
   );
 });
 
-const apiKey = { kind: "api-key" };
-const keyWithAdminRole = { kind: "api-key", roles: ["admin"] };
+const journalKey = { kind: "api-key", scopes: ["journal"] };
+const journalKeyWithAdminRole = { kind: "api-key", scopes: ["journal"], roles: ["admin"] };
+const blogNoteKey = { kind: "api-key", scopes: ["blog", "note"], roles: ["admin"] };
+const bareKey = { kind: "api-key" };
 
-test("notes are admin only, including a key that also carries the admin role", () => {
-  for (const user of [null, undefined, { roles: [] }, editor, viewer, apiKey, keyWithAdminRole]) {
-    assert.equal(notesAccess(user), false);
+test("note scope allows read and write, and a key cannot delete or borrow the admin role", () => {
+  for (const user of [null, undefined, { roles: [] }, editor, viewer, journalKey, journalKeyWithAdminRole, bareKey]) {
+    assert.equal(notesReadAccess(user), false);
+    assert.equal(notesDeleteAccess(user), false);
   }
-  assert.equal(notesAccess(admin), true);
+  assert.equal(notesReadAccess(admin), true);
+  assert.equal(notesDeleteAccess(admin), true);
+  assert.equal(notesReadAccess(blogNoteKey), true);
+  assert.equal(notesDeleteAccess(blogNoteKey), false);
 });
 
-test("a journal key can create and cannot read, update, or delete", () => {
+test("journal scope is create only, including a key that also carries the admin role", () => {
   assert.equal(journalCreateAccess(admin), true);
   assert.equal(journalAdminAccess(admin), true);
-  assert.equal(journalCreateAccess(apiKey), true);
-  assert.equal(journalAdminAccess(apiKey), false);
-  assert.equal(journalCreateAccess(keyWithAdminRole), true);
-  assert.equal(journalAdminAccess(keyWithAdminRole), false);
-  for (const user of [null, undefined, editor, viewer, { roles: [] }]) {
-    assert.equal(journalCreateAccess(user), false);
+  assert.equal(journalCreateAccess(journalKey), true);
+  assert.equal(journalAdminAccess(journalKey), false);
+  assert.equal(journalCreateAccess(journalKeyWithAdminRole), true);
+  assert.equal(journalAdminAccess(journalKeyWithAdminRole), false);
+  assert.equal(journalCreateAccess(blogNoteKey), false);
+  assert.equal(journalCreateAccess(bareKey), false);
+  for (const user of [null, undefined, editor, viewer, { roles: [] }, blogNoteKey, bareKey]) {
     assert.equal(journalAdminAccess(user), false);
   }
+});
+
+test("blog scope allows create, update, list, and get, and a key cannot delete", () => {
+  assert.equal(postsReadAccess(blogNoteKey), true);
+  assert.equal(canEditPosts(blogNoteKey), true);
+  assert.equal(canDeletePosts(blogNoteKey), false);
+  assert.equal(canReadVersions(blogNoteKey), false);
+  assert.equal(postsReadAccess(journalKey), false);
+  assert.equal(canEditPosts(journalKey), false);
+  assert.equal(canDeletePosts(journalKeyWithAdminRole), false);
+  assert.equal(adminOnly(journalKeyWithAdminRole), false);
+  assert.equal(canAccessAdmin(journalKeyWithAdminRole), false);
+  assert.equal(canAccessAdmin(admin), true);
+  assert.equal(canAccessAdmin(viewer), true);
+  assert.equal(usersReadAccess({ ...journalKeyWithAdminRole, id: 9 }), false);
 });
 
 test("anonymous post reads are published only", () => {

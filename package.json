@@ -10,7 +10,7 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
-    "test": "pnpm --filter @snicol/ui test && pnpm --filter @snicol/auth test && pnpm --filter home test && pnpm --filter portfolio test && pnpm --filter design test && pnpm --filter content test && node --test scripts/*.test.mjs && pnpm --filter @snicol/auth exec tsx --test ../../scripts/preview-routing.test.ts",
+    "test": "pnpm --filter @snicol/ui test && pnpm --filter @snicol/auth test && pnpm --filter @snicol/content test && pnpm --filter home test && pnpm --filter portfolio test && pnpm --filter design test && pnpm --filter content test && node --test scripts/*.test.mjs && pnpm --filter @snicol/auth exec tsx --test ../../scripts/preview-routing.test.ts",
     "auth:hash": "pnpm --filter @snicol/auth exec node --import tsx ./scripts/hash.mjs",
     "auth:secret": "node packages/auth/scripts/secret.mjs",
     "check:routes": "node scripts/check-routing.mjs",

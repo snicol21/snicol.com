@@ -5,7 +5,7 @@ import { GET as playgroundGet } from "./app/(payload)/cms/api/graphql-playground
 import { marksPrivateApi, privateCacheControl } from "./private-api";
 
 test("graphql stays forbidden and uncached for a signed-out caller", async () => {
-  for (const response of [graphqlGet(), graphqlPost(), playgroundGet()]) {
+  for (const response of [await graphqlGet(), await graphqlPost(), await playgroundGet()]) {
     assert.equal(response.status, 403);
     assert.equal(response.headers.get("cache-control"), privateCacheControl);
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
@@ -17,6 +17,9 @@ test("private API responses are the notes, journal, and graphql routes, plus den
   assert.equal(marksPrivateApi({ cookie: null, slug: ["journal", "1"], status: 200 }), true);
   assert.equal(marksPrivateApi({ cookie: null, slug: ["graphql"], status: 403 }), true);
   assert.equal(marksPrivateApi({ cookie: null, slug: ["posts"], status: 200 }), false);
+  assert.equal(marksPrivateApi({ cookie: null, slug: ["posts"], status: 401 }), true);
+  assert.equal(marksPrivateApi({ cookie: null, slug: ["posts"], status: 403 }), true);
+  assert.equal(marksPrivateApi({ cookie: null, slug: ["api-keys"], status: 200 }), true);
   assert.equal(marksPrivateApi({ cookie: null, slug: ["media"], status: 403 }), true);
   assert.equal(marksPrivateApi({ cookie: null, slug: ["media"], status: 401 }), true);
   assert.equal(marksPrivateApi({ cookie: null, slug: ["media"], status: 200 }), false);

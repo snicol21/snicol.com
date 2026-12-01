@@ -2,13 +2,14 @@ import { sessionCookieName } from "@snicol/auth/session";
 
 export const privateCacheControl = "private, no-store";
 
-const privateRoots = new Set(["graphql", "graphql-playground", "journal", "notes"]);
+const privateRoots = new Set(["api-keys", "graphql", "graphql-playground", "journal", "notes"]);
 
 export function marksPrivateApi(input: {
   readonly cookie: string | null;
   readonly slug: readonly string[] | undefined;
   readonly status: number;
 }): boolean {
+  if (input.status === 401 || input.status === 403) return true;
   const [root, second] = input.slug ?? [];
   if (root !== undefined && privateRoots.has(root)) return true;
   if (root !== "media") return false;

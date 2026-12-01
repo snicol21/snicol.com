@@ -50,7 +50,7 @@ for (const page of ["notes", "journal"]) {
 }
 assert.match(read("apps/content/src/payload.config.ts"), /\/admin\/account#CmsAccountView/);
 assert.match(read("apps/content/src/payload.config.ts"), /beforeDashboard:\s*\["\/admin\/intro#CmsIntro"\]/);
-for (const collection of ["Posts.ts", "Media.ts", "Users.ts", "private-writing.ts"]) {
+for (const collection of ["Posts.ts", "Media.ts", "Users.ts", "private-writing.ts", "ApiKeys.ts"]) {
   const source = read(`apps/content/src/collections/${collection}`);
   assert.match(source, /\/admin\/collection-list#CmsCollectionList/, collection);
   assert.match(source, /Description:\s*"\/admin\/document#CmsDocumentHeader"/, collection);

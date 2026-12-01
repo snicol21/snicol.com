@@ -13,6 +13,8 @@ test("notes, journal, and their APIs are private cache paths", () => {
     "/cms/api/notes/1",
     "/cms/api/journal",
     "/cms/api/journal/1",
+    "/cms/api/api-keys",
+    "/cms/api/api-keys/1",
     "/cms/api/graphql",
     "/cms/api/graphql-playground",
   ]) {

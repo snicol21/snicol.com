@@ -667,107 +667,238 @@ html:root {
     }
   }
 
+  /* The actions menu is hidden until a phone card list asks for it, including inside a drawer. */
+  .snicol-cms-row-menu {
+    display: none;
+  }
+
   /*
-    Phone lists: the cell after the selection checkbox is the title line.
-    Later cells share a meta line and stay as wide as their text. Header
-    cells do the same, with each sort control beside its label.
+    Phone lists are cards. The title cell links to the edit view. Each other
+    cell is a label, from the column heading, and its value. A list that
+    cannot be cards keeps a real table and scrolls inside the frame.
   */
   @media (max-width: 640px) {
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] table,
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] thead,
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] tbody {
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] {
+      position: relative;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] table,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] thead,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody {
       display: block;
       width: 100%;
       min-width: 0;
       max-width: 100%;
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] tr {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      pointer-events: none;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr {
+      display: grid;
+      grid-template-columns: 2.5rem minmax(0, 1fr);
       column-gap: var(--snicol-space-3);
-      row-gap: var(--snicol-space-1);
+      row-gap: var(--snicol-space-2);
+      align-items: start;
       width: 100%;
       min-width: 0;
       max-width: 100%;
-      border-bottom: 1px solid var(--border);
+      margin: 0 0 var(--snicol-space-3);
+      padding: var(--snicol-space-3) var(--snicol-space-4);
+      border: 1px solid var(--border);
+      border-radius: var(--snicol-space-3);
+      background: var(--card);
+      box-shadow:
+        0 1px 3px rgb(0 0 0 / 0.1),
+        0 1px 2px -1px rgb(0 0 0 / 0.1);
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] th,
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] td {
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tbody tr:has(.snicol-cms-row-menu[open]) {
+      position: relative;
+      z-index: 3;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] th,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td {
       display: block;
-      width: max-content;
+      width: auto;
       max-width: 100%;
       border-bottom: 0;
-      padding-top: var(--snicol-space-2);
-      padding-bottom: var(--snicol-space-2);
+      padding: 0;
       overflow-wrap: normal;
       word-break: normal;
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"],
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] {
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] [class~="cell-_select"] {
       display: flex;
-      flex: 0 0 2.5rem;
+      grid-column: 1;
+      grid-row: 1;
       align-items: center;
-      align-self: flex-start;
+      align-self: start;
       justify-content: center;
       box-sizing: border-box;
       width: 2.5rem;
-      height: calc(var(--snicol-space-2) + 1lh);
-      padding-top: var(--snicol-space-2);
-      padding-bottom: 0;
+      height: 1lh;
+      padding: 0;
     }
 
-    /* Header cells share the row's top edge so the checkbox meets the label, not the text baseline. */
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] thead th {
-      align-self: flex-start;
-    }
-
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] {
-      height: calc(var(--snicol-space-2) + 44px);
-    }
-
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] [class~="checkbox-input"] {
-      position: relative;
-      top: 4px;
-    }
-
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] ~ td,
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
-      flex: 0 1 auto;
-    }
-
-    /* Header cells carry two 44px buttons, so they sit 8px closer than the meta gap. */
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] ~ th {
-      margin-right: -8px;
-    }
-
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] ~ td {
-      color: var(--muted-foreground);
-      font-size: var(--snicol-text-sm);
-    }
-
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td {
-      flex: 1 1 calc(100% - 2.5rem - var(--snicol-space-3));
-      width: auto;
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] [class~="cell-_select"] + td,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td[data-card-title] {
+      display: flex;
+      grid-column: 2;
+      grid-row: 1;
+      align-items: flex-start;
+      gap: var(--snicol-space-2);
       min-width: 0;
       color: var(--foreground);
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] [class~="cell-_select"] + td a {
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] tr:not(:has([class~="cell-_select"])) > td[data-card-title] {
+      grid-column: 1 / -1;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td[data-card-title] a {
+      flex: 1 1 auto;
+      min-width: 0;
       color: var(--foreground);
       font-weight: var(--snicol-font-weight-medium);
+      line-height: var(--snicol-line-height-normal);
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="sort-column"] {
-      gap: 0;
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td[data-label] {
+      display: flex;
+      grid-column: 1 / -1;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--snicol-space-3);
+      width: max-content;
+      max-width: 100%;
+      color: var(--foreground);
+      font-size: var(--snicol-text-sm);
     }
 
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] tr:not(:has([class~="cell-_select"])) > td,
-    .snicol-cms-shell [class~="collection-list"] [class~="table"] tr:not(:has([id="heading-_select"])) > th {
-      flex: 0 1 auto;
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) [class~="table"] td[data-label]::before {
+      content: attr(data-label);
+      color: var(--muted-foreground);
+      font-size: var(--snicol-text-sm);
+      font-weight: var(--snicol-font-weight-regular);
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu {
+      position: relative;
+      display: block;
+      flex: 0 0 auto;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-height: 44px;
+      margin: 0;
+      padding: 0 var(--snicol-space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--snicol-radius-sm);
+      background: var(--background);
+      color: var(--foreground);
+      font: inherit;
+      font-size: var(--snicol-text-sm);
+      line-height: 1;
+      list-style: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__button::-webkit-details-marker {
+      display: none;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__button::marker {
+      content: "";
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list {
+      position: absolute;
+      z-index: 4;
+      top: calc(100% + 4px);
+      right: 0;
+      display: grid;
+      min-width: 9rem;
+      margin: 0;
+      padding: var(--snicol-space-1);
+      border: 1px solid var(--border);
+      border-radius: var(--snicol-radius-md);
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow:
+        0 1px 3px rgb(0 0 0 / 0.1),
+        0 1px 2px -1px rgb(0 0 0 / 0.1);
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list a,
+    .snicol-cms-shell [class~="collection-list"]:not([data-list-layout="scroll"]) .snicol-cms-row-menu__list button {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 0 var(--snicol-space-3);
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: var(--snicol-text-sm);
+      text-align: start;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] {
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] table {
+      width: max-content;
+      min-width: 100%;
+      max-width: none;
+      table-layout: auto;
+    }
+
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] th,
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] td {
+      width: auto;
+      min-width: max-content;
+      max-width: none;
+      white-space: nowrap;
+    }
+
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] th:first-child,
+    .snicol-cms-shell [class~="collection-list"][data-list-layout="scroll"] [class~="table"] td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--background);
+      box-shadow: 1px 0 0 var(--border);
+    }
+
+    /* The header checkbox sits on the label's first line when the table stays a table. */
+    .snicol-cms-shell [class~="collection-list"] [class~="table"] [id="heading-_select"] [class~="checkbox-input"] {
+      position: relative;
+      top: 4px;
     }
 
     .snicol-cms-shell [class~="collection-list__list-selection"] {

@@ -13,7 +13,7 @@ export type LoginPanelProps = {
 
 function LoginFrame({ children }: { children: ReactNode }) {
   return (
-    <main className="flex w-full flex-col">
+    <main className="login-panel flex w-full flex-col">
       <div className="grid w-full max-w-xl gap-6">
         <SitePageHeader label="Account" title="Sign in" />
         <Card>
@@ -34,7 +34,7 @@ function LoginForm({
   signIn: (formData: FormData) => void | Promise<void>;
 }) {
   return (
-    <form action={signIn} className="grid gap-4">
+    <form action={signIn} className="login-form grid gap-4">
       <input type="hidden" name="next" value={nextPath} />
       {status === "invalid" ? (
         <p role="alert" className="text-sm text-destructive">

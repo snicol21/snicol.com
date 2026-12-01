@@ -133,6 +133,19 @@ const fixture = `<!doctype html>
         </table>
       </div>
     </div>
+    <script type="module">
+      import { enhanceListCards } from "/apps/content/src/admin/list-cards.js";
+      const lists = [
+        ["posts", "title"],
+        ["media", "filename"],
+        ["users", "name"],
+      ];
+      for (const [id, titleField] of lists) {
+        const root = document.getElementById(id);
+        if (root) enhanceListCards(root, { titleField, canDelete: true });
+      }
+      document.documentElement.dataset.cardsReady = "1";
+    </script>
   </body>
 </html>`;
 
@@ -240,14 +253,75 @@ const overlapFixture = `<!doctype html>
   </body>
 </html>`;
 
+const scrollFixture = `<!doctype html>
+<html>
+  <head>
+    <style>html { scrollbar-width: none; } body { margin: 0; }</style>
+    <link rel="stylesheet" href="/apps/content/node_modules/@payloadcms/ui/dist/styles.css" />
+    <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
+  </head>
+  <body>
+    <div class="snicol-cms-shell" style="box-sizing: border-box; padding-inline: 16px;">
+      <div class="collection-list" id="wide">
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                <th id="heading-_select">Select</th>
+                <th id="heading-name"><span class="sort-column__label">Name</span></th>
+                <th id="heading-notes"><span class="sort-column__label">Notes</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="cell-_select"><input type="checkbox" aria-label="Select row" /></td>
+                <td class="cell-name"><a href="/wide">Wide row</a></td>
+                <td class="cell-notes"><table><tbody><tr><td>nested schedule</td></tr></tbody></table>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <script type="module">
+      import { enhanceListCards } from "/apps/content/src/admin/list-cards.js";
+      const root = document.getElementById("wide");
+      document.documentElement.dataset.listMode = enhanceListCards(root, { titleField: "name", canDelete: false });
+    </script>
+  </body>
+</html>`;
+
+const loginFixture = `<!doctype html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <style>html { font-size: 16px; scrollbar-width: none; } body { margin: 0; }</style>
+    <link rel="stylesheet" href="/packages/ui/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/packages/ui/src/styles/site-shell.css" />
+  </head>
+  <body>
+    <div style="height: 1400px"></div>
+    <main class="login-panel">
+      <form class="login-form">
+        <p>Enter the password for Spencer.</p>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" />
+        <button type="submit">Sign in</button>
+      </form>
+    </main>
+  </body>
+</html>`;
+
 function serve() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap") {
+    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap" || url.pathname === "/scroll" || url.pathname === "/login") {
       const pages = new Map([
         ["/fixture", fixture],
         ["/stack", stackFixture],
         ["/overlap", overlapFixture],
+        ["/scroll", scrollFixture],
+        ["/login", loginFixture],
       ]);
       response.writeHead(200, { "content-type": "text/html" });
       response.end(pages.get(url.pathname));
@@ -296,8 +370,9 @@ test("collection lists keep the controls above the header at every checked width
     const browser = await engine.launch();
     try {
     const page = await browser.newPage();
-    const response = await page.goto(`${origin}/fixture`, { waitUntil: "load" });
+            const response = await page.goto(`${origin}/fixture`, { waitUntil: "load" });
     assert.equal(response?.status(), 200);
+    await page.waitForFunction(() => document.documentElement.dataset.cardsReady === "1");
     for (const theme of ["light", "dark"]) {
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value;
@@ -392,13 +467,14 @@ test("collection lists keep the controls above the header at every checked width
           const selection = document.querySelector(".collection-list__list-selection");
           const selectionBox = selection instanceof HTMLElement ? selection.getBoundingClientRect() : null;
           const postsColumn = document.getElementById("posts")?.getBoundingClientRect();
-          const lineCenter = (node) => {
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
-            const first = rects.reduce((best, rect) => (rect.top < best.top ? rect : best));
-            return first.top + first.height / 2;
-          };
+            const lineCenter = (node) => {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+              if (rects.length === 0) return null;
+              const first = rects.reduce((best, rect) => (rect.top < best.top ? rect : best));
+              return first.top + first.height / 2;
+            };
           const controlCenter = (node) => {
             const box = node.getBoundingClientRect();
             return box.top + box.height / 2;
@@ -406,15 +482,17 @@ test("collection lists keep the controls above the header at every checked width
           const postsRows = [...document.querySelectorAll("#posts tbody tr")];
           const align = postsRows.map((entry) => {
             const control = entry.querySelector(".cell-_select input");
-            const link = entry.querySelector("a");
-            return control instanceof HTMLElement && link instanceof HTMLElement
-              ? Math.round((controlCenter(control) - lineCenter(link)) * 10) / 10
+            const link = entry.querySelector("td[data-card-title] a, td a");
+            const linkLine = link instanceof HTMLElement ? lineCenter(link) : null;
+            return control instanceof HTMLElement && linkLine !== null
+              ? Math.round((controlCenter(control) - linkLine) * 10) / 10
               : null;
           });
           const headerControl = document.querySelector("#posts #heading-_select input");
           const headerLabel = document.querySelector("#posts #heading-title .sort-column__label");
-          const headerOffset = headerControl instanceof HTMLElement && headerLabel instanceof HTMLElement
-            ? Math.round((controlCenter(headerControl) - lineCenter(headerLabel)) * 10) / 10
+          const headerLine = headerLabel instanceof HTMLElement ? lineCenter(headerLabel) : null;
+          const headerOffset = headerControl instanceof HTMLElement && headerLine !== null
+            ? Math.round((controlCenter(headerControl) - headerLine) * 10) / 10
             : null;
           const wrappedLines = (() => {
             const link = postsRows[0]?.querySelector("a");
@@ -468,13 +546,15 @@ test("collection lists keep the controls above the header at every checked width
         assert.ok(measured.users, `${theme} ${width} users fixture`);
         for (const name of ["posts", "media", "users"]) {
           const list = measured[name];
-          assert.ok(list.gap >= -0.5, `${theme} ${width} ${name} gap ${list.gap}`);
           assert.equal(list.columnsHit, true, `${theme} ${width} ${name} columns button`);
-          assert.ok(list.hits.length >= 2, `${theme} ${width} ${name} sort buttons`);
-          for (const hit of list.hits) {
-            assert.ok(hit.width >= 44 && hit.height >= 44, `${theme} ${width} ${name} sort box ${hit.width}x${hit.height}`);
-            assert.equal(hit.beside, true, `${theme} ${width} ${name} sort beside label`);
-            assert.equal(hit.hit, true, `${theme} ${width} ${name} sort hit target`);
+          if (width > 640) {
+            assert.ok(list.gap >= -0.5, `${theme} ${width} ${name} gap ${list.gap}`);
+            assert.ok(list.hits.length >= 2, `${theme} ${width} ${name} sort buttons`);
+            for (const hit of list.hits) {
+              assert.ok(hit.width >= 44 && hit.height >= 44, `${theme} ${width} ${name} sort box ${hit.width}x${hit.height}`);
+              assert.equal(hit.beside, true, `${theme} ${width} ${name} sort beside label`);
+              assert.equal(hit.hit, true, `${theme} ${width} ${name} sort hit target`);
+            }
           }
         }
         if (theme === "light" && width === 1280) {
@@ -497,7 +577,6 @@ test("collection lists keep the controls above the header at every checked width
               assert.ok(top >= list.titleTop + 8, `${theme} ${width} ${name} meta ${top} vs title ${list.titleTop}`);
             }
             assert.equal(list.titleWeight, "500", `${theme} ${width} ${name} title weight`);
-            assert.notEqual(list.titleColor, list.metaColor, `${theme} ${width} ${name} title and meta color`);
             assert.equal(list.metaSize, "14px", `${theme} ${width} ${name} meta size`);
             assert.equal(list.metaWrap, "normal", `${theme} ${width} ${name} meta wrap`);
             const widths = list.metaWidths;
@@ -520,12 +599,6 @@ test("collection lists keep the controls above the header at every checked width
           assert.ok(Math.abs(measured.align[0]) <= 2, `${theme} ${width} wrapped title offset ${measured.align[0]} lines ${measured.wrappedLines}`);
           assert.ok(measured.wrappedLines > 1, `${theme} ${width} title did not wrap`);
           assert.ok(Math.abs(measured.align[1]) <= 2, `${theme} ${width} short title offset ${measured.align[1]}`);
-          assert.ok(Math.abs(measured.headerOffset) <= 2, `${theme} ${width} header offset ${measured.headerOffset}`);
-          if (width <= 390) {
-            assert.ok(measured.posts.headerRows <= 2, `${theme} ${width} posts headers ${JSON.stringify(measured.posts.headerBoxes)}`);
-            assert.ok(measured.users.headerRows <= 2, `${theme} ${width} users headers w=${measured.users.listWidth} ${JSON.stringify(measured.users.headerBoxes)}`);
-            assert.ok(measured.media.headerRows <= 3, `${theme} ${width} media headers ${JSON.stringify(measured.media.headerBoxes)}`);
-          }
           assert.ok(
             measured.scrollWidth <= measured.clientWidth + 1,
             `${theme} ${width} scroll ${measured.scrollWidth} vs ${measured.clientWidth}`,
@@ -809,6 +882,229 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
       assert.equal(at500.position, "static", `500 empty bar ${at500.position}`);
       assert.ok((at500.height ?? 99) < 8, `500 empty bar height ${at500.height}`);
       assert.ok(at500.right !== null && at500.contentRight !== null && at500.right <= at500.contentRight + 1, `500 empty bar right ${at500.right} past ${at500.contentRight}`);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("collection lists are cards at 375 and 500 and stay tables at 1280", async () => {
+  const { server, origin } = await serve();
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      for (const theme of ["light", "dark"]) {
+        for (const width of [375, 500, 1280]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(`${origin}/fixture`, { waitUntil: "load" });
+          await page.waitForFunction(() => document.documentElement.dataset.cardsReady === "1");
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const label = `${theme} ${width}`;
+          const measured = await page.evaluate(() => {
+            const read = (id) => {
+              const list = document.getElementById(id);
+              const table = list?.querySelector("table");
+              const row = list?.querySelector("tbody tr");
+              const title = row?.querySelector("td[data-card-title]");
+              const link = title?.querySelector("a[href]");
+              const menuLink = title?.querySelector(".snicol-cms-row-menu a");
+              const pairs = [...(row?.querySelectorAll("td[data-label]") ?? [])].map((cell) => {
+                const before = getComputedStyle(cell, "::before");
+                return {
+                  label: cell.getAttribute("data-label"),
+                  content: before.content,
+                  labelColor: before.color,
+                  valueColor: getComputedStyle(cell).color,
+                  text: cell.textContent.replace(/\s+/g, " ").trim(),
+                };
+              });
+              const cells = [...(row?.querySelectorAll("td") ?? [])].map((cell) => cell.getBoundingClientRect().top);
+              const menu = title?.querySelector(".snicol-cms-row-menu");
+              return {
+                layout: list?.dataset.listLayout ?? null,
+                display: table instanceof HTMLElement ? getComputedStyle(table).display : null,
+                href: link instanceof HTMLAnchorElement ? link.getAttribute("href") : null,
+                menuHref: menuLink instanceof HTMLAnchorElement ? menuLink.getAttribute("href") : null,
+                menuDisplay: menu instanceof HTMLElement ? getComputedStyle(menu).display : null,
+                actions: menu instanceof HTMLElement ? menu.querySelector("summary")?.getAttribute("aria-label") : null,
+                items: [...(menu?.querySelectorAll("[role='menuitem']") ?? [])].map((item) => item.textContent.trim()),
+                pairs,
+                tops: cells,
+                scrollWidth: document.documentElement.scrollWidth,
+                clientWidth: document.documentElement.clientWidth,
+              };
+            };
+            return { posts: read("posts"), media: read("media"), users: read("users") };
+          });
+          for (const name of ["posts", "media", "users"]) {
+            const list = measured[name];
+            assert.ok(
+              list.scrollWidth <= list.clientWidth + 1,
+              `${label} ${name} page scroll ${list.scrollWidth} vs ${list.clientWidth}`,
+            );
+            if (width <= 640) {
+              assert.equal(list.layout, "cards", `${label} ${name} layout`);
+              assert.equal(list.display, "block", `${label} ${name} table`);
+              assert.ok(list.href, `${label} ${name} title link`);
+              assert.equal(list.menuHref, list.href, `${label} ${name} edit href`);
+              assert.equal(list.menuDisplay, "block", `${label} ${name} menu`);
+              assert.match(list.actions ?? "", /^Actions for /, `${label} ${name} actions name`);
+              assert.deepEqual(list.items, ["Edit", "Select", "Delete"], `${label} ${name} menu items`);
+              assert.ok(list.pairs.length >= 1, `${label} ${name} pairs`);
+              for (const pair of list.pairs) {
+                assert.ok(pair.label && pair.label.length > 0, `${label} ${name} label`);
+                assert.equal(pair.content, `"${pair.label}"`, `${label} ${name} label content ${pair.content}`);
+                assert.notEqual(pair.labelColor, pair.valueColor, `${label} ${name} label and value color`);
+                assert.ok(pair.text.includes(pair.label) === false || pair.text.length > pair.label.length, `${label} ${name} value`);
+              }
+            } else {
+              assert.equal(list.display, "table", `${label} ${name} table`);
+              assert.equal(list.menuDisplay, "none", `${label} ${name} menu hidden`);
+              const tops = list.tops.filter((top) => Number.isFinite(top));
+              assert.ok(tops.length >= 2, `${label} ${name} cells`);
+              assert.ok(Math.max(...tops) - Math.min(...tops) <= 2, `${label} ${name} row tops ${tops.join(",")}`);
+              for (const pair of list.pairs) {
+                assert.equal(pair.content, "none", `${label} ${name} desktop label ${pair.content}`);
+              }
+            }
+          }
+          if (width <= 640) {
+            const card = page.locator("#posts tbody tr").first();
+            const box = card.locator(".cell-_select input");
+            assert.equal(await box.isChecked(), false, `${label} starts clear`);
+            await card.locator(".snicol-cms-row-menu__button").click();
+            await card.locator(".snicol-cms-row-menu__list").waitFor();
+            await card.locator("[data-snicol-action='select']").click();
+            assert.equal(await box.isChecked(), true, `${label} select`);
+            await card.locator(".snicol-cms-row-menu__button").click();
+            const deleted = page.locator(".collection-list__list-selection .list-selection__button", { hasText: "Delete" });
+            await deleted.evaluate((button) => {
+              button.addEventListener("click", () => {
+                button.dataset.tapped = "1";
+              });
+            });
+            await card.locator("[data-snicol-action='delete']").click();
+            await page.waitForFunction(() => {
+              const button = document.querySelector(".collection-list__list-selection .list-selection__button");
+              return [...document.querySelectorAll(".collection-list__list-selection .list-selection__button")].some(
+                (node) => node.textContent.trim() === "Delete" && node.dataset.tapped === "1",
+              );
+            });
+            assert.equal(await box.isChecked(), true, `${label} delete keeps the row selected`);
+            assert.equal(await deleted.getAttribute("data-tapped"), "1", `${label} delete`);
+          }
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("a list that cannot be cards scrolls inside the table", async () => {
+  const { server, origin } = await serve();
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`${origin}/scroll`, { waitUntil: "load" });
+      await page.waitForFunction(() => document.documentElement.dataset.listMode === "scroll");
+      const measured = await page.evaluate(() => {
+        const frame = document.querySelector("#wide .table");
+        const table = frame?.querySelector("table");
+        const first = frame?.querySelector("tbody td");
+        if (!(frame instanceof HTMLElement) || !(table instanceof HTMLElement) || !(first instanceof HTMLElement)) return null;
+        frame.scrollLeft = 80;
+        const frameBox = frame.getBoundingClientRect();
+        const firstBox = first.getBoundingClientRect();
+        return {
+          display: getComputedStyle(table).display,
+          sticky: getComputedStyle(first).position,
+          frameScroll: frame.scrollWidth > frame.clientWidth + 8,
+          pageScroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+          pinned: Math.abs(firstBox.left - frameBox.left) <= 1,
+          menu: document.querySelector(".snicol-cms-row-menu") instanceof HTMLElement,
+        };
+      });
+      assert.ok(measured, "scroll fixture");
+      assert.equal(measured.display, "table", `scroll display ${measured.display}`);
+      assert.equal(measured.sticky, "sticky", `pinned column ${measured.sticky}`);
+      assert.equal(measured.frameScroll, true, "table does not scroll inside the frame");
+      assert.equal(measured.pageScroll, true, "the page scrolls sideways");
+      assert.equal(measured.pinned, true, "the first column leaves the frame");
+      assert.equal(measured.menu, false, "scroll list has a card menu");
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("the sign-in form pads for the phone home indicator", async () => {
+  const layout = await readFile(new URL("../apps/home/src/app/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /viewportFit:\s*"cover"/);
+  const { server, origin } = await serve();
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      for (const theme of ["light", "dark"]) {
+        for (const width of [375, 500, 641, 1280]) {
+          await page.setViewportSize({ width, height: 700 });
+          await page.goto(`${origin}/login`, { waitUntil: "load" });
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const measured = await page.evaluate(() => {
+            const form = document.querySelector(".login-form");
+            const button = document.querySelector("button[type='submit']");
+            if (!(form instanceof HTMLElement) || !(button instanceof HTMLElement)) return null;
+            const texts = [];
+            const visit = (rules) => {
+              for (const rule of rules) {
+                texts.push(rule.cssText);
+                if ("cssRules" in rule && rule.cssRules) visit(rule.cssRules);
+              }
+            };
+            for (const sheet of document.styleSheets) {
+              try {
+                visit(sheet.cssRules);
+              } catch {
+                /* a sheet that is still loading has no rules */
+              }
+            }
+            const rule = texts.find((text) => text.includes(".login-form") && text.includes("safe-area-inset-bottom")) ?? "";
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            const pad = Number.parseFloat(getComputedStyle(form).paddingBottom);
+            const gap = window.innerHeight - button.getBoundingClientRect().bottom;
+            return {
+              rule,
+              pad,
+              gap,
+              viewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "",
+            };
+          });
+          const label = `${theme} ${width}`;
+          assert.ok(measured, `${label} login fixture`);
+          assert.match(measured.viewport, /viewport-fit=cover/, `${label} viewport ${measured.viewport}`);
+          assert.match(measured.rule, /padding-bottom:\s*calc\(var\(--snicol-space-6\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
+          if (width <= 640) {
+            assert.ok(Math.abs(measured.pad - 24) <= 0.5, `${label} padding ${measured.pad}`);
+            assert.ok(Math.abs(measured.gap - measured.pad) <= 1, `${label} button gap ${measured.gap} vs ${measured.pad}`);
+          } else {
+            assert.equal(measured.pad, 0, `${label} desktop padding ${measured.pad}`);
+          }
+        }
+      }
     } finally {
       await browser.close();
     }

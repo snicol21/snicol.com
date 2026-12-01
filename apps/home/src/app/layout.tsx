@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { readCurrentSession } from "@snicol/auth/require-session";
 import { siteIcons } from "@snicol/ui/site-icons";
@@ -10,6 +10,10 @@ import "./globals.css";
 
 // The bar shows the session. Prerendering would freeze the signed-out HTML.
 export const dynamic = "force-dynamic";
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
 
 const titles = siteTitleConfig("Spencer Nicol");
 const description =

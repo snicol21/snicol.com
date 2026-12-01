@@ -30,7 +30,9 @@ const helpFlag: CliFlag = { syntax: "--help", detail: "" };
 const idFlag: CliFlag = { syntax: "--id <id>", detail: "Numeric id, from list or get." };
 const slugFlag: CliFlag = { syntax: "--slug <slug>", detail: "Lowercase letters, numbers, and hyphens." };
 const titleCreate: CliFlag = { syntax: "--title <text>", detail: "Required for create." };
-const bodyCreate = (detail: string): CliFlag => ({ syntax: "--body <text>", detail });
+const bodyCreate: CliFlag = { syntax: "--body <text>", detail: "Required for create." };
+const excerptBlog: CliFlag = { syntax: "--excerpt <text>", detail: "Required for blog create." };
+const excerptBare: CliFlag = { syntax: "--excerpt <text>", detail: "" };
 const journalRefusal = "API keys cannot run this command on journal entries. The server returns 403.";
 const updateNote =
   "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.";
@@ -80,8 +82,8 @@ export const cliCommands: readonly CliCommandDoc[] = [
     flags: [
       titleCreate,
       slugFlag,
-      { syntax: "--excerpt <text>", detail: "Required for a blog post." },
-      bodyCreate("Required for create. The post text."),
+      excerptBlog,
+      bodyCreate,
       helpFlag,
     ],
     note: "--excerpt is required for a blog post. --body is the post text.",
@@ -131,8 +133,8 @@ export const cliCommands: readonly CliCommandDoc[] = [
     flags: [
       titleCreate,
       slugFlag,
-      { syntax: "--excerpt <text>", detail: "Optional." },
-      bodyCreate("Required for create. The note text."),
+      excerptBare,
+      bodyCreate,
       helpFlag,
     ],
     note: "--excerpt is optional. --body is the note text.",
@@ -181,8 +183,8 @@ export const cliCommands: readonly CliCommandDoc[] = [
     flags: [
       titleCreate,
       slugFlag,
-      { syntax: "--excerpt <text>", detail: "Optional." },
-      bodyCreate("Required for create. The entry text."),
+      excerptBare,
+      bodyCreate,
       helpFlag,
     ],
     note: "--excerpt is optional. --body is the entry text.",

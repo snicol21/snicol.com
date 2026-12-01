@@ -37,6 +37,15 @@ test("the page copy matches snicol --help and the content README", () => {
     assert.ok(readme.includes(`\`${family.id}\` is ${family.kind}`), family.id);
   }
   assert.equal(cliCommands.length > 5, true);
+  const detail = (id: string, syntax: string) =>
+    cliCommands.find((command) => command.id === id)?.flags.find((flag) => flag.syntax === syntax)?.detail;
+  assert.equal(detail("snicol-blog-create", "--excerpt <text>"), "Required for blog create.");
+  assert.ok(root.includes("Required for blog create."));
+  for (const id of ["snicol-blog-create", "snicol-note-create", "snicol-journal-create"]) {
+    assert.equal(detail(id, "--body <text>"), "Required for create.", id);
+  }
+  assert.equal(detail("snicol-note-create", "--excerpt <text>"), "");
+  assert.equal(detail("snicol-journal-create", "--excerpt <text>"), "");
   for (const command of cliCommands) {
     const stdout = help(command.args);
     assert.equal(stdout.split("\n")[0], command.purpose, command.heading);

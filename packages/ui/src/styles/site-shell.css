@@ -620,3 +620,11 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   animation-duration: var(--snicol-duration-spring);
   animation-timing-function: var(--snicol-ease-out);
 }
+
+/* The phone home indicator covers the bottom of the layout viewport. This inset stays under the Sign in button. */
+@media (max-width: 640px) {
+  .login-form {
+    box-sizing: border-box;
+    padding-bottom: calc(var(--snicol-space-6) + env(safe-area-inset-bottom, 0px));
+  }
+}

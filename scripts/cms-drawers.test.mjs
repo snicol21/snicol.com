@@ -362,6 +362,7 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       assert.ok(narrowDrawer.search !== null && narrowDrawer.edge !== null && narrowDrawer.search <= narrowDrawer.edge + 1, `search clips at 500 ${JSON.stringify(narrowDrawer)}`);
       assert.ok(narrowDrawer.filters !== null && narrowDrawer.edge !== null && narrowDrawer.filters <= narrowDrawer.edge + 1, `filters clip at 500 ${JSON.stringify(narrowDrawer)}`);
       assert.ok((narrowDrawer.tableScroll ?? 1) <= 1, `drawer table scrolls ${narrowDrawer.tableScroll}`);
+      await page.locator(".drawer__content .collection-list__list-selection").waitFor({ state: "attached" });
       const emptyBar = await page.evaluate(() => {
         const bar = document.querySelector(".drawer__content .collection-list__list-selection");
         const pad = document.querySelector(".drawer__content-children");

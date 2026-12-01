@@ -44,6 +44,8 @@ test("the ready sign-in form names the password field and hides sign-out", () =>
   assert.equal(screen.getByRole("heading", { name: "Sign in", level: 1 }).textContent, "Sign in");
   assert.equal(screen.getByLabelText("Password").getAttribute("type"), "password");
   assert.equal(screen.getByRole("button", { name: "Sign in" }).getAttribute("type"), "submit");
+  assert.equal(document.querySelector("main")?.classList.contains("login-panel"), true);
+  assert.equal(document.querySelector("form")?.classList.contains("login-form"), true);
   assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
   assert.equal(screen.queryByRole("alert"), null);
   assert.equal(screen.queryByRole("link", { name: "Sign in" }), null);

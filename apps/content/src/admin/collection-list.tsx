@@ -24,6 +24,7 @@ import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { enhanceListCards } from "./list-cards";
 
 const baseClass = "collection-list";
 
@@ -41,13 +42,14 @@ function rowTitle(row: Record<string, unknown>, field: string): string {
   return "row";
 }
 
-function useRowSelectNames(field: string) {
+function useRowSelectNames(field: string, canDelete: boolean, grouped: boolean) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { data } = useListQuery();
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const docs = data?.docs ?? [];
+    let frame = 0;
     // Payload's checkbox commits aria-label="" again after hydration. The name has to be put back.
     const apply = () => {
       for (const row of root.querySelectorAll("tbody tr")) {
@@ -55,17 +57,24 @@ function useRowSelectNames(field: string) {
         const input = row.querySelector(".cell-_select input");
         if (!(input instanceof HTMLInputElement)) continue;
         const doc = docs.find((item) => isRow(item) && String(item.id) === row.dataset.id);
-        const linkText = row.querySelector("td a")?.textContent?.replace(/\s+/g, " ").trim();
+        const linkText = row.querySelector("td[data-card-title] a, td a")?.textContent?.replace(/\s+/g, " ").trim();
         const title = isRow(doc) ? rowTitle(doc, field) : linkText && linkText.length > 0 ? linkText : "row";
         const name = `Select ${title}`;
         if (input.getAttribute("aria-label") !== name) input.setAttribute("aria-label", name);
       }
+      enhanceListCards(root, { titleField: field, canDelete, grouped });
     };
     apply();
-    const observer = new MutationObserver(apply);
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(apply);
+    });
     observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] });
-    return () => observer.disconnect();
-  }, [data, field]);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [canDelete, data, field, grouped]);
   return rootRef;
 }
 
@@ -117,7 +126,8 @@ export function CmsCollectionList(props: ListViewClientProps) {
   } = useWindowInfo();
   const plural = textOf(collectionConfig?.labels?.plural) ?? collectionSlug;
   const singular = textOf(collectionConfig?.labels?.singular) ?? plural;
-  const listRef = useRowSelectNames(collectionConfig?.admin?.useAsTitle ?? "id");
+  const canDelete = hasDeletePermission === true && disableBulkDelete !== true;
+  const listRef = useRowSelectNames(collectionConfig?.admin?.useAsTitle ?? "id", canDelete, Boolean(isGroupingBy));
   const docs = useMemo(() => {
     const rows = data?.docs ?? [];
     if (!isUploadCollection) return rows;

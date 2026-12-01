@@ -72,11 +72,20 @@ export function cookieDomainFromEnv(env: NodeJS.ProcessEnv = process.env): strin
   return parsed.domain;
 }
 
+/**
+ * Preview hosts are `*.vercel.app`, so a `Domain=.snicol.com` attribute is discarded by the browser.
+ * Production and local development keep the configured domain.
+ */
+export function sessionCookieDomain(env: NodeJS.ProcessEnv, configured: string | undefined): string | undefined {
+  if (env.VERCEL_ENV === "preview") return undefined;
+  return configured;
+}
+
 export function clearSessionCookie(env: NodeJS.ProcessEnv = process.env): SessionCookie {
   return {
     name: sessionCookieName,
     value: "",
-    options: sessionCookieOptions(0, cookieDomainFromEnv(env)),
+    options: sessionCookieOptions(0, sessionCookieDomain(env, cookieDomainFromEnv(env))),
   };
 }
 
@@ -108,7 +117,7 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     cookie: {
       name: sessionCookieName,
       value: signSession(config.config.secret, now),
-      options: sessionCookieOptions(sessionMaxAgeSeconds, config.config.cookieDomain),
+      options: sessionCookieOptions(sessionMaxAgeSeconds, sessionCookieDomain(process.env, config.config.cookieDomain)),
     },
   };
 }

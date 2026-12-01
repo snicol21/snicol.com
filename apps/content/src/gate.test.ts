@@ -37,4 +37,23 @@ test("cms api stays open to the access rules and the admin redirects when signed
     kind: "redirect",
     location: "/login?next=%2Fcms%2Flogout-inactivity",
   });
+
+  const proxyHost = "snicol-com-proxy-git-demo-spencer-nicols-projects.vercel.app";
+  const previewEnv = {
+    ...env,
+    VERCEL_ENV: "preview",
+    VERCEL_RELATED_PROJECTS: JSON.stringify([
+      { project: { name: "snicol-com-proxy" }, preview: { branch: proxyHost } },
+    ]),
+  };
+  assert.deepEqual(contentRequestDecision({ pathname: "/cms", token: undefined, nowMs, env: previewEnv }), {
+    kind: "redirect",
+    location: `https://${proxyHost}/login?next=%2Fcms`,
+  });
+  assert.deepEqual(contentRequestDecision({ pathname: "/cms", token, nowMs, env: previewEnv }), { kind: "allow" });
+  const productionEnv = { ...previewEnv, VERCEL_ENV: "production" };
+  assert.deepEqual(contentRequestDecision({ pathname: "/cms", token: undefined, nowMs, env: productionEnv }), {
+    kind: "redirect",
+    location: "/login?next=%2Fcms",
+  });
 });

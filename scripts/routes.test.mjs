@@ -119,7 +119,9 @@ test("committed proxy config is the generated production rewrites and has no red
   assert.deepEqual(committed, {
     $schema: "https://openapi.vercel.sh/vercel.json",
     ignoreCommand: 'node "$(git rev-parse --show-toplevel)/scripts/vercel-ignore.mjs" apps/proxy',
-    rewrites:     rewrites({
+    relatedProjects: ["prj_kEUfC6QmCE7cnT8AkkyVJJvPxzZG", "prj_LWv9ATP5526gdAKCM2mLQ2TNKuSI"],
+    proxy: { entrypoint: "preview-routing.ts" },
+    rewrites: rewrites({
       DESIGN_ORIGIN: "https://snicol-com-design.vercel.app",
       PORTFOLIO_ORIGIN: "https://snicol-com-portfolio.vercel.app",
       CONTENT_ORIGIN: "https://snicol-com-content.vercel.app",

@@ -285,8 +285,8 @@ function commandUsage(collection: CollectionName, command: CommandName): {
         summary: `Create ${subject(collection, false)}.`,
         usage:
           collection === "blog"
-            ? "snicol blog create --title <text> --slug <slug> --excerpt <text> --body <text>"
-            : `snicol ${collection} create --title <text> --slug <slug> --body <text>`,
+            ? "snicol blog create --title <text> --slug <slug> --excerpt <text> [--body <text> | --file <path>] [--json]"
+            : `snicol ${collection} create --title <text> --slug <slug> [--body <text> | --file <path>] [--json]`,
         options: options.filter((option) => option !== "--id <id>"),
         note:
           collection === "blog"
@@ -300,7 +300,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
     case "update":
       return {
         summary: `Update ${subject(collection, false)}.`,
-        usage: `snicol ${collection} update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--excerpt <text>] [--body <text>]`,
+        usage: `snicol ${collection} update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--excerpt <text>] [--body <text> | --file <path>] [--json]`,
         options,
         note:
           collection === "journal"
@@ -312,7 +312,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
     case "list":
       return {
         summary: `List ${subject(collection, true)}.`,
-        usage: `snicol ${collection} list`,
+        usage: `snicol ${collection} list [--json]`,
         options: ["--json", "--help"],
         note: collection === "journal" ? journalNote() : "list prints at most 100 results.",
         example: collection === "journal" ? undefined : examples[collection].list,
@@ -320,7 +320,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
     case "get":
       return {
         summary: `Get ${subject(collection, false)}.`,
-        usage: `snicol ${collection} get (--id <id> | --slug <slug>)`,
+        usage: `snicol ${collection} get (--id <id> | --slug <slug>) [--json]`,
         options: ["--id <id>", "--slug <slug>", "--json", "--help"],
         note: collection === "journal" ? journalNote() : undefined,
         example: collection === "journal" ? undefined : examples[collection].get,

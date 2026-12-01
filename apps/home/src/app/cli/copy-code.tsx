@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@snicol/ui/copy-text";
 import { useEffect, useState } from "react";
 
 export function CopyCode({ className, text }: { readonly className: string; readonly text: string }) {
@@ -18,10 +19,8 @@ export function CopyCode({ className, text }: { readonly className: string; read
       data-cli-copy=""
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={() => {
-        const clipboard = navigator.clipboard;
-        if (!clipboard) return;
-        void clipboard.writeText(text).then(
-          () => setCopied(true),
+        void copyText(text).then(
+          (ok) => setCopied(ok),
           () => setCopied(false),
         );
       }}

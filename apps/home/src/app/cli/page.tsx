@@ -1,15 +1,36 @@
+import type { ReactNode } from "react";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageHeaderLabel } from "@snicol/ui/site-routes";
 import { siteMetadata } from "@/site-metadata";
 import { CliToc } from "./cli-toc";
 import {
+  cliAgentFacts,
+  cliAgentIntro,
   cliCommands,
   cliDescription,
   cliEnv,
+  cliExitCodes,
   cliFamilies,
   cliInstall,
-  cliLocalUrl,
+  cliIntroSecond,
+  cliJournalTaskFollow,
+  cliQuickstartLead,
+  cliReferenceLead,
+  cliStepEnv,
+  cliStepEnvFollow,
+  cliStepFailure,
+  cliStepFirst,
+  cliStepInstall,
+  cliStepInstallFollow,
+  cliStepKey,
+  cliStepKeySave,
+  cliStepSuccess,
+  cliTaskGroups,
+  cliTasksLead,
+  cliToc,
   type CliCommandDoc,
+  type CliNext,
+  type CliTask,
 } from "./cli-reference";
 import { CopyCode } from "./copy-code";
 import styles from "./cli.module.css";
@@ -18,6 +39,8 @@ export const metadata = siteMetadata.sitePageMetadata("CLI", {
   description: cliDescription,
   path: "/cli",
 });
+
+const apiKeyPath = "/cms/collections/api-keys";
 
 function CodeBlock({ text }: { readonly text: string }) {
   return (
@@ -30,8 +53,77 @@ function CodeBlock({ text }: { readonly text: string }) {
   );
 }
 
+function NextLine({ next }: { readonly next: CliNext }) {
+  if (next.kind === "single") {
+    return (
+      <p className={styles.next}>
+        Next:{" "}
+        <a className={styles.link} href={next.href}>
+          {next.label}
+        </a>
+        .
+      </p>
+    );
+  }
+  return (
+    <p className={styles.next}>
+      Next:{" "}
+      <a className={styles.link} href={next.first.href}>
+        {next.first.label}
+      </a>
+      {next.between}
+      <a className={styles.link} href={next.second.href}>
+        {next.second.label}
+      </a>
+      .
+    </p>
+  );
+}
+
+function withPath(text: string): ReactNode {
+  const [before, after] = text.split(apiKeyPath);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <a className={styles.link} href={apiKeyPath}>
+        {apiKeyPath}
+      </a>
+      {after}
+    </>
+  );
+}
+
+function withExitCodes(text: string): ReactNode {
+  const phrase = "Exit codes";
+  const [before, after] = text.split(phrase);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <a className={styles.link} href="#cli-exit-codes">
+        {phrase}
+      </a>
+      {after}
+    </>
+  );
+}
+
+function TaskBlock({ task }: { readonly task: CliTask }) {
+  return (
+    <section aria-labelledby={task.id}>
+      <h3 id={task.id}>{task.heading}</h3>
+      <p>{task.purpose}</p>
+      <CodeBlock text={task.example} />
+      <p>Required: {task.required}</p>
+      <p>Optional: {task.optional}</p>
+      {task.note ? <p>{task.note}</p> : null}
+      <NextLine next={task.next} />
+    </section>
+  );
+}
+
 function CommandBlock({ command }: { readonly command: CliCommandDoc }) {
-  const showExample = command.example !== undefined && command.example !== command.usage;
   return (
     <section aria-labelledby={command.id}>
       <h3 id={command.id}>{command.heading}</h3>
@@ -41,14 +133,23 @@ function CommandBlock({ command }: { readonly command: CliCommandDoc }) {
       <p className={styles.kicker}>Flags</p>
       <ul className={styles.flags}>
         {command.flags.map((flag) => (
-          <li key={flag.syntax}>
-            <code className={styles.inline}>{flag.syntax}</code>
-            {flag.detail.length > 0 ? ` ${flag.detail}` : null}
+          <li key={flag}>
+            <code className={styles.inline}>{flag}</code>
           </li>
         ))}
       </ul>
       {command.note ? <p>{command.note}</p> : null}
-      {showExample && command.example ? (
+      {command.body ? (
+        <>
+          <p className={styles.kicker}>Body</p>
+          <ul className={styles.notes}>
+            {command.body.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {command.example ? (
         <>
           <p className={styles.kicker}>Example</p>
           <CodeBlock text={command.example} />
@@ -65,65 +166,109 @@ export default function CliPage() {
       <div className={styles.layout}>
         <div className={`${styles.reading} ${styles.intro}`}>
           <p>{cliDescription}</p>
-          <p>The commands talk to this site&apos;s content. An API key from the CMS authorizes each call.</p>
+          <p>{cliIntroSecond}</p>
         </div>
         <CliToc
+          branchClassName={styles.tocBranch}
+          fullClassName={styles.tocFull}
+          groupClassName={styles.tocGroup}
+          labelClassName={styles.tocLabel}
           linkClassName={styles.link}
-          links={cliCommands.map((command) => ({ id: command.id, label: command.heading }))}
-          listClassName={styles.tocList}
           navClassName={styles.toc}
+          sections={cliToc}
+          shortClassName={styles.tocShort}
         />
         <div className={`${styles.reading} ${styles.rest}`}>
-          <section aria-labelledby="cli-install">
-            <h2 id="cli-install">Install</h2>
-            <p>From this repo:</p>
-            <CodeBlock text={cliInstall} />
-            <p>
-              The bin name is <code className={styles.inline}>snicol</code>. Node 22.18 or later runs the TypeScript
-              file directly. The examples on this page write snicol for{" "}
-              <code className={styles.inline}>node packages/content/src/bin.ts</code>.
-            </p>
-          </section>
-          <section aria-labelledby="cli-setup">
-            <h2 id="cli-setup">Set the environment</h2>
-            <p>
-              <code className={styles.inline}>SNICOL_CONTENT_URL</code> is the site origin, such as{" "}
-              <code className={styles.inline}>https://snicol.com</code>. For a local content server, use{" "}
-              <code className={styles.inline}>{cliLocalUrl}</code>.
-            </p>
-            <p>
-              <code className={styles.inline}>SNICOL_CONTENT_TOKEN</code> is an API key. The CMS shows it once, when an
-              admin creates it. This is a placeholder, not a working key:
-            </p>
-            <CodeBlock text={cliEnv} />
-            <p>If either variable is missing, snicol names the missing variable and exits. It does not print the key.</p>
-            <p>
-              Create and revoke API keys at{" "}
-              <a className={styles.link} href="/cms/collections/api-keys">
-                /cms/collections/api-keys
-              </a>{" "}
-              while signed in as an admin. Copy the key before you leave the page. The server stores a hash and a short
-              prefix, not the key. The CMS shows a new API key once. A revoked API key receives 401 on every call.
-            </p>
-            <p>Sign in as an admin and open the key. Choose Revoke, then save. You cannot undo a revoke.</p>
-            <p>
-              <code className={styles.inline}>--slug</code> uses lowercase letters, numbers, and hyphens.{" "}
-              <code className={styles.inline}>list</code> prints at most 100 results.
-            </p>
-          </section>
-          {cliFamilies.map((family) => (
-            <section aria-labelledby={`cli-family-${family.id}`} key={family.id}>
-              <h2 id={`cli-family-${family.id}`}>{family.title}</h2>
-              <p>
-                <code className={styles.inline}>{family.id}</code> is {family.kind}. {family.scope.join(" ")}
-              </p>
-              {cliCommands
-                .filter((command) => command.family === family.id)
-                .map((command) => (
-                  <CommandBlock command={command} key={command.id} />
-                ))}
+          <section aria-labelledby="cli-quickstart">
+            <h2 id="cli-quickstart">Quickstart</h2>
+            <p>{cliQuickstartLead}</p>
+            <section aria-labelledby="cli-install">
+              <h3 id="cli-install">1. Install</h3>
+              <p>{cliStepInstall}</p>
+              <CodeBlock text={cliInstall} />
+              <p>{cliStepInstallFollow}</p>
+              <NextLine next={{ kind: "single", label: "Get an API key", href: "#cli-api-key" }} />
             </section>
-          ))}
+            <section aria-labelledby="cli-api-key">
+              <h3 id="cli-api-key">2. Get an API key</h3>
+              <p>{withPath(cliStepKey)}</p>
+              <p>{cliStepKeySave}</p>
+              <NextLine next={{ kind: "single", label: "Set the environment", href: "#cli-setup" }} />
+            </section>
+            <section aria-labelledby="cli-setup">
+              <h3 id="cli-setup">3. Set the environment</h3>
+              <p>{cliStepEnv}</p>
+              <CodeBlock text={cliEnv} />
+              <p>{cliStepEnvFollow}</p>
+              <NextLine next={{ kind: "single", label: "Run a first command", href: "#cli-first-command" }} />
+            </section>
+            <section aria-labelledby="cli-first-command">
+              <h3 id="cli-first-command">4. Run a first command</h3>
+              <p>{cliStepFirst}</p>
+              <CodeBlock text="snicol blog list" />
+              <p>{cliStepSuccess}</p>
+              <p>{withExitCodes(cliStepFailure)}</p>
+              <NextLine next={{ kind: "single", label: "Create a blog post", href: "#task-blog-create" }} />
+            </section>
+          </section>
+          <section aria-label="Tasks">
+            <p className={styles.tasksLead}>{cliTasksLead}</p>
+            {cliTaskGroups.map((group) => (
+              <section aria-labelledby={`tasks-${group.id}`} key={group.id}>
+                <h2 id={`tasks-${group.id}`}>{group.title}</h2>
+                {group.tasks.map((task) => (
+                  <TaskBlock key={task.id} task={task} />
+                ))}
+                {group.id === "journal" ? <p>{cliJournalTaskFollow}</p> : null}
+              </section>
+            ))}
+          </section>
+          <section aria-labelledby="cli-reference">
+            <h2 id="cli-reference">Command reference</h2>
+            <p>{cliReferenceLead}</p>
+            {cliFamilies.map((family) => (
+              <section aria-labelledby={`reference-${family.id}`} key={family.id}>
+                <h2 id={`reference-${family.id}`}>{family.title}</h2>
+                {family.scope.map((sentence) => (
+                  <p key={sentence}>{sentence}</p>
+                ))}
+                {cliCommands
+                  .filter((command) => command.family === family.id)
+                  .map((command) => (
+                    <CommandBlock command={command} key={command.id} />
+                  ))}
+              </section>
+            ))}
+          </section>
+          <section aria-labelledby="cli-agents">
+            <h2 id="cli-agents">For agents</h2>
+            {cliAgentIntro.map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+            <h3>What already ships</h3>
+            <ul className={styles.notes}>
+              {cliAgentFacts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
+            <h3 id="cli-exit-codes">Exit codes</h3>
+            <table className={styles.codes}>
+              <thead>
+                <tr>
+                  <th scope="col">Code</th>
+                  <th scope="col">Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cliExitCodes.map((row) => (
+                  <tr key={row.code}>
+                    <td>{row.code}</td>
+                    <td>{row.text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
         </div>
       </div>
     </main>

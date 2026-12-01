@@ -94,6 +94,21 @@ function withPath(text: string): ReactNode {
   );
 }
 
+function withExitCodes(text: string): ReactNode {
+  const phrase = "Exit codes";
+  const [before, after] = text.split(phrase);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <a className={styles.link} href="#cli-exit-codes">
+        {phrase}
+      </a>
+      {after}
+    </>
+  );
+}
+
 function TaskBlock({ task }: { readonly task: CliTask }) {
   return (
     <section aria-labelledby={task.id}>
@@ -192,7 +207,7 @@ export default function CliPage() {
               <p>{cliStepFirst}</p>
               <CodeBlock text="snicol blog list" />
               <p>{cliStepSuccess}</p>
-              <p>{cliStepFailure}</p>
+              <p>{withExitCodes(cliStepFailure)}</p>
               <NextLine next={{ kind: "single", label: "Create a blog post", href: "#task-blog-create" }} />
             </section>
           </section>
@@ -236,7 +251,7 @@ export default function CliPage() {
                 <li key={fact}>{fact}</li>
               ))}
             </ul>
-            <h3>Exit codes</h3>
+            <h3 id="cli-exit-codes">Exit codes</h3>
             <table className={styles.codes}>
               <thead>
                 <tr>

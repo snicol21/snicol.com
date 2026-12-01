@@ -147,6 +147,13 @@
   white-space: pre;
 }
 
+@media (min-width: 768px) {
+  .code pre {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
 .code code {
   font-family: inherit;
   font-size: inherit;
@@ -208,6 +215,15 @@
   display: grid;
   min-width: 0;
   gap: var(--snicol-space-2);
+}
+
+.tocGroup {
+  align-items: baseline;
+}
+
+.tocBranch > .tocLabel {
+  margin-top: var(--snicol-space-4);
+  color: var(--foreground);
 }
 
 .tocLabel {
@@ -284,7 +300,6 @@
   .tocGroup {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     column-gap: var(--snicol-space-3);
     row-gap: 0;
   }

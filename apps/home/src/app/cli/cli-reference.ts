@@ -29,7 +29,7 @@ export const cliStepEnv =
   "SNICOL_CONTENT_URL is the site origin, such as https://snicol.com. For a local content server, use http://127.0.0.1:3004. SNICOL_CONTENT_TOKEN is the API key you just copied. These values are placeholders, not a working key:";
 
 export const cliStepEnvFollow =
-  "If either variable is missing, snicol names the missing variable and exits. It does not print the key.";
+  "If either variable is missing, snicol names the missing variable and exits. It does not print the key. A missing URL exits 2. A missing token exits 3.";
 
 export const cliStepFirst =
   "List the blog posts. This checks the URL, the key, and the blog scope, and it does not create anything.";
@@ -38,7 +38,7 @@ export const cliStepSuccess =
   "If it worked, the command prints a JSON array and exits 0. Each item has an id, title, slug, excerpt, and body. The list has at most 100 results. If there are no posts yet, the array is empty.";
 
 export const cliStepFailure =
-  "If something is wrong, snicol prints a short error to stderr. Usage errors exit 2. Auth errors exit 3. API errors exit 4. An unexpected internal error exits 1. It never prints the key.";
+  "If something is wrong, snicol prints a short error to stderr and exits with a code. 2 is a usage error. 3 is an auth error: a missing or revoked key, a 401, or a 403. 4 is any other non-2xx status, a redirect, or a network error. 1 is an unexpected internal error. The page lists every code in Exit codes under For agents. snicol never prints the key.";
 
 export const cliTasksLead =
   "Create a blog post, then a note, then a journal entry. Then edit, list, and get a post or a note.";

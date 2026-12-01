@@ -106,7 +106,7 @@ export function CliToc({
           else visible.delete(entry.target.id);
         }
         const next = [...visible.entries()].sort((left, right) => left[1] - right[1])[0]?.[0];
-        setCurrent(next);
+        if (next) setCurrent(next);
       },
       { rootMargin: "-30% 0px -55% 0px", threshold: [0, 1] },
     );

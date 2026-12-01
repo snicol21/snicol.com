@@ -19,6 +19,7 @@ import {
   cliQuickstartLead,
   cliReferenceLead,
   cliStepEnv,
+  cliStepEnvFollow,
   cliStepFailure,
   cliStepFirst,
   cliStepInstall,
@@ -77,8 +78,12 @@ test("the page copy matches snicol --help and the content README", () => {
     `SNICOL_CONTENT_URL is the site origin, such as https://snicol.com. For a local content server, use ${cliLocalUrl}. SNICOL_CONTENT_TOKEN is the API key you just copied. These values are placeholders, not a working key:`,
   );
   assert.equal(
+    cliStepEnvFollow,
+    "If either variable is missing, snicol names the missing variable and exits. It does not print the key. A missing URL exits 2. A missing token exits 3.",
+  );
+  assert.equal(
     cliStepFailure,
-    "If something is wrong, snicol prints a short error to stderr. Usage errors exit 2. Auth errors exit 3. API errors exit 4. An unexpected internal error exits 1. It never prints the key.",
+    "If something is wrong, snicol prints a short error to stderr and exits with a code. 2 is a usage error. 3 is an auth error: a missing or revoked key, a 401, or a 403. 4 is any other non-2xx status, a redirect, or a network error. 1 is an unexpected internal error. The page lists every code in Exit codes under For agents. snicol never prints the key.",
   );
   assert.equal(
     cliStepSuccess,
@@ -158,6 +163,14 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.match(css, /\.reading h3 \{[^}]*font-size: var\(--snicol-text-xl\)/);
   assert.match(css, /min-height: 44px/);
   assert.match(css, /overflow-x: auto/);
+  assert.match(css, /@media \(min-width: 768px\) \{[^}]*white-space: pre-wrap;/);
+  assert.match(css, /@media \(min-width: 768px\) \{[^}]*overflow-wrap: anywhere;/);
+  assert.match(css, /\.tocGroup \{[^}]*align-items: baseline;/);
+  assert.match(css, /\.tocBranch > \.tocLabel \{[^}]*margin-top: var\(--snicol-space-4\);/);
+  assert.match(page, /id="cli-exit-codes"/);
+  assert.match(page, /href="#cli-exit-codes"/);
+  const toc = readFileSync(new URL("./cli/cli-toc.tsx", import.meta.url), "utf8");
+  assert.match(toc, /if \(next\) setCurrent\(next\)/);
   const markers = ["cli-quickstart", "cli-install", "cli-api-key", "cli-setup", "cli-first-command", "Tasks", "cli-reference", "cli-agents"];
   let at = -1;
   for (const marker of markers) {

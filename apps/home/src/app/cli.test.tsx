@@ -5,12 +5,31 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import {
+  cliAgentFacts,
+  cliAgentIntro,
   cliCommands,
   cliDescription,
   cliEnv,
+  cliExitCodes,
   cliFamilies,
   cliInstall,
+  cliIntroSecond,
+  cliJournalTaskFollow,
   cliLocalUrl,
+  cliQuickstartLead,
+  cliReferenceLead,
+  cliStepEnv,
+  cliStepFailure,
+  cliStepFirst,
+  cliStepInstall,
+  cliStepInstallFollow,
+  cliStepKey,
+  cliStepKeySave,
+  cliStepSuccess,
+  cliTaskGroups,
+  cliTasksLead,
+  cliToc,
+  type CliTocSection,
 } from "./cli/cli-reference";
 
 const bin = fileURLToPath(new URL("../../../../packages/content/src/bin.ts", import.meta.url));
@@ -21,10 +40,67 @@ function help(args: readonly string[]): string {
   return result.stdout;
 }
 
+function normalize(text: string): string {
+  return text.replaceAll("`", "");
+}
+
+function linksOf(section: CliTocSection): readonly { readonly ariaLabel: string; readonly id: string }[] {
+  if (section.kind === "links") return section.links;
+  return section.groups.flatMap((group) => group.links);
+}
+
 test("the page copy matches snicol --help and the content README", () => {
   const root = help([]);
-  const readme = readFileSync(new URL("../../../../packages/content/README.md", import.meta.url), "utf8");
+  const readme = normalize(readFileSync(new URL("../../../../packages/content/README.md", import.meta.url), "utf8"));
   assert.equal(root.split("\n")[0], cliDescription);
+  assert.equal(cliDescription, "snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.");
+  assert.equal(cliIntroSecond, "Use it from your terminal. An API key from the CMS authorizes each call.");
+  assert.equal(
+    cliQuickstartLead,
+    "These four steps install the command, create a key, set the environment, and list the blog posts.",
+  );
+  assert.equal(cliStepInstall, "From this repo, with Node 22.18 or later:");
+  assert.equal(
+    cliStepInstallFollow,
+    "The bin name is snicol. The examples on this page write snicol for node packages/content/src/bin.ts.",
+  );
+  assert.equal(
+    cliStepKey,
+    "Sign in as an admin and open /cms/collections/api-keys. Create a key. Give it a name and at least one scope. For the first command below, include the blog scope. Journal allows create only. Blog and note allow create, update, list, and get.",
+  );
+  assert.equal(
+    cliStepKeySave,
+    'Save the key. The page shows the key once, with the line "Copy the key now. This page shows it once." Copy it before you leave. The server stores a hash and a short prefix, not the key. A revoked key receives 401 on every call.',
+  );
+  assert.equal(
+    cliStepEnv,
+    `SNICOL_CONTENT_URL is the site origin, such as https://snicol.com. For a local content server, use ${cliLocalUrl}. SNICOL_CONTENT_TOKEN is the API key you just copied. These values are placeholders, not a working key:`,
+  );
+  assert.equal(
+    cliStepFailure,
+    "If something is wrong, snicol prints a short error to stderr. Usage errors exit 2. Auth errors exit 3. API errors exit 4. An unexpected internal error exits 1. It never prints the key.",
+  );
+  assert.equal(
+    cliStepSuccess,
+    "If it worked, the command prints a JSON array and exits 0. Each item has an id, title, slug, excerpt, and body. The list has at most 100 results. If there are no posts yet, the array is empty.",
+  );
+  assert.equal(cliStepFirst, "List the blog posts. This checks the URL, the key, and the blog scope, and it does not create anything.");
+  assert.equal(
+    cliTasksLead,
+    "Create a blog post, then a note, then a journal entry. Then edit, list, and get a post or a note.",
+  );
+  assert.equal(
+    cliJournalTaskFollow,
+    "Those commands exist and are in Command reference. An API key cannot run them. The server returns 403.",
+  );
+  assert.equal(
+    cliReferenceLead,
+    "Every flag, usage line, and example below is from snicol --help. If the README and --help disagree, --help wins.",
+  );
+  assert.deepEqual(cliAgentIntro, [
+    "This section is for calling snicol from a program or an agent.",
+    "It describes only behavior that ships.",
+  ]);
   assert.ok(root.includes("SNICOL_CONTENT_TOKEN   API key from /cms, such as sk_live_xxx"));
   assert.ok(root.includes("SNICOL_CONTENT_URL     Site origin, such as https://snicol.com"));
   assert.ok(readme.includes(cliInstall));
@@ -34,26 +110,79 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.equal(/sk_live_[a-z0-9]{8,}/i.test(`${cliEnv}\n${readme}`), false);
   for (const family of cliFamilies) {
     for (const sentence of family.scope) assert.ok(root.includes(sentence), sentence);
-    assert.ok(readme.includes(`\`${family.id}\` is ${family.kind}`), family.id);
   }
-  assert.equal(cliCommands.length > 5, true);
-  const detail = (id: string, syntax: string) =>
-    cliCommands.find((command) => command.id === id)?.flags.find((flag) => flag.syntax === syntax)?.detail;
-  assert.equal(detail("snicol-blog-create", "--excerpt <text>"), "Required for blog create.");
-  assert.ok(root.includes("Required for blog create."));
-  for (const id of ["snicol-blog-create", "snicol-note-create", "snicol-journal-create"]) {
-    assert.equal(detail(id, "--body <text>"), "Required for create.", id);
-  }
-  assert.equal(detail("snicol-note-create", "--excerpt <text>"), "");
-  assert.equal(detail("snicol-journal-create", "--excerpt <text>"), "");
+  const agentLines = (root.split("For agents\n")[1] ?? "").split("Exit codes")[0]
+    ?.split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  const facts = new Set<string>(cliAgentFacts);
+  for (const line of agentLines ?? []) assert.equal(facts.has(line), true, line);
+  for (const fact of cliAgentFacts) assert.ok(root.includes(fact) || readme.includes(fact), fact);
+  for (const row of cliExitCodes) assert.ok(root.includes(`  ${row.code}  ${row.text}`), row.text);
+  assert.equal(cliCommands.length, 12);
   for (const command of cliCommands) {
     const stdout = help(command.args);
     assert.equal(stdout.split("\n")[0], command.purpose, command.heading);
-    assert.ok(stdout.includes(command.usage), command.heading);
-    for (const flag of command.flags) assert.ok(stdout.includes(flag.syntax), `${command.heading} ${flag.syntax}`);
+    assert.ok(stdout.includes(command.usage), `${command.heading} usage`);
+    for (const flag of command.flags) assert.ok(stdout.includes(`  ${flag}`), `${command.heading} ${flag}`);
     if (command.note) assert.ok(stdout.includes(command.note), command.heading);
+    for (const line of command.body ?? []) assert.ok(stdout.includes(line), `${command.heading} ${line}`);
     if (command.example) assert.ok(stdout.includes(command.example), command.heading);
+    else assert.equal(stdout.includes("\nExample\n"), false, command.heading);
     assert.equal(stdout.includes("sk_live_"), false, command.heading);
+    if (command.args[1] === "create" || command.args[1] === "update") {
+      assert.match(command.usage, /--file <path>/);
+      assert.match(command.usage, /\[--json\]/);
+    }
+    if (command.args[1] === "list" || command.args[1] === "get") {
+      assert.match(command.usage, /\[--json\]/);
+      assert.equal(command.usage.includes("--file"), false);
+    }
+    if (command.args[1] === "create") assert.equal(command.usage.includes("--id"), false);
+  }
+});
+
+test("tasks, the TOC, and the page stay inside the shipped command set", () => {
+  const page = readFileSync(new URL("./cli/page.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./cli/cli.module.css", import.meta.url), "utf8");
+  const sources = ["page.tsx", "cli-reference.ts", "cli-toc.tsx", "copy-code.tsx", "cli.module.css"]
+    .map((name) => readFileSync(new URL(`./cli/${name}`, import.meta.url), "utf8"))
+    .join("\n");
+  assert.match(page, /<SitePageHeader[\s\S]*title="CLI"/);
+  assert.match(page, /pageHeaderLabel\("\/cli"\)/);
+  assert.doesNotMatch(page, /subtitle=/);
+  assert.equal(sources.includes("pending row 135"), false);
+  assert.equal(/sk_live_(?!xxx\b)/i.test(sources), false);
+  assert.equal(css.includes("section:first-child > h2"), false);
+  assert.match(css, /\.reading h2 \{[^}]*margin-top: var\(--snicol-space-12\)/);
+  assert.match(css, /\.reading h3 \{[^}]*font-size: var\(--snicol-text-xl\)/);
+  assert.match(css, /min-height: 44px/);
+  assert.match(css, /overflow-x: auto/);
+  const markers = ["cli-quickstart", "cli-install", "cli-api-key", "cli-setup", "cli-first-command", "Tasks", "cli-reference", "cli-agents"];
+  let at = -1;
+  for (const marker of markers) {
+    const next = page.indexOf(marker, at + 1);
+    assert.ok(next > at, marker);
+    at = next;
+  }
+  const keyStep = page.slice(page.indexOf('id="cli-api-key"'), page.indexOf('id="cli-setup"'));
+  assert.equal(keyStep.includes("CodeBlock"), false);
+  assert.equal(cliTaskGroups.find((group) => group.id === "journal")?.tasks.map((task) => task.short).join(), "create");
+  const labels: string[] = [];
+  for (const section of cliToc) {
+    if (section.kind === "groups") {
+      for (const link of linksOf(section)) labels.push(link.ariaLabel);
+    }
+  }
+  assert.equal(new Set(labels).size, labels.length);
+  assert.equal(cliToc.map((section) => section.label).join("|"), "Quickstart|Tasks|Reference|For agents");
+  const journalTasks = cliToc.find((section) => section.label === "Tasks");
+  assert.equal(journalTasks?.kind, "groups");
+  if (journalTasks?.kind === "groups") {
+    assert.deepEqual(
+      journalTasks.groups.find((group) => group.label === "Journal entries")?.links.map((link) => link.short),
+      ["create"],
+    );
   }
 });
 
@@ -88,35 +217,40 @@ after(() => {
   dom.window.close();
 });
 
-test("the CLI page lists every shipped command and a copy control on each block", async () => {
-  const page = readFileSync(new URL("./cli/page.tsx", import.meta.url), "utf8");
-  const copySource = readFileSync(new URL("./cli/copy-code.tsx", import.meta.url), "utf8");
-  assert.match(page, /<SitePageHeader[\s\S]*title="CLI"/);
-  assert.match(page, /pageHeaderLabel\("\/cli"\)/);
-  assert.doesNotMatch(page, /subtitle=/);
-  assert.match(page, /cliCommands/);
-  assert.match(page, /data-cli-code/);
-  assert.match(copySource, /data-cli-copy/);
-  assert.equal(/sk_live_[a-z0-9]{8,}/i.test(`${page}\n${copySource}`), false);
-
+test("the TOC exposes full names and unique short labels", () => {
   const { unmount } = render(
     <CliToc
+      branchClassName="branch"
+      fullClassName="full"
+      groupClassName="group"
+      labelClassName="label"
       linkClassName="link"
-      links={cliCommands.map((command) => ({ id: command.id, label: command.heading }))}
-      listClassName="list"
       navClassName="toc"
+      sections={cliToc}
+      shortClassName="short"
     />,
   );
   const toc = screen.getByRole("navigation", { name: "On this page" });
-  assert.deepEqual(
-    [...toc.querySelectorAll("a")].map((link) => link.textContent),
-    cliCommands.map((command) => command.heading),
+  const full = [...toc.querySelectorAll('[data-cli-toc-variant="full"] a')].map((link) => link.textContent);
+  const short = [...toc.querySelectorAll('[data-cli-toc-variant="short"] a')];
+  assert.ok(full.includes("1. Install"));
+  assert.ok(full.includes("snicol blog create"));
+  assert.equal(full.filter((label) => label === "snicol journal update").length, 1);
+  assert.equal(short.some((link) => link.textContent === "create" && link.getAttribute("aria-label") === "Create a blog post"), true);
+  assert.equal(
+    short.some((link) => link.textContent === "create" && link.getAttribute("aria-label") === "snicol blog create"),
+    true,
   );
+  const aria = short.map((link) => link.getAttribute("aria-label"));
+  assert.equal(new Set(aria).size, aria.length);
   unmount();
+});
 
+test("the copy control shows Copied only after a successful copy", async () => {
   render(<CopyCode className="copy" text={cliInstall} />);
   const button = screen.getByRole("button", { name: "Copy code" });
   assert.equal(button.textContent, "Copy");
+
   const written: string[] = [];
   Object.defineProperty(dom.window.navigator, "clipboard", {
     configurable: true,
@@ -132,4 +266,22 @@ test("the CLI page lists every shipped command and a copy control on each block"
   assert.deepEqual(written, [cliInstall]);
   assert.equal(button.textContent, "Copied");
   assert.equal(button.getAttribute("aria-label"), "Copied");
+
+  Object.defineProperty(dom.window.navigator, "clipboard", { configurable: true, value: undefined });
+  dom.window.document.execCommand = () => false;
+  await act(async () => {
+    button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+  });
+  assert.equal(button.textContent, "Copy");
+
+  const selected: string[] = [];
+  dom.window.document.execCommand = () => {
+    selected.push(dom.window.document.querySelector("textarea")?.value ?? "");
+    return true;
+  };
+  await act(async () => {
+    button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+  });
+  assert.deepEqual(selected, [cliInstall]);
+  assert.equal(button.textContent, "Copied");
 });

@@ -1,25 +1,95 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CliTocLink, CliTocSection } from "./cli-reference";
 
-export type CliTocLink = {
-  readonly id: string;
-  readonly label: string;
-};
+function sameName(label: string, links: readonly CliTocLink[]): boolean {
+  return links.length === 1 && links[0]?.short === label && links[0]?.full === label;
+}
 
-export function CliToc({
+function TocLinks({
+  current,
   linkClassName,
   links,
   listClassName,
-  navClassName,
+  variant,
 }: {
+  readonly current: string | undefined;
   readonly linkClassName: string;
   readonly links: readonly CliTocLink[];
   readonly listClassName: string;
+  readonly variant: "full" | "short";
+}) {
+  return (
+    <ol className={listClassName} data-cli-toc-variant={variant}>
+      {links.map((link) => (
+        <li key={link.id}>
+          <a
+            aria-current={link.id === current ? "true" : undefined}
+            aria-label={variant === "short" ? link.ariaLabel : undefined}
+            className={linkClassName}
+            href={`#${link.id}`}
+          >
+            {variant === "short" ? link.short : link.full}
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function TocGroup({
+  current,
+  fullClassName,
+  groupClassName,
+  label,
+  labelClassName,
+  linkClassName,
+  links,
+  shortClassName,
+}: {
+  readonly current: string | undefined;
+  readonly fullClassName: string;
+  readonly groupClassName: string;
+  readonly label: string;
+  readonly labelClassName: string;
+  readonly linkClassName: string;
+  readonly links: readonly CliTocLink[];
+  readonly shortClassName: string;
+}) {
+  return (
+    <div className={groupClassName}>
+      {sameName(label, links) ? null : <p className={labelClassName}>{label}</p>}
+      <TocLinks current={current} linkClassName={linkClassName} links={links} listClassName={fullClassName} variant="full" />
+      <TocLinks current={current} linkClassName={linkClassName} links={links} listClassName={shortClassName} variant="short" />
+    </div>
+  );
+}
+
+export function CliToc({
+  branchClassName,
+  fullClassName,
+  groupClassName,
+  labelClassName,
+  linkClassName,
+  navClassName,
+  sections,
+  shortClassName,
+}: {
+  readonly branchClassName: string;
+  readonly fullClassName: string;
+  readonly groupClassName: string;
+  readonly labelClassName: string;
+  readonly linkClassName: string;
   readonly navClassName: string;
+  readonly sections: readonly CliTocSection[];
+  readonly shortClassName: string;
 }) {
   const [current, setCurrent] = useState<string | undefined>(undefined);
-  const ids = links.map((link) => link.id).join(" ");
+  const ids = sections
+    .flatMap((section) => (section.kind === "links" ? section.links : section.groups.flatMap((group) => group.links)))
+    .map((link) => link.id)
+    .join(" ");
 
   useEffect(() => {
     if (typeof IntersectionObserver !== "function") return;
@@ -45,20 +115,39 @@ export function CliToc({
   }, [ids]);
 
   return (
-    <nav aria-label="On this page" className={navClassName}>
-      <ol className={listClassName}>
-        {links.map((link) => (
-          <li key={link.id}>
-            <a
-              aria-current={link.id === current ? "true" : undefined}
-              className={linkClassName}
-              href={`#${link.id}`}
-            >
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ol>
+    <nav aria-label="On this page" className={navClassName} data-cli-toc="">
+      {sections.map((section) =>
+        section.kind === "links" ? (
+          <TocGroup
+            current={current}
+            fullClassName={fullClassName}
+            groupClassName={groupClassName}
+            key={section.label}
+            label={section.label}
+            labelClassName={labelClassName}
+            linkClassName={linkClassName}
+            links={section.links}
+            shortClassName={shortClassName}
+          />
+        ) : (
+          <div className={branchClassName} key={section.label}>
+            <p className={labelClassName}>{section.label}</p>
+            {section.groups.map((group) => (
+              <TocGroup
+                current={current}
+                fullClassName={fullClassName}
+                groupClassName={groupClassName}
+                key={`${section.label}-${group.label}`}
+                label={group.label}
+                labelClassName={labelClassName}
+                linkClassName={linkClassName}
+                links={group.links}
+                shortClassName={shortClassName}
+              />
+            ))}
+          </div>
+        ),
+      )}
     </nav>
   );
 }

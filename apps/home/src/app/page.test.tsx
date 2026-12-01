@@ -146,7 +146,7 @@ function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
 function expectedCards(signedIn: boolean) {
   return visibleSiteMenuGroups(signedIn).flatMap((group) =>
     group.items.flatMap((item) => {
-      if (item.kind === "sign-out") return [];
+      if (item.kind === "sign-out" || !Object.hasOwn(directoryCartoons, item.path)) return [];
       return [{ label: item.label, href: item.path, section: group.id === "cms" ? "Account" : group.label }];
     }),
   );
@@ -217,7 +217,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     expected.map(({ label, href }) => ({ label, href })),
-    menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items),
+    menuPageGroups(false, ["Home", "Sign out", "CLI"]).flatMap((group) => group.items),
   );
   const privateHrefs = ["/notes", "/journal", "/cms", "/admin", "/logout"];
   for (const href of privateHrefs) {
@@ -226,6 +226,12 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.equal(directory.textContent?.includes("Account"), true);
   assert.equal(directory.textContent?.includes("CMS"), false);
   assert.equal(directory.textContent?.includes("Admin"), false);
+  assert.equal(directory.querySelector('a[href="/cli"]'), null);
+  const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
+  assert.deepEqual(
+    work?.items.map((item) => ("label" in item ? item.label : "")),
+    ["Portfolio", "Design", "CLI"],
+  );
   assert.equal(document.querySelector(".portal"), null);
   assert.equal(directory.querySelector(".directory-hint, .directory-heading, [data-fallback]"), null);
   for (const copy of inventedDirectoryCopy) {
@@ -371,7 +377,7 @@ test("Home hides Latest writing when the content source fails", async () => {
       screen.getByRole("heading", { level: 1 }).textContent,
       "I build design systems and front-end platforms at Mayo Clinic Platform.",
     );
-    assert.equal(screen.getAllByRole("link").length, menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items).length);
+    assert.equal(screen.getAllByRole("link").length, menuPageGroups(false, ["Home", "Sign out", "CLI"]).flatMap((group) => group.items).length);
   } finally {
     console.error = previousError;
   }

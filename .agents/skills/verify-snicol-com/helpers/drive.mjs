@@ -999,7 +999,7 @@ async function driveHomePortfolio() {
   );
   assert.deepEqual(groups, [
     { label: "Writing", items: ["Blog"] },
-    { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
@@ -1464,7 +1464,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Blog", "Portfolio", "Design", "About", "Now", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Blog", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"]);
     const groups = await menu.getByRole("group").evaluateAll((nodes) =>
       nodes.map((node) => ({
         label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
@@ -1473,7 +1473,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     );
     assert.deepEqual(groups, [
       { label: "Writing", items: ["Blog"] },
-      { label: "Work", items: ["Portfolio", "Design"] },
+      { label: "Work", items: ["Portfolio", "Design", "CLI"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
       { label: "Account", items: ["Sign in"] },
     ]);

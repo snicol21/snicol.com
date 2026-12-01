@@ -21,6 +21,7 @@ export const pageHeaderRoutes = [
   { path: "/about", access: "public", source: "apps/home/src/app/about/page.tsx" },
   { path: "/blog", access: "public", source: "apps/content/src/app/(site)/blog/page.tsx" },
   { path: "/design", access: "public", source: "apps/design/src/app/page.tsx" },
+  { path: "/cli", access: "public", source: "apps/home/src/app/cli/page.tsx" },
   { path: "/notes", access: "gated", source: "apps/content/src/app/(site)/private-writing-view.tsx" },
   { path: "/journal", access: "gated", source: "apps/content/src/app/(site)/private-writing-view.tsx" },
   { path: "/cms", access: "gated", source: "apps/content/src/admin/intro.tsx" },

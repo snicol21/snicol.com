@@ -121,7 +121,7 @@ function assertNoAccount() {
 function assertSignedOutMenu(menu: HTMLElement) {
   assert.deepEqual(menuGroups(menu), [
     { label: "Writing", items: ["Blog"] },
-    { label: "Work", items: ["Portfolio", "Design"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
@@ -141,7 +141,7 @@ function assertSignedOutMenu(menu: HTMLElement) {
   assert.equal(menu.textContent?.includes("Admin"), false);
   assert.deepEqual(
     [...menu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Blog", "Portfolio", "Design", "About", "Now", "Resume", "Sign in"],
+    ["Blog", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"],
   );
 }
 
@@ -379,6 +379,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
     ["Blog", "/blog"],
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
+    ["CLI", "/cli"],
     ["About", "/about"],
     ["Now", "/now"],
     ["Resume", "/resume"],
@@ -730,7 +731,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     assert.equal(closed.querySelector('a[href="/login"]'), null);
     assert.deepEqual(menuGroups(closed), [
       { label: "Writing", items: ["Blog", "Notes", "Journal"] },
-      { label: "Work", items: ["Portfolio", "Design"] },
+      { label: "Work", items: ["Portfolio", "Design", "CLI"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
       { label: "Account", items: ["Admin", "Sign out"] },
       { label: "CMS", items: ["CMS"] },
@@ -743,7 +744,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Blog", "Notes", "Journal", "Portfolio", "Design", "About", "Now", "Resume", "Admin", "Sign out", "CMS"],
+      ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "Sign out", "CMS"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");

@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { readVerifiedSession } from "@snicol/auth/require-session";
 import { siteIcons } from "@snicol/ui/site-icons";
+import { siteViewport } from "@snicol/ui/site-viewport";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import { siteMetadata } from "@/site-metadata";
@@ -30,6 +31,8 @@ export const metadata: Metadata = {
   },
   icons: siteIcons,
 };
+
+export const viewport: Viewport = siteViewport;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const signedIn = (await readVerifiedSession()) !== undefined;

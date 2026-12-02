@@ -360,7 +360,14 @@ const manifest = await fetch(new URL("/site.webmanifest", base));
 assert.equal(manifest.status, 200, `/site.webmanifest returned ${manifest.status}`);
 assert.match(manifest.headers.get("content-type") ?? "", /^application\/(?:manifest\+json|json)\b/, "/site.webmanifest");
 const manifestBody = await manifest.json();
-assert.equal(manifestBody.theme_color, "#3b3bf0", "/site.webmanifest theme_color");
+assert.equal(manifestBody.name, "Snicol", "/site.webmanifest name");
+assert.equal(manifestBody.short_name, "Snicol", "/site.webmanifest short_name");
+assert.equal(manifestBody.display, "standalone", "/site.webmanifest display");
+assert.equal(manifestBody.start_url, "/", "/site.webmanifest start_url");
+assert.equal(manifestBody.scope, "/", "/site.webmanifest scope");
+assert.equal(manifestBody.theme_color, "#fbfaf7", "/site.webmanifest theme_color");
+assert.equal(manifestBody.background_color, "#fbfaf7", "/site.webmanifest background_color");
+assert.equal(Object.hasOwn(manifestBody, "theme_color_meta"), false);
 assert.deepEqual(
   manifestBody.icons,
   [
@@ -371,6 +378,24 @@ assert.deepEqual(
   ],
   "/site.webmanifest icons",
 );
+const shortcutUrls = [
+  "/shortcut-new-note-96.png",
+  "/shortcut-new-note-192.png",
+  "/shortcut-journal-96.png",
+  "/shortcut-journal-192.png",
+];
+assert.deepEqual(
+  manifestBody.shortcuts.map((shortcut) => shortcut.url),
+  ["/cms/collections/notes/create", "/journal"],
+);
+for (const icon of manifestBody.shortcuts.flatMap((shortcut) => shortcut.icons)) {
+  assert.equal(shortcutUrls.includes(icon.src), true, icon.src);
+}
+for (const src of shortcutUrls) await check(src, 200, null, /^image\/png\b/);
+const serviceWorker = await fetch(new URL("/sw.js", base));
+assert.equal(serviceWorker.status, 200, `/sw.js returned ${serviceWorker.status}`);
+assert.match(serviceWorker.headers.get("content-type") ?? "", /javascript/, "/sw.js");
+assert.match(await serviceWorker.text(), /snicol-clear-caches/);
 console.log("200 /site.webmanifest");
 
 function assertPageIconSet(html, page, id) {
@@ -378,6 +403,7 @@ function assertPageIconSet(html, page, id) {
     /\brel="(?:shortcut icon|icon|apple-touch-icon|manifest)"/.test(tag),
   );
   assert.equal(iconTags.length, id ? 3 : 4, `${page} icon links:\n${iconTags.join("\n")}`);
+  assertThemeColor(html, page);
   if (!id) {
     assert.deepEqual(
       iconTags.map((tag) => `${tag.match(/\brel="([^"]*)"/)?.[1]} ${tag.match(/\bhref="([^"]*)"/)?.[1]}`),
@@ -415,6 +441,14 @@ function assertPageIconSet(html, page, id) {
     attr: 'sizes="180x180"',
   });
   assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
+}
+
+function assertThemeColor(html, page) {
+  const tags = (html.match(/<meta\b[^>]*>/g) ?? []).filter((tag) => /\bname="theme-color"/.test(tag));
+  const light = tags.find((tag) => tag.includes("(prefers-color-scheme: light)") && tag.includes('content="#fbfaf7"'));
+  const dark = tags.find((tag) => tag.includes("(prefers-color-scheme: dark)") && tag.includes('content="#12151c"'));
+  assert.ok(light, `${page} light theme-color:\n${tags.join("\n")}`);
+  assert.ok(dark, `${page} dark theme-color:\n${tags.join("\n")}`);
 }
 
 const home = await (await fetch(new URL("/", base))).text();

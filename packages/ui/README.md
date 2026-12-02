@@ -68,17 +68,23 @@ Home serves the mark from `apps/home/public`. The proxy sends these paths to hom
 - `/icon-512.png`
 - `/icon-maskable-192.png`
 - `/icon-maskable-512.png`
+- `/shortcut-new-note-96.png`
+- `/shortcut-new-note-192.png`
+- `/shortcut-journal-96.png`
+- `/shortcut-journal-192.png`
 - `/site.webmanifest`
+- `/sw.js`
+- `/offline.html`
 
-`favicon.svg` is the adaptive mark. In a light scheme the tile is `#3b3bf0`, the S is `#ffffff`, and the lamp is `#ffcf5c`. When `prefers-color-scheme` is dark, the tile is `#8fa3ff`, the S is `#12151c`, and the lamp is `#d1005c`. `favicon.ico` is the light mark at 16, 32, and 48 pixels. `favicon-32.png` is the 32 pixel light mark.
+`favicon.svg` is the adaptive mark for Home tabs. In a light scheme the tile is `#3b3bf0`, the S is `#ffffff`, and the lamp is `#ffcf5c`. When `prefers-color-scheme` is dark, the tile is `#8fa3ff`, the S is `#12151c`, and the lamp is `#d1005c`. `favicon.ico` is the light mark at 16, 32, and 48 pixels. `favicon-32.png` is the 32 pixel light mark.
 
-`icon-192.png` and `icon-512.png` are that light mark, for manifest purpose `any`. `icon-maskable-192.png` and `icon-maskable-512.png` are purpose `maskable`. Each maskable file fills the square with `#3b3bf0`. The S and the lamp stay inside a centered circle of radius 40% of the icon, with space between the mark and that circle. `apple-touch-icon.png` is 180 by 180 pixels. Its background is opaque `#3b3bf0`. The S and the lamp sit in the inner 64% of the square, with about 18% clear on every side, because iOS masks the corners and adds no padding.
+The installed app icon is the Home portrait on an opaque `#fbfaf7` tile. `icon-192.png` and `icon-512.png` are purpose `any`. `icon-maskable-192.png` and `icon-maskable-512.png` are purpose `maskable`. `apple-touch-icon.png` is the 180 pixel file. These PNGs are committed. Do not regenerate them from `favicon.svg`.
 
-`site.webmanifest` lists the two `any` icons and the two `maskable` icons. `apple-touch-icon.png` is linked with `<link rel="apple-touch-icon">`. A manifest icon with no purpose counts as `any`, so the iOS file stays on that link. `theme_color` is `#3b3bf0`. `background_color` is `#fbfaf7`.
+`site.webmanifest` is served at `/site.webmanifest`. `name` and `short_name` are `Snicol`. `display` is `standalone`. `start_url` and `scope` are `/`. `theme_color` and `background_color` are `#fbfaf7`. Shortcuts are New note (`/cms/collections/notes/create`) and Journal (`/journal`). `apple-touch-icon.png` stays on `<link rel="apple-touch-icon">`. Every app sets `<meta name="theme-color">` to `#fbfaf7` for light and `#12151c` for dark.
 
-`scripts/generate-icons.mjs` reads `favicon.svg` and writes `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, and `apple-touch-icon.png`. Run `pnpm icons:generate` to regenerate the S mark. Page illustrations are committed rasters in `apps/home/public/icons`. Do not regenerate them.
+`/sw.js` is the service worker for the snicol.com origin. The shared shell registers it at scope `/`. It does not control subdomains. Page illustrations are committed rasters in `apps/home/public/icons`. Do not regenerate them.
 
-Home and the manifest keep the S mark. Each other first-level route uses `pageIcons` from `@snicol/ui/site-icons`:
+Home tabs keep the S mark. Each other first-level route uses `pageIcons` from `@snicol/ui/site-icons`:
 
 - `/icons/blog-favicon-32.png`
 - `/icons/blog-apple-touch-180.png`

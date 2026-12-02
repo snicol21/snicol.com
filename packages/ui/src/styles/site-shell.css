@@ -427,6 +427,21 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   font-weight: var(--snicol-font-weight-semibold);
 }
 
+.site-shell-install {
+  margin-top: var(--snicol-space-3);
+  padding-top: var(--snicol-space-2);
+  border-top: 1px solid var(--border);
+}
+
+.site-shell-install-hint {
+  margin: var(--snicol-space-3) 0 0;
+  padding: var(--snicol-space-2) var(--snicol-space-3) 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-normal);
+}
+
 .site-footer {
   position: relative;
   z-index: 1;

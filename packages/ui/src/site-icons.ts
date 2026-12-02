@@ -1,4 +1,4 @@
-import type { PageMarkId } from "./page-mark-data";
+import type { PageArtId } from "./page-art";
 
 export const siteManifest = "/site.webmanifest";
 
@@ -12,13 +12,10 @@ export const siteIcons = {
   other: [{ rel: "manifest", url: siteManifest }],
 };
 
-export function pageIcons(id: PageMarkId) {
+export function pageIcons(id: PageArtId) {
   return {
-    icon: [
-      { url: `/icons/${id}.svg`, type: "image/svg+xml" },
-      { url: `/icons/${id}-32.png`, sizes: "32x32", type: "image/png" },
-    ],
-    apple: { url: `/icons/${id}-apple-touch.png`, sizes: "180x180" },
+    icon: [{ url: `/icons/${id}-favicon-32.png`, sizes: "32x32", type: "image/png" }],
+    apple: { url: `/icons/${id}-apple-touch-180.png`, sizes: "180x180", type: "image/png" },
     other: [{ rel: "manifest", url: siteManifest }],
   };
 }

@@ -1,83 +1,59 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "node:test";
-import { pageMarkIdFromPath, pageMarkIds, pageMarks } from "../page-mark-data";
+import { pageArtIdFromPath, pageArtIds } from "../page-art";
 import { pageIcons } from "../site-icons";
-import {
-  BookOpen,
-  Briefcase,
-  FileText,
-  LayoutDashboard,
-  LogIn,
-  LogOut,
-  PageHeaderMark,
-  PageMark,
-  Palette,
-  PenLine,
-  SquarePen,
-  SquareTerminal,
-  StickyNote,
-  Sun,
-  User,
-} from "./page-marks";
+import { DirectoryArt, MenuArt, NavArt, PageHeaderMark } from "./page-marks";
 
-const named = [
-  ["blog", PenLine],
-  ["notes", StickyNote],
-  ["journal", BookOpen],
-  ["portfolio", Briefcase],
-  ["design", Palette],
-  ["cli", SquareTerminal],
-  ["about", User],
-  ["now", Sun],
-  ["resume", FileText],
-  ["login", LogIn],
-  ["admin", LayoutDashboard],
-  ["cms", SquarePen],
-  ["sign-out", LogOut],
-] as const;
-
-test("each named mark is a 16-unit stroke icon and stays hidden from the accessible name", () => {
-  for (const [id, Mark] of named) {
-    const markup = renderToStaticMarkup(createElement(Mark));
-    assert.match(markup, /aria-hidden="true"/, id);
-    assert.match(markup, /viewBox="0 0 16 16"/, id);
-    assert.match(markup, /stroke-width="1\.5"/, id);
-    assert.match(markup, /stroke-linecap="round"/, id);
-    assert.match(markup, /stroke-linejoin="round"/, id);
-    assert.match(markup, /stroke="currentColor"/, id);
-    assert.equal(markup.includes("<title"), false, id);
-    const firstPath = pageMarks[id].find((shape) => shape.kind === "path");
-    if (firstPath && firstPath.kind === "path") assert.match(markup, new RegExp(firstPath.d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), id);
-  }
-  assert.equal(pageMarkIds.includes("sign-out" as never), false);
-});
-
-test("a depth-2 path uses its parent mark", () => {
-  assert.equal(pageMarkIdFromPath("/blog/big-o"), "blog");
-  assert.equal(pageMarkIdFromPath("/portfolio/snicol-com"), "portfolio");
-  assert.equal(pageMarkIdFromPath("/design/motion"), "design");
-  assert.equal(pageMarkIdFromPath("/cms/collections/posts"), "cms");
-  assert.equal(pageMarkIdFromPath("/"), undefined);
-  assert.equal(pageMarkIdFromPath("/blogger"), undefined);
+test("header art is a 48px picture with a 96px webp source and a png fallback", () => {
   const markup = renderToStaticMarkup(createElement(PageHeaderMark, { path: "/notes/pins" }));
-  assert.match(markup, /class="snicol-page-mark"/);
-  assert.equal(markup, renderToStaticMarkup(createElement(StickyNote, { className: "snicol-page-mark" })));
-  assert.equal(
-    renderToStaticMarkup(createElement(PageMark, { path: "/journal/2026", className: "site-shell-mark" })),
-    renderToStaticMarkup(createElement(BookOpen, { className: "site-shell-mark" })),
-  );
+  assert.match(markup, /srcSet="\/icons\/notes-48\.webp 48w, \/icons\/notes-96\.webp 96w"/);
+  assert.match(markup, /type="image\/webp"/);
+  assert.match(markup, /src="\/icons\/notes-48\.png"/);
+  assert.match(markup, /srcSet="\/icons\/notes-48\.png 48w, \/icons\/notes-96\.png 96w"/);
+  assert.match(markup, /width="48"/);
+  assert.match(markup, /height="48"/);
+  assert.match(markup, /alt=""/);
+  assert.match(markup, /aria-hidden="true"/);
+  assert.equal(pageArtIdFromPath("/blog/big-o"), "blog");
+  assert.equal(pageArtIdFromPath("/cms/collections/posts"), "cms");
+  assert.equal(pageArtIdFromPath("/"), undefined);
 });
 
-test("page favicon links are root-absolute and keep the shared manifest", () => {
-  for (const id of pageMarkIds) {
+test("directory art uses the 160 and 320 files", () => {
+  const markup = renderToStaticMarkup(createElement(DirectoryArt, { path: "/portfolio" }));
+  assert.match(markup, /\/icons\/portfolio-160\.webp 160w/);
+  assert.match(markup, /\/icons\/portfolio-320\.webp 320w/);
+  assert.match(markup, /src="\/icons\/portfolio-160\.png"/);
+  assert.match(markup, /width="160"/);
+  assert.match(markup, /loading="lazy"/);
+});
+
+test("the desktop nav art waits for the wide breakpoint and the menu art does not", () => {
+  const nav = renderToStaticMarkup(createElement(NavArt, { path: "/" }));
+  assert.match(nav, /media="\(min-width: 50\.0625rem\)"/);
+  assert.match(nav, /\/icons\/home-32\.webp 2x/);
+  assert.match(nav, /\/icons\/home-16\.webp 1x/);
+  assert.doesNotMatch(nav, /src="\/icons\/home/);
+  assert.doesNotMatch(nav, /spencer_profile_cartoon\.jpg/);
+  const menu = renderToStaticMarkup(createElement(MenuArt, { path: "/blog" }));
+  assert.doesNotMatch(menu, /media=/);
+  assert.match(menu, /src="\/icons\/blog-16\.png"/);
+  assert.match(menu, /\/icons\/blog-32\.png 2x/);
+  assert.equal(pageArtIds.includes("home" as never), false);
+});
+
+test("page favicons are the raster files and the nav source does not name the profile jpg", () => {
+  for (const id of pageArtIds) {
     const icons = pageIcons(id);
     assert.deepEqual(
       icons.icon.map((icon) => icon.url),
-      [`/icons/${id}.svg`, `/icons/${id}-32.png`],
+      [`/icons/${id}-favicon-32.png`],
     );
-    assert.equal(icons.apple.url, `/icons/${id}-apple-touch.png`);
-    assert.equal(icons.other[0]?.url, "/site.webmanifest");
+    assert.equal(icons.apple.url, `/icons/${id}-apple-touch-180.png`);
   }
+  const nav = readFileSync(new URL("./site-nav.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(nav, /spencer_profile_cartoon\.jpg/);
 });

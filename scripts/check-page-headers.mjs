@@ -277,8 +277,58 @@ function throwawayPasswordHash() {
   return ["snicol-scrypt-v1", 16384, 8, 1, 32, salt.toString("base64url"), digest.toString("base64url")].join("$");
 }
 
+async function assertWordmark(browser) {
+  const context = await browser.newContext({
+    colorScheme: "light",
+    deviceScaleFactor: 2,
+    reducedMotion: "reduce",
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await context.newPage();
+  const requests = [];
+  const onRequest = (request) => {
+    const url = request.url();
+    if (url.includes("spencer_profile_cartoon") || url.includes("/icons/home-")) requests.push(url);
+  };
+  page.on("request", onRequest);
+  await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  const wide = await page.evaluate(() => {
+    const wordmark = document.querySelector("a.site-shell-wordmark");
+    const home = document.querySelector('.site-shell-nav a[href="/"]');
+    const wordBox = wordmark.getBoundingClientRect();
+    const homeBox = home.getBoundingClientRect();
+    return { width: wordBox.width, height: wordBox.height, homeX: homeBox.x };
+  });
+  near(wide.width, 83.1, 2, "wordmark width at 1280");
+  near(wide.height, 27, 1, "wordmark height at 1280");
+  near(wide.homeX, 195.6, 10, "first nav link x at 1280");
+  assert.equal(
+    requests.some((url) => url.includes("spencer_profile_cartoon")),
+    false,
+    `wide nav requested the profile jpg: ${requests.join(" ")}`,
+  );
+  assert.equal(
+    requests.some((url) => url.includes("/icons/home-32")),
+    true,
+    `wide nav did not fetch home-32: ${requests.join(" ")}`,
+  );
+  console.log(`wordmark ${wide.width.toFixed(1)}x${wide.height.toFixed(1)} home x=${wide.homeX.toFixed(1)}`);
+  requests.length = 0;
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
+  assert.equal(
+    requests.some((url) => url.includes("spencer_profile_cartoon") || url.includes("/icons/home-")),
+    false,
+    `phone nav fetched home art: ${requests.join(" ")}`,
+  );
+  page.off("request", onRequest);
+  await context.close();
+}
+
 const browser = await chromium.launch();
 try {
+  await assertWordmark(browser);
   const page = await browser.newPage({ colorScheme: "light" });
   const cookies = await page.context().cookies();
   assert.equal(

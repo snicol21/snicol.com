@@ -1,135 +1,82 @@
-import React, { type ReactElement } from "react";
-import { pageMarkIdFromPath, pageMarks, type MarkId, type MarkShape, type PageMarkId } from "../page-mark-data";
+import React from "react";
+import { navArtIdFromPath, pageArtIdFromPath, type NavArtId, type PageArtId } from "../page-art";
 
-type MarkProps = {
-  readonly className?: string;
-};
+const wideNav = "(min-width: 50.0625rem)";
 
-function shapeKey(shape: MarkShape, index: number): string {
-  switch (shape.kind) {
-    case "path":
-      return `path-${index}`;
-    case "circle":
-      return `circle-${shape.cx}-${shape.cy}`;
-    case "rect":
-      return `rect-${shape.x}-${shape.y}-${index}`;
-    default: {
-      const unreachable: never = shape;
-      return unreachable;
-    }
-  }
-}
-
-function MarkShapeView({ shape }: { readonly shape: MarkShape }) {
-  switch (shape.kind) {
-    case "path":
-      return <path d={shape.d} />;
-    case "circle":
-      return <circle cx={shape.cx} cy={shape.cy} fill={shape.fill ? "currentColor" : "none"} r={shape.r} />;
-    case "rect":
-      return <rect height={shape.height} rx={shape.rx} width={shape.width} x={shape.x} y={shape.y} />;
-    default: {
-      const unreachable: never = shape;
-      return unreachable;
-    }
-  }
-}
-
-function MarkSvg({ id, className }: { readonly id: MarkId; readonly className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      height="16"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.5"
-      viewBox="0 0 16 16"
-      width="16"
-    >
-      {pageMarks[id].map((shape, index) => (
-        <MarkShapeView key={shapeKey(shape, index)} shape={shape} />
-      ))}
-    </svg>
-  );
-}
-
-export function PenLine(props: MarkProps) {
-  return <MarkSvg className={props.className} id="blog" />;
-}
-
-export function StickyNote(props: MarkProps) {
-  return <MarkSvg className={props.className} id="notes" />;
-}
-
-export function BookOpen(props: MarkProps) {
-  return <MarkSvg className={props.className} id="journal" />;
-}
-
-export function Briefcase(props: MarkProps) {
-  return <MarkSvg className={props.className} id="portfolio" />;
-}
-
-export function Palette(props: MarkProps) {
-  return <MarkSvg className={props.className} id="design" />;
-}
-
-export function SquareTerminal(props: MarkProps) {
-  return <MarkSvg className={props.className} id="cli" />;
-}
-
-export function User(props: MarkProps) {
-  return <MarkSvg className={props.className} id="about" />;
-}
-
-export function Sun(props: MarkProps) {
-  return <MarkSvg className={props.className} id="now" />;
-}
-
-export function FileText(props: MarkProps) {
-  return <MarkSvg className={props.className} id="resume" />;
-}
-
-export function LogIn(props: MarkProps) {
-  return <MarkSvg className={props.className} id="login" />;
-}
-
-export function LayoutDashboard(props: MarkProps) {
-  return <MarkSvg className={props.className} id="admin" />;
-}
-
-export function SquarePen(props: MarkProps) {
-  return <MarkSvg className={props.className} id="cms" />;
-}
-
-export function LogOut(props: MarkProps) {
-  return <MarkSvg className={props.className} id="sign-out" />;
-}
-
-const markComponent = {
-  blog: PenLine,
-  notes: StickyNote,
-  journal: BookOpen,
-  portfolio: Briefcase,
-  design: Palette,
-  cli: SquareTerminal,
-  about: User,
-  now: Sun,
-  resume: FileText,
-  login: LogIn,
-  admin: LayoutDashboard,
-  cms: SquarePen,
-} as const satisfies Record<PageMarkId, (props: MarkProps) => ReactElement>;
-
-export function PageMark({ className, path }: { readonly className?: string; readonly path: string }) {
-  const id = pageMarkIdFromPath(path);
-  if (!id) throw new Error(`No page mark for ${path}`);
-  const Mark = markComponent[id];
-  return <Mark className={className} />;
+function artSrc(id: NavArtId, size: number, ext: "webp" | "png"): string {
+  return `/icons/${id}-${size}.${ext}`;
 }
 
 export function PageHeaderMark({ path }: { readonly path: string }) {
-  return <PageMark className="snicol-page-mark" path={path} />;
+  const id = pageArtIdFromPath(path);
+  if (!id) throw new Error(`No page art for ${path}`);
+  return (
+    <picture>
+      <source sizes="48px" srcSet={`${artSrc(id, 48, "webp")} 48w, ${artSrc(id, 96, "webp")} 96w`} type="image/webp" />
+      <img
+        alt=""
+        aria-hidden="true"
+        height={48}
+        sizes="48px"
+        src={artSrc(id, 48, "png")}
+        srcSet={`${artSrc(id, 48, "png")} 48w, ${artSrc(id, 96, "png")} 96w`}
+        width={48}
+      />
+    </picture>
+  );
+}
+
+export function DirectoryArt({ path }: { readonly path: string }) {
+  const id = pageArtIdFromPath(path);
+  if (!id) throw new Error(`No directory art for ${path}`);
+  const sizes = "(min-width: 1024px) 160px, (min-width: 500px) 128px, 96px";
+  return (
+    <picture>
+      <source sizes={sizes} srcSet={`${artSrc(id, 160, "webp")} 160w, ${artSrc(id, 320, "webp")} 320w`} type="image/webp" />
+      <img
+        alt=""
+        aria-hidden="true"
+        height={160}
+        loading="lazy"
+        sizes={sizes}
+        src={artSrc(id, 160, "png")}
+        srcSet={`${artSrc(id, 160, "png")} 160w, ${artSrc(id, 320, "png")} 320w`}
+        width={160}
+      />
+    </picture>
+  );
+}
+
+function NavPicture({ id, wideOnly }: { readonly id: NavArtId; readonly wideOnly: boolean }) {
+  const webp = `${artSrc(id, 32, "webp")} 2x, ${artSrc(id, 16, "webp")} 1x`;
+  const png = `${artSrc(id, 32, "png")} 2x, ${artSrc(id, 16, "png")} 1x`;
+  return (
+    <span className="site-shell-glyph">
+      <picture>
+        <source media={wideOnly ? wideNav : undefined} srcSet={webp} type="image/webp" />
+        {wideOnly ? <source media={wideNav} srcSet={png} type="image/png" /> : null}
+        <img
+          alt=""
+          aria-hidden="true"
+          height={16}
+          loading="lazy"
+          src={wideOnly ? undefined : artSrc(id, 16, "png")}
+          srcSet={wideOnly ? undefined : png}
+          width={16}
+        />
+      </picture>
+    </span>
+  );
+}
+
+export function NavArt({ path }: { readonly path: string }) {
+  const id = navArtIdFromPath(path);
+  if (!id) throw new Error(`No nav art for ${path}`);
+  return <NavPicture id={id} wideOnly />;
+}
+
+export function MenuArt({ path }: { readonly path: string }) {
+  const id = navArtIdFromPath(path);
+  if (!id) throw new Error(`No menu art for ${path}`);
+  return <NavPicture id={id} wideOnly={false} />;
 }

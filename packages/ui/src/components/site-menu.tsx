@@ -7,7 +7,7 @@ import {
   type SiteMenuItem,
   type SiteSection,
 } from "../site-routes";
-import { LogOut, PageMark } from "./page-marks";
+import { MenuArt } from "./page-marks";
 import { WordmarkText } from "./wordmark";
 
 type SiteMenuProps = {
@@ -53,7 +53,6 @@ function MenuRow({
       <li>
         <form action={item.action} method="post">
           <button className="snicol-bar" type="submit">
-            <LogOut className="site-shell-mark" />
             {item.label}
           </button>
         </form>
@@ -64,7 +63,7 @@ function MenuRow({
   return (
     <li>
       <a className="snicol-bar" href={item.path} aria-current={current ? "page" : undefined} onClick={onNavigate}>
-        <PageMark className="site-shell-mark" path={item.path} />
+        <MenuArt path={item.path} />
         {item.label}
       </a>
     </li>

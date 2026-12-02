@@ -1,16 +1,6 @@
 import React, { type ReactNode } from "react";
 import { siteRoutes, type SiteSection } from "../site-routes";
-import { PageMark } from "./page-marks";
-
-const homeAvatarSrc = "/spencer_profile_cartoon.jpg";
-
-function HomeNavAvatar() {
-  return (
-    <span aria-hidden="true" className="site-shell-nav-avatar">
-      <img alt="" height={16} src={homeAvatarSrc} width={16} />
-    </span>
-  );
-}
+import { NavArt } from "./page-marks";
 
 function SiteNavLink({
   href,
@@ -46,13 +36,7 @@ export function SiteNav({ activeSection }: { activeSection?: SiteSection }) {
           href={route.path}
           label={route.label}
           active={route.id === activeSection}
-          mark={
-            route.path === "/" ? (
-              <HomeNavAvatar />
-            ) : (
-              <PageMark className="site-shell-mark" path={route.path} />
-            )
-          }
+          mark={<NavArt path={route.path} />}
         />
       ))}
     </nav>

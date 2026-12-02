@@ -55,11 +55,11 @@ Payload is pinned at `3.94.1` in `apps/content/package.json`. The scope test is 
 
 `apps/content/src/admin/collection-list.tsx` names `useWindowInfo().breakpoints.s` as `smallBreak`. In Payload `3.94.1` that breakpoint is `(max-width: 768px)`.
 
-## Directory marks
+## Directory art
 
-The home directory draws one mark per linked page. The marks are the named components in `packages/ui/src/components/page-marks.tsx`. The same mark is the header circle, the nav and menu glyph, and the route favicon. CLI is in the menu and is not a directory card. Home keeps the profile portrait in the header and in the nav.
+The home directory draws one illustration per linked page. The files live in `apps/home/public/icons/` as `<page>-160` and `<page>-320`, in WebP and PNG. `DirectoryArt` in `packages/ui/src/components/page-marks.tsx` picks the file from the route. CLI is in the menu and is not a directory card. Home keeps the profile portrait in the header. The nav uses `home-16` and `home-32`.
 
-`.directory-card-mark` is a circle. It is 96px below 500px, 128px from `@media (min-width: 500px)`, and 160px from `@media (min-width: 1024px)`. The icon is half the diameter. The circle uses `background: var(--muted)`, `color: var(--foreground)`, and `box-shadow: 0 0 0 2px var(--border)`.
+`.directory-card-mark` is a circle. It is 96px below 500px, 128px from `@media (min-width: 500px)`, and 160px from `@media (min-width: 1024px)`. The image uses `object-fit: contain`. The circle uses `background: var(--muted)` and `box-shadow: 0 0 0 2px var(--border)`.
 
 ## Theme
 

@@ -76,19 +76,18 @@ Home serves the mark from `apps/home/public`. The proxy sends these paths to hom
 
 `site.webmanifest` lists the two `any` icons and the two `maskable` icons. `apple-touch-icon.png` is linked with `<link rel="apple-touch-icon">`. A manifest icon with no purpose counts as `any`, so the iOS file stays on that link. `theme_color` is `#3b3bf0`. `background_color` is `#fbfaf7`.
 
-`scripts/generate-icons.mjs` reads `favicon.svg` and writes `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, and `apple-touch-icon.png`. It also reads `packages/ui/src/page-mark-data.ts` and writes one favicon set per first-level route other than Home. Run `pnpm icons:generate` to regenerate them.
+`scripts/generate-icons.mjs` reads `favicon.svg` and writes `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, and `apple-touch-icon.png`. Run `pnpm icons:generate` to regenerate the S mark. Page illustrations are committed rasters in `apps/home/public/icons`. Do not regenerate them.
 
 Home and the manifest keep the S mark. Each other first-level route uses `pageIcons` from `@snicol/ui/site-icons`:
 
-- `/icons/blog.svg`, and the same name for `notes`, `journal`, `portfolio`, `design`, `cli`, `about`, `now`, `resume`, `login`, `admin`, and `cms`
-- `/icons/blog-32.png`
-- `/icons/blog-apple-touch.png`
+- `/icons/blog-favicon-32.png`
+- `/icons/blog-apple-touch-180.png`
 
-The SVG tile is `#3b3bf0` and the glyph is `#ffffff`. When `prefers-color-scheme` is dark, the tile is `#8fa3ff` and the glyph is `#12151c`. The PNG files use the light tile. The mark stays in the inner 64% of the square. Depth-2 pages use the parent route's set. The content app sets `blog`, `notes`, `journal`, and `cms` on those pages. Payload's `admin.meta.icons` sets the CMS tab icon. `CmsIcon` still loads `/favicon.svg`.
+The same names exist for `notes`, `journal`, `portfolio`, `design`, `cli`, `about`, `now`, `resume`, `login`, `admin`, and `cms`. The favicon tile is `#fbfaf7`. Depth-2 pages use the parent route's set. The content app sets `blog`, `notes`, `journal`, and `cms` on those pages. Payload's `admin.meta.icons` sets the CMS tab icon. `CmsIcon` still loads `/favicon.svg`.
 
-The home app serves the files from `apps/home/public/icons`. `scripts/routes.mjs` gives `/icons` to home, and the proxy rewrite follows that prefix. Every href is root-absolute, so a page under `/portfolio` or `/design` still requests the icon from the site root.
+The home app serves `/icons` from `apps/home/public/icons`. `scripts/routes.mjs` gives that prefix to home, and the proxy rewrite follows it. Every href is root-absolute.
 
-Home imports `siteIcons`. The document order is the SVG icon, the ICO fallback, the Apple touch icon, then the manifest. The Apple touch icon link sets `sizes="180x180"`. A page icon set uses the same order, with the page SVG, the 32px PNG, the page Apple touch icon, and the same manifest.
+Home imports `siteIcons`. The document order is the SVG icon, the ICO fallback, the Apple touch icon, then the manifest. A page icon set is the 32px PNG, the 180px Apple touch icon, then the same manifest.
 
 ```tsx
 import type { Metadata } from "next";

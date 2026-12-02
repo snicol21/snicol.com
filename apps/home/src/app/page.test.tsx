@@ -106,14 +106,14 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.match(description.className, /text-muted-foreground/);
   assert.equal(description.textContent, directoryDescriptions[href], href);
   assert.equal(link.getAttribute("aria-describedby"), description.id);
-  assert.equal(link.querySelector("img"), null, href);
-  const mark = link.querySelector(".directory-card-mark svg");
-  assert.ok(mark instanceof Element, href);
-  assert.equal(mark.tagName.toLowerCase(), "svg", href);
-  assert.equal(mark.getAttribute("aria-hidden"), "true");
-  assert.equal(mark.getAttribute("viewBox"), "0 0 16 16");
-  assert.equal(mark.getAttribute("stroke-width"), "1.5");
-  assert.equal(link.querySelector(".directory-mark, [data-fallback]"), null, href);
+  const image = link.querySelector(".directory-card-mark img");
+  assert.ok(image instanceof HTMLElement, href);
+  assert.equal(image.getAttribute("alt"), "");
+  assert.equal(image.getAttribute("aria-hidden"), "true");
+  assert.equal(image.getAttribute("width"), "160");
+  assert.equal(image.getAttribute("height"), "160");
+  assert.match(image.getAttribute("src") ?? "", new RegExp(`/icons/${href.slice(1)}-160\\.png$`));
+  assert.equal(link.querySelector("svg, .directory-mark, [data-fallback]"), null, href);
 }
 const inventedDirectoryCopy = [
   "Work, education, volunteering, and how to reach me.",
@@ -239,7 +239,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
     assert.ok(link instanceof HTMLElement, href);
     assert.equal(item.name, item.label);
     assertDirectoryCard(link, href);
-    const signature: string = link.querySelector(".directory-card-mark svg")?.innerHTML ?? "";
+    const signature: string = link.querySelector(".directory-card-mark img")?.getAttribute("src") ?? "";
     assert.equal(signature.length > 0, true, href);
     assert.equal(seen.has(signature), false, href);
     seen.add(signature);
@@ -278,11 +278,11 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card-mark\s*\{[^}]*width:\s*96px/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*height:\s*96px/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*background:\s*var\(--muted\)/);
-  assert.match(css, /\.directory-card-mark\s*\{[^}]*color:\s*var\(--foreground\)/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*border-radius:\s*var\(--snicol-radius-pill\)/);
-  assert.match(css, /\.directory-card-mark svg\s*\{[^}]*width:\s*50%/);
-  assert.match(css, /\.directory-card-mark svg\s*\{[^}]*height:\s*50%/);
+  assert.match(css, /\.directory-card-mark img\s*\{[^}]*object-fit:\s*contain/);
+  assert.match(css, /\.directory-card-mark img\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /\.directory-card-mark img\s*\{[^}]*height:\s*100%/);
   assert.doesNotMatch(css, /directory-card-image|mask-image/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
@@ -343,7 +343,7 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
     assert.ok(link instanceof HTMLElement, href);
     assert.equal(item.name, item.label);
     assertDirectoryCard(link, href);
-    const signature: string = link.querySelector(".directory-card-mark svg")?.innerHTML ?? "";
+    const signature: string = link.querySelector(".directory-card-mark img")?.getAttribute("src") ?? "";
     assert.equal(signature.length > 0, true, href);
     assert.equal(seen.has(signature), false, href);
     seen.add(signature);

@@ -1,4 +1,4 @@
-import { PageMark } from "@snicol/ui/components/page-marks";
+import { DirectoryArt } from "@snicol/ui/components/page-marks";
 import { CardDescription, CardTitle } from "@snicol/ui/components/ui/card";
 import { visibleSiteMenuGroups, type PageHeaderPath, type SiteMenuItem } from "@snicol/ui/site-routes";
 
@@ -93,7 +93,7 @@ function DirectoryCard({ item, section }: DirectoryEntry) {
         </span>
         <span className="directory-card-art">
           <span className="directory-card-mark">
-            <PageMark path={item.path} />
+            <DirectoryArt path={item.path} />
           </span>
         </span>
       </span>

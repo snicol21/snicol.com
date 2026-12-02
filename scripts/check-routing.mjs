@@ -377,7 +377,7 @@ function assertPageIconSet(html, page, id) {
   const iconTags = (html.match(/<link\b[^>]*>/g) ?? []).filter((tag) =>
     /\brel="(?:shortcut icon|icon|apple-touch-icon|manifest)"/.test(tag),
   );
-  assert.equal(iconTags.length, 4, `${page} icon links:\n${iconTags.join("\n")}`);
+  assert.equal(iconTags.length, id ? 3 : 4, `${page} icon links:\n${iconTags.join("\n")}`);
   if (!id) {
     assert.deepEqual(
       iconTags.map((tag) => `${tag.match(/\brel="([^"]*)"/)?.[1]} ${tag.match(/\bhref="([^"]*)"/)?.[1]}`),
@@ -402,18 +402,16 @@ function assertPageIconSet(html, page, id) {
   assert.deepEqual(
     iconTags.map((tag) => `${tag.match(/\brel="([^"]*)"/)?.[1]} ${tag.match(/\bhref="([^"]*)"/)?.[1]}`),
     [
-      `icon /icons/${id}.svg`,
-      `icon /icons/${id}-32.png`,
-      `apple-touch-icon /icons/${id}-apple-touch.png`,
+      `icon /icons/${id}-favicon-32.png`,
+      `apple-touch-icon /icons/${id}-apple-touch-180.png`,
       "manifest /site.webmanifest",
     ],
     `${page} icon link order`,
   );
-  assertIconLink(html, page, { rel: "icon", href: `/icons/${id}.svg`, attr: 'type="image/svg+xml"' });
-  assertIconLink(html, page, { rel: "icon", href: `/icons/${id}-32.png`, attr: 'sizes="32x32"' });
+  assertIconLink(html, page, { rel: "icon", href: `/icons/${id}-favicon-32.png`, attr: 'sizes="32x32"' });
   assertIconLink(html, page, {
     rel: "apple-touch-icon",
-    href: `/icons/${id}-apple-touch.png`,
+    href: `/icons/${id}-apple-touch-180.png`,
     attr: 'sizes="180x180"',
   });
   assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });

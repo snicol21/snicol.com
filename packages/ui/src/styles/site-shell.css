@@ -242,28 +242,19 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   opacity: 0;
 }
 
-.site-shell-mark {
+.site-shell-glyph {
   display: block;
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
 }
 
-.site-shell-nav-avatar {
+.site-shell-glyph img {
   display: block;
   width: 16px;
   height: 16px;
-  flex: 0 0 auto;
-  overflow: hidden;
-  border-radius: var(--snicol-radius-pill);
-  box-shadow: 0 0 0 1px var(--border);
-}
-
-.site-shell-nav-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
 }
 
 .site-shell-route[data-active="true"] .site-shell-route-lamp {

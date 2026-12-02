@@ -10,7 +10,7 @@ export function localBackfillUrls(value: string): { readonly admin: string; read
   }
   const postgres = parsed.protocol === "postgresql:" || parsed.protocol === "postgres:";
   const local = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
-  if (!postgres || !local || parsed.pathname !== `/${backfillDatabase}` || parsed.search !== "" || parsed.hash !== "") {
+  if (!postgres || !local || parsed.pathname !== `/${backfillDatabase}` || parsed.search !== "" || parsed.hash !== "" || /[?#]/.test(value)) {
     throw new Error("refusing to run the backfill check against this database");
   }
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(parsed.username)) {

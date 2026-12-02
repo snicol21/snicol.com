@@ -173,7 +173,8 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.match(css, /\.reading h2 \{[^}]*margin-top: var\(--snicol-space-12\)/);
   assert.match(css, /\.reading h3 \{[^}]*font-size: var\(--snicol-text-xl\)/);
   assert.match(css, /\.reading h2,\s*\.reading h3,\s*\.reading h4 \{[^}]*scroll-margin-top:/);
-  assert.match(css, /\.reading h4 \{[^}]*font-size: var\(--snicol-text-lg\)/);
+  assert.match(css, /\.reading h4 \{[^}]*margin-top: var\(--snicol-space-6\)/);
+  assert.match(css, /\.reading h4 \{[^}]*font-size: var\(--snicol-text-xl\)/);
   assert.match(css, /min-height: 44px/);
   assert.match(css, /overflow-x: auto/);
   assert.match(css, /@media \(min-width: 768px\) \{[^}]*white-space: pre-wrap;/);

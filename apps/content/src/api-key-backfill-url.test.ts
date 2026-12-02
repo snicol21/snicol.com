@@ -38,3 +38,9 @@ test("the backfill guard refuses ?dbname=", () => {
 test("the backfill guard refuses a #fragment", () => {
   refused(`${plain}#payload_test`);
 });
+
+test("the backfill guard refuses an empty query or fragment", () => {
+  refused(`${plain}?`);
+  refused(`${plain}?#`);
+  refused(`${plain}#`);
+});

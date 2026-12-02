@@ -53,7 +53,7 @@
 .reading h4 {
   margin-top: var(--snicol-space-6);
   margin-bottom: var(--snicol-space-3);
-  font-size: var(--snicol-text-lg);
+  font-size: var(--snicol-text-xl);
 }
 
 .reading .kicker {

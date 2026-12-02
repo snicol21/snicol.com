@@ -121,7 +121,7 @@ export function postsReadAccess(user: unknown): true | false | { _status: { equa
   return { _status: { equals: "published" } };
 }
 
-/** Create, and media create or update. An API key still needs the blog scope. */
+/** Post create and media create. An API key needs the blog scope. Media update uses the blog update toggle. */
 export function canEditPosts(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "blog");
   return hasContentRole(user, ["admin", "editor"]);

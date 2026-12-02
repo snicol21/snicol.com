@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { rm } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -98,6 +100,56 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
   for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   return Buffer.concat(chunks);
 }
+
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("a key with the blog scope and blog update off gets 403 on media update", async () => {
+  ensureDatabase();
+  const { getPayload } = await import("payload");
+  const { default: config } = await import("./payload.config");
+  const payload = await getPayload({ config });
+  const mediaDir = fileURLToPath(new URL("../media/", import.meta.url));
+  let filename: string | undefined;
+  try {
+    await payload.db.migrate();
+    const session = signSession(Buffer.from(secretHex, "hex"), Date.now());
+    const { userForSession } = await import("./auth/strategy");
+    const admin = await userForSession(payload, `snicol_session=${session}`);
+    assert.ok(admin);
+    const created = await payload.create({
+      collection: "media",
+      overrideAccess: false,
+      user: admin,
+      data: { alt: "Cover" },
+      file: { data: png, mimetype: "image/png", name: `blog-update-off-${process.pid}.png`, size: png.length },
+    });
+    filename = created.filename ?? undefined;
+    await expectStatus(403, () =>
+      payload.update({
+        collection: "media",
+        id: created.id,
+        overrideAccess: false,
+        user: {
+          kind: "api-key",
+          scopes: ["blog"],
+          permissions: {
+            blog: { read: true, update: false },
+            note: { read: false, update: false },
+            journal: { read: false, update: false },
+          },
+        },
+        data: { alt: "Changed" },
+      }),
+    );
+    const stored = await payload.findByID({ collection: "media", id: created.id, depth: 0, overrideAccess: true });
+    assert.equal(stored.alt, "Cover");
+  } finally {
+    if (filename) await rm(join(mediaDir, filename), { force: true });
+  }
+});
 
 test("journal read stays off for a pre-migration key after the backfill", () => {
   const script = fileURLToPath(new URL("./api-key-backfill-check.ts", import.meta.url));

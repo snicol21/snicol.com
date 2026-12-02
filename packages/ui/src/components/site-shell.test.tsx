@@ -1135,7 +1135,8 @@ test("nav and menu show a mark before each label and the footer stays text", () 
   assert.ok(home instanceof HTMLElement);
   const avatar = home.querySelector(".site-shell-glyph img");
   const avatarSource = home.querySelector(".site-shell-glyph source");
-  assert.equal(avatar?.getAttribute("src"), null);
+  assert.match(avatar?.getAttribute("src") ?? "", /^data:image\/svg\+xml,/);
+  assert.equal(avatar?.getAttribute("srcset"), null);
   assert.match(avatarSource?.getAttribute("srcset") ?? "", /\/icons\/home-32\.webp 2x/);
   assert.match(avatarSource?.getAttribute("srcset") ?? "", /\/icons\/home-16\.webp 1x/);
   assert.equal(avatarSource?.getAttribute("media"), "(min-width: 50.0625rem)");
@@ -1151,6 +1152,10 @@ test("nav and menu show a mark before each label and the footer stays text", () 
     assert.equal(mark?.getAttribute("width"), "16", label);
     assert.equal(mark?.getAttribute("loading"), "lazy", label);
     assert.ok(link.querySelector(".site-shell-route-lamp"), label);
+  }
+  for (const image of nav.querySelectorAll("img")) {
+    const imageSrc = image.getAttribute("src");
+    assert.equal(typeof imageSrc === "string" && imageSrc.length > 0, true);
   }
   const menu = document.querySelector(".site-shell-menu");
   assert.ok(menu instanceof HTMLElement);

@@ -2,6 +2,8 @@ import React from "react";
 import { navArtIdFromPath, pageArtIdFromPath, type NavArtId, type PageArtId } from "../page-art";
 
 const wideNav = "(min-width: 50.0625rem)";
+const wideNavFallbackSrc =
+  "data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2716%27%20height=%2716%27/%3E";
 
 function artSrc(id: NavArtId, size: number, ext: "webp" | "png"): string {
   return `/icons/${id}-${size}.${ext}`;
@@ -60,7 +62,7 @@ function NavPicture({ id, wideOnly }: { readonly id: NavArtId; readonly wideOnly
           aria-hidden="true"
           height={16}
           loading="lazy"
-          src={wideOnly ? undefined : artSrc(id, 16, "png")}
+          src={wideOnly ? wideNavFallbackSrc : artSrc(id, 16, "png")}
           srcSet={wideOnly ? undefined : png}
           width={16}
         />

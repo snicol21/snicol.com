@@ -434,6 +434,21 @@ test("list controls can grow and phone rows stack from the selection cell", () =
   assert.doesNotMatch(css, /:nth-of-type\(/);
 });
 
+test("the permissions intro keeps the measure and a dark unchecked box uses the muted text token", () => {
+  assert.match(
+    css,
+    /\.snicol-cms-api-key-permissions > \.snicol-cms-api-key-permission-note \{\s*max-width:\s*var\(--snicol-measure\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /html\[data-theme="dark"\] \.snicol-cms-shell \.snicol-cms-api-key-permission-label input:not\(:checked\) \{\s*appearance:\s*none;\s*box-sizing:\s*border-box;\s*border:\s*1px solid var\(--muted-foreground\);\s*border-radius:\s*var\(--snicol-radius-sm\);\s*background:\s*var\(--background\);\s*\}/,
+  );
+  assert.doesNotMatch(
+    css,
+    /html\[data-theme="light"\][^{]*snicol-cms-api-key-permission-label input/,
+  );
+});
+
 test("a section divider has space-8 above the line and space-8 below it", () => {
   assert.match(
     css,
@@ -449,10 +464,14 @@ test("a section divider has space-8 above the line and space-8 below it", () => 
   );
   assert.match(
     css,
-    /\.snicol-cms-api-key-revoke-field \{\s*display:\s*grid;\s*gap:\s*var\(--snicol-space-2\);\s*max-width:\s*100%;\s*margin-bottom:\s*var\(--snicol-space-8\);\s*\}/,
+    /\.snicol-cms-api-key-revoke-field \{\s*display:\s*grid;\s*gap:\s*var\(--snicol-space-2\);\s*max-width:\s*100%;\s*margin-bottom:\s*var\(--snicol-space-4\);\s*\}/,
   );
   assert.match(
     css,
-    /@media \(max-width: 375px\) \{\s*\.snicol-cms-shell \.snicol-cms-api-key-revoke-field,\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*scroll-margin-bottom:\s*7rem;\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*margin-bottom:\s*7rem;\s*\}/,
+    /\.snicol-cms-shell \[class~="render-fields"\] > \.snicol-cms-api-key-revoke-field \+ \.snicol-cms-api-key-shown \{\s*border-top:\s*0;\s*padding-top:\s*0;\s*\}/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 430px\) \{\s*\.snicol-cms-shell \.snicol-cms-document:has\(\.snicol-cms-api-key-revoke-field\) \[data-snicol-page-header\] h1 \{\s*scroll-margin-top:\s*var\(--snicol-bar-height\);\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-revoke-field,\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*scroll-margin-bottom:\s*7rem;\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*margin-bottom:\s*7rem;\s*\}/,
   );
 });

@@ -140,6 +140,8 @@ async function showApiKeyOnce() {
         );
         const key = page.locator("[data-snicol-api-key]");
         await key.waitFor();
+        await page.locator("[data-sonner-toast]").waitFor();
+        await assertShownKeyLayout(page);
         assert.equal(await page.getByRole("checkbox", { name: "Journal Read" }).isChecked(), false);
         assert.equal(await page.getByRole("checkbox", { name: "Blog Read" }).isChecked(), true);
         assert.equal(await page.getByText("Off for a new key.").count(), 0);
@@ -214,7 +216,8 @@ async function showApiKeyOnce() {
           await page.screenshot({ fullPage: true, path: resolve(shots, `revoke-375-${theme}.png`) });
         }
         await page.reload({ waitUntil: "networkidle" });
-        await page.getByText("Save to create the key. The key is shown once, after you save.").waitFor();
+        await page.getByRole("region", { name: "Permissions" }).waitFor();
+        assert.equal(await page.getByText("Save to create the key. The key is shown once, after you save.").count(), 0);
         assert.equal(await page.locator("[data-snicol-api-key]").count(), 0);
         await page.goto(new URL("/cms/collections/api-keys", origin).href, { waitUntil: "networkidle" });
         await page.getByText("Active", { exact: true }).first().waitFor();
@@ -228,6 +231,178 @@ async function showApiKeyOnce() {
     server.kill("SIGTERM");
     await waitForExit(server);
   }
+}
+
+const phoneWidths = [375, 390, 414, 430];
+
+function overlaps(a, b) {
+  if (!a || !b || a.width <= 0 || b.width <= 0) return false;
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+async function readShownKeyLayout(page) {
+  return page.evaluate(() => {
+    const rect = (selector) => {
+      const node = document.querySelector(selector);
+      if (!(node instanceof Element)) return null;
+      const box = node.getBoundingClientRect();
+      return { top: box.top, right: box.right, bottom: box.bottom, left: box.left, width: box.width, height: box.height };
+    };
+    const probe = document.createElement("div");
+    probe.style.position = "absolute";
+    probe.style.width = "var(--snicol-space-4)";
+    document.body.append(probe);
+    const space4 = probe.getBoundingClientRect().width;
+    probe.remove();
+    return {
+      space4,
+      title: rect("header.snicol-page-header h1"),
+      bar: rect(".site-shell-bar"),
+      revoke: rect("button.snicol-cms-api-key-revoke"),
+      revokeField: rect(".snicol-cms-api-key-revoke-field"),
+      callout: rect(".snicol-cms-api-key-shown"),
+      visibleCallout: rect(".snicol-cms-api-key-warning"),
+      toast: rect("[data-sonner-toast]"),
+    };
+  });
+}
+
+function colorParts(color) {
+  const match = color.match(/rgba?\(([^)]+)\)/);
+  if (!match) return null;
+  const [r, g, b, a] = match[1].split(",").map((part) => Number.parseFloat(part.trim()));
+  return { r, g, b, a: a ?? 1 };
+}
+
+function channel(value) {
+  const amount = value / 255;
+  return amount <= 0.04045 ? amount / 12.92 : ((amount + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(color) {
+  const parts = colorParts(color);
+  if (!parts || parts.a === 0) return null;
+  return 0.2126 * channel(parts.r) + 0.7152 * channel(parts.g) + 0.0722 * channel(parts.b);
+}
+
+function contrastRatio(foreground, background) {
+  const left = luminance(foreground);
+  const right = luminance(background);
+  if (left === null || right === null) return null;
+  const lighter = Math.max(left, right);
+  const darker = Math.min(left, right);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function readPermissionReadability(page) {
+  return page.evaluate(() => {
+    const intro = document.querySelector(".snicol-cms-api-key-permissions > .snicol-cms-api-key-permission-note");
+    const box = document.querySelector('input[aria-label="Journal Read"]');
+    if (!(intro instanceof HTMLElement) || !(box instanceof HTMLInputElement) || !(intro.parentElement instanceof HTMLElement)) return null;
+    const introStyle = getComputedStyle(intro);
+    const probe = document.createElement("div");
+    probe.style.position = "absolute";
+    probe.style.fontFamily = introStyle.fontFamily;
+    probe.style.fontSize = introStyle.fontSize;
+    probe.style.fontWeight = introStyle.fontWeight;
+    probe.style.width = "var(--snicol-measure)";
+    document.body.append(probe);
+    const measure = probe.getBoundingClientRect().width;
+    probe.remove();
+    const textNode = intro.firstChild;
+    let lineChars = 0;
+    if (textNode instanceof Text) {
+      const range = document.createRange();
+      range.setStart(textNode, 0);
+      range.setEnd(textNode, Math.min(1, textNode.data.length));
+      const firstTop = range.getClientRects()[0]?.top ?? 0;
+      for (let index = 1; index <= textNode.data.length; index += 1) {
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, index);
+        const rects = range.getClientRects();
+        const last = rects[rects.length - 1];
+        if (!last || Math.abs(last.top - firstTop) > 1) break;
+        lineChars = index;
+      }
+    }
+    const style = getComputedStyle(box);
+    return {
+      theme: document.documentElement.getAttribute("data-theme"),
+      appearance: style.appearance,
+      border: style.borderTopColor,
+      borderWidth: style.borderTopWidth,
+      background: style.backgroundColor,
+      introWidth: intro.getBoundingClientRect().width,
+      parentWidth: intro.parentElement.getBoundingClientRect().width,
+      measure,
+      lineChars,
+      textLength: intro.textContent?.length ?? 0,
+    };
+  });
+}
+
+async function assertPermissionReadability(page, width) {
+  const measured = await readPermissionReadability(page);
+  assert.ok(measured, `${width} permissions intro or journal checkbox is missing`);
+  if (measured.theme === "dark") {
+    const ratio = contrastRatio(measured.border, measured.background);
+    assert.equal(measured.appearance, "none", `${width} dark checkbox appearance ${measured.appearance}`);
+    assert.ok(ratio !== null && ratio >= 3, `${width} dark checkbox contrast ${ratio}`);
+  } else {
+    assert.equal(measured.appearance, "auto", `${width} light checkbox appearance ${measured.appearance}`);
+    assert.equal(measured.borderWidth, "0px", `${width} light checkbox border width ${measured.borderWidth}`);
+  }
+  if (width >= 1280) {
+    assert.ok(measured.parentWidth > measured.measure, `${width} column ${measured.parentWidth} is inside the measure ${measured.measure}`);
+    assert.ok(Math.abs(measured.introWidth - measured.measure) <= 1, `${width} intro width ${measured.introWidth} vs measure ${measured.measure}`);
+    assert.ok(measured.lineChars < measured.textLength, `${width} intro stays on one line (${measured.lineChars})`);
+  } else {
+    assert.ok(
+      Math.abs(measured.introWidth - measured.parentWidth) <= 1,
+      `${width} intro width ${measured.introWidth} vs column ${measured.parentWidth}`,
+    );
+  }
+}
+
+async function assertShownKeyLayout(page) {
+  const wide = await readShownKeyLayout(page);
+  assert.ok(wide.revokeField && wide.visibleCallout, "revoke field or callout is missing at 1280");
+  const wideGap = wide.visibleCallout.top - wide.revokeField.bottom;
+  assert.ok(Math.abs(wideGap - wide.space4) <= 1, `1280 revoke-to-callout gap ${wideGap} vs space-4 ${wide.space4}`);
+
+  await assertPermissionReadability(page, 1280);
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await assertPermissionReadability(page, 375);
+  const rested = await readShownKeyLayout(page);
+  assert.ok(rested.title && rested.bar, "title or bar is missing at 375");
+  assert.ok(
+    rested.title.top >= rested.bar.bottom - 0.5,
+    `375 title top ${rested.title.top} is above the bar bottom ${rested.bar.bottom}`,
+  );
+  await page.locator("header.snicol-page-header h1").evaluate((node) => node.scrollIntoView({ block: "start" }));
+  const brought = await readShownKeyLayout(page);
+  assert.ok(
+    brought.title.top >= brought.bar.bottom - 0.5,
+    `375 scrolled title top ${brought.title.top} is above the bar bottom ${brought.bar.bottom}`,
+  );
+
+  for (const width of phoneWidths) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator(".snicol-cms-api-key-shown").evaluate((node) => node.scrollIntoView({ block: "end" }));
+    const measured = await readShownKeyLayout(page);
+    assert.ok(measured.toast && measured.toast.height > 0, `${width} success toast is missing`);
+    assert.ok(measured.revokeField && measured.visibleCallout, `${width} revoke field or callout is missing`);
+    assert.equal(overlaps(measured.toast, measured.revoke), false, `${width} toast covers Revoke`);
+    assert.equal(overlaps(measured.toast, measured.callout), false, `${width} toast covers the key callout`);
+    assert.equal(overlaps(measured.toast, measured.visibleCallout), false, `${width} toast covers the visible callout`);
+    const gap = measured.visibleCallout.top - measured.revokeField.bottom;
+    assert.ok(Math.abs(gap - measured.space4) <= 1, `${width} revoke-to-callout gap ${gap} vs space-4 ${measured.space4}`);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 async function measurePermissions(page) {

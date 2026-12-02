@@ -134,7 +134,7 @@ function withExitCodes(text: string): ReactNode {
 function TaskBlock({ task }: { readonly task: CliTask }) {
   return (
     <section aria-labelledby={task.id}>
-      <h3 id={task.id}>{task.heading}</h3>
+      <h4 id={task.id}>{task.heading}</h4>
       {repeatsHeading(task.heading, task.purpose) ? null : <p>{task.purpose}</p>}
       <CodeBlock text={task.example} />
       <p className={styles.meta}>
@@ -156,7 +156,7 @@ function TaskBlock({ task }: { readonly task: CliTask }) {
 function CommandBlock({ command }: { readonly command: CliCommandDoc }) {
   return (
     <section aria-labelledby={command.id}>
-      <h3 id={command.id}>{command.heading}</h3>
+      <h4 id={command.id}>{command.heading}</h4>
       {repeatsHeading(command.heading, command.purpose) ? null : <p>{command.purpose}</p>}
       <p className={styles.kicker}>Usage</p>
       <CodeBlock text={command.usage} />
@@ -252,7 +252,7 @@ export default function CliPage() {
             <p>{cliTasksLead}</p>
             {cliTaskGroups.map((group) => (
               <section aria-labelledby={`tasks-${group.id}`} key={group.id}>
-                <h2 id={`tasks-${group.id}`}>{group.title}</h2>
+                <h3 id={`tasks-${group.id}`}>{group.title}</h3>
                 {group.tasks.map((task) => (
                   <TaskBlock key={task.id} task={task} />
                 ))}

@@ -98,7 +98,9 @@ export const cliAgentGroups = [
 export const cliAgentFacts = cliAgentGroups.flatMap((group) => group.facts);
 
 export function repeatsHeading(heading: string, purpose: string): boolean {
-  return purpose === heading || purpose === `${heading}.`;
+  const bare = purpose.endsWith(".") ? purpose.slice(0, -1) : purpose;
+  if (bare === heading) return true;
+  return bare === heading.replace(/^Get a /, "Get one ");
 }
 
 export const cliExitCodes = [

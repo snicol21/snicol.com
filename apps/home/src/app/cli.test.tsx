@@ -112,7 +112,11 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.ok(readme.includes(cliInstall));
   assert.ok(readme.includes(cliEnv));
   assert.ok(readme.includes(cliLocalUrl));
-  assert.ok(readme.includes("It reads two environment variables and does not read a config file."));
+  const configSentence = "It reads two environment variables and does not read a config file.";
+  const introAt = readme.indexOf("snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.");
+  const configAt = readme.indexOf(configSentence);
+  assert.ok(introAt >= 0 && configAt > introAt);
+  assert.ok(configAt < readme.indexOf("SNICOL_CONTENT_URL"));
   assert.ok(readme.includes("--id <id> is the numeric id from list or get."));
   assert.ok(readme.includes("the journal scope and"));
   assert.ok(readme.includes("Node 22.23.5 or later"));
@@ -168,6 +172,8 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.equal(css.includes("section:first-child > h2"), false);
   assert.match(css, /\.reading h2 \{[^}]*margin-top: var\(--snicol-space-12\)/);
   assert.match(css, /\.reading h3 \{[^}]*font-size: var\(--snicol-text-xl\)/);
+  assert.match(css, /\.reading h2,\s*\.reading h3,\s*\.reading h4 \{[^}]*scroll-margin-top:/);
+  assert.match(css, /\.reading h4 \{[^}]*font-size: var\(--snicol-text-lg\)/);
   assert.match(css, /min-height: 44px/);
   assert.match(css, /overflow-x: auto/);
   assert.match(css, /@media \(min-width: 768px\) \{[^}]*white-space: pre-wrap;/);
@@ -179,13 +185,22 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.match(css, /@media \(min-width: 80rem\) \{[\s\S]*line-height: calc\(9 \/ 7\);/);
   assert.match(css, /@media \(min-width: 80rem\) \{[\s\S]*\.toc > \* \+ \* \{[^}]*margin-top: var\(--snicol-space-6\);/);
   assert.match(page, /<h2 id="cli-tasks">Tasks<\/h2>/);
+  assert.match(page, /<h3 id=\{`tasks-\$\{group\.id\}`\}>/);
+  assert.match(page, /<h4 id=\{task\.id\}>/);
+  assert.match(page, /<h4 id=\{command\.id\}>/);
   assert.match(page, /<h3 id=\{`reference-\$\{family\.id\}`\}>/);
+  assert.match(page, /<h3 id=\{group\.id\}>/);
+  assert.doesNotMatch(page, /<h2 id=\{`tasks-/);
   assert.doesNotMatch(page, /<h2 id=\{`reference-/);
+  assert.doesNotMatch(page, /<h3 id=\{task\.id\}>/);
+  assert.doesNotMatch(page, /<h3 id=\{command\.id\}>/);
   assert.deepEqual(
     cliAgentGroups.map((group) => group.heading),
     ["Pass the body", "Read the output", "Handle errors", "Exit codes"],
   );
   assert.equal(repeatsHeading("List blog posts", "List blog posts."), true);
+  assert.equal(repeatsHeading("Get a blog post", "Get one blog post."), true);
+  assert.equal(repeatsHeading("Get a note", "Get one note."), true);
   assert.equal(repeatsHeading("Edit a blog post", "Change a blog post that already exists."), false);
   assert.equal(page.includes("Those commands are in Command reference."), false);
   assert.equal(page.includes("What already ships"), false);
@@ -222,6 +237,50 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
       journalTasks.groups.find((group) => group.label === "Journal entries")?.links.map((link) => link.short),
       ["create"],
     );
+  }
+});
+
+test("the /cli heading outline does not skip a level", () => {
+  const outline: { readonly level: number; readonly id: string; readonly text: string }[] = [
+    { level: 1, id: "page-title", text: "CLI" },
+    { level: 2, id: "cli-quickstart", text: "Quickstart" },
+    { level: 3, id: "cli-install", text: "1. Install" },
+    { level: 3, id: "cli-api-key", text: "2. Get an API key" },
+    { level: 3, id: "cli-setup", text: "3. Set the environment" },
+    { level: 3, id: "cli-first-command", text: "4. Run a first command" },
+    { level: 2, id: "cli-tasks", text: "Tasks" },
+  ];
+  for (const group of cliTaskGroups) {
+    outline.push({ level: 3, id: `tasks-${group.id}`, text: group.title });
+    for (const task of group.tasks) outline.push({ level: 4, id: task.id, text: task.heading });
+  }
+  outline.push({ level: 2, id: "cli-reference", text: "Command reference" });
+  for (const family of cliFamilies) {
+    outline.push({ level: 3, id: `reference-${family.id}`, text: family.title });
+    for (const command of cliCommands) {
+      if (command.family === family.id) outline.push({ level: 4, id: command.id, text: command.heading });
+    }
+  }
+  outline.push({ level: 2, id: "cli-agents", text: "For agents" });
+  for (const group of cliAgentGroups) outline.push({ level: 3, id: group.id, text: group.heading });
+
+  let previous = 0;
+  for (const heading of outline) {
+    assert.ok(heading.level <= previous + 1, `${heading.text} skips to h${heading.level}`);
+    previous = heading.level;
+  }
+  for (let index = 0; index < outline.length; index += 1) {
+    const heading = outline[index];
+    if (heading?.level !== 2) continue;
+    assert.equal(outline[index + 1]?.level, 3, `${heading.text} has no child`);
+  }
+  const ids = new Set(outline.map((heading) => heading.id));
+  for (const section of cliToc) {
+    for (const link of linksOf(section)) {
+      assert.equal(ids.has(link.id), true, link.id);
+      const heading = outline.find((item) => item.id === link.id);
+      assert.ok(heading !== undefined && heading.level >= 2 && heading.level <= 4, link.id);
+    }
   }
 });
 

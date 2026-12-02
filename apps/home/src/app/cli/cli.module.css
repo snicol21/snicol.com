@@ -29,7 +29,8 @@
 }
 
 .reading h2,
-.reading h3 {
+.reading h3,
+.reading h4 {
   font-family: var(--snicol-font-display);
   font-weight: var(--snicol-font-weight-medium);
   letter-spacing: var(--snicol-letter-spacing-tight);
@@ -47,6 +48,12 @@
   margin-top: var(--snicol-space-8);
   margin-bottom: var(--snicol-space-3);
   font-size: var(--snicol-text-xl);
+}
+
+.reading h4 {
+  margin-top: var(--snicol-space-6);
+  margin-bottom: var(--snicol-space-3);
+  font-size: var(--snicol-text-lg);
 }
 
 .reading .kicker {

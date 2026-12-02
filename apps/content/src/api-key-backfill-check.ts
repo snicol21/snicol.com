@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import type { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 import { mintApiKey } from "./api-key";
+import { localBackfillUrls } from "./api-key-backfill-url";
 import { migrations } from "./migrations/index";
 
 function isMigrateArgs(value: unknown): value is MigrateUpArgs & MigrateDownArgs {
@@ -13,27 +14,6 @@ function isMigrateArgs(value: unknown): value is MigrateUpArgs & MigrateDownArgs
 }
 
 const database = "payload_key_backfill";
-
-function localBackfillUrls(value: string): { readonly admin: string; readonly app: string; readonly owner: string } {
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error("refusing to run the backfill check against this database");
-  }
-  const postgres = parsed.protocol === "postgresql:" || parsed.protocol === "postgres:";
-  const local = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
-  if (!postgres || !local || parsed.pathname !== `/${database}`) {
-    throw new Error("refusing to run the backfill check against this database");
-  }
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(parsed.username)) {
-    throw new Error("refusing to run the backfill check against this database");
-  }
-  const admin = new URL(parsed.href);
-  admin.pathname = "/payload_test";
-  return { admin: admin.href, app: parsed.href, owner: parsed.username };
-}
-
 const urls = localBackfillUrls(process.env.DATABASE_URL ?? "");
 const url = urls.app;
 

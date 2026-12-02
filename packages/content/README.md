@@ -1,6 +1,6 @@
 # snicol
 
-snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.
+snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com. It reads two environment variables and does not read a config file.
 
 ## Install
 
@@ -14,8 +14,6 @@ node packages/content/src/bin.ts --help
 The bin name is `snicol`. Node 22.23.5 or later runs the TypeScript file directly. The examples write snicol for node packages/content/src/bin.ts.
 
 ## Set the environment
-
-It reads two environment variables and does not read a config file.
 
 `SNICOL_CONTENT_URL` is the site origin, such as `https://snicol.com`. For a local content server, use `http://127.0.0.1:3004`.
 

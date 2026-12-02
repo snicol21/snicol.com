@@ -1565,11 +1565,24 @@ html:root {
     outline-offset: 2px;
   }
 
+  /* The native dark checkbox is a low-contrast gray. The unchecked control uses the muted text token so the border clears 3:1 on the page background. Light keeps the native control. */
+  html[data-theme="dark"] .snicol-cms-shell .snicol-cms-api-key-permission-label input:not(:checked) {
+    appearance: none;
+    box-sizing: border-box;
+    border: 1px solid var(--muted-foreground);
+    border-radius: var(--snicol-radius-sm);
+    background: var(--background);
+  }
+
   .snicol-cms-api-key-permission-note {
     margin: 0;
     color: var(--muted-foreground);
     font-size: var(--snicol-text-sm);
     line-height: var(--snicol-line-height-normal);
+  }
+
+  .snicol-cms-api-key-permissions > .snicol-cms-api-key-permission-note {
+    max-width: var(--snicol-measure);
   }
 
   .snicol-cms-shell .snicol-cms-view-post:hover {
@@ -1610,4 +1623,14 @@ html:root {
 
 .snicol-cms-shell h3.snicol-cms-api-key-permission-collection:not(.snicol-cms-api-key-permission-collection--first) {
   margin-top: var(--snicol-space-8);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .snicol-cms-shell .snicol-cms-api-key-permission-label input:not(:checked) {
+    appearance: none;
+    box-sizing: border-box;
+    border: 1px solid var(--muted-foreground);
+    border-radius: var(--snicol-radius-sm);
+    background: var(--background);
+  }
 }

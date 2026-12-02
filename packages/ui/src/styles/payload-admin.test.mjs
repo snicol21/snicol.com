@@ -434,6 +434,21 @@ test("list controls can grow and phone rows stack from the selection cell", () =
   assert.doesNotMatch(css, /:nth-of-type\(/);
 });
 
+test("the permissions intro keeps the measure and a dark unchecked box uses the muted text token", () => {
+  assert.match(
+    css,
+    /\.snicol-cms-api-key-permissions > \.snicol-cms-api-key-permission-note \{\s*max-width:\s*var\(--snicol-measure\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /html\[data-theme="dark"\] \.snicol-cms-shell \.snicol-cms-api-key-permission-label input:not\(:checked\) \{\s*appearance:\s*none;\s*box-sizing:\s*border-box;\s*border:\s*1px solid var\(--muted-foreground\);\s*border-radius:\s*var\(--snicol-radius-sm\);\s*background:\s*var\(--background\);\s*\}/,
+  );
+  assert.doesNotMatch(
+    css,
+    /html\[data-theme="light"\][^{]*snicol-cms-api-key-permission-label input/,
+  );
+});
+
 test("a section divider has space-8 above the line and space-8 below it", () => {
   assert.match(
     css,

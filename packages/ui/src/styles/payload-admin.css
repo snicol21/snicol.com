@@ -540,7 +540,10 @@ html:root {
 
   .snicol-cms-shell [class~="render-fields"] > [class~="field-type"]:has(+ .snicol-cms-api-key-revoke-field),
   .snicol-cms-shell [class~="render-fields"] > [class~="field-type"]:has(+ .snicol-cms-api-key-pending),
-  .snicol-cms-shell [class~="render-fields"] > [class~="field-type"]:has(+ .snicol-cms-api-key-shown),
+  .snicol-cms-shell [class~="render-fields"] > [class~="field-type"]:has(+ .snicol-cms-api-key-shown) {
+    margin-bottom: var(--snicol-space-8);
+  }
+
   .snicol-cms-shell [class~="render-fields"] > [class~="field-type"]:has(+ .snicol-cms-api-key-permissions),
   .snicol-cms-shell [class~="render-fields"] > .snicol-cms-api-key-permission:has(+ .snicol-cms-api-key-revoke-field),
   .snicol-cms-shell [class~="render-fields"] > .snicol-cms-api-key-permission:has(+ .snicol-cms-api-key-pending),

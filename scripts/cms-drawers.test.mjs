@@ -283,7 +283,7 @@ async function checkDrawers() {
       assert.equal(pageHeaders, 1, `edit page headers ${pageHeaders}`);
       const editHeader = await page.evaluate(() => {
         const header = document.querySelector("[data-snicol-page-header]");
-        const label = header?.querySelector(".section-label, nav[aria-label='Breadcrumb']");
+        const label = header?.querySelector(".section-label, .snicol-page-header__crumbs");
         const title = header?.querySelector("h1");
         return {
           labelY: label instanceof HTMLElement ? label.getBoundingClientRect().y : null,
@@ -291,7 +291,7 @@ async function checkDrawers() {
         };
       });
       assert.ok(Math.abs(editHeader.labelY - 236) <= 2, `label y ${editHeader.labelY}`);
-      assert.ok(Math.abs(editHeader.titleY - 289) <= 2, `title y ${editHeader.titleY}`);
+      assert.ok(Math.abs(editHeader.titleY - 334) <= 2, `title y ${editHeader.titleY}`);
       console.log(`posts edit label y=${editHeader.labelY.toFixed(1)} title y=${editHeader.titleY.toFixed(1)}`);
 
       const cover = page.locator(".field-type.upload").filter({ hasText: "Cover" });

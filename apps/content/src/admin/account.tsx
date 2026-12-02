@@ -6,6 +6,7 @@ import { hasSavePermission, isEditing } from "@payloadcms/ui/shared";
 import { buildFormState } from "@payloadcms/ui/utilities/buildFormState";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 
 export async function CmsAccountView({ initPageResult, user }: AdminViewServerProps) {
   const { locale, permissions, req } = initPageResult;
@@ -73,10 +74,8 @@ export async function CmsAccountView({ initPageResult, user }: AdminViewServerPr
       versionCount={0}
     >
       <SitePageHeader
-        breadcrumb={[
-          { href: "/cms", label: "CMS" },
-          { label: name },
-        ]}
+        breadcrumb={crumbTrail({ label: name }, [routeCrumb("/cms", "ancestor")])}
+        label={pageHeaderLabel("/cms")}
         leading={<PageHeaderMark path="/cms" />}
         title={name}
       />

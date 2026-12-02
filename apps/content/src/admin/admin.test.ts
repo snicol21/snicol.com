@@ -34,9 +34,11 @@ test("the login logo does not repeat the bar wordmark", () => {
 test("the dashboard intro links the blog phrase", () => {
   const markup = html(createElement(CmsIntro));
   assert.match(markup, /data-snicol-page-header=""/);
-  assert.match(markup, /data-first-line="label"/);
-  assert.match(markup, /<p class="section-label">CMS<\/p>/);
-  assert.match(markup, /<h1>Dashboard<\/h1>/);
+  assert.match(markup, /data-first-line="breadcrumb"/);
+  assert.match(markup, /<a href="\/">Home<\/a>/);
+  assert.match(markup, /<span aria-current="page">CMS<\/span>/);
+  assert.match(markup, /<p class="section-label">Editor<\/p>/);
+  assert.match(markup, /<h1>CMS<\/h1>/);
   assert.match(
     markup,
     /<p class="snicol-cms-intro">Write posts, notes, and journal entries here\. Published posts appear on <a href="\/blog">the Blog<\/a>\. Notes and journal stay private\. Create and revoke API keys in <a href="\/cms\/collections\/api-keys">API keys<\/a>\.<\/p>/,

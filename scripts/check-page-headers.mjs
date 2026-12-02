@@ -14,7 +14,9 @@ const routesSource = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)
 const compiledRoutes = transpileModule(routesSource, {
   compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
 }).outputText;
-const { pageHeaderLabel } = await import(`data:text/javascript;base64,${Buffer.from(compiledRoutes).toString("base64")}`);
+const { pageHeaderLabel, routeCrumb, showsBackControl } = await import(
+  `data:text/javascript;base64,${Buffer.from(compiledRoutes).toString("base64")}`,
+);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const widths = [1280, 375];
@@ -178,8 +180,14 @@ async function measure(page, path, width) {
   await page.evaluate(() => document.fonts.ready);
   const box = await page.evaluate(() => {
     const header = document.querySelector("[data-snicol-page-header]");
-    const label = header?.querySelector(".section-label, nav[aria-label='Breadcrumb']");
+    const label = header?.querySelector(".section-label, .snicol-page-header__crumbs");
     const title = header?.querySelector("h1");
+    const pinkEl = header?.querySelector(".section-label") ?? null;
+    const trailEl = header?.querySelector(".snicol-page-header__trail") ?? null;
+    const labelRow = header?.querySelector(".snicol-page-header__label-row") ?? null;
+    const titleRow = header?.querySelector(".snicol-page-header__title-row") ?? null;
+    const leading = header?.querySelector(".snicol-page-header__leading") ?? null;
+    const trailRect = trailEl instanceof HTMLElement ? trailEl.getBoundingClientRect() : null;
     const read = (element) => {
       if (!(element instanceof HTMLElement)) return null;
       const style = getComputedStyle(element);
@@ -189,11 +197,35 @@ async function measure(page, path, width) {
         source: element.textContent.replace(/\s+/g, " ").trim(),
         x: rect.x,
         y: rect.y,
+        bottom: rect.bottom,
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,
         lineHeight: style.lineHeight,
       };
     };
+    const backButton = document.querySelector(".site-shell-back");
+    const backRect = backButton instanceof HTMLElement ? backButton.getBoundingClientRect() : null;
+    const wordRect = document.querySelector("a.site-shell-wordmark")?.getBoundingClientRect() ?? null;
+    const barRect = document.querySelector(".site-shell-bar")?.getBoundingClientRect() ?? null;
+    const current = header?.querySelector("[aria-current='page']");
+    const ellipsis = header?.querySelector(".snicol-page-header__ellipsis");
+    const crumbItems = [...(header?.querySelectorAll(".snicol-page-header__crumbs > li") ?? [])];
+    const crumbLink = header?.querySelector(".snicol-page-header__crumbs a");
+    const crumbList = header?.querySelector(".snicol-page-header__crumbs");
+    const lineCount = (element) => {
+      const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0);
+      if (!text) return element.getClientRects().length;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getClientRects().length;
+    };
+    const heading = title instanceof HTMLElement ? title : null;
+    let linesWithoutMark = null;
+    if (heading && leading instanceof HTMLElement && heading.contains(leading)) {
+      leading.style.display = "none";
+      linesWithoutMark = lineCount(heading);
+      leading.style.display = "";
+    }
     return {
       firstLine: header?.getAttribute("data-first-line") ?? null,
       headings: document.querySelectorAll("h1").length,
@@ -201,6 +233,49 @@ async function measure(page, path, width) {
       clientWidth: document.documentElement.clientWidth,
       label: read(label),
       title: read(title),
+      pink: read(pinkEl),
+      trail: trailRect ? { y: trailRect.y, bottom: trailRect.bottom } : null,
+      leadingInLabel: Boolean(labelRow && leading && labelRow.contains(leading)),
+      leadingInTitle: Boolean(titleRow && leading && titleRow.contains(leading)),
+      leadingInHeading: Boolean(heading && leading && heading.contains(leading)),
+      leadingInTrail: Boolean(trailEl && leading && trailEl.contains(leading)),
+      leadingY: leading instanceof HTMLElement ? leading.getBoundingClientRect().y : null,
+      titleWidth: title instanceof HTMLElement ? title.getBoundingClientRect().width : null,
+      titleRowWidth: titleRow instanceof HTMLElement ? titleRow.getBoundingClientRect().width : null,
+      titleLines: title instanceof HTMLElement ? lineCount(title) : 0,
+      titleLinesWithoutMark: linesWithoutMark,
+      crumbFont: crumbLink instanceof HTMLElement ? getComputedStyle(crumbLink).fontSize : null,
+      crumbListHeight: crumbList instanceof HTMLElement ? crumbList.getBoundingClientRect().height : null,
+      back: backRect
+        ? {
+            width: backRect.width,
+            height: backRect.height,
+            x: backRect.x,
+            gap: wordRect ? wordRect.x - backRect.right : null,
+          }
+        : null,
+      barHeight: barRect?.height ?? null,
+      wordX: wordRect?.x ?? null,
+      currentCrumb: current instanceof HTMLElement ? (current.textContent ?? "").trim() : "",
+      currentScroll: current instanceof HTMLElement ? current.scrollWidth : 0,
+      currentClient: current instanceof HTMLElement ? current.clientWidth : 0,
+      ellipsis: ellipsis instanceof HTMLElement ? getComputedStyle(ellipsis).display : "absent",
+      middleDisplays: crumbItems
+        .filter((item, index) => index > 0 && index < crumbItems.length - 1 && !item.classList.contains("snicol-page-header__ellipsis"))
+        .map((item) => getComputedStyle(item).display),
+      crumbBoxes: crumbItems
+        .filter((item) => item instanceof HTMLElement && getComputedStyle(item).display !== "none")
+        .flatMap((item) => {
+          const text = item.querySelector("a, span");
+          if (!(text instanceof HTMLElement)) return [];
+          const rect = text.getBoundingClientRect();
+          return [{ x: rect.x, right: rect.right }];
+        }),
+      hitHeight: (() => {
+        const link = header?.querySelector(".snicol-page-header__crumbs a");
+        if (!(link instanceof HTMLElement)) return null;
+        return Number.parseFloat(getComputedStyle(link, "::after").height);
+      })(),
     };
   });
   if (path === "/notes" || path === "/journal") {
@@ -210,27 +285,116 @@ async function measure(page, path, width) {
     const robots = await page.locator('meta[name="robots"]').getAttribute("content");
     assert.match(robots ?? "", /noindex/, `${path} robots at ${width}: ${robots}`);
   }
-  assert.equal(box.firstLine, "label", `${path} first line at ${width}`);
+  const home = path === "/";
+  assert.equal(box.firstLine, home ? "label" : "breadcrumb", `${path} first line at ${width}`);
   assert.equal(box.headings, 1, `${path} h1 count at ${width}`);
   assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} scrolls sideways at ${width}`);
   assert.ok(box.label, `${path} is missing a label at ${width}`);
   assert.ok(box.title, `${path} is missing a title at ${width}`);
-  if (path.split("/").length <= 2) {
-    assert.equal(box.label.source, pageHeaderLabel(path), `${path} label is not its group at ${width}`);
-    assert.notEqual(box.label.source, box.title.source, `${path} label repeats the title at ${width}`);
+  if (home) {
+    assert.equal(box.label.source, pageHeaderLabel("/"), `${path} label at ${width}`);
+    assert.equal(box.back, null, `${path} reserves a back control at ${width}`);
+  } else {
+    assert.equal(showsBackControl(path), true, path);
+    assert.ok(box.back, `${path} hides Back at ${width}`);
+    near(box.back.width, 44, 1, `${path} back width ${width}`);
+    near(box.back.height, 44, 1, `${path} back height ${width}`);
+    near(box.back.gap, 8, 1, `${path} back gap ${width}`);
+    assert.match(box.label.source, /Home/, `${path} trail misses Home at ${width}`);
+    if (path.split("/").length <= 2) {
+      assert.equal(box.currentCrumb, routeCrumb(path, "current").label, `${path} crumb at ${width}`);
+    }
   }
+  assert.notEqual(box.label.source, box.title.source, `${path} label repeats the title at ${width}`);
+  near(box.barHeight, width === 375 ? 61 : 64, 1, `${path} bar height ${width}`);
   const wide = width > 640;
   near(box.label.y, 236, 1.25, `${path} label y ${width}`);
   near(Number.parseFloat(box.label.fontSize), 14, 0.2, `${path} label size ${width}`);
   assert.equal(box.label.fontWeight, "400", `${path} label weight ${width}`);
   near(Number.parseFloat(box.label.lineHeight), 21, 0.3, `${path} label line-height ${width}`);
-  near(box.title.y, 289, 1.25, `${path} title y ${width}`);
+  if (home) {
+    near(box.title.y, 289, 1.25, `${path} title y ${width}`);
+    assert.equal(box.trail, null, `${path} shows a trail at ${width}`);
+    assert.equal(box.leadingInLabel, box.leadingY !== null, `${path} mark left the label row at ${width}`);
+  } else {
+    assert.ok(box.trail, `${path} is missing a trail at ${width}`);
+    assert.equal(box.leadingInTrail, false, `${path} mark stayed on the trail at ${width}`);
+    if (path.split("/").length <= 2) {
+      assert.equal(box.pink?.source, pageHeaderLabel(path), `${path} pink label at ${width}`);
+    }
+    if (path === "/cms" || path.startsWith("/cms/")) {
+      assert.equal(box.pink?.source, "Editor", `${path} pink label at ${width}`);
+      assert.equal(box.currentCrumb === "CMS" || box.label.source.includes("CMS"), true, `${path} crumb lost CMS at ${width}`);
+    }
+    if (box.pink) {
+      assert.ok(box.trail.bottom <= box.pink.y + 1, `${path} trail is below the pink label at ${width}`);
+      assert.ok(box.pink.bottom <= box.title.y + 1, `${path} pink label is below the title at ${width}`);
+      near(box.pink.y - box.trail.bottom, 24, 1, `${path} trail-to-label gap ${width}`);
+      near(box.title.y - box.pink.bottom, 32, 1.5, `${path} label-to-title gap ${width}`);
+      near(box.pink.x, box.title.x, 1, `${path} pink label x ${width}`);
+      if (box.leadingY !== null) {
+        assert.equal(box.leadingInLabel, true, `${path} mark left the label row at ${width}`);
+        near(box.leadingY, box.pink.y, 1, `${path} mark y ${width}`);
+      }
+      console.log(
+        `${path} ${width} trail-to-label=${(box.pink.y - box.trail.bottom).toFixed(1)} label-to-title=${(box.title.y - box.pink.bottom).toFixed(1)}`,
+      );
+    } else if (box.leadingY !== null) {
+      assert.equal(box.leadingInHeading, true, `${path} mark is not inline in the title at ${width}`);
+      if (box.titleLines > 1 && box.titleWidth !== null && box.titleRowWidth !== null) {
+        near(box.titleWidth, Math.min(box.titleRowWidth, 800), 8, `${path} title is narrowed by the mark at ${width}`);
+      }
+      if (box.titleLinesWithoutMark !== null) {
+        assert.ok(
+          box.titleLines === box.titleLinesWithoutMark || box.titleLines === box.titleLinesWithoutMark + 1,
+          `${path} title lines ${box.titleLines} vs ${box.titleLinesWithoutMark} without the mark at ${width}`,
+        );
+      }
+      console.log(`${path} ${width} title lines=${box.titleLines} without mark=${box.titleLinesWithoutMark} width=${box.titleWidth?.toFixed(1)} row=${box.titleRowWidth?.toFixed(1)}`);
+    }
+  }
+  if (!home && box.crumbFont) {
+    near(Number.parseFloat(box.crumbFont), 14, 0.2, `${path} crumb size ${width}`);
+    near(box.crumbListHeight, 21, 0.6, `${path} crumb list height ${width}`);
+  }
+  if (path === "/cms") {
+    const tab = await page.title();
+    assert.match(tab, /^CMS\b/, `${path} tab title ${tab}`);
+    assert.doesNotMatch(tab, /Dashboard/, `${path} tab title ${tab}`);
+  }
   near(Number.parseFloat(box.title.fontSize), wide ? 56 : 40, 0.2, `${path} title size ${width}`);
   assert.equal(box.title.fontWeight, "500", `${path} title weight ${width}`);
   near(Number.parseFloat(box.title.lineHeight), wide ? 54.88 : 39.2, 0.35, `${path} title line-height ${width}`);
   near(box.label.x, box.title.x, 1, `${path} label and title x ${width}`);
+  if (!home && box.crumbBoxes.length > 0) {
+    near(box.crumbBoxes[0].x, box.title.x, 1, `${path} first crumb x ${width}`);
+    const gaps = box.crumbBoxes.slice(1).map((item, index) => item.x - box.crumbBoxes[index].right);
+    for (const gap of gaps) near(gap, 18, 2.5, `${path} crumb gap ${width} ${gaps.map((value) => value.toFixed(1)).join(",")}`);
+    if (gaps.length > 1) {
+      for (const gap of gaps) {
+        near(gap, gaps[0], 1, `${path} crumb gaps ${width} ${gaps.map((value) => value.toFixed(1)).join(",")}`);
+      }
+    }
+    if (box.hitHeight !== null) near(box.hitHeight, 44, 1, `${path} crumb hit ${width}`);
+    console.log(
+      `${path} ${width} crumb x=${box.crumbBoxes[0].x.toFixed(1)} title x=${box.title.x.toFixed(1)} gaps=${gaps.map((value) => value.toFixed(1)).join(",") || "none"} size=${box.crumbFont ?? "none"} list=${box.crumbListHeight?.toFixed(1) ?? "none"} hit=${box.hitHeight ?? "none"}`,
+    );
+  }
+  remember(path, width, "light", box);
+  if (path === "/portfolio/clabsi") {
+    assert.equal(box.currentCrumb, "Catching bloodstream infections sooner", `${width} long crumb`);
+    if (width === 375) {
+      assert.equal(box.ellipsis, "flex", "375 trail did not collapse");
+      assert.deepEqual(box.middleDisplays, ["none"], `375 middle crumbs ${box.middleDisplays.join(",")}`);
+      const lastCrumb = box.crumbBoxes.at(-1);
+      assert.ok(lastCrumb && lastCrumb.right <= box.clientWidth + 1, `375 long crumb runs off the page (${lastCrumb?.right})`);
+    } else {
+      assert.equal(box.ellipsis, "none", "1280 trail collapsed");
+      assert.deepEqual(box.middleDisplays, ["flex"], `1280 middle crumbs ${box.middleDisplays.join(",")}`);
+    }
+  }
   console.log(
-    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} x=${box.title.x.toFixed(1)} ${box.title.fontSize}/${box.title.fontWeight}/${box.title.lineHeight} "${box.title.text}"`,
+    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} delta=${(box.title.y - 289).toFixed(2)} bar=${box.barHeight?.toFixed(1) ?? "missing"} back=${box.back ? `${box.back.width.toFixed(1)}x${box.back.height.toFixed(1)} gap ${box.back.gap?.toFixed(1)}` : "hidden"} pink=${box.pink ? "yes" : "no"} "${box.title.text}"`,
   );
   if (width === 1280 && (path === "/portfolio" || path === "/now")) {
     const tops = await page.evaluate(() =>
@@ -297,6 +461,9 @@ async function readBar(page) {
     document.body.appendChild(probe);
     const probeBox = probe.getBoundingClientRect();
     probe.remove();
+    const back = document.querySelector(".site-shell-back");
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null;
+    const barBox = document.querySelector(".site-shell-bar")?.getBoundingClientRect();
     return {
       wordX: wordBox.x,
       wordW: wordBox.width,
@@ -307,17 +474,31 @@ async function readBar(page) {
       gap: Number.parseFloat(frameStyle.columnGap || frameStyle.gap),
       probeW: probeBox.width,
       probeH: probeBox.height,
+      backX: backBox?.x ?? null,
+      backRight: backBox?.right ?? null,
+      backW: backBox?.width ?? null,
+      backH: backBox?.height ?? null,
+      barHeight: barBox?.height ?? null,
     };
   });
 }
 
 function assertBar(bar, label) {
-  near(bar.wordX, bar.frameX, 1, `${label} wordmark x`);
+  const nested = bar.backW !== null;
+  if (nested) {
+    near(bar.backX, bar.frameX, 1, `${label} back x`);
+    near(bar.backW, 44, 1, `${label} back width`);
+    near(bar.backH, 44, 1, `${label} back height`);
+    near(bar.wordX, bar.backRight + 8, 1, `${label} back gap`);
+  } else {
+    near(bar.wordX, bar.frameX, 1, `${label} wordmark x`);
+  }
   near(bar.wordW, bar.probeW, 1, `${label} wordmark width`);
   near(bar.wordH, bar.probeH, 1, `${label} wordmark height`);
   near(bar.homeX, bar.wordRight + bar.gap, 1, `${label} home link x`);
+  near(bar.barHeight, 64, 1, `${label} bar height`);
   console.log(
-    `${label} wordmark ${bar.wordW.toFixed(1)}x${bar.wordH.toFixed(1)} at x ${bar.wordX.toFixed(1)} home x=${bar.homeX.toFixed(1)}`,
+    `${label} wordmark ${bar.wordW.toFixed(1)}x${bar.wordH.toFixed(1)} at x ${bar.wordX.toFixed(1)} home x=${bar.homeX.toFixed(1)} back=${nested ? `${bar.backW.toFixed(1)} gap ${(bar.wordX - bar.backRight).toFixed(1)}` : "hidden"} bar=${bar.barHeight.toFixed(1)}`,
   );
 }
 
@@ -336,7 +517,7 @@ async function assertWordmark(browser) {
   };
   page.on("request", onRequest);
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
-  assertBar(await readBar(page), "light 1280");
+  assertBar(await readBar(page), "about light 1280");
   assert.equal(
     requests.some((url) => url.includes("spencer_profile_cartoon")),
     false,
@@ -347,9 +528,13 @@ async function assertWordmark(browser) {
     true,
     `wide nav did not fetch home-32: ${requests.join(" ")}`,
   );
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  assertBar(await readBar(page), "home light 1280");
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  assertBar(await readBar(page), "home dark 1280");
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
-  assertBar(await readBar(page), "dark 1280");
+  assertBar(await readBar(page), "about dark 1280");
   requests.length = 0;
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
@@ -360,6 +545,380 @@ async function assertWordmark(browser) {
   );
   page.off("request", onRequest);
   await context.close();
+}
+
+const measured = [];
+
+function assertSharedTitleDelta() {
+  const home = new Map();
+  const labeled = new Map();
+  const plain = new Map();
+  for (const row of measured) {
+    if (row.theme !== "light" || row.titleY === null || row.post) continue;
+    if (row.path === "/") home.set(row.width, row.titleY);
+    else {
+      const bucket = row.pink ? labeled : plain;
+      const list = bucket.get(row.width) ?? [];
+      list.push(row);
+      bucket.set(row.width, list);
+    }
+  }
+  for (const [width, rows] of labeled) {
+    const ys = rows.map((row) => row.titleY);
+    const low = Math.min(...ys);
+    const high = Math.max(...ys);
+    assert.ok(
+      high - low <= 1,
+      `${width} label title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
+    );
+    near(low - home.get(width), 45, 1.5, `${width} label title delta from home`);
+    console.log(`${width} label title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
+  }
+  for (const [width, rows] of plain) {
+    const ys = rows.map((row) => row.titleY);
+    const low = Math.min(...ys);
+    const high = Math.max(...ys);
+    assert.ok(
+      high - low <= 1,
+      `${width} plain title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
+    );
+    near(low - home.get(width), 21, 1.5, `${width} plain title delta from home`);
+    console.log(`${width} plain title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
+  }
+}
+
+async function measurePost(page, width, indexPath = "/blog") {
+  await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
+  await page.goto(new URL(indexPath, origin).href, { waitUntil: "networkidle" });
+  const row = page.locator("a.post-row").first();
+  if ((await row.count()) === 0) {
+    assert.notEqual(indexPath, "/blog", "blog has no post to measure");
+    console.log(`${indexPath} ${width} has no entry`);
+    return;
+  }
+  const href = await row.getAttribute("href");
+  const response = await page.goto(new URL(href, origin).href, { waitUntil: "networkidle" });
+  assert.equal(response?.status(), 200, `${href} returned ${response?.status()} at ${width}`);
+  await page.evaluate(() => document.fonts.ready);
+  const box = await page.evaluate(() => {
+    const header = document.querySelector("[data-snicol-page-header]");
+    const trail = header?.querySelector(".snicol-page-header__trail");
+    const title = document.querySelector(".post-hero h1");
+    const meta = document.querySelector(".post-hero .blog-meta");
+    const leading = document.querySelector(".post-hero-title .snicol-page-header__leading");
+    const titleRow = document.querySelector(".post-hero-title");
+    const trailRect = trail instanceof HTMLElement ? trail.getBoundingClientRect() : null;
+    const titleRect = title instanceof HTMLElement ? title.getBoundingClientRect() : null;
+    const copy = document.querySelector(".post-hero-copy");
+    const copyWidth = copy instanceof HTMLElement ? copy.getBoundingClientRect().width : null;
+    const leadingRect = leading instanceof HTMLElement ? leading.getBoundingClientRect() : null;
+    const wordLines = (element) => {
+      const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0);
+      if (!text) return element.getClientRects().length;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getClientRects().length;
+    };
+    let linesWithoutMark = null;
+    if (title instanceof HTMLElement && leading instanceof HTMLElement && title.contains(leading)) {
+      leading.style.display = "none";
+      linesWithoutMark = wordLines(title);
+      leading.style.display = "";
+    }
+    let delta = null;
+    if (title instanceof HTMLElement && trail instanceof HTMLElement) {
+      const currentY = titleRect?.y ?? title.getBoundingClientRect().y;
+      trail.style.marginBottom = "0px";
+      if (copy instanceof HTMLElement) copy.style.transform = "none";
+      delta = currentY - title.getBoundingClientRect().y;
+    }
+    return {
+      trail: trailRect ? { y: trailRect.y, bottom: trailRect.bottom } : null,
+      title: titleRect
+        ? {
+            y: titleRect.y,
+            x: titleRect.x,
+            width: titleRect.width,
+            lines: title instanceof HTMLElement ? wordLines(title) : 0,
+            linesWithoutMark,
+            text: title instanceof HTMLElement ? (title.innerText ?? "").replace(/\s+/g, " ").trim() : "",
+          }
+        : null,
+      copyWidth,
+      delta,
+      leadingInHeading: Boolean(title && leading && title.contains(leading)),
+      leadingInTitle: Boolean(titleRow && leading && titleRow.contains(leading)),
+      leadingInTrail: Boolean(trail && leading && trail.contains(leading)),
+      leadingY: leadingRect?.y ?? null,
+      pink: header?.querySelector(".section-label") !== null,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  assert.equal(box.pink, false, `${href} keeps a pink label at ${width}`);
+  assert.ok(box.trail && box.title, `${href} is missing a trail or title at ${width}`);
+  const index = measured.find((row) => row.path === indexPath && row.width === width && row.theme === "light");
+  assert.ok(index, `${width} is missing the blog index measurement`);
+  near(box.trail.y, index.labelY, 1.25, `${href} trail y ${width}`);
+  near(box.delta, 21, 1.5, `${href} title delta ${width}`);
+  assert.equal(box.leadingInTrail, false, `${href} mark stayed on the trail at ${width}`);
+  assert.equal(box.leadingInHeading, true, `${href} mark is not inline in the title at ${width}`);
+  if (box.title.linesWithoutMark !== null) {
+    assert.ok(
+      box.title.lines === box.title.linesWithoutMark || box.title.lines === box.title.linesWithoutMark + 1,
+      `${href} title lines ${box.title.lines} vs ${box.title.linesWithoutMark} without the mark at ${width}`,
+    );
+  }
+  if (box.title.lines > 1 && box.title.width !== null && box.copyWidth !== null) {
+    near(box.title.width, box.copyWidth, 8, `${href} title width ${width}`);
+  }
+  assert.ok(box.scrollWidth <= box.clientWidth + 1, `${href} scrolls sideways at ${width}`);
+  console.log(
+    `${href} ${width} title y=${box.title.y.toFixed(1)} delta=${box.delta?.toFixed(2) ?? "none"} lines=${box.title.lines} without mark=${box.title.linesWithoutMark} width=${box.title.width.toFixed(1)} copy=${box.copyWidth?.toFixed(1)} trail y=${box.trail.y.toFixed(1)} "${box.title.text}"`,
+  );
+  measured.push({
+    path: new URL(href, origin).pathname,
+    width,
+    theme: "light",
+    post: true,
+    titleY: box.title.y,
+    titleDelta: box.title.y - 289,
+    labelY: box.trail.y,
+    overflow: box.scrollWidth - box.clientWidth,
+  });
+}
+
+function remember(path, width, theme, box) {
+  measured.push({
+    path,
+    width,
+    theme,
+    barHeight: box.barHeight,
+    back: box.back,
+    titleY: box.title?.y ?? null,
+    pink: Boolean(box.pink),
+    titleDelta: box.title ? box.title.y - 289 : null,
+    labelY: box.label?.y ?? null,
+    ellipsis: box.ellipsis,
+    middleDisplays: box.middleDisplays,
+    overflow: box.scrollWidth - box.clientWidth,
+  });
+}
+
+async function readContrast(page) {
+  return page.evaluate(() => {
+    const parsed = (color) => {
+      const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (match) return [Number(match[1]), Number(match[2]), Number(match[3])];
+      const srgb = color.match(/color\(srgb\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/);
+      if (!srgb) return null;
+      return [Number(srgb[1]) * 255, Number(srgb[2]) * 255, Number(srgb[3]) * 255];
+    };
+    const luminance = (rgb) => {
+      const linear = rgb.map((value) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    };
+    const ratio = (foreground, background) => {
+      const ink = parsed(foreground);
+      const paper = parsed(background);
+      if (!ink || !paper) return null;
+      const [lighter, darker] = [luminance(ink), luminance(paper)].sort((left, right) => right - left);
+      return (lighter + 0.05) / (darker + 0.05);
+    };
+    const skyNode = document.querySelector(".site-backdrop-edge[data-edge='top']");
+    const sky = skyNode instanceof HTMLElement ? getComputedStyle(skyNode).getPropertyValue("--sky-bar").trim() : "";
+    const paper = getComputedStyle(document.body).backgroundColor;
+    const back = document.querySelector(".site-shell-back");
+    const crumb = document.querySelector(".snicol-page-header__crumbs a");
+    const current = document.querySelector(".snicol-page-header__crumbs [aria-current='page']");
+    const slash = document.querySelector(".snicol-page-header__crumbs > li + li");
+    const backColor = back instanceof HTMLElement ? getComputedStyle(back).color : null;
+    const crumbColor = crumb instanceof HTMLElement ? getComputedStyle(crumb).color : null;
+    const currentColor = current instanceof HTMLElement ? getComputedStyle(current).color : null;
+    const slashColor = slash instanceof HTMLElement ? getComputedStyle(slash, "::before").color : null;
+    return {
+      sky,
+      paper,
+      backColor,
+      crumbColor,
+      currentColor,
+      slashColor,
+      backRatio: backColor ? ratio(backColor, sky) : null,
+      crumbRatio: crumbColor ? ratio(crumbColor, paper) : null,
+      currentRatio: currentColor ? ratio(currentColor, paper) : null,
+      slashRatio: slashColor ? ratio(slashColor, paper) : null,
+    };
+  });
+}
+
+async function assertContrast(page, path, width, theme) {
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
+  const response = await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
+  assert.equal(response?.status(), 200, `${theme} ${path} ${width} returned ${response?.status()}`);
+  await page.evaluate((name) => {
+    document.documentElement.dataset.theme = name;
+  }, theme);
+  await page.evaluate(() => document.fonts.ready);
+  const contrast = await readContrast(page);
+  if (path !== "/") {
+    assert.ok(contrast.backRatio !== null && contrast.backRatio >= 3, `${theme} ${width} back contrast ${contrast.backRatio} ink ${contrast.backColor} on ${contrast.sky}`);
+    assert.ok(contrast.crumbRatio !== null && contrast.crumbRatio >= 4.5, `${theme} ${width} crumb contrast ${contrast.crumbRatio}`);
+    assert.ok(contrast.currentRatio !== null && contrast.currentRatio >= 4.5, `${theme} ${width} current crumb contrast ${contrast.currentRatio}`);
+    assert.ok(contrast.slashRatio !== null && contrast.slashRatio >= 4.5, `${theme} ${width} slash contrast ${contrast.slashRatio}`);
+  }
+  const chrome = await page.evaluate(() => {
+    const title = document.querySelector("[data-snicol-page-header] h1");
+    const back = document.querySelector(".site-shell-back");
+    const word = document.querySelector("a.site-shell-wordmark");
+    const bar = document.querySelector(".site-shell-bar");
+    const crumb = document.querySelector(".snicol-page-header__crumbs a");
+    const crumbList = document.querySelector(".snicol-page-header__crumbs");
+    const backRect = back instanceof HTMLElement ? back.getBoundingClientRect() : null;
+    const wordRect = word instanceof HTMLElement ? word.getBoundingClientRect() : null;
+    return {
+      barHeight: bar instanceof HTMLElement ? bar.getBoundingClientRect().height : null,
+      titleY: title instanceof HTMLElement ? title.getBoundingClientRect().y : null,
+      crumbFont: crumb instanceof HTMLElement ? Number.parseFloat(getComputedStyle(crumb).fontSize) : null,
+      crumbListHeight: crumbList instanceof HTMLElement ? crumbList.getBoundingClientRect().height : null,
+      back: backRect && wordRect
+        ? { width: backRect.width, height: backRect.height, gap: wordRect.x - backRect.right }
+        : null,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  near(chrome.barHeight, width === 375 ? 61 : 64, 1, `${theme} ${path} bar ${width}`);
+  if (chrome.titleY !== null) {
+    const prior = measured.find((row) => row.path === path && row.width === width && row.theme === "light" && row.titleY !== null);
+    near(chrome.titleY, prior ? prior.titleY : path === "/" ? 289 : 310, 1.25, `${theme} ${path} title y ${width}`);
+  }
+  assert.ok(chrome.scrollWidth <= chrome.clientWidth + 1, `${theme} ${path} overflows at ${width}`);
+  if (path === "/") assert.equal(chrome.back, null, `${theme} ${path} shows Back`);
+  else {
+    assert.ok(chrome.back, `${theme} ${path} hides Back`);
+    near(chrome.back.width, 44, 1, `${theme} ${path} back width`);
+    near(chrome.back.height, 44, 1, `${theme} ${path} back height`);
+    near(chrome.back.gap, 8, 1, `${theme} ${path} back gap`);
+    if (chrome.crumbFont !== null) near(chrome.crumbFont, 14, 0.2, `${theme} ${path} crumb size`);
+    if (chrome.crumbListHeight !== null) near(chrome.crumbListHeight, 21, 0.6, `${theme} ${path} crumb list`);
+  }
+  measured.push({
+    path,
+    width,
+    theme,
+    barHeight: chrome.barHeight,
+    back: chrome.back,
+    titleY: chrome.titleY,
+    titleDelta: chrome.titleY === null ? null : chrome.titleY - 289,
+    contrast,
+  });
+  console.log(
+    `${theme} ${width} ${path} contrast back=${contrast.backRatio?.toFixed(2) ?? "none"} crumb=${contrast.crumbRatio?.toFixed(2) ?? "none"} current=${contrast.currentRatio?.toFixed(2) ?? "none"} slash=${contrast.slashRatio?.toFixed(2) ?? "none"} bar=${chrome.barHeight?.toFixed(1)} titleDelta=${chrome.titleY === null ? "none" : (chrome.titleY - 289).toFixed(2)}`,
+  );
+}
+
+function ensureWritingSamples() {
+  if (!process.env.DATABASE_URL) return;
+  const content =
+    '{"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"FAKE DEMO.","version":1}],"direction":"ltr","format":"","indent":0,"version":1}],"direction":"ltr","format":"","indent":0,"version":1}}';
+  const excerpt = "The lede sits under the title and must stay clear of the mark.";
+  const rows = [
+    ["notes", "fake-demo-note-mark", "Field notes from the late train home"],
+    ["journal", "fake-demo-journal-mark", "A journal entry about the long walk back"],
+  ];
+  for (const [table, slug, title] of rows) {
+    const inserted = spawnSync(
+      "psql",
+      [
+        process.env.DATABASE_URL,
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-c",
+        `INSERT INTO ${table} (title, slug, excerpt, content, date, updated_at, created_at)
+         VALUES ('${title}', '${slug}', '${excerpt}', '${content}'::jsonb, now(), now(), now())
+         ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, excerpt = EXCLUDED.excerpt, content = EXCLUDED.content`,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(inserted.status, 0, `${table} sample insert failed: ${inserted.stderr}`);
+  }
+}
+
+function boxesOverlap(left, right) {
+  if (!left || !right) return false;
+  return left.x < right.right && left.right > right.x && left.y < right.bottom && left.bottom > right.y;
+}
+
+async function measureMarkFit(page, path, width) {
+  await page.setViewportSize({ width, height: width >= 800 ? 900 : 800 });
+  const response = await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
+  assert.equal(response?.status(), 200, `${path} ${width} returned ${response?.status()}`);
+  await page.evaluate(() => document.fonts.ready);
+  const box = await page.evaluate(() => {
+    const title = document.querySelector("h1");
+    const mark = title?.querySelector(".snicol-page-header__leading") ?? null;
+    const lede = document.querySelector(".lede, .post-hero-summary");
+    const textLines = (root) => {
+      if (!(root instanceof HTMLElement)) return 0;
+      const range = document.createRange();
+      const tops = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.textContent?.trim()) continue;
+        if (node.parentElement?.closest(".snicol-page-header__leading")) continue;
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (!tops.some((top) => Math.abs(top - rect.top) < 2)) tops.push(rect.top);
+        }
+      }
+      return tops.length;
+    };
+    const read = (element) => {
+      if (!(element instanceof HTMLElement)) return null;
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
+    };
+    const lines = title instanceof HTMLElement ? textLines(title) : 0;
+    const lineHeight = title instanceof HTMLElement ? getComputedStyle(title).lineHeight : null;
+    let plainLines = null;
+    let plainLineHeight = null;
+    if (title instanceof HTMLElement && mark instanceof HTMLElement) {
+      mark.style.display = "none";
+      plainLines = textLines(title);
+      plainLineHeight = getComputedStyle(title).lineHeight;
+      mark.style.display = "";
+    }
+    return {
+      lines,
+      plainLines,
+      lineHeight,
+      plainLineHeight,
+      position: mark instanceof HTMLElement ? getComputedStyle(mark).position : null,
+      mark: read(mark),
+      lede: read(lede),
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      title: title instanceof HTMLElement ? (title.innerText ?? "").replace(/\s+/g, " ").trim() : "",
+    };
+  });
+  assert.equal(box.position, "static", `${path} ${width} mark is ${box.position}`);
+  assert.ok(box.mark, `${path} ${width} is missing the mark`);
+  assert.equal(boxesOverlap(box.mark, box.lede), false, `${path} ${width} mark overlaps the lede ${JSON.stringify({ mark: box.mark, lede: box.lede })}`);
+  assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} ${width} scrolls sideways ${box.scrollWidth}/${box.clientWidth}`);
+  if (box.plainLines !== null) {
+    assert.ok(box.lines === box.plainLines || box.lines === box.plainLines + 1, `${path} ${width} lines ${box.lines} vs main ${box.plainLines}`);
+  }
+  if (box.lineHeight && box.plainLineHeight) {
+    near(Number.parseFloat(box.lineHeight), Number.parseFloat(box.plainLineHeight), 0.5, `${path} ${width} title line height`);
+  }
+  console.log(
+    `${path} ${width} lines=${box.lines} main=${box.plainLines} scroll=${box.scrollWidth}/${box.clientWidth} mark=${box.mark.x.toFixed(1)},${box.mark.y.toFixed(1)} ${box.mark.width.toFixed(1)}x${box.mark.height.toFixed(1)} lede=${box.lede ? `${box.lede.x.toFixed(1)},${box.lede.y.toFixed(1)} ${box.lede.width.toFixed(1)}x${box.lede.height.toFixed(1)}` : "none"} "${box.title}"`,
+  );
 }
 
 const browser = await chromium.launch();
@@ -384,6 +943,9 @@ try {
       await measure(page, route.path, width);
     }
   }
+  for (const width of widths) {
+    await measure(page, "/portfolio/clabsi", width);
+  }
   const gated = pageHeaderRoutes.filter((route) => route.access === "gated" && route.path.split("/").length <= 2);
   for (const path of ["/notes", "/journal", "/admin"]) {
     assert.equal(
@@ -400,7 +962,35 @@ try {
       await measure(page, route.path, width);
     }
   }
+  ensureWritingSamples();
+  assertSharedTitleDelta();
+  for (const width of widths) {
+    await measurePost(page, width);
+    await measurePost(page, width, "/notes");
+    await measurePost(page, width, "/journal");
+  }
+  const markPaths = ["/portfolio/clabsi"];
+  for (const indexPath of ["/blog", "/notes", "/journal"]) {
+    await page.goto(new URL(indexPath, origin).href, { waitUntil: "networkidle" });
+    const row = page.locator("a.post-row").first();
+    assert.equal(await row.count(), 1, `${indexPath} has no entry for the mark check`);
+    const href = await row.getAttribute("href");
+    markPaths.push(new URL(href, origin).pathname);
+  }
+  for (const path of markPaths) {
+    for (const width of [320, 360, 375, 1280]) {
+      await measureMarkFit(page, path, width);
+    }
+  }
+  for (const theme of ["light", "dark"]) {
+    for (const width of widths) {
+      for (const path of ["/", "/about", "/cli", "/portfolio/clabsi"]) {
+        await assertContrast(page, path, width, theme);
+      }
+    }
+  }
 } finally {
+  console.log(`measured ${JSON.stringify(measured)}`);
   await browser.close();
   if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
     spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {

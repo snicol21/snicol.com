@@ -1,7 +1,7 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { pageHeaderLabel, siteRouteLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb, siteRouteLabel } from "@snicol/ui/site-routes";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
@@ -38,15 +38,16 @@ export default function NowPage() {
       <div className="now-layout">
         <SitePageHeader
           className="now-hero"
+          breadcrumb={crumbTrail(routeCrumb("/now", "current"))}
           label={pageHeaderLabel("/now")}
           leading={<PageHeaderMark path="/now" />}
           subtitle={
             <>
-              <p>Last updated November 15, 2026</p>
-              <p className="lede">A short list of what has my attention right now.</p>
+              <p>Last updated November 15, 2026.</p>
+              <p className="lede">What I&apos;m building and what has my attention right now.</p>
             </>
           }
-          title="What I'm building"
+          title="Now"
         />
         <div className="now-photos">
           <FramedPhoto photo={homePortraits.cardshow} sizes={nowPhotoSizes} />

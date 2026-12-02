@@ -23,6 +23,16 @@ const {
   visibleFooterGroups,
   menuLinkIsCurrent,
   pageHeaderLabel,
+  routeCrumb,
+  crumbTrail,
+  parentPath,
+  backTarget,
+  appPathname,
+  showsBackControl,
+  initialInAppDepth,
+  navigationBack,
+  readInAppDepth,
+  stateWithDepth,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
@@ -116,7 +126,8 @@ test("the page header label is the route group and it is not the page name", () 
   for (const path of ["/portfolio", "/design", "/cli"]) assert.equal(pageHeaderLabel(path), "Work");
   for (const path of ["/about", "/now", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
   for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
-  assert.equal(pageHeaderLabel("/cms"), "CMS");
+  assert.equal(pageHeaderLabel("/cms"), "Editor");
+  assert.notEqual(pageHeaderLabel("/cms"), routeCrumb("/cms", "current").label);
   assert.notEqual(pageHeaderLabel("/cli"), "CLI");
   assert.notEqual(pageHeaderLabel("/admin"), "Admin");
 });
@@ -153,6 +164,186 @@ test("the home directory and footer groups come from the menu", () => {
   assert.equal(visibleFooterGroups(false).some((group) => group.label === "Admin"), false);
   assert.equal(visibleDirectoryGroups(true).some((group) => group.items.some((item) => item.label === "Home")), false);
   assert.equal(visibleFooterGroups(true).some((group) => group.items.some((item) => item.kind === "sign-out")), false);
+});
+
+test("crumb labels name the route, and Home is not the page title", () => {
+  const labels = {
+    "/": "Home",
+    "/blog": "Blog",
+    "/notes": "Notes",
+    "/journal": "Journal",
+    "/portfolio": "Portfolio",
+    "/design": "Design",
+    "/cli": "CLI",
+    "/about": "About",
+    "/now": "Now",
+    "/resume": "Resume",
+    "/login": "Sign in",
+    "/admin": "Admin",
+    "/cms": "CMS",
+  };
+  for (const [path, label] of Object.entries(labels)) {
+    assert.deepEqual(routeCrumb(path, "ancestor"), { href: path, label });
+    assert.deepEqual(routeCrumb(path, "current"), { label });
+  }
+  assert.notEqual(routeCrumb("/", "current").label, pageHeaderLabel("/"));
+});
+
+test("a crumb trail always starts with Home", () => {
+  assert.deepEqual(crumbTrail(routeCrumb("/blog", "current")), [
+    { href: "/", label: "Home" },
+    { label: "Blog" },
+  ]);
+  assert.deepEqual(crumbTrail({ label: "A post" }, [routeCrumb("/blog", "ancestor")]), [
+    { href: "/", label: "Home" },
+    { href: "/blog", label: "Blog" },
+    { label: "A post" },
+  ]);
+  assert.deepEqual(
+    crumbTrail({ label: "New" }, [
+      routeCrumb("/cms", "ancestor"),
+      { href: "/cms/collections/posts", label: "Posts" },
+    ]),
+    [
+      { href: "/", label: "Home" },
+      { href: "/cms", label: "CMS" },
+      { href: "/cms/collections/posts", label: "Posts" },
+      { label: "New" },
+    ],
+  );
+});
+
+test("parent paths follow the spec examples", () => {
+  const parents = {
+    "/": "/",
+    "/blog/post": "/blog",
+    "/notes/id": "/notes",
+    "/journal/id": "/journal",
+    "/portfolio/slug": "/portfolio",
+    "/design/motion": "/design",
+    "/design/catalog/slug": "/design",
+    "/cms/collections/slug/id": "/cms/collections/slug",
+    "/cms/collections/slug/create": "/cms/collections/slug",
+    "/cms/collections/slug": "/cms",
+    "/about": "/",
+    "/now": "/",
+    "/resume": "/",
+    "/cli": "/",
+    "/login": "/",
+    "/admin": "/",
+    "/blog": "/",
+    "/notes": "/",
+    "/journal": "/",
+    "/portfolio": "/",
+    "/design": "/",
+    "/cms": "/",
+  };
+  for (const [path, parent] of Object.entries(parents)) {
+    assert.equal(parentPath(path), parent, path);
+  }
+  assert.equal(parentPath("/blog/post/"), "/blog");
+  assert.equal(parentPath("/design/catalog/slug?preview=1"), "/design");
+});
+
+test("back uses history only for a same-origin in-app entry", () => {
+  const origin = "https://snicol.com";
+  const absent = { kind: "absent" };
+  assert.deepEqual(
+    backTarget({ pathname: "/blog/post", history: { inAppDepth: 0, navigation: absent, origin } }),
+    { kind: "path", href: "/blog" },
+  );
+  assert.deepEqual(
+    backTarget({ pathname: "/design/motion", history: { inAppDepth: 1, navigation: absent, origin } }),
+    { kind: "history" },
+  );
+  assert.deepEqual(
+    backTarget({
+      pathname: "/cms/collections/posts",
+      history: {
+        inAppDepth: 2,
+        navigation: { kind: "available", canGoBack: false, previousOrigin: null },
+        origin,
+      },
+    }),
+    { kind: "path", href: "/cms" },
+  );
+  assert.deepEqual(
+    backTarget({
+      pathname: "/blog/post",
+      history: {
+        inAppDepth: 0,
+        navigation: { kind: "available", canGoBack: true, previousOrigin: origin },
+        origin,
+      },
+    }),
+    { kind: "history" },
+  );
+  assert.deepEqual(
+    backTarget({
+      pathname: "/about",
+      history: {
+        inAppDepth: 1,
+        navigation: { kind: "available", canGoBack: true, previousOrigin: "https://example.com" },
+        origin,
+      },
+    }),
+    { kind: "path", href: "/" },
+  );
+  assert.equal(initialInAppDepth({ referrerOrigin: null, origin, historyLength: 1 }), 0);
+  assert.equal(initialInAppDepth({ referrerOrigin: "https://example.com", origin, historyLength: 2 }), 0);
+  assert.equal(initialInAppDepth({ referrerOrigin: origin, origin, historyLength: 2 }), 1);
+  assert.equal(showsBackControl("/"), false);
+  assert.equal(showsBackControl(undefined), false);
+  assert.equal(showsBackControl(""), false);
+  assert.equal(showsBackControl("/blog"), true);
+});
+
+test("first entry, push, back, then Back again opens the parent path", () => {
+  const origin = "https://snicol.com";
+  const absent = { kind: "absent" };
+  let depth = initialInAppDepth({ referrerOrigin: null, origin, historyLength: 1 });
+  assert.equal(depth, 0);
+  const list = stateWithDepth({}, depth);
+  assert.equal(readInAppDepth(list), 0);
+  depth += 1;
+  const doc = stateWithDepth(list, depth);
+  assert.equal(readInAppDepth(doc), 1);
+  assert.deepEqual(
+    backTarget({
+      pathname: "/cms/collections/posts/2",
+      history: { inAppDepth: readInAppDepth(doc), navigation: absent, origin },
+    }),
+    { kind: "history" },
+  );
+  depth = readInAppDepth(list);
+  assert.deepEqual(
+    backTarget({
+      pathname: "/cms/collections/posts",
+      history: { inAppDepth: depth, navigation: absent, origin },
+    }),
+    { kind: "path", href: "/cms" },
+  );
+  assert.deepEqual(navigationBack(undefined), { kind: "absent" });
+  assert.deepEqual(
+    navigationBack({
+      canGoBack: false,
+      currentEntry: { index: 0 },
+      entries: () => [{ url: "https://snicol.com/cms/collections/posts" }],
+    }),
+    { kind: "available", canGoBack: false, previousOrigin: null },
+  );
+});
+
+test("portfolio and design indexes are public paths, not Home", () => {
+  assert.equal(appPathname("/portfolio", "/"), "/portfolio");
+  assert.equal(appPathname("/portfolio", "/clabsi"), "/portfolio/clabsi");
+  assert.equal(appPathname("/design", "/"), "/design");
+  assert.equal(appPathname("/design", "/motion"), "/design/motion");
+  assert.equal(appPathname("/design", "/catalog/button"), "/design/catalog/button");
+  assert.equal(parentPath(appPathname("/portfolio", "/")), "/");
+  assert.equal(parentPath(appPathname("/design", "/catalog/button")), "/design");
+  assert.equal(showsBackControl(appPathname("/portfolio", "/")), true);
+  assert.equal(showsBackControl(appPathname("/design", "/")), true);
 });
 
 test("the footer keeps the published contacts and copyright", () => {

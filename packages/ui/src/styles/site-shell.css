@@ -60,7 +60,8 @@
   view-transition-name: site-shell;
 }
 
-.site-shell-bar:not([data-scrolled="true"]) .site-shell-icon-button {
+.site-shell-bar:not([data-scrolled="true"]) .site-shell-icon-button,
+.site-shell-bar:not([data-scrolled="true"]) .site-shell-back {
   --foreground: var(--site-shell-sky-ink);
   --muted-foreground: var(--site-shell-sky-ink);
   --brand-pop: var(--site-shell-sky-mark);
@@ -268,6 +269,34 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   align-items: center;
   gap: var(--snicol-space-1);
   margin-left: auto;
+}
+
+.site-shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--snicol-space-2);
+  min-width: 0;
+}
+
+.site-shell-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--snicol-radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.site-shell-back svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .site-shell-icon-button {
@@ -536,6 +565,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   }
 
   .site-shell-route:hover,
+  .site-shell-back:hover,
   .site-shell-icon-button:hover,
   .site-shell-menu a:hover,
   .site-shell-menu button:hover {

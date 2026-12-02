@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
 import { projectDescriptions } from "../../content/project-descriptions";
@@ -38,10 +39,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
     <main className="portfolio-shell">
       <article className="work-detail">
         <SitePageHeader
-          breadcrumb={[
-            { href: "/portfolio", label: "Portfolio" },
-            { label: project.title },
-          ]}
+          breadcrumb={crumbTrail({ label: project.title }, [routeCrumb("/portfolio", "ancestor")])}
           leading={<PageHeaderMark path="/portfolio" />}
           subtitle={<p className="lede">{project.summary}</p>}
           title={project.title}

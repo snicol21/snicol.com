@@ -42,15 +42,16 @@ after(() => {
 test("Resume renders the name and a Download PDF link without page-level shell controls", () => {
   render(<ResumePage />);
 
-  assert.equal(screen.queryByRole("navigation"), null);
+  assert.equal(screen.queryByRole("navigation", { name: "Primary" }), null);
+  assert.equal(screen.getByRole("navigation", { name: "Breadcrumb" }).querySelector("[aria-current='page']")?.textContent, "Resume");
+  assert.equal(screen.getByText("About me").className, "section-label");
   assert.equal(screen.queryByRole("radiogroup"), null);
   assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
 
   assert.equal(
-    screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
-    "Spencer Nicol",
+    screen.getByRole("heading", { name: "Resume", level: 1 }).textContent,
+    "Resume",
   );
-  assert.equal(screen.getByText("About me").className, "section-label");
   const download = screen.getByRole("link", { name: "Download PDF" });
   assert.equal(download.getAttribute("href"), "/resume.pdf");
   assert.equal(download.getAttribute("download"), "resume.pdf");
@@ -68,8 +69,8 @@ test("Resume renders the name and a Download PDF link without page-level shell c
     "https://github.com/snicol21",
   );
   assert.equal(
-    screen.getByText("Principal Platform Engineer, Salt Lake City, Utah").textContent,
-    "Principal Platform Engineer, Salt Lake City, Utah",
+    screen.getByText("Spencer Nicol, Principal Platform Engineer, Salt Lake City, Utah").textContent,
+    "Spencer Nicol, Principal Platform Engineer, Salt Lake City, Utah",
   );
   assert.equal(
     screen.getByText(

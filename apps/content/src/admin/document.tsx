@@ -3,6 +3,7 @@
 import { useConfig, useDocumentInfo, useEditDepth } from "@payloadcms/ui";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { ViewPostEditorLink } from "./view-post-editor";
 
 function textOf(value: unknown): string | undefined {
@@ -31,12 +32,12 @@ export function CmsDocumentHeader() {
 
   return (
     <SitePageHeader
-      breadcrumb={[
-        { href: "/cms", label: "CMS" },
+      breadcrumb={crumbTrail({ label: title }, [
+        routeCrumb("/cms", "ancestor"),
         { href: `/cms/collections/${collectionSlug}`, label: plural },
-        { label: title },
-      ]}
+      ])}
       actions={collectionSlug === "posts" ? <ViewPostEditorLink /> : undefined}
+      label={pageHeaderLabel("/cms")}
       leading={<PageHeaderMark path="/cms" />}
       title={title}
     />

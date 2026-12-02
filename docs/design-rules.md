@@ -4,15 +4,15 @@ The Drive doc '06 Design Direction' stays the decision log. This file is the qui
 
 ## Page header
 
-The section label is the route group from `pageHeaderLabel` in `packages/ui/src/site-routes.ts`. The label is not the page title.
+Home (`/`) keeps the label `Spencer Nicol` from `pageHeaderLabel("/")` and has no breadcrumb. Every other page passes `breadcrumb` to `SitePageHeader`. `crumbTrail` in `packages/ui/src/site-routes.ts` starts that trail with Home. The component sets `data-first-line="breadcrumb"`. Index and section pages also keep `pageHeaderLabel` as the pink `.section-label`, under the trail and above the title. CMS pages use that same label, which is `Editor`, while the crumb stays `CMS`. The leading mark sits in that label row. The label row starts `var(--snicol-space-6)` below the trail. A page with no pink label keeps the mark in the line after the last word, inside a nowrap span, sized in em so the title line height stays put.
 
-`scripts/check-page-headers.mjs` expects the label at y 236. `.snicol-page-header .section-label` sets three properties. `font-size` is `var(--snicol-text-sm)`, which is `0.875rem`. `font-weight` is `var(--snicol-font-weight-regular)`, which is `400`. `line-height` is `var(--snicol-line-height-normal)`, which is `1.5`. At a 16px root that is 14px type on a 21px line.
+`scripts/check-page-headers.mjs` expects the trail at y 236. The crumb list and the pink label use `font-size: var(--snicol-text-sm)`, which is `0.875rem`. `font-weight` is `var(--snicol-font-weight-regular)`, which is `400`. `line-height` is `var(--snicol-line-height-normal)`, which is `1.5`. At a 16px root that is 14px type on a 21px line.
 
 The title is `header.snicol-page-header h1`. `font-size` is `var(--snicol-text-5xl)`, which is `3.5rem` and 56px at a 16px root. Inside `@media (max-width: 640px)`, `font-size` is `var(--snicol-text-4xl)`, which is `2.5rem` and 40px. `font-weight` is `var(--snicol-font-weight-medium)`, which is `500`. `line-height` is `var(--snicol-line-height-tight)`, which is `0.98`.
 
-The same check expects the title at y 289. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`.
+Home still has its title at y 289. A page with a pink label sits 45px lower than Home, the same at 375 and 1280. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`. A header with no pink label adds one more line height to that margin and does not add the label gap. A post hero has no header title; its trail keeps a bottom margin of one line.
 
-A depth-2 page passes `breadcrumb` to `SitePageHeader` instead of `label`. The component renders that trail in the label slot. It sets `data-first-line="breadcrumb"`.
+At `40rem` and below, a trail with middle crumbs keeps Home, replaces those crumbs with `...`, and ellipsizes the current crumb. Wider viewports show the full trail and ellipsize only the current crumb when it does not fit.
 
 ## Footer
 

@@ -255,7 +255,7 @@ export type PageHeaderPath =
   | "/admin"
   | "/cms";
 
-/** Pink header label. It names the route's group, and it is not the page title. */
+/** Pink header label. It is not the page title. The CMS eyebrow is Editor; its crumb stays CMS. */
 export function pageHeaderLabel(path: PageHeaderPath): string {
   switch (path) {
     case "/":
@@ -276,12 +276,174 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
     case "/admin":
       return "Account";
     case "/cms":
-      return "CMS";
+      return "Editor";
     default: {
       const missing: never = path;
       return missing;
     }
   }
+}
+
+/** Crumb names. Home's page label stays "Spencer Nicol"; its crumb is "Home". */
+const routeCrumbLabels = {
+  "/": "Home",
+  "/blog": "Blog",
+  "/notes": "Notes",
+  "/journal": "Journal",
+  "/portfolio": "Portfolio",
+  "/design": "Design",
+  "/cli": "CLI",
+  "/about": "About",
+  "/now": "Now",
+  "/resume": "Resume",
+  "/login": "Sign in",
+  "/admin": "Admin",
+  "/cms": "CMS",
+} as const satisfies Record<PageHeaderPath, string>;
+
+export type TrailCrumb = {
+  readonly href?: string;
+  readonly label: string;
+};
+
+type AncestorRouteCrumb = {
+  readonly href: PageHeaderPath;
+  readonly label: (typeof routeCrumbLabels)[PageHeaderPath];
+};
+
+type CurrentRouteCrumb = {
+  readonly label: (typeof routeCrumbLabels)[PageHeaderPath];
+};
+
+export function routeCrumb(path: PageHeaderPath, role: "ancestor"): AncestorRouteCrumb;
+export function routeCrumb(path: PageHeaderPath, role: "current"): CurrentRouteCrumb;
+export function routeCrumb(
+  path: PageHeaderPath,
+  role: "ancestor" | "current",
+): AncestorRouteCrumb | CurrentRouteCrumb {
+  const label = routeCrumbLabels[path];
+  if (role === "current") return { label };
+  return { href: path, label };
+}
+
+/** The trail always starts with Home. Ancestors sit between Home and the current crumb. */
+export function crumbTrail(
+  current: TrailCrumb,
+  ancestors: readonly TrailCrumb[] = [],
+): readonly [TrailCrumb, ...TrailCrumb[]] {
+  return [routeCrumb("/", "ancestor"), ...ancestors, current];
+}
+
+const skippedParentSegments = new Set<string>(["catalog", "collections"]);
+
+/**
+ * Parent of a public pathname. Drop the last segment, then drop segments that are not pages
+ * (`catalog`, `collections`) until a real route or `/` remains.
+ */
+export function parentPath(pathname: string): string {
+  const raw = pathname.split("?")[0]?.split("#")[0] ?? "/";
+  const trimmed = raw.length > 1 && raw.endsWith("/") ? raw.slice(0, -1) : raw;
+  if (trimmed === "" || trimmed === "/") return "/";
+  const segments = trimmed.split("/").filter((segment) => segment.length > 0);
+  segments.pop();
+  while (segments.length > 0) {
+    const last = segments[segments.length - 1];
+    if (last === undefined || !skippedParentSegments.has(last)) break;
+    segments.pop();
+  }
+  if (segments.length === 0) return "/";
+  return `/${segments.join("/")}`;
+}
+
+const inAppDepthKey = "snicolDepth";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function readInAppDepth(state: unknown): number | null {
+  if (!isRecord(state)) return null;
+  const depth = state[inAppDepthKey];
+  if (typeof depth !== "number" || !Number.isFinite(depth) || depth < 0) return null;
+  return depth;
+}
+
+export function stateWithDepth(state: unknown, depth: number): Record<string, unknown> {
+  const base = isRecord(state) ? { ...state } : {};
+  return { ...base, [inAppDepthKey]: depth };
+}
+
+/** A same-origin referrer means one real back exists before any in-app push. */
+export function initialInAppDepth(input: {
+  readonly referrerOrigin: string | null;
+  readonly origin: string;
+  readonly historyLength: number;
+}): number {
+  if (input.historyLength > 1 && input.referrerOrigin !== null && input.referrerOrigin === input.origin) return 1;
+  return 0;
+}
+
+export type BackNavigation =
+  | { readonly kind: "absent" }
+  | { readonly kind: "available"; readonly canGoBack: boolean; readonly previousOrigin: string | null };
+
+/** Navigation API snapshot. Absent where the browser has no navigation.entries. */
+export function navigationBack(value: unknown): BackNavigation {
+  if (!isRecord(value) || typeof value.canGoBack !== "boolean" || typeof value.entries !== "function") {
+    return { kind: "absent" };
+  }
+  const listed: unknown = value.entries();
+  if (!Array.isArray(listed)) return { kind: "absent" };
+  const current = value.currentEntry;
+  const index = isRecord(current) && typeof current.index === "number" ? current.index : -1;
+  const previous: unknown = index > 0 ? listed[index - 1] : undefined;
+  let previousOrigin: string | null = null;
+  if (isRecord(previous) && typeof previous.url === "string" && previous.url.length > 0) {
+    try {
+      previousOrigin = new URL(previous.url).origin;
+    } catch {
+      previousOrigin = null;
+    }
+  }
+  return { kind: "available", canGoBack: value.canGoBack, previousOrigin };
+}
+
+export type InAppHistory = {
+  readonly inAppDepth: number;
+  readonly navigation: BackNavigation;
+  readonly origin: string;
+};
+
+export type BackTarget =
+  | { readonly kind: "history" }
+  | { readonly kind: "path"; readonly href: string };
+
+/**
+ * history.back() when the previous entry is in this app on this origin.
+ * The Navigation API wins where it exists. Otherwise the depth in history.state does,
+ * and that depth drops again after a pop back to the first entry.
+ */
+export function backTarget(input: { readonly pathname: string; readonly history: InAppHistory }): BackTarget {
+  const history = input.history;
+  if (history.navigation.kind === "available") {
+    const previous = history.navigation.previousOrigin;
+    const sameOrigin = history.navigation.canGoBack && previous !== null && previous === history.origin;
+    if (sameOrigin) return { kind: "history" };
+    return { kind: "path", href: parentPath(input.pathname) };
+  }
+  if (history.inAppDepth > 0) return { kind: "history" };
+  return { kind: "path", href: parentPath(input.pathname) };
+}
+
+/** Portfolio and Design omit basePath from usePathname, so `/` there is not Home. */
+export function appPathname(basePath: "/portfolio" | "/design", pathname: string): string {
+  if (pathname === "/" || pathname === "") return basePath;
+  const suffix = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return `${basePath}${suffix}`;
+}
+
+export function showsBackControl(pathname: string | undefined): pathname is string {
+  return typeof pathname === "string" && pathname.length > 0 && pathname !== "/";
 }
 
 export function menuLinkIsCurrent(

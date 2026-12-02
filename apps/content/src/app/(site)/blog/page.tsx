@@ -4,7 +4,7 @@ import { PostRow } from "@snicol/ui/components/post-row";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { readingMinutes } from "@snicol/ui/reading-time";
-import { pageHeaderLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { publishedPosts } from "@/posts";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,12 @@ export default async function BlogPage() {
   const posts = await publishedPosts();
   return (
     <main className="blog">
-      <SitePageHeader label={pageHeaderLabel("/blog")} leading={<PageHeaderMark path="/blog" />} title="Blog" />
+      <SitePageHeader
+        breadcrumb={crumbTrail(routeCrumb("/blog", "current"))}
+        label={pageHeaderLabel("/blog")}
+        leading={<PageHeaderMark path="/blog" />}
+        title="Blog"
+      />
       {posts.length === 0 ? (
         <p className="blog-empty">No posts yet.</p>
       ) : (

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { pageHeaderLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { Image } from "@/components/site-image";
 import { Card } from "@snicol/ui/components/ui/card";
 import { Separator } from "@snicol/ui/components/ui/separator";
@@ -21,15 +21,15 @@ export default function Portfolio() {
     <main className="portfolio-shell">
       <header className="portfolio-header">
         <SitePageHeader
+          breadcrumb={crumbTrail(routeCrumb("/portfolio", "current"))}
           label={pageHeaderLabel("/portfolio")}
           leading={<PageHeaderMark path="/portfolio" />}
           subtitle={
             <p className="lede">
-              A small selection of digital products and systems shaped around
-              people, not process.
+              Useful things, made with care. A small selection of digital products and systems shaped around people, not process.
             </p>
           }
-          title="Useful things, made with care."
+          title="Portfolio"
         />
         <div className="portfolio-portrait">
           <Card className="portrait-card gap-0 overflow-hidden p-0">

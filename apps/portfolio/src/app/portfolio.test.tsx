@@ -108,7 +108,10 @@ test("a work detail shows its copy, chips or papers, and the next link", async (
   );
   assert.equal(screen.getByText("React").textContent, "React");
   const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
-  assert.equal(trail.querySelector("a")?.getAttribute("href"), "/portfolio");
+  assert.deepEqual(
+    [...trail.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+    ["/", "/portfolio"],
+  );
   assert.equal(trail.querySelector("[aria-current='page']")?.textContent, "Mayo Clinic Platform design system");
   assert.equal(screen.queryByRole("link", { name: "Back to all work" }), null);
   assert.equal(

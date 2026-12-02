@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
-import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { SitePageHeader, TitleWithMark } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
@@ -62,11 +63,7 @@ export default async function BlogPostPage({ params }: Args) {
         <div className="post-hero">
           <div className="post-hero-layout">
             <SitePageHeader
-              breadcrumb={[
-                { href: "/blog", label: "Blog" },
-                { label: post.title },
-              ]}
-              leading={<PageHeaderMark path="/blog" />}
+              breadcrumb={crumbTrail({ label: post.title }, [routeCrumb("/blog", "ancestor")])}
               scene="parent"
             />
             <div className="post-hero-copy">
@@ -79,9 +76,18 @@ export default async function BlogPostPage({ params }: Args) {
               ) : post.id !== null ? (
                 <EditPostLink id={post.id} />
               ) : null}
-              <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
-                {post.title}
-              </h1>
+              <div className="post-hero-title">
+                <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
+                  <TitleWithMark
+                    title={post.title}
+                    mark={
+                      <span className="snicol-page-header__leading">
+                        <PageHeaderMark path="/blog" />
+                      </span>
+                    }
+                  />
+                </h1>
+              </div>
               {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
             </div>
             <a className="post-hero-cue snicol-link" href="#content">

@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
-import type { SiteSection } from "../site-routes";
+import {
+  backTarget,
+  initialInAppDepth,
+  navigationBack,
+  readInAppDepth,
+  showsBackControl,
+  stateWithDepth,
+  type SiteSection,
+} from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
@@ -104,6 +112,64 @@ function SiteWordmark() {
   );
 }
 
+export const backNavigation = {
+  back(): void {
+    window.history.back();
+  },
+  assign(href: string): void {
+    window.location.assign(href);
+  },
+};
+
+function referrerOrigin(): string | null {
+  if (document.referrer.length === 0) return null;
+  try {
+    return new URL(document.referrer).origin;
+  } catch {
+    return null;
+  }
+}
+
+function stampDepth(depth: number) {
+  window.history.replaceState(stateWithDepth(window.history.state, depth), "");
+}
+
+function SiteBack({ pathname, depth }: { readonly pathname: string; readonly depth: RefObject<number> }) {
+  return (
+    <button
+      aria-label="Back"
+      className="site-shell-back snicol-bar"
+      type="button"
+      onClick={() => {
+        const target = backTarget({
+          pathname,
+          history: {
+            inAppDepth: depth.current,
+            navigation: navigationBack(Reflect.get(window, "navigation")),
+            origin: window.location.origin,
+          },
+        });
+        if (target.kind === "history") {
+          backNavigation.back();
+          return;
+        }
+        backNavigation.assign(target.href);
+      }}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16">
+        <path
+          d="M10 3.5 5.5 8 10 12.5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </button>
+  );
+}
+
 export function SiteShell({
   activeSection,
   children,
@@ -114,7 +180,55 @@ export function SiteShell({
   const signedIn = useSiteSession(session);
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const depthRef = useRef(0);
+  const lengthRef = useRef(0);
+  const poppedRef = useRef(false);
+  const sawPathRef = useRef(false);
   useFrostedBar(barRef, sentinelRef);
+  useEffect(() => {
+    const onPop = () => {
+      poppedRef.current = true;
+      depthRef.current = readInAppDepth(window.history.state) ?? 0;
+    };
+    window.addEventListener("popstate", onPop);
+    const existing = readInAppDepth(window.history.state);
+    const depth =
+      existing ??
+      initialInAppDepth({
+        referrerOrigin: referrerOrigin(),
+        origin: window.location.origin,
+        historyLength: window.history.length,
+      });
+    if (existing === null) stampDepth(depth);
+    depthRef.current = depth;
+    lengthRef.current = window.history.length;
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    if (!sawPathRef.current) {
+      sawPathRef.current = true;
+      return;
+    }
+    if (poppedRef.current) {
+      poppedRef.current = false;
+      depthRef.current = readInAppDepth(window.history.state) ?? 0;
+      lengthRef.current = window.history.length;
+      return;
+    }
+    const length = window.history.length;
+    const pushed = length > lengthRef.current;
+    lengthRef.current = length;
+    const stamped = readInAppDepth(window.history.state);
+    if (!pushed) {
+      const depth = stamped ?? depthRef.current;
+      if (stamped === null) stampDepth(depth);
+      depthRef.current = depth;
+      return;
+    }
+    const depth = depthRef.current + 1;
+    stampDepth(depth);
+    depthRef.current = depth;
+  }, [pathname]);
   useEffect(() => {
     registerSiteServiceWorker();
     return bindSignOutCacheClear();
@@ -126,7 +240,12 @@ export function SiteShell({
       <SiteBackdrop place="sky" />
       <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
-          <SiteWordmark />
+          <div className="site-shell-brand">
+            {showsBackControl(pathname) ? (
+              <SiteBack pathname={pathname} depth={depthRef} />
+            ) : null}
+            <SiteWordmark />
+          </div>
           <SiteNav activeSection={activeSection} />
           <div className="site-shell-tools">
             <SiteDisplayControl />

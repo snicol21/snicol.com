@@ -165,6 +165,7 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
     .map((name) => readFileSync(new URL(`./cli/${name}`, import.meta.url), "utf8"))
     .join("\n");
   assert.match(page, /<SitePageHeader[\s\S]*title="CLI"/);
+  assert.match(page, /crumbTrail\(routeCrumb\("\/cli", "current"\)\)/);
   assert.match(page, /pageHeaderLabel\("\/cli"\)/);
   assert.doesNotMatch(page, /subtitle=/);
   assert.equal(sources.includes("pending row 135"), false);

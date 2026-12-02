@@ -1,7 +1,7 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb, siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
@@ -31,7 +31,7 @@ type ResumePublication = {
   bullets: readonly string[];
 };
 
-const tagline = "Principal Platform Engineer, Salt Lake City, Utah";
+const tagline = "Spencer Nicol, Principal Platform Engineer, Salt Lake City, Utah";
 
 const summary =
   "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should.";
@@ -174,10 +174,11 @@ export default function ResumePage() {
             </a>
           </Button>
         }
+        breadcrumb={crumbTrail(routeCrumb("/resume", "current"))}
         label={pageHeaderLabel("/resume")}
         leading={<PageHeaderMark path="/resume" />}
         subtitle={<p className="resume-tagline">{tagline}</p>}
-        title="Spencer Nicol"
+        title="Resume"
       />
 
       <div className="resume-layout">

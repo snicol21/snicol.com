@@ -1,7 +1,7 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb, siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
@@ -76,14 +76,15 @@ export default function AboutPage() {
     <main className="resume about-page">
       <SitePageHeader
         className="resume-header"
+        breadcrumb={crumbTrail(routeCrumb("/about", "current"))}
         label={pageHeaderLabel("/about")}
         leading={<PageHeaderMark path="/about" />}
         subtitle={
           <p className="lede">
-            Software engineer with an eye for design and a passion for automation.
+            Spencer Nicol is a software engineer with an eye for design and a passion for automation.
           </p>
         }
-        title="Spencer Nicol"
+        title="About"
       />
       <FramedPhoto
         framed

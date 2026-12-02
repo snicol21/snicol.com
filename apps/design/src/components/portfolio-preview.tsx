@@ -3,9 +3,9 @@ export function PortfolioPreview() {
     <div className="preview-frame">
       <p className="preview-eyebrow">apps/portfolio</p>
       <p className="text-xs text-muted-foreground">Selected portfolio</p>
-      <h3 className="mt-2 mb-3 font-display text-2xl leading-tight tracking-tight">Useful things, made with care.</h3>
+      <h3 className="mt-2 mb-3 font-display text-2xl leading-tight tracking-tight">Portfolio</h3>
       <p className="mb-4 max-w-md text-sm text-muted-foreground">
-        A small selection of digital products and systems shaped around people, not process.
+        Useful things, made with care. A small selection of digital products and systems shaped around people, not process.
       </p>
       <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
         <div>

@@ -5,7 +5,7 @@ import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { readingMinutes } from "@snicol/ui/reading-time";
-import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { privateCollectionCopy, type PrivateCollection, type PrivateEntry } from "@/private-entry";
 import { BlogBody } from "./blog/blog-body";
 import { BlogCover } from "./blog/blog-cover";
@@ -40,6 +40,7 @@ export function PrivateWritingList({
     <main className="blog">
       <SitePageHeader
         breadcrumb={crumbTrail(routeCrumb(copy.path, "current"))}
+        label={pageHeaderLabel(copy.path)}
         leading={<PageHeaderMark path={copy.path} />}
         title={copy.title}
       />
@@ -83,7 +84,6 @@ export function PrivateWritingArticle({
           <div className="post-hero-layout">
             <SitePageHeader
               breadcrumb={crumbTrail({ label: entry.title }, [routeCrumb(copy.path, "ancestor")])}
-              leading={<PageHeaderMark path={copy.path} />}
               scene="parent"
             />
             <div className="post-hero-copy">
@@ -91,9 +91,14 @@ export function PrivateWritingArticle({
                 {updated ? <time dateTime={entry.updatedAt}>{updated}</time> : null}
                 <EditEntryLink collection={collection} id={entry.id} />
               </p>
-              <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(entry.slug) }}>
-                {entry.title}
-              </h1>
+              <div className="post-hero-title">
+                <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(entry.slug) }}>
+                  {entry.title}
+                </h1>
+                <div className="snicol-page-header__leading">
+                  <PageHeaderMark path={copy.path} />
+                </div>
+              </div>
               {entry.excerpt.length > 0 ? <p className="post-hero-summary">{entry.excerpt}</p> : null}
             </div>
             <a className="post-hero-cue snicol-link" href="#content">

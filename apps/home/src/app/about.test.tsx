@@ -50,21 +50,22 @@ test("About uses the shared page frame and only marks missing personal content",
 
     assert.equal(screen.queryByRole("navigation", { name: "Primary" }), null);
     assert.equal(screen.getByRole("navigation", { name: "Breadcrumb" }).querySelector("[aria-current='page']")?.textContent, "About");
+    assert.equal(screen.getByText("About me").className, "section-label");
     assert.equal(screen.queryByRole("radiogroup"), null);
     assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
-    const title = screen.getByRole("heading", { name: "Spencer Nicol", level: 1 });
-    assert.equal(title.textContent, "Spencer Nicol");
+    const title = screen.getByRole("heading", { name: "About", level: 1 });
+    assert.equal(title.textContent, "About");
     const firstHeading = container.querySelector("h1, h2");
     assert.equal(firstHeading, title, "the h1 comes before any h2");
     assert.ok(title.closest(".resume-header"));
     assert.equal(title.closest(".resume-main"), null);
     assert.equal(
-      screen.getByText("Software engineer with an eye for design and a passion for automation.").className,
+      screen.getByText("Spencer Nicol is a software engineer with an eye for design and a passion for automation.").className,
       "lede",
     );
     assert.ok(
       screen
-        .getByText("Software engineer with an eye for design and a passion for automation.")
+        .getByText("Spencer Nicol is a software engineer with an eye for design and a passion for automation.")
         .closest(".resume-header"),
     );
     assert.equal(screen.getByText("From Salt Lake City.").className, "font-hand home-aside");

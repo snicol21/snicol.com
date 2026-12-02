@@ -182,6 +182,12 @@ async function measure(page, path, width) {
     const header = document.querySelector("[data-snicol-page-header]");
     const label = header?.querySelector(".section-label, .snicol-page-header__crumbs");
     const title = header?.querySelector("h1");
+    const pinkEl = header?.querySelector(".section-label") ?? null;
+    const trailEl = header?.querySelector(".snicol-page-header__trail") ?? null;
+    const labelRow = header?.querySelector(".snicol-page-header__label-row") ?? null;
+    const titleRow = header?.querySelector(".snicol-page-header__title-row") ?? null;
+    const leading = header?.querySelector(".snicol-page-header__leading") ?? null;
+    const trailRect = trailEl instanceof HTMLElement ? trailEl.getBoundingClientRect() : null;
     const read = (element) => {
       if (!(element instanceof HTMLElement)) return null;
       const style = getComputedStyle(element);
@@ -191,6 +197,7 @@ async function measure(page, path, width) {
         source: element.textContent.replace(/\s+/g, " ").trim(),
         x: rect.x,
         y: rect.y,
+        bottom: rect.bottom,
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,
         lineHeight: style.lineHeight,
@@ -210,6 +217,12 @@ async function measure(page, path, width) {
       clientWidth: document.documentElement.clientWidth,
       label: read(label),
       title: read(title),
+      pink: read(pinkEl),
+      trail: trailRect ? { y: trailRect.y, bottom: trailRect.bottom } : null,
+      leadingInLabel: Boolean(labelRow && leading && labelRow.contains(leading)),
+      leadingInTitle: Boolean(titleRow && leading && titleRow.contains(leading)),
+      leadingInTrail: Boolean(trailEl && leading && trailEl.contains(leading)),
+      leadingY: leading instanceof HTMLElement ? leading.getBoundingClientRect().y : null,
       back: backRect
         ? {
             width: backRect.width,
@@ -276,7 +289,38 @@ async function measure(page, path, width) {
   near(Number.parseFloat(box.label.fontSize), 14, 0.2, `${path} label size ${width}`);
   assert.equal(box.label.fontWeight, "400", `${path} label weight ${width}`);
   near(Number.parseFloat(box.label.lineHeight), 21, 0.3, `${path} label line-height ${width}`);
-  near(box.title.y, 289, 1.25, `${path} title y ${width}`);
+  if (home) {
+    near(box.title.y, 289, 1.25, `${path} title y ${width}`);
+    assert.equal(box.trail, null, `${path} shows a trail at ${width}`);
+    assert.equal(box.leadingInLabel, box.leadingY !== null, `${path} mark left the label row at ${width}`);
+  } else {
+    assert.ok(box.trail, `${path} is missing a trail at ${width}`);
+    assert.equal(box.leadingInTrail, false, `${path} mark stayed on the trail at ${width}`);
+    if (path.split("/").length <= 2) {
+      assert.equal(box.pink?.source, pageHeaderLabel(path), `${path} pink label at ${width}`);
+    }
+    if (path === "/cms" || path.startsWith("/cms/")) {
+      assert.equal(box.pink?.source, "Editor", `${path} pink label at ${width}`);
+      assert.equal(box.currentCrumb === "CMS" || box.label.source.includes("CMS"), true, `${path} crumb lost CMS at ${width}`);
+    }
+    if (box.pink) {
+      assert.ok(box.trail.bottom <= box.pink.y + 1, `${path} trail is below the pink label at ${width}`);
+      assert.ok(box.pink.bottom <= box.title.y + 1, `${path} pink label is below the title at ${width}`);
+      near(box.pink.y - box.trail.bottom, 0, 1, `${path} trail-to-label gap ${width}`);
+      near(box.title.y - box.pink.bottom, 32, 1.5, `${path} label-to-title gap ${width}`);
+      near(box.pink.x, box.title.x, 1, `${path} pink label x ${width}`);
+      if (box.leadingY !== null) {
+        assert.equal(box.leadingInLabel, true, `${path} mark left the label row at ${width}`);
+        near(box.leadingY, box.pink.y, 1, `${path} mark y ${width}`);
+      }
+      console.log(
+        `${path} ${width} trail-to-label=${(box.pink.y - box.trail.bottom).toFixed(1)} label-to-title=${(box.title.y - box.pink.bottom).toFixed(1)}`,
+      );
+    } else if (box.leadingY !== null) {
+      assert.equal(box.leadingInTitle, true, `${path} mark left the title row at ${width}`);
+      near(box.leadingY, box.title.y, 1, `${path} mark y ${width}`);
+    }
+  }
   near(Number.parseFloat(box.title.fontSize), wide ? 56 : 40, 0.2, `${path} title size ${width}`);
   assert.equal(box.title.fontWeight, "500", `${path} title weight ${width}`);
   near(Number.parseFloat(box.title.lineHeight), wide ? 54.88 : 39.2, 0.35, `${path} title line-height ${width}`);
@@ -300,14 +344,15 @@ async function measure(page, path, width) {
     if (width === 375) {
       assert.equal(box.ellipsis, "flex", "375 trail did not collapse");
       assert.deepEqual(box.middleDisplays, ["none"], `375 middle crumbs ${box.middleDisplays.join(",")}`);
-      assert.ok(box.currentScroll > box.currentClient + 1, `375 long crumb did not ellipsize (${box.currentClient}/${box.currentScroll})`);
+      const lastCrumb = box.crumbBoxes.at(-1);
+      assert.ok(lastCrumb && lastCrumb.right <= box.clientWidth + 1, `375 long crumb runs off the page (${lastCrumb?.right})`);
     } else {
       assert.equal(box.ellipsis, "none", "1280 trail collapsed");
       assert.deepEqual(box.middleDisplays, ["flex"], `1280 middle crumbs ${box.middleDisplays.join(",")}`);
     }
   }
   console.log(
-    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} delta=${(box.title.y - 289).toFixed(2)} bar=${box.barHeight?.toFixed(1) ?? "missing"} back=${box.back ? `${box.back.width.toFixed(1)}x${box.back.height.toFixed(1)} gap ${box.back.gap?.toFixed(1)}` : "hidden"} "${box.title.text}"`,
+    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} delta=${(box.title.y - 289).toFixed(2)} bar=${box.barHeight?.toFixed(1) ?? "missing"} back=${box.back ? `${box.back.width.toFixed(1)}x${box.back.height.toFixed(1)} gap ${box.back.gap?.toFixed(1)}` : "hidden"} pink=${box.pink ? "yes" : "no"} "${box.title.text}"`,
   );
   if (width === 1280 && (path === "/portfolio" || path === "/now")) {
     const tops = await page.evaluate(() =>
@@ -462,6 +507,94 @@ async function assertWordmark(browser) {
 
 const measured = [];
 
+function assertSharedTitleDelta() {
+  const home = new Map();
+  const groups = new Map();
+  for (const row of measured) {
+    if (row.theme !== "light" || row.titleY === null || row.post) continue;
+    if (row.path === "/") home.set(row.width, row.titleY);
+    else {
+      const list = groups.get(row.width) ?? [];
+      list.push(row);
+      groups.set(row.width, list);
+    }
+  }
+  for (const [width, rows] of groups) {
+    const ys = rows.map((row) => row.titleY);
+    const low = Math.min(...ys);
+    const high = Math.max(...ys);
+    assert.ok(
+      high - low <= 1,
+      `${width} title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
+    );
+    near(low - home.get(width), 21, 1.5, `${width} title delta from home`);
+    console.log(`${width} title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
+  }
+}
+
+async function measurePost(page, width) {
+  await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
+  await page.goto(new URL("/blog", origin).href, { waitUntil: "networkidle" });
+  const href = await page.locator("a.post-row").first().getAttribute("href");
+  assert.ok(href, "blog has no post to measure");
+  const response = await page.goto(new URL(href, origin).href, { waitUntil: "networkidle" });
+  assert.equal(response?.status(), 200, `${href} returned ${response?.status()} at ${width}`);
+  await page.evaluate(() => document.fonts.ready);
+  const box = await page.evaluate(() => {
+    const header = document.querySelector("[data-snicol-page-header]");
+    const trail = header?.querySelector(".snicol-page-header__trail");
+    const title = document.querySelector(".post-hero h1");
+    const meta = document.querySelector(".post-hero .blog-meta");
+    const leading = document.querySelector(".post-hero-title .snicol-page-header__leading");
+    const titleRow = document.querySelector(".post-hero-title");
+    const trailRect = trail instanceof HTMLElement ? trail.getBoundingClientRect() : null;
+    const titleRect = title instanceof HTMLElement ? title.getBoundingClientRect() : null;
+    const leadingRect = leading instanceof HTMLElement ? leading.getBoundingClientRect() : null;
+    let delta = null;
+    if (title instanceof HTMLElement && trail instanceof HTMLElement) {
+      const currentY = titleRect?.y ?? title.getBoundingClientRect().y;
+      const copy = document.querySelector(".post-hero-copy");
+      trail.style.marginBottom = "0px";
+      if (copy instanceof HTMLElement) copy.style.transform = "none";
+      delta = currentY - title.getBoundingClientRect().y;
+    }
+    return {
+      trail: trailRect ? { y: trailRect.y, bottom: trailRect.bottom } : null,
+      title: titleRect ? { y: titleRect.y, x: titleRect.x, text: (title.textContent ?? "").trim() } : null,
+      delta,
+      leadingInTitle: Boolean(titleRow && leading && titleRow.contains(leading)),
+      leadingInTrail: Boolean(trail && leading && trail.contains(leading)),
+      leadingY: leadingRect?.y ?? null,
+      pink: header?.querySelector(".section-label") !== null,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  assert.equal(box.pink, false, `${href} keeps a pink label at ${width}`);
+  assert.ok(box.trail && box.title, `${href} is missing a trail or title at ${width}`);
+  const index = measured.find((row) => row.path === "/blog" && row.width === width && row.theme === "light");
+  assert.ok(index, `${width} is missing the blog index measurement`);
+  near(box.trail.y, index.labelY, 1.25, `${href} trail y ${width}`);
+  near(box.delta, index.titleY - 289, 1.5, `${href} title delta ${width}`);
+  assert.equal(box.leadingInTrail, false, `${href} mark stayed on the trail at ${width}`);
+  assert.equal(box.leadingInTitle, true, `${href} mark left the title row at ${width}`);
+  if (box.leadingY !== null) near(box.leadingY, box.title.y, 1, `${href} mark y ${width}`);
+  assert.ok(box.scrollWidth <= box.clientWidth + 1, `${href} scrolls sideways at ${width}`);
+  console.log(
+    `${href} ${width} title y=${box.title.y.toFixed(1)} delta=${box.delta?.toFixed(2) ?? "none"} trail y=${box.trail.y.toFixed(1)} "${box.title.text}"`,
+  );
+  measured.push({
+    path: new URL(href, origin).pathname,
+    width,
+    theme: "light",
+    post: true,
+    titleY: box.title.y,
+    titleDelta: box.title.y - 289,
+    labelY: box.trail.y,
+    overflow: box.scrollWidth - box.clientWidth,
+  });
+}
+
 function remember(path, width, theme, box) {
   measured.push({
     path,
@@ -561,7 +694,10 @@ async function assertContrast(page, path, width, theme) {
     };
   });
   near(chrome.barHeight, width === 375 ? 61 : 64, 1, `${theme} ${path} bar ${width}`);
-  if (chrome.titleY !== null) near(chrome.titleY, 289, 1.25, `${theme} ${path} title y ${width}`);
+  if (chrome.titleY !== null) {
+    const prior = measured.find((row) => row.path === path && row.width === width && row.theme === "light" && row.titleY !== null);
+    near(chrome.titleY, prior ? prior.titleY : path === "/" ? 289 : 310, 1.25, `${theme} ${path} title y ${width}`);
+  }
   assert.ok(chrome.scrollWidth <= chrome.clientWidth + 1, `${theme} ${path} overflows at ${width}`);
   if (path === "/") assert.equal(chrome.back, null, `${theme} ${path} shows Back`);
   else {
@@ -625,6 +761,10 @@ try {
     for (const width of widths) {
       await measure(page, route.path, width);
     }
+  }
+  assertSharedTitleDelta();
+  for (const width of widths) {
+    await measurePost(page, width);
   }
   for (const theme of ["light", "dark"]) {
     for (const width of widths) {

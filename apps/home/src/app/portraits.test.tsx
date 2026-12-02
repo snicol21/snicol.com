@@ -54,7 +54,7 @@ test("Now shows the card show and pumpkin illustrations beside the building list
     assert.equal(image.getAttribute("loading"), "lazy");
     assert.equal(image.closest("a"), null);
   }
-  assert.equal(screen.getByRole("heading", { level: 1 }).textContent, "What I'm building");
+  assert.equal(screen.getByRole("heading", { level: 1 }).textContent, "Now");
 });
 
 test("the home 404 keeps the route links and shows the unimpressed gym card", () => {

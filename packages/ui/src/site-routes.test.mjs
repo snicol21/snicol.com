@@ -126,7 +126,8 @@ test("the page header label is the route group and it is not the page name", () 
   for (const path of ["/portfolio", "/design", "/cli"]) assert.equal(pageHeaderLabel(path), "Work");
   for (const path of ["/about", "/now", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
   for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
-  assert.equal(pageHeaderLabel("/cms"), "CMS");
+  assert.equal(pageHeaderLabel("/cms"), "Editor");
+  assert.notEqual(pageHeaderLabel("/cms"), routeCrumb("/cms", "current").label);
   assert.notEqual(pageHeaderLabel("/cli"), "CLI");
   assert.notEqual(pageHeaderLabel("/admin"), "Admin");
 });

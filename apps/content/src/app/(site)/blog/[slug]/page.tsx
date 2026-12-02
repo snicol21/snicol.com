@@ -64,7 +64,6 @@ export default async function BlogPostPage({ params }: Args) {
           <div className="post-hero-layout">
             <SitePageHeader
               breadcrumb={crumbTrail({ label: post.title }, [routeCrumb("/blog", "ancestor")])}
-              leading={<PageHeaderMark path="/blog" />}
               scene="parent"
             />
             <div className="post-hero-copy">
@@ -77,9 +76,14 @@ export default async function BlogPostPage({ params }: Args) {
               ) : post.id !== null ? (
                 <EditPostLink id={post.id} />
               ) : null}
-              <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
-                {post.title}
-              </h1>
+              <div className="post-hero-title">
+                <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
+                  {post.title}
+                </h1>
+                <div className="snicol-page-header__leading">
+                  <PageHeaderMark path="/blog" />
+                </div>
+              </div>
               {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
             </div>
             <a className="post-hero-cue snicol-link" href="#content">

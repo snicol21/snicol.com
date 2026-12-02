@@ -4,13 +4,13 @@ The Drive doc '06 Design Direction' stays the decision log. This file is the qui
 
 ## Page header
 
-Home (`/`) keeps the label `Spencer Nicol` from `pageHeaderLabel("/")`. Every other page passes `breadcrumb` to `SitePageHeader`. `crumbTrail` in `packages/ui/src/site-routes.ts` starts that trail with Home. The component sets `data-first-line="breadcrumb"`.
+Home (`/`) keeps the label `Spencer Nicol` from `pageHeaderLabel("/")` and has no breadcrumb. Every other page passes `breadcrumb` to `SitePageHeader`. `crumbTrail` in `packages/ui/src/site-routes.ts` starts that trail with Home. The component sets `data-first-line="breadcrumb"`. Index and section pages also keep `pageHeaderLabel` as the pink `.section-label`, under the trail and above the title. CMS pages use that same label, which is `Editor`, while the crumb stays `CMS`. The leading mark sits in that label row. A page with no pink label puts the mark on the title row, after the title.
 
-`scripts/check-page-headers.mjs` expects that first line at y 236. The crumb list uses `font-size: var(--snicol-text-sm)`, which is `0.875rem`. `font-weight` is `var(--snicol-font-weight-regular)`, which is `400`. `line-height` is `var(--snicol-line-height-normal)`, which is `1.5`. At a 16px root that is 14px type on a 21px line. The line keeps that height, so the title does not move.
+`scripts/check-page-headers.mjs` expects the trail at y 236. The crumb list and the pink label use `font-size: var(--snicol-text-sm)`, which is `0.875rem`. `font-weight` is `var(--snicol-font-weight-regular)`, which is `400`. `line-height` is `var(--snicol-line-height-normal)`, which is `1.5`. At a 16px root that is 14px type on a 21px line.
 
 The title is `header.snicol-page-header h1`. `font-size` is `var(--snicol-text-5xl)`, which is `3.5rem` and 56px at a 16px root. Inside `@media (max-width: 640px)`, `font-size` is `var(--snicol-text-4xl)`, which is `2.5rem` and 40px. `font-weight` is `var(--snicol-font-weight-medium)`, which is `500`. `line-height` is `var(--snicol-line-height-tight)`, which is `0.98`.
 
-The same check expects the title at y 289. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`.
+Home still has its title at y 289. Every other page header title sits one trail row lower, and that delta is the same at a given width. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`. A header with no pink label adds one more line height to that margin, so the title lands in the same place as a header that has the label row. A post hero has no header title; its trail keeps a bottom margin of one line so the hero title moves by the same amount.
 
 At `40rem` and below, a trail with middle crumbs keeps Home, replaces those crumbs with `...`, and ellipsizes the current crumb. Wider viewports show the full trail and ellipsize only the current crumb when it does not fit.
 

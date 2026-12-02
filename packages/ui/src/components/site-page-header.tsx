@@ -20,19 +20,11 @@ type HeaderFrame = {
   readonly titleId?: string;
 };
 
-export type SitePageHeaderProps = HeaderFrame &
-  (
-    | {
-        readonly breadcrumb?: never;
-        readonly label: string;
-        readonly title: string;
-      }
-    | {
-        readonly breadcrumb: BreadcrumbTrail;
-        readonly label?: never;
-        readonly title?: string;
-      }
-  );
+export type SitePageHeaderProps = HeaderFrame & {
+  readonly breadcrumb?: BreadcrumbTrail;
+  readonly label?: string;
+  readonly title?: string;
+};
 
 function CrumbBody({ crumb, current }: { readonly crumb: BreadcrumbCrumb; readonly current: boolean }) {
   if (current) return <span aria-current="page">{crumb.label}</span>;
@@ -68,6 +60,7 @@ function Breadcrumb({ crumbs }: { readonly crumbs: BreadcrumbTrail }) {
 export function SitePageHeader(props: SitePageHeaderProps) {
   const scene = props.scene ?? "here";
   const className = ["snicol-page-header", props.className].filter(Boolean).join(" ");
+  const leading = props.leading ? <div className="snicol-page-header__leading">{props.leading}</div> : null;
   return (
     <header
       className={className}
@@ -75,13 +68,23 @@ export function SitePageHeader(props: SitePageHeaderProps) {
       data-scene={scene}
       data-snicol-page-header=""
     >
-      <div className="snicol-page-header__line">
-        {props.breadcrumb ? <Breadcrumb crumbs={props.breadcrumb} /> : <p className="section-label">{props.label}</p>}
-        {props.leading ? <div className="snicol-page-header__leading">{props.leading}</div> : null}
-      </div>
+      {props.breadcrumb ? (
+        <div className="snicol-page-header__line snicol-page-header__trail">
+          <Breadcrumb crumbs={props.breadcrumb} />
+        </div>
+      ) : null}
+      {props.label ? (
+        <div className="snicol-page-header__line snicol-page-header__label-row">
+          <p className="section-label">{props.label}</p>
+          {leading}
+        </div>
+      ) : null}
       {props.title ? (
         <div className="snicol-page-header__title-row">
-          <h1 id={props.titleId}>{props.title}</h1>
+          <div className="snicol-page-header__title-main">
+            <h1 id={props.titleId}>{props.title}</h1>
+            {props.label ? null : leading}
+          </div>
           {props.actions ? <div className="snicol-page-header__actions">{props.actions}</div> : null}
         </div>
       ) : null}

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { siteMetadata } from "@/site-metadata";
 import { CliToc } from "./cli-toc";
 import {
@@ -200,6 +200,7 @@ export default function CliPage() {
     <main className={styles.page} data-cli-page="">
       <SitePageHeader
         breadcrumb={crumbTrail(routeCrumb("/cli", "current"))}
+        label={pageHeaderLabel("/cli")}
         leading={<PageHeaderMark path="/cli" />}
         title="CLI"
       />

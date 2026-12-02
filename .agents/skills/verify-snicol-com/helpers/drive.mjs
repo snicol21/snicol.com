@@ -504,7 +504,7 @@ async function drivePortfolio() {
   const indexUrl = new URL("/portfolio", origin);
   const detailUrl = new URL("/portfolio/automated-insights", origin);
   await page.goto(indexUrl.href, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
+  await page.getByRole("heading", { name: "Portfolio", level: 1 }).waitFor();
   await assertBackdrop("Portfolio");
   await assertBarGlass("Portfolio");
 
@@ -649,7 +649,7 @@ async function drivePortfolio() {
   await primaryNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(indexUrl.href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  await page.getByRole("heading", { name: "Portfolio" }).waitFor();
   assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Portfolio");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
@@ -669,7 +669,7 @@ async function drivePortfolio() {
   await primaryNavigation.getByRole("link", { name: "Design", exact: true }).click();
   await page.waitForURL(new URL("/design", origin).href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  await page.getByRole("heading", { name: "Design" }).waitFor();
   assert.equal(page.url(), new URL("/design", origin).href);
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
@@ -681,7 +681,7 @@ async function drivePortfolio() {
   await page.goBack({ waitUntil: "networkidle" });
   await page.waitForURL(indexUrl.href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  await page.getByRole("heading", { name: "Portfolio" }).waitFor();
   assert.equal((await primaryNavigation.locator('[aria-current="page"]').textContent())?.trim(), "Portfolio");
   assert.equal(
     await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
@@ -717,7 +717,7 @@ async function drivePortfolio() {
   await allProjects.click();
   await page.waitForURL(indexUrl.href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("heading", { name: "Useful things, made with care.", level: 1 }).waitFor();
+  await page.getByRole("heading", { name: "Portfolio", level: 1 }).waitFor();
   await page.goBack({ waitUntil: "networkidle" });
   await page.waitForURL(detailUrl.href);
   await page.goBack({ waitUntil: "networkidle" });
@@ -933,7 +933,7 @@ async function driveHomePortfolio() {
     await noJavaScriptNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/portfolio", origin).href);
     await noJavaScriptPage.waitForTimeout(500);
-    await noJavaScriptPage.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+    await noJavaScriptPage.getByRole("heading", { name: "Portfolio" }).waitFor();
     await noJavaScriptPage.getByRole("navigation", { name: "Primary" })
       .getByRole("link", { name: "Home", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
@@ -942,7 +942,7 @@ async function driveHomePortfolio() {
       .getByRole("link", { name: "Design", exact: true }).click();
     await noJavaScriptPage.waitForURL(new URL("/design", origin).href);
     await noJavaScriptPage.waitForTimeout(500);
-    await noJavaScriptPage.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+    await noJavaScriptPage.getByRole("heading", { name: "Design" }).waitFor();
     await noJavaScriptPage.goBack({ waitUntil: "networkidle" });
     await noJavaScriptPage.waitForURL(new URL("/", origin).href);
   } finally {
@@ -1119,7 +1119,7 @@ async function driveHomePortfolio() {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await primaryNavigation.getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
-  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  await page.getByRole("heading", { name: "Portfolio" }).waitFor();
   await page.getByRole("heading", { name: "Automated Insights" }).waitFor();
   const workCard = page.locator(".work-card").first();
   await workCard.scrollIntoViewIfNeeded();
@@ -1144,7 +1144,7 @@ async function driveHomePortfolio() {
   const homeNavigation = page.getByRole("navigation", { name: "Primary" });
   await homeNavigation.getByRole("link", { name: "Design", exact: true }).click();
   await page.waitForURL(new URL("/design", origin).href);
-  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  await page.getByRole("heading", { name: "Design" }).waitFor();
   const catalogRow = page.locator(".catalog-row").first();
   await catalogRow.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
   const rowBefore = await catalogRow.evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -1252,7 +1252,7 @@ async function driveDesign() {
 
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.waitForURL(new URL("/portfolio", origin).href);
-  await page.getByRole("heading", { name: "Useful things, made with care." }).waitFor();
+  await page.getByRole("heading", { name: "Portfolio" }).waitFor();
   const workShell = await assertSharedShell("Portfolio", homeShell);
   await assertDisplayPreference("light");
 
@@ -1264,7 +1264,7 @@ async function driveDesign() {
 
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Design", exact: true }).click();
   await page.waitForURL(new URL("/design", origin).href);
-  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  await page.getByRole("heading", { name: "Design" }).waitFor();
   const designShell = await assertSharedShell("Design", homeShell);
   await assertDisplayPreference("light");
   await page.screenshot({ path: resolve(evidenceDir, "design-desktop.png"), fullPage: true });
@@ -1364,7 +1364,7 @@ async function driveDesign() {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(new URL("/design", origin).href, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "The design catalog for @snicol/ui" }).waitFor();
+  await page.getByRole("heading", { name: "Design" }).waitFor();
   await assertBarGlass("Design");
   const animations = await page.evaluate(() =>
     document.getAnimations().map((animation) => animation.animationName ?? "unnamed"),

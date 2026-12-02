@@ -255,7 +255,7 @@ export type PageHeaderPath =
   | "/admin"
   | "/cms";
 
-/** Pink header label. It names the route's group, and it is not the page title. */
+/** Pink header label. It is not the page title. The CMS eyebrow is Editor; its crumb stays CMS. */
 export function pageHeaderLabel(path: PageHeaderPath): string {
   switch (path) {
     case "/":
@@ -276,7 +276,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
     case "/admin":
       return "Account";
     case "/cms":
-      return "CMS";
+      return "Editor";
     default: {
       const missing: never = path;
       return missing;

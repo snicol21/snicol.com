@@ -24,10 +24,32 @@ test("a top-level header is one h1 under the pink label", () => {
   assert.doesNotMatch(markup, /<nav/);
 });
 
+test("an index header keeps the pink label under the trail", () => {
+  const markup = renderToStaticMarkup(
+    createElement(SitePageHeader, {
+      breadcrumb: crumbTrail(routeCrumb("/blog", "current")),
+      label: "Writing",
+      leading: createElement("img", { alt: "" }),
+      title: "Blog",
+    }),
+  );
+  assert.match(markup, /data-first-line="breadcrumb"/);
+  assert.match(markup, /snicol-page-header__trail/);
+  assert.match(markup, /snicol-page-header__label-row/);
+  const trailAt = markup.indexOf("snicol-page-header__trail");
+  const labelAt = markup.indexOf("section-label");
+  const titleAt = markup.indexOf("<h1");
+  assert.ok(trailAt < labelAt && labelAt < titleAt);
+  assert.match(markup, /<p class="section-label">Writing<\/p>/);
+  assert.match(markup, /snicol-page-header__label-row"><p class="section-label">Writing<\/p><div class="snicol-page-header__leading">/);
+  assert.doesNotMatch(markup, /snicol-page-header__title-main"><div class="snicol-page-header__leading">/);
+});
+
 test("a depth-2 header puts Home on the trail and keeps one h1", () => {
   const markup = renderToStaticMarkup(
     createElement(SitePageHeader, {
       breadcrumb: crumbTrail({ label: "This site" }, [routeCrumb("/portfolio", "ancestor")]),
+      leading: createElement("img", { alt: "" }),
       title: "This site",
     }),
   );
@@ -40,6 +62,7 @@ test("a depth-2 header puts Home on the trail and keeps one h1", () => {
   assert.match(markup, /snicol-page-header__ellipsis/);
   assert.equal(markup.match(/aria-current="page"/g)?.length, 1);
   assert.equal(markup.match(/<h1/g)?.length, 1);
+  assert.match(markup, /<h1>This site<\/h1><div class="snicol-page-header__leading">/);
   assert.doesNotMatch(markup, /section-label|snicol-page-header__chevron|data-parent/);
 });
 

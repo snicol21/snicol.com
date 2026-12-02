@@ -37,8 +37,8 @@ test("the dashboard intro links the blog phrase", () => {
   assert.match(markup, /data-first-line="breadcrumb"/);
   assert.match(markup, /<a href="\/">Home<\/a>/);
   assert.match(markup, /<span aria-current="page">CMS<\/span>/);
-  assert.doesNotMatch(markup, /section-label/);
-  assert.match(markup, /<h1>Dashboard<\/h1>/);
+  assert.match(markup, /<p class="section-label">Editor<\/p>/);
+  assert.match(markup, /<h1>CMS<\/h1>/);
   assert.match(
     markup,
     /<p class="snicol-cms-intro">Write posts, notes, and journal entries here\. Published posts appear on <a href="\/blog">the Blog<\/a>\. Notes and journal stay private\. Create and revoke API keys in <a href="\/cms\/collections\/api-keys">API keys<\/a>\.<\/p>/,

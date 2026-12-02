@@ -22,7 +22,7 @@ import {
 import { NoListResults } from "@payloadcms/ui/elements/NoListResults";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
@@ -171,6 +171,7 @@ export function CmsCollectionList(props: ListViewClientProps) {
         <SitePageHeader
           actions={createNew}
           breadcrumb={crumbTrail({ label: plural }, [routeCrumb("/cms", "ancestor")])}
+          label={pageHeaderLabel("/cms")}
           leading={<PageHeaderMark path="/cms" />}
           title={plural}
         />

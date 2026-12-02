@@ -2,7 +2,7 @@ import { requireSession } from "@snicol/auth/require-session";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { CardLink } from "@snicol/ui/components/ui/card";
 import { Button } from "@snicol/ui/components/ui/button";
 import { siteMetadata } from "@/site-metadata";
@@ -23,6 +23,7 @@ export default async function AdminPage() {
     <main className="resume">
       <SitePageHeader
         breadcrumb={crumbTrail(routeCrumb("/admin", "current"))}
+        label={pageHeaderLabel("/admin")}
         leading={<PageHeaderMark path="/admin" />}
         subtitle={<p>Signed in as Spencer</p>}
         title="Admin"

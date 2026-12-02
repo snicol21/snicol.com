@@ -30,7 +30,8 @@ header.snicol-page-header {
   overflow: visible;
 }
 
-.snicol-page-header__line > nav {
+.snicol-page-header__trail > nav,
+.snicol-page-header__label-row > .section-label {
   min-width: 0;
 }
 
@@ -148,6 +149,23 @@ header.snicol-page-header {
   width: 100%;
   min-width: 0;
   margin-top: var(--snicol-space-8);
+}
+
+/* The label row is 21px. Pages without one keep that same offset before the title. */
+.snicol-page-header:not(:has(.section-label)) .snicol-page-header__title-row {
+  margin-top: calc(var(--snicol-space-8) + var(--snicol-text-sm) * var(--snicol-line-height-normal));
+}
+
+.snicol-page-header:not(:has(.section-label)):not(:has(h1)) .snicol-page-header__trail {
+  margin-bottom: calc(var(--snicol-text-sm) * var(--snicol-line-height-normal));
+}
+
+.snicol-page-header__title-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--snicol-space-3);
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 header.snicol-page-header h1 {

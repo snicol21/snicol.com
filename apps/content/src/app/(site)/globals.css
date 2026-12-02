@@ -261,6 +261,8 @@ body {
   align-self: center;
   width: 100%;
   min-width: 0;
+  /* Centering absorbs half of the taller trail row. This offset restores the other half, so the title drops by one full line. */
+  transform: translateY(calc(var(--snicol-text-sm) * var(--snicol-line-height-normal) / 2));
 }
 
 .post-hero .blog-meta {
@@ -269,6 +271,14 @@ body {
   font-family: var(--snicol-font-text);
   font-size: var(--snicol-text-sm);
   font-weight: var(--snicol-font-weight-regular);
+}
+
+.post-hero-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--snicol-space-3);
+  width: 100%;
+  min-width: 0;
 }
 
 .post-hero h1 {

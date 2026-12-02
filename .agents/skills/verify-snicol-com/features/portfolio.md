@@ -6,7 +6,7 @@ The portfolio presents selected work as a field log. Each project opens in a nat
 
 - The shared site shell with Portfolio current, a `snicol.com` wordmark, and Home, Portfolio, Blog, and Design routes.
 - The decorative seed mark served from `/portfolio/seed-mark.svg`.
-- The `Useful things, made with care.` introduction.
+- The `Portfolio` heading, and the `Useful things, made with care.` introduction.
 - The `Projects` heading and `Selected piece` note.
 - The `Field Notes` row, summary, and `Product` and `Interface` tags.
 - A native Field Notes disclosure whose accessible content includes the title, summary, and tags.

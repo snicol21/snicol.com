@@ -140,6 +140,8 @@ async function showApiKeyOnce() {
         );
         const key = page.locator("[data-snicol-api-key]");
         await key.waitFor();
+        await page.locator("[data-sonner-toast]").waitFor();
+        await assertShownKeyLayout(page);
         assert.equal(await page.getByRole("checkbox", { name: "Journal Read" }).isChecked(), false);
         assert.equal(await page.getByRole("checkbox", { name: "Blog Read" }).isChecked(), true);
         assert.equal(await page.getByText("Off for a new key.").count(), 0);
@@ -228,6 +230,74 @@ async function showApiKeyOnce() {
     server.kill("SIGTERM");
     await waitForExit(server);
   }
+}
+
+const phoneWidths = [375, 390, 414, 430];
+
+function overlaps(a, b) {
+  if (!a || !b || a.width <= 0 || b.width <= 0) return false;
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+async function readShownKeyLayout(page) {
+  return page.evaluate(() => {
+    const rect = (selector) => {
+      const node = document.querySelector(selector);
+      if (!(node instanceof Element)) return null;
+      const box = node.getBoundingClientRect();
+      return { top: box.top, right: box.right, bottom: box.bottom, left: box.left, width: box.width, height: box.height };
+    };
+    const probe = document.createElement("div");
+    probe.style.position = "absolute";
+    probe.style.width = "var(--snicol-space-4)";
+    document.body.append(probe);
+    const space4 = probe.getBoundingClientRect().width;
+    probe.remove();
+    return {
+      space4,
+      title: rect("header.snicol-page-header h1"),
+      bar: rect(".site-shell-bar"),
+      revoke: rect("button.snicol-cms-api-key-revoke"),
+      callout: rect(".snicol-cms-api-key-shown"),
+      toast: rect("[data-sonner-toast]"),
+    };
+  });
+}
+
+async function assertShownKeyLayout(page) {
+  const wide = await readShownKeyLayout(page);
+  assert.ok(wide.revoke && wide.callout, "revoke and callout are missing at 1280");
+  const wideGap = wide.callout.top - wide.revoke.bottom;
+  assert.ok(Math.abs(wideGap - wide.space4) <= 1, `1280 revoke-to-callout gap ${wideGap} vs space-4 ${wide.space4}`);
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const rested = await readShownKeyLayout(page);
+  assert.ok(rested.title && rested.bar, "title or bar is missing at 375");
+  assert.ok(
+    rested.title.top >= rested.bar.bottom - 0.5,
+    `375 title top ${rested.title.top} is above the bar bottom ${rested.bar.bottom}`,
+  );
+  await page.locator("header.snicol-page-header h1").evaluate((node) => node.scrollIntoView({ block: "start" }));
+  const brought = await readShownKeyLayout(page);
+  assert.ok(
+    brought.title.top >= brought.bar.bottom - 0.5,
+    `375 scrolled title top ${brought.title.top} is above the bar bottom ${brought.bar.bottom}`,
+  );
+
+  for (const width of phoneWidths) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator(".snicol-cms-api-key-shown").evaluate((node) => node.scrollIntoView({ block: "end" }));
+    const measured = await readShownKeyLayout(page);
+    assert.ok(measured.toast && measured.toast.height > 0, `${width} success toast is missing`);
+    assert.equal(overlaps(measured.toast, measured.revoke), false, `${width} toast covers Revoke`);
+    assert.equal(overlaps(measured.toast, measured.callout), false, `${width} toast covers the key callout`);
+    const gap = measured.callout.top - measured.revoke.bottom;
+    assert.ok(Math.abs(gap - measured.space4) <= 1, `${width} revoke-to-callout gap ${gap} vs space-4 ${measured.space4}`);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 async function measurePermissions(page) {

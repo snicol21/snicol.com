@@ -227,6 +227,7 @@ test("payload internals are only these attribute selectors", () => {
     "doc-controls",
     "doc-controls__content",
     "doc-controls__controls",
+    "doc-controls__controls-wrapper",
     "doc-controls__divider",
     "doc-controls__label",
     "doc-controls__meta",
@@ -446,6 +447,13 @@ test("the permissions intro keeps the measure and a dark unchecked box uses the 
   assert.doesNotMatch(
     css,
     /html\[data-theme="light"\][^{]*snicol-cms-api-key-permission-label input/,
+  );
+});
+
+test("a phone save bar drops the scroll fade and pads with the space tokens", () => {
+  assert.match(
+    css,
+    /@media \(max-width: 40rem\) \{\s*\.snicol-cms-shell \[class~="doc-controls__controls"\]::after \{\s*content:\s*none;\s*\}\s*\.snicol-cms-shell \[class~="doc-controls__content"\] \{\s*padding-bottom:\s*var\(--snicol-space-2\);\s*\}\s*\.snicol-cms-shell \[class~="doc-controls__controls-wrapper"\] \{\s*box-sizing:\s*border-box;\s*height:\s*auto;\s*align-items:\s*center;\s*padding-top:\s*var\(--snicol-space-2\);\s*padding-bottom:\s*var\(--snicol-space-2\);\s*\}/,
   );
 });
 

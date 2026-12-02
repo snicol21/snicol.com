@@ -41,7 +41,7 @@ test("an index header keeps the pink label under the trail", () => {
   const titleAt = markup.indexOf("<h1");
   assert.ok(trailAt < labelAt && labelAt < titleAt);
   assert.match(markup, /<p class="section-label">Writing<\/p>/);
-  assert.match(markup, /snicol-page-header__label-row"><p class="section-label">Writing<\/p><div class="snicol-page-header__leading">/);
+  assert.match(markup, /snicol-page-header__label-row"><p class="section-label">Writing<\/p><span class="snicol-page-header__leading">/);
   assert.doesNotMatch(markup, /snicol-page-header__title-main"><div class="snicol-page-header__leading">/);
 });
 
@@ -62,7 +62,7 @@ test("a depth-2 header puts Home on the trail and keeps one h1", () => {
   assert.match(markup, /snicol-page-header__ellipsis/);
   assert.equal(markup.match(/aria-current="page"/g)?.length, 1);
   assert.equal(markup.match(/<h1/g)?.length, 1);
-  assert.match(markup, /<h1>This site<\/h1><div class="snicol-page-header__leading">/);
+  assert.match(markup, /<h1>This site<span class="snicol-page-header__leading">/);
   assert.doesNotMatch(markup, /section-label|snicol-page-header__chevron|data-parent/);
 });
 

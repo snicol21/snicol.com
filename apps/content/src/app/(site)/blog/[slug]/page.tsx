@@ -79,10 +79,10 @@ export default async function BlogPostPage({ params }: Args) {
               <div className="post-hero-title">
                 <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
                   {post.title}
+                  <span className="snicol-page-header__leading">
+                    <PageHeaderMark path="/blog" />
+                  </span>
                 </h1>
-                <div className="snicol-page-header__leading">
-                  <PageHeaderMark path="/blog" />
-                </div>
               </div>
               {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
             </div>

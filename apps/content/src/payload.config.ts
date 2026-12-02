@@ -45,6 +45,15 @@ const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 const origins = allowedOrigins(process.env);
 
 export default buildConfig({
+  i18n: {
+    translations: {
+      en: {
+        general: {
+          dashboard: "CMS",
+        },
+      },
+    },
+  },
   admin: {
     components: {
       afterLogin: ["/admin/login-fallback#CmsLoginFallback"],

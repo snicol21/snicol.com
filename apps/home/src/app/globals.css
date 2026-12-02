@@ -550,7 +550,7 @@ body {
 .resume-skills,
 .resume-education p,
 .resume-publication p,
-.resume li,
+.resume :not(.snicol-page-header__crumbs) > li,
 .resume-role {
   font-size: var(--snicol-text-base);
   line-height: var(--snicol-line-height-relaxed);
@@ -630,7 +630,7 @@ body {
   display: none;
 }
 
-.resume li + li {
+.resume :not(.snicol-page-header__crumbs) > li + li {
   margin-top: var(--snicol-space-2);
 }
 
@@ -810,14 +810,14 @@ body {
   .resume-skills,
   .resume-education p,
   .resume-publication p,
-  .resume li,
+  .resume :not(.snicol-page-header__crumbs) > li,
   .resume-role,
   .resume-contacts {
     font-size: 10.5pt;
     line-height: 1.35;
   }
 
-  .resume li + li {
+  .resume :not(.snicol-page-header__crumbs) > li + li {
     margin-top: 0.12rem;
   }
 
@@ -828,7 +828,7 @@ body {
 
   .resume-role-block,
   .resume-publication,
-  .resume li {
+  .resume :not(.snicol-page-header__crumbs) > li {
     break-inside: avoid;
   }
 }

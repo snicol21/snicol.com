@@ -60,7 +60,7 @@ function Breadcrumb({ crumbs }: { readonly crumbs: BreadcrumbTrail }) {
 export function SitePageHeader(props: SitePageHeaderProps) {
   const scene = props.scene ?? "here";
   const className = ["snicol-page-header", props.className].filter(Boolean).join(" ");
-  const leading = props.leading ? <div className="snicol-page-header__leading">{props.leading}</div> : null;
+  const leading = props.leading ? <span className="snicol-page-header__leading">{props.leading}</span> : null;
   return (
     <header
       className={className}
@@ -82,8 +82,10 @@ export function SitePageHeader(props: SitePageHeaderProps) {
       {props.title ? (
         <div className="snicol-page-header__title-row">
           <div className="snicol-page-header__title-main">
-            <h1 id={props.titleId}>{props.title}</h1>
-            {props.label ? null : leading}
+            <h1 id={props.titleId}>
+              {props.title}
+              {props.label ? null : leading}
+            </h1>
           </div>
           {props.actions ? <div className="snicol-page-header__actions">{props.actions}</div> : null}
         </div>

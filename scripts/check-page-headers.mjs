@@ -210,6 +210,22 @@ async function measure(page, path, width) {
     const current = header?.querySelector("[aria-current='page']");
     const ellipsis = header?.querySelector(".snicol-page-header__ellipsis");
     const crumbItems = [...(header?.querySelectorAll(".snicol-page-header__crumbs > li") ?? [])];
+    const crumbLink = header?.querySelector(".snicol-page-header__crumbs a");
+    const crumbList = header?.querySelector(".snicol-page-header__crumbs");
+    const lineCount = (element) => {
+      const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0);
+      if (!text) return element.getClientRects().length;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getClientRects().length;
+    };
+    const heading = title instanceof HTMLElement ? title : null;
+    let linesWithoutMark = null;
+    if (heading && leading instanceof HTMLElement && heading.contains(leading)) {
+      leading.style.display = "none";
+      linesWithoutMark = lineCount(heading);
+      leading.style.display = "";
+    }
     return {
       firstLine: header?.getAttribute("data-first-line") ?? null,
       headings: document.querySelectorAll("h1").length,
@@ -221,8 +237,15 @@ async function measure(page, path, width) {
       trail: trailRect ? { y: trailRect.y, bottom: trailRect.bottom } : null,
       leadingInLabel: Boolean(labelRow && leading && labelRow.contains(leading)),
       leadingInTitle: Boolean(titleRow && leading && titleRow.contains(leading)),
+      leadingInHeading: Boolean(heading && leading && heading.contains(leading)),
       leadingInTrail: Boolean(trailEl && leading && trailEl.contains(leading)),
       leadingY: leading instanceof HTMLElement ? leading.getBoundingClientRect().y : null,
+      titleWidth: title instanceof HTMLElement ? title.getBoundingClientRect().width : null,
+      titleRowWidth: titleRow instanceof HTMLElement ? titleRow.getBoundingClientRect().width : null,
+      titleLines: title instanceof HTMLElement ? lineCount(title) : 0,
+      titleLinesWithoutMark: linesWithoutMark,
+      crumbFont: crumbLink instanceof HTMLElement ? getComputedStyle(crumbLink).fontSize : null,
+      crumbListHeight: crumbList instanceof HTMLElement ? crumbList.getBoundingClientRect().height : null,
       back: backRect
         ? {
             width: backRect.width,
@@ -306,7 +329,7 @@ async function measure(page, path, width) {
     if (box.pink) {
       assert.ok(box.trail.bottom <= box.pink.y + 1, `${path} trail is below the pink label at ${width}`);
       assert.ok(box.pink.bottom <= box.title.y + 1, `${path} pink label is below the title at ${width}`);
-      near(box.pink.y - box.trail.bottom, 0, 1, `${path} trail-to-label gap ${width}`);
+      near(box.pink.y - box.trail.bottom, 24, 1, `${path} trail-to-label gap ${width}`);
       near(box.title.y - box.pink.bottom, 32, 1.5, `${path} label-to-title gap ${width}`);
       near(box.pink.x, box.title.x, 1, `${path} pink label x ${width}`);
       if (box.leadingY !== null) {
@@ -317,9 +340,28 @@ async function measure(page, path, width) {
         `${path} ${width} trail-to-label=${(box.pink.y - box.trail.bottom).toFixed(1)} label-to-title=${(box.title.y - box.pink.bottom).toFixed(1)}`,
       );
     } else if (box.leadingY !== null) {
-      assert.equal(box.leadingInTitle, true, `${path} mark left the title row at ${width}`);
-      near(box.leadingY, box.title.y, 1, `${path} mark y ${width}`);
+      assert.equal(box.leadingInHeading, true, `${path} mark is not inline in the title at ${width}`);
+      if (box.titleLines > 1 && box.titleWidth !== null && box.titleRowWidth !== null) {
+        near(box.titleWidth, Math.min(box.titleRowWidth, 800), 8, `${path} title is narrowed by the mark at ${width}`);
+      }
+      if (box.titleLinesWithoutMark !== null) {
+        assert.equal(
+          box.titleLines,
+          box.titleLinesWithoutMark,
+          `${path} title lines ${box.titleLines} vs ${box.titleLinesWithoutMark} without the mark at ${width}`,
+        );
+      }
+      console.log(`${path} ${width} title lines=${box.titleLines} without mark=${box.titleLinesWithoutMark} width=${box.titleWidth?.toFixed(1)} row=${box.titleRowWidth?.toFixed(1)}`);
     }
+  }
+  if (!home && box.crumbFont) {
+    near(Number.parseFloat(box.crumbFont), 14, 0.2, `${path} crumb size ${width}`);
+    near(box.crumbListHeight, 21, 0.6, `${path} crumb list height ${width}`);
+  }
+  if (path === "/cms") {
+    const tab = await page.title();
+    assert.match(tab, /^CMS\b/, `${path} tab title ${tab}`);
+    assert.doesNotMatch(tab, /Dashboard/, `${path} tab title ${tab}`);
   }
   near(Number.parseFloat(box.title.fontSize), wide ? 56 : 40, 0.2, `${path} title size ${width}`);
   assert.equal(box.title.fontWeight, "500", `${path} title weight ${width}`);
@@ -328,6 +370,7 @@ async function measure(page, path, width) {
   if (!home && box.crumbBoxes.length > 0) {
     near(box.crumbBoxes[0].x, box.title.x, 1, `${path} first crumb x ${width}`);
     const gaps = box.crumbBoxes.slice(1).map((item, index) => item.x - box.crumbBoxes[index].right);
+    for (const gap of gaps) near(gap, 18, 2.5, `${path} crumb gap ${width} ${gaps.map((value) => value.toFixed(1)).join(",")}`);
     if (gaps.length > 1) {
       for (const gap of gaps) {
         near(gap, gaps[0], 1, `${path} crumb gaps ${width} ${gaps.map((value) => value.toFixed(1)).join(",")}`);
@@ -335,7 +378,7 @@ async function measure(page, path, width) {
     }
     if (box.hitHeight !== null) near(box.hitHeight, 44, 1, `${path} crumb hit ${width}`);
     console.log(
-      `${path} ${width} crumb x=${box.crumbBoxes[0].x.toFixed(1)} title x=${box.title.x.toFixed(1)} gaps=${gaps.map((value) => value.toFixed(1)).join(",") || "none"} hit=${box.hitHeight ?? "none"}`,
+      `${path} ${width} crumb x=${box.crumbBoxes[0].x.toFixed(1)} title x=${box.title.x.toFixed(1)} gaps=${gaps.map((value) => value.toFixed(1)).join(",") || "none"} size=${box.crumbFont ?? "none"} list=${box.crumbListHeight?.toFixed(1) ?? "none"} hit=${box.hitHeight ?? "none"}`,
     );
   }
   remember(path, width, "light", box);
@@ -509,34 +552,52 @@ const measured = [];
 
 function assertSharedTitleDelta() {
   const home = new Map();
-  const groups = new Map();
+  const labeled = new Map();
+  const plain = new Map();
   for (const row of measured) {
     if (row.theme !== "light" || row.titleY === null || row.post) continue;
     if (row.path === "/") home.set(row.width, row.titleY);
     else {
-      const list = groups.get(row.width) ?? [];
+      const bucket = row.pink ? labeled : plain;
+      const list = bucket.get(row.width) ?? [];
       list.push(row);
-      groups.set(row.width, list);
+      bucket.set(row.width, list);
     }
   }
-  for (const [width, rows] of groups) {
+  for (const [width, rows] of labeled) {
     const ys = rows.map((row) => row.titleY);
     const low = Math.min(...ys);
     const high = Math.max(...ys);
     assert.ok(
       high - low <= 1,
-      `${width} title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
+      `${width} label title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
     );
-    near(low - home.get(width), 21, 1.5, `${width} title delta from home`);
-    console.log(`${width} title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
+    near(low - home.get(width), 45, 1.5, `${width} label title delta from home`);
+    console.log(`${width} label title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
+  }
+  for (const [width, rows] of plain) {
+    const ys = rows.map((row) => row.titleY);
+    const low = Math.min(...ys);
+    const high = Math.max(...ys);
+    assert.ok(
+      high - low <= 1,
+      `${width} plain title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
+    );
+    near(low - home.get(width), 21, 1.5, `${width} plain title delta from home`);
+    console.log(`${width} plain title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
   }
 }
 
-async function measurePost(page, width) {
+async function measurePost(page, width, indexPath = "/blog") {
   await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
-  await page.goto(new URL("/blog", origin).href, { waitUntil: "networkidle" });
-  const href = await page.locator("a.post-row").first().getAttribute("href");
-  assert.ok(href, "blog has no post to measure");
+  await page.goto(new URL(indexPath, origin).href, { waitUntil: "networkidle" });
+  const row = page.locator("a.post-row").first();
+  if ((await row.count()) === 0) {
+    assert.notEqual(indexPath, "/blog", "blog has no post to measure");
+    console.log(`${indexPath} ${width} has no entry`);
+    return;
+  }
+  const href = await row.getAttribute("href");
   const response = await page.goto(new URL(href, origin).href, { waitUntil: "networkidle" });
   assert.equal(response?.status(), 200, `${href} returned ${response?.status()} at ${width}`);
   await page.evaluate(() => document.fonts.ready);
@@ -549,19 +610,44 @@ async function measurePost(page, width) {
     const titleRow = document.querySelector(".post-hero-title");
     const trailRect = trail instanceof HTMLElement ? trail.getBoundingClientRect() : null;
     const titleRect = title instanceof HTMLElement ? title.getBoundingClientRect() : null;
+    const copy = document.querySelector(".post-hero-copy");
+    const copyWidth = copy instanceof HTMLElement ? copy.getBoundingClientRect().width : null;
     const leadingRect = leading instanceof HTMLElement ? leading.getBoundingClientRect() : null;
+    const wordLines = (element) => {
+      const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0);
+      if (!text) return element.getClientRects().length;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getClientRects().length;
+    };
+    let linesWithoutMark = null;
+    if (title instanceof HTMLElement && leading instanceof HTMLElement && title.contains(leading)) {
+      leading.style.display = "none";
+      linesWithoutMark = wordLines(title);
+      leading.style.display = "";
+    }
     let delta = null;
     if (title instanceof HTMLElement && trail instanceof HTMLElement) {
       const currentY = titleRect?.y ?? title.getBoundingClientRect().y;
-      const copy = document.querySelector(".post-hero-copy");
       trail.style.marginBottom = "0px";
       if (copy instanceof HTMLElement) copy.style.transform = "none";
       delta = currentY - title.getBoundingClientRect().y;
     }
     return {
       trail: trailRect ? { y: trailRect.y, bottom: trailRect.bottom } : null,
-      title: titleRect ? { y: titleRect.y, x: titleRect.x, text: (title.textContent ?? "").trim() } : null,
+      title: titleRect
+        ? {
+            y: titleRect.y,
+            x: titleRect.x,
+            width: titleRect.width,
+            lines: title instanceof HTMLElement ? wordLines(title) : 0,
+            linesWithoutMark,
+            text: title instanceof HTMLElement ? (title.innerText ?? "").replace(/\s+/g, " ").trim() : "",
+          }
+        : null,
+      copyWidth,
       delta,
+      leadingInHeading: Boolean(title && leading && title.contains(leading)),
       leadingInTitle: Boolean(titleRow && leading && titleRow.contains(leading)),
       leadingInTrail: Boolean(trail && leading && trail.contains(leading)),
       leadingY: leadingRect?.y ?? null,
@@ -572,16 +658,25 @@ async function measurePost(page, width) {
   });
   assert.equal(box.pink, false, `${href} keeps a pink label at ${width}`);
   assert.ok(box.trail && box.title, `${href} is missing a trail or title at ${width}`);
-  const index = measured.find((row) => row.path === "/blog" && row.width === width && row.theme === "light");
+  const index = measured.find((row) => row.path === indexPath && row.width === width && row.theme === "light");
   assert.ok(index, `${width} is missing the blog index measurement`);
   near(box.trail.y, index.labelY, 1.25, `${href} trail y ${width}`);
-  near(box.delta, index.titleY - 289, 1.5, `${href} title delta ${width}`);
+  near(box.delta, 21, 1.5, `${href} title delta ${width}`);
   assert.equal(box.leadingInTrail, false, `${href} mark stayed on the trail at ${width}`);
-  assert.equal(box.leadingInTitle, true, `${href} mark left the title row at ${width}`);
-  if (box.leadingY !== null) near(box.leadingY, box.title.y, 1, `${href} mark y ${width}`);
+  assert.equal(box.leadingInHeading, true, `${href} mark is not inline in the title at ${width}`);
+  if (box.title.linesWithoutMark !== null) {
+    assert.equal(
+      box.title.lines,
+      box.title.linesWithoutMark,
+      `${href} title lines ${box.title.lines} vs ${box.title.linesWithoutMark} without the mark at ${width}`,
+    );
+  }
+  if (box.title.lines > 1 && box.title.width !== null && box.copyWidth !== null) {
+    near(box.title.width, box.copyWidth, 8, `${href} title width ${width}`);
+  }
   assert.ok(box.scrollWidth <= box.clientWidth + 1, `${href} scrolls sideways at ${width}`);
   console.log(
-    `${href} ${width} title y=${box.title.y.toFixed(1)} delta=${box.delta?.toFixed(2) ?? "none"} trail y=${box.trail.y.toFixed(1)} "${box.title.text}"`,
+    `${href} ${width} title y=${box.title.y.toFixed(1)} delta=${box.delta?.toFixed(2) ?? "none"} lines=${box.title.lines} without mark=${box.title.linesWithoutMark} width=${box.title.width.toFixed(1)} copy=${box.copyWidth?.toFixed(1)} trail y=${box.trail.y.toFixed(1)} "${box.title.text}"`,
   );
   measured.push({
     path: new URL(href, origin).pathname,
@@ -603,6 +698,7 @@ function remember(path, width, theme, box) {
     barHeight: box.barHeight,
     back: box.back,
     titleY: box.title?.y ?? null,
+    pink: Boolean(box.pink),
     titleDelta: box.title ? box.title.y - 289 : null,
     labelY: box.label?.y ?? null,
     ellipsis: box.ellipsis,
@@ -681,11 +777,15 @@ async function assertContrast(page, path, width, theme) {
     const back = document.querySelector(".site-shell-back");
     const word = document.querySelector("a.site-shell-wordmark");
     const bar = document.querySelector(".site-shell-bar");
+    const crumb = document.querySelector(".snicol-page-header__crumbs a");
+    const crumbList = document.querySelector(".snicol-page-header__crumbs");
     const backRect = back instanceof HTMLElement ? back.getBoundingClientRect() : null;
     const wordRect = word instanceof HTMLElement ? word.getBoundingClientRect() : null;
     return {
       barHeight: bar instanceof HTMLElement ? bar.getBoundingClientRect().height : null,
       titleY: title instanceof HTMLElement ? title.getBoundingClientRect().y : null,
+      crumbFont: crumb instanceof HTMLElement ? Number.parseFloat(getComputedStyle(crumb).fontSize) : null,
+      crumbListHeight: crumbList instanceof HTMLElement ? crumbList.getBoundingClientRect().height : null,
       back: backRect && wordRect
         ? { width: backRect.width, height: backRect.height, gap: wordRect.x - backRect.right }
         : null,
@@ -705,6 +805,8 @@ async function assertContrast(page, path, width, theme) {
     near(chrome.back.width, 44, 1, `${theme} ${path} back width`);
     near(chrome.back.height, 44, 1, `${theme} ${path} back height`);
     near(chrome.back.gap, 8, 1, `${theme} ${path} back gap`);
+    if (chrome.crumbFont !== null) near(chrome.crumbFont, 14, 0.2, `${theme} ${path} crumb size`);
+    if (chrome.crumbListHeight !== null) near(chrome.crumbListHeight, 21, 0.6, `${theme} ${path} crumb list`);
   }
   measured.push({
     path,
@@ -765,10 +867,12 @@ try {
   assertSharedTitleDelta();
   for (const width of widths) {
     await measurePost(page, width);
+    await measurePost(page, width, "/notes");
+    await measurePost(page, width, "/journal");
   }
   for (const theme of ["light", "dark"]) {
     for (const width of widths) {
-      for (const path of ["/", "/cli", "/portfolio/clabsi"]) {
+      for (const path of ["/", "/about", "/cli", "/portfolio/clabsi"]) {
         await assertContrast(page, path, width, theme);
       }
     }

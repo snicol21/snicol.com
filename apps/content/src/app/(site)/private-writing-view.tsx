@@ -94,10 +94,10 @@ export function PrivateWritingArticle({
               <div className="post-hero-title">
                 <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(entry.slug) }}>
                   {entry.title}
+                  <span className="snicol-page-header__leading">
+                    <PageHeaderMark path={copy.path} />
+                  </span>
                 </h1>
-                <div className="snicol-page-header__leading">
-                  <PageHeaderMark path={copy.path} />
-                </div>
               </div>
               {entry.excerpt.length > 0 ? <p className="post-hero-summary">{entry.excerpt}</p> : null}
             </div>

@@ -35,6 +35,10 @@ header.snicol-page-header {
   min-width: 0;
 }
 
+.snicol-page-header__trail + .snicol-page-header__label-row {
+  margin-top: var(--snicol-space-6);
+}
+
 .snicol-page-header .section-label {
   margin: 0;
   color: var(--brand-pop);
@@ -58,6 +62,19 @@ header.snicol-page-header {
   background: var(--muted);
   color: var(--foreground);
   box-shadow: 0 0 0 2px var(--border);
+}
+
+h1 .snicol-page-header__leading {
+  position: absolute;
+  display: inline-grid;
+  vertical-align: middle;
+  margin-bottom: 0;
+  margin-inline-start: var(--snicol-space-3);
+}
+
+header.snicol-page-header h1,
+.post-hero h1 {
+  position: relative;
 }
 
 .snicol-page-header__leading img {

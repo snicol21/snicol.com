@@ -291,7 +291,7 @@ async function checkDrawers() {
         };
       });
       assert.ok(Math.abs(editHeader.labelY - 236) <= 2, `label y ${editHeader.labelY}`);
-      assert.ok(Math.abs(editHeader.titleY - 310) <= 2, `title y ${editHeader.titleY}`);
+      assert.ok(Math.abs(editHeader.titleY - 334) <= 2, `title y ${editHeader.titleY}`);
       console.log(`posts edit label y=${editHeader.labelY.toFixed(1)} title y=${editHeader.titleY.toFixed(1)}`);
 
       const cover = page.locator(".field-type.upload").filter({ hasText: "Cover" });

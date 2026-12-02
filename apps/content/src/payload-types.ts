@@ -201,6 +201,10 @@ export interface Note {
   title: string;
   slug: string;
   excerpt?: string | null;
+  /**
+   * The entry date. Use YYYY-MM-DD. snicol --date sets this on create.
+   */
+  date?: string | null;
   content: {
     root: {
       type: string;
@@ -229,6 +233,10 @@ export interface Journal {
   title: string;
   slug: string;
   excerpt?: string | null;
+  /**
+   * The entry date. Use YYYY-MM-DD. snicol --date sets this on create.
+   */
+  date?: string | null;
   content: {
     root: {
       type: string;
@@ -263,9 +271,33 @@ export interface ApiKey {
   prefix?: string | null;
   tokenHash: string;
   /**
-   * Journal allows create only. Blog and note allow create, update, list, and get.
+   * Create follows this list. Choose at least one. Read and update are the permissions below.
    */
   scopes: ('blog' | 'note' | 'journal')[];
+  /**
+   * List and get blog posts.
+   */
+  blogRead?: boolean | null;
+  /**
+   * Update blog posts.
+   */
+  blogUpdate?: boolean | null;
+  /**
+   * List and get notes.
+   */
+  noteRead?: boolean | null;
+  /**
+   * Update notes.
+   */
+  noteUpdate?: boolean | null;
+  /**
+   * List and get journal entries. Off for a new key.
+   */
+  journalRead?: boolean | null;
+  /**
+   * Update journal entries. Off for a new key.
+   */
+  journalUpdate?: boolean | null;
   /**
    * You cannot undo a revoke.
    */
@@ -421,6 +453,7 @@ export interface NotesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   excerpt?: T;
+  date?: T;
   content?: T;
   cover?: T;
   updatedAt?: T;
@@ -434,6 +467,7 @@ export interface JournalSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   excerpt?: T;
+  date?: T;
   content?: T;
   cover?: T;
   updatedAt?: T;
@@ -448,6 +482,12 @@ export interface ApiKeysSelect<T extends boolean = true> {
   prefix?: T;
   tokenHash?: T;
   scopes?: T;
+  blogRead?: T;
+  blogUpdate?: T;
+  noteRead?: T;
+  noteUpdate?: T;
+  journalRead?: T;
+  journalUpdate?: T;
   revoked?: T;
   token?: T;
   updatedAt?: T;

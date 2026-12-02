@@ -99,6 +99,25 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+test("journal read stays off for a pre-migration key after the backfill", () => {
+  const script = fileURLToPath(new URL("./api-key-backfill-check.ts", import.meta.url));
+  const databaseUrl = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_key_backfill";
+  const result = spawnSync(process.execPath, ["--import", "tsx", script], {
+    encoding: "utf8",
+    env: {
+      DATABASE_URL: databaseUrl,
+      DATABASE_URL_UNPOOLED: databaseUrl,
+      NODE_ENV: "test",
+      PATH: process.env.PATH ?? "",
+      PAYLOAD_SECRET: "backfill-not-production",
+      SNICOL_AUTH_SECRET: secretHex,
+    },
+  });
+  assert.equal(result.stdout.includes("sk_live_"), false);
+  assert.equal(result.stderr.includes("sk_live_"), false);
+  assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
+});
+
 test("agent keys hash, scope, journal create, and revocation", async () => {
   ensureDatabase();
   const { getPayload } = await import("payload");
@@ -316,9 +335,100 @@ test("agent keys hash, scope, journal create, and revocation", async () => {
       assert.match(refused.stderr, /403/);
     }
     const journalRead = await fetch(`${baseUrl}/cms/api/journal`, { headers: { authorization: `Bearer ${token}` } });
-    assert.equal(journalRead.status, 403);
+    assert.equal(journalRead.status, 403, "journal read is off by default for a new key");
     assert.match(journalRead.headers.get("cache-control") ?? "", /private, no-store/);
     assert.match(journalRead.headers.get("x-robots-tag") ?? "", /noindex/);
+
+    const readOff = await payload.create({
+      collection: "api-keys",
+      overrideAccess: false,
+      user: admin,
+      data: {
+        name: "Read off",
+        prefix: "pending",
+        scopes: ["blog", "note", "journal"],
+        tokenHash: "3".repeat(64),
+        blogRead: false,
+        blogUpdate: false,
+        noteRead: true,
+        noteUpdate: true,
+        journalRead: true,
+        journalUpdate: false,
+      },
+    });
+    const readOffToken = tokenOf(readOff);
+    const blogHidden = await fetch(`${baseUrl}/cms/api/posts?draft=false`, { headers: { authorization: `Bearer ${readOffToken}` } });
+    assert.equal(blogHidden.status, 403, "403 without blog read");
+    const noteVisible = await fetch(`${baseUrl}/cms/api/notes`, { headers: { authorization: `Bearer ${readOffToken}` } });
+    assert.equal(noteVisible.status, 200, "note read succeeds when the key has it");
+    const journalVisible = await fetch(`${baseUrl}/cms/api/journal`, { headers: { authorization: `Bearer ${readOffToken}` } });
+    assert.equal(journalVisible.status, 200, "journal read succeeds when the key has it");
+    const notePatch = await fetch(`${baseUrl}/cms/api/notes/${note.id}?depth=0`, {
+      body: JSON.stringify({ excerpt: "Scoped update." }),
+      headers: { authorization: `Bearer ${readOffToken}`, "content-type": "application/json" },
+      method: "PATCH",
+    });
+    assert.equal(notePatch.status, 200, "note update succeeds when the key has it");
+    const blogPatch = await fetch(`${baseUrl}/cms/api/posts/${blog.id}?depth=0&draft=false`, {
+      body: JSON.stringify({ title: "No update" }),
+      headers: { authorization: `Bearer ${readOffToken}`, "content-type": "application/json" },
+      method: "PATCH",
+    });
+    assert.equal(blogPatch.status, 403, "403 without blog update");
+
+    await payload.update({
+      collection: "api-keys",
+      id: readOff.id,
+      overrideAccess: false,
+      user: admin,
+      data: { blogRead: true, blogUpdate: true, journalRead: false },
+    });
+    const blogVisible = await fetch(`${baseUrl}/cms/api/posts?draft=false`, { headers: { authorization: `Bearer ${readOffToken}` } });
+    assert.equal(blogVisible.status, 200, "blog read succeeds when the key has it");
+    const blogPatched = await fetch(`${baseUrl}/cms/api/posts/${blog.id}?depth=0&draft=false`, {
+      body: JSON.stringify({ title: "Scoped title" }),
+      headers: { authorization: `Bearer ${readOffToken}`, "content-type": "application/json" },
+      method: "PATCH",
+    });
+    assert.equal(blogPatched.status, 200, "blog update succeeds when the key has it");
+    const journalHiddenAgain = await fetch(`${baseUrl}/cms/api/journal`, { headers: { authorization: `Bearer ${readOffToken}` } });
+    assert.equal(journalHiddenAgain.status, 403, "403 after journal read is turned off");
+    await payload.update({
+      collection: "api-keys",
+      id: readOff.id,
+      overrideAccess: false,
+      user: admin,
+      data: { noteRead: false },
+    });
+    const noteHidden = await fetch(`${baseUrl}/cms/api/notes`, { headers: { authorization: `Bearer ${readOffToken}` } });
+    assert.equal(noteHidden.status, 403, "403 without note read");
+
+    const dated = await snicol(
+      ["blog", "create", "--title", "Dated", "--slug", `dated-${stamp}`, "--excerpt", "A date.", "--body", "Dated body.", "--date", "2026-03-15"],
+      token,
+    );
+    assert.equal(dated.status, 0, dated.stderr);
+    const datedId = view(dated.stdout).id;
+    const datedPost = await payload.findByID({ collection: "posts", id: datedId, depth: 0, overrideAccess: true });
+    assert.equal(typeof datedPost.publishedAt, "string");
+    assert.match(String(datedPost.publishedAt), /^2026-03-15/);
+    const datedNote = await snicol(["note", "create", "--title", "Dated note", "--slug", `dated-note-${stamp}`, "--body", "Note.", "--date", "2026-04-02"], token);
+    assert.equal(datedNote.status, 0, datedNote.stderr);
+    const storedNote = await payload.findByID({ collection: "notes", id: view(datedNote.stdout).id, depth: 0, overrideAccess: true });
+    assert.match(String(storedNote.date), /^2026-04-02/);
+    const datedJournal = await snicol(
+      ["journal", "create", "--title", "Dated journal", "--slug", `dated-journal-${stamp}`, "--body", "Entry.", "--date", "2026-05-09"],
+      token,
+    );
+    assert.equal(datedJournal.status, 0, datedJournal.stderr);
+    const storedJournal = await payload.findByID({ collection: "journal", id: view(datedJournal.stdout).id, depth: 0, overrideAccess: true });
+    assert.match(String(storedJournal.date), /^2026-05-09/);
+    const badDate = await snicol(
+      ["blog", "create", "--title", "Bad", "--slug", `bad-${stamp}`, "--excerpt", "No.", "--body", "No.", "--date", "2026-02-31"],
+      token,
+    );
+    assert.equal(badDate.status, 2, "bad --date exits 2");
+    assert.match(badDate.stderr, /--date must be YYYY-MM-DD/);
 
     await payload.update({
       collection: "api-keys",

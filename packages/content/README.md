@@ -30,7 +30,7 @@ If either variable is missing, `snicol` names the missing variable and exits. It
 
 `blog` is a post. `note` is a note. `journal` is a journal entry.
 
-An API key needs the matching scope. Blog and note scopes can create, update, list, and get. The journal scope can create. An API key cannot list, get, or update journal entries. The server returns 403.
+An API key needs the matching scope to create. Blog read and blog update, note read and note update, and journal read and journal update are separate. List and get need read. Update needs update. Without that permission, the server returns 403. A new key can read and update blog posts and notes. Journal read and journal update start off.
 
 `--slug` uses lowercase letters, numbers, and hyphens. `list` prints at most 100 results.
 
@@ -49,6 +49,8 @@ snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."
 ```
 
 `--excerpt` is required for `blog create`. It is optional for a note or a journal entry. `--body` is the text of the post, note, or entry.
+
+`--date <YYYY-MM-DD>` sets the date on create. For a blog post it sets `publishedAt`. For a note or a journal entry it sets `date`. `2026-02-31` is a usage error, exit 2. Update, list, and get do not take `--date`.
 
 `snicol --help` prints the overview. `snicol blog create --help` prints one command. The same `--help` form works for `blog`, `note`, and `journal`, and for `create`, `update`, `list`, and `get`.
 
@@ -97,7 +99,7 @@ Without `--json`, an error is one `snicol:` line on stderr.
 - `3` is an auth error. The token is missing or revoked, or the server returned 401 or 403.
 - `4` is an API error. The server returned another non-2xx status, redirected, or could not be reached.
 
-Journal list, get, and update return 403. A journal key can create an entry. It cannot read or update one. snicol exits 3.
+Journal list and get return 403 unless the key has journal read. Journal update returns 403 unless the key has journal update. A journal scope can still create an entry. snicol exits 3.
 
 ## For agents
 

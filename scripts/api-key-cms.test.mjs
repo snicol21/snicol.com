@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -95,6 +96,14 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         await page.goto(new URL("/cms/collections/api-keys/create", origin).href, { waitUntil: "networkidle" });
         await page.getByText("Save to create the key. The key is shown once, after you save.").waitFor();
         assert.equal(await page.getByText("Prefix", { exact: false }).count(), 0);
+        await page.getByRole("region", { name: "Permissions" }).waitFor();
+        await page.getByRole("checkbox", { name: "Blog Read" }).waitFor();
+        assert.equal(await page.getByRole("checkbox", { name: "Blog Read" }).isChecked(), true);
+        assert.equal(await page.getByRole("checkbox", { name: "Notes Update" }).isChecked(), true);
+        assert.equal(await page.getByRole("checkbox", { name: "Journal Read" }).isChecked(), false);
+        assert.equal(await page.getByRole("checkbox", { name: "Journal Update" }).isChecked(), false);
+        await page.getByText("List and get journal entries. Off for a new key.").waitFor();
+        await page.getByText("Update journal entries. Off for a new key.").waitFor();
         if (shots) {
           await page.screenshot({ fullPage: true, path: resolve(shots, `create-1280-${theme}.png`) });
           await page.setViewportSize({ width: 375, height: 800 });
@@ -114,6 +123,8 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         );
         const key = page.locator("[data-snicol-api-key]");
         await key.waitFor();
+        assert.equal(await page.getByRole("checkbox", { name: "Journal Read" }).isChecked(), false);
+        assert.equal(await page.getByRole("checkbox", { name: "Blog Read" }).isChecked(), true);
         const value = await key.innerText();
         assert.equal(value.startsWith("sk_live_"), true);
         assert.equal(value.length > "sk_live_".length, true);
@@ -146,15 +157,23 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         const revokeBox = await revoke.boundingBox();
         assert.ok(revokeBox && revokeBox.height >= 44);
         await dismissToast(page);
-        if (shots && theme === "light") {
-          await page.locator(".snicol-cms-api-key-revoke-field").scrollIntoViewIfNeeded();
+        if (shots) {
+          await page.locator(".snicol-cms-api-key-permissions").scrollIntoViewIfNeeded();
           await maskKey(page);
           await page.setViewportSize({ width: 1280, height: 900 });
-          await page.screenshot({ fullPage: true, path: resolve(shots, "edit-1280.png") });
+          await page.screenshot({ fullPage: true, path: resolve(shots, `edit-1280-${theme}.png`) });
+          const wide = await measurePermissions(page);
           await page.setViewportSize({ width: 375, height: 800 });
-          await page.locator(".snicol-cms-api-key-revoke-field").scrollIntoViewIfNeeded();
+          await page.locator(".snicol-cms-api-key-permissions").scrollIntoViewIfNeeded();
           await maskKey(page);
-          await page.screenshot({ fullPage: true, path: resolve(shots, "edit-375.png") });
+          await page.screenshot({ fullPage: true, path: resolve(shots, `edit-375-${theme}.png`) });
+          const narrow = await measurePermissions(page);
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          assert.ok(overflow <= 1, `${theme} edit page scrolls sideways by ${overflow}`);
+          await writeFile(
+            resolve(shots, `measured-${theme}.json`),
+            `${JSON.stringify({ theme, viewports: { 1280: wide, 375: narrow } }, null, 2)}\n`,
+          );
           await page.setViewportSize({ width: 1280, height: 900 });
         }
         if (shots) {
@@ -189,6 +208,30 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
     server.kill("SIGTERM");
   }
 });
+
+async function measurePermissions(page) {
+  return page.evaluate(() => {
+    const box = (selector) => {
+      const node = document.querySelector(selector);
+      if (!(node instanceof HTMLElement)) return null;
+      const style = getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      return {
+        borderTopWidth: style.borderTopWidth,
+        gap: style.gap,
+        marginBottom: style.marginBottom,
+        marginTop: style.marginTop,
+        paddingTop: style.paddingTop,
+        width: Math.round(rect.width),
+      };
+    };
+    return {
+      collectionDivider: box(".snicol-cms-api-key-permission-collection:not(.snicol-cms-api-key-permission-collection--first)"),
+      permission: box(".snicol-cms-api-key-permission"),
+      section: box(".snicol-cms-api-key-permissions"),
+    };
+  });
+}
 
 async function dismissToast(page) {
   const close = page.locator("[class*='toast'] button");

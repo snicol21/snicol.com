@@ -1,5 +1,5 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
-import { canDeletePosts, canEditPosts, canReadVersions, postsReadAccess } from "../access";
+import { canDeletePosts, canEditPosts, canReadVersions, canUpdatePosts, postsReadAccess } from "../access";
 import {
   rememberPublishedBeforeChange,
   revalidateHomeAfterChange,
@@ -36,7 +36,7 @@ export const Posts: CollectionConfig = {
     delete: ({ req }) => canDeletePosts(req.user),
     read: ({ req }) => postsReadAccess(req.user),
     readVersions: ({ req }) => canReadVersions(req.user),
-    update: ({ req }) => canEditPosts(req.user),
+    update: ({ req }) => canUpdatePosts(req.user),
   },
   versions: {
     drafts: true,

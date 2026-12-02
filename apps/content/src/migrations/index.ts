@@ -3,6 +3,7 @@ import * as migration_20261124_105718_add_post_author from './20261124_105718_ad
 import * as migration_20261124_175325_add_media_storage_columns from './20261124_175325_add_media_storage_columns';
 import * as migration_20261201_061524_notes_and_journal from './20261201_061524_notes_and_journal';
 import * as migration_20261201_075232_api_keys from './20261201_075232_api_keys';
+import * as migration_20261202_032036_api_key_permissions from './20261202_032036_api_key_permissions';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261201_075232_api_keys.up,
     down: migration_20261201_075232_api_keys.down,
-    name: '20261201_075232_api_keys'
+    name: '20261201_075232_api_keys',
+  },
+  {
+    up: migration_20261202_032036_api_key_permissions.up,
+    down: migration_20261202_032036_api_key_permissions.down,
+    name: '20261202_032036_api_key_permissions'
   },
 ];

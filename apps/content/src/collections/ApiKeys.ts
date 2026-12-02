@@ -1,7 +1,45 @@
-import type { CollectionBeforeValidateHook, CollectionConfig } from "payload";
+import type { CheckboxField, CollectionBeforeValidateHook, CollectionConfig, UIField } from "payload";
 import { adminOnly } from "../access";
 import { requestContextReadsHash } from "../agent-auth";
 import { apiKeyScopes, isApiKeyScope, mintApiKey } from "../api-key";
+import { apiKeyPermissionCatalog, type ApiKeyPermissionGroup } from "../api-key-permissions";
+
+const permissionField = "/admin/api-key-permissions#ApiKeyPermissionField";
+
+function permissionCheckbox(field: ApiKeyPermissionGroup["fields"][number]): CheckboxField {
+  return {
+    name: field.name,
+    type: "checkbox",
+    label: field.label,
+    defaultValue: field.defaultValue,
+    admin: {
+      description: field.description,
+      components: { Field: permissionField },
+    },
+  };
+}
+
+function permissionHeading(group: ApiKeyPermissionGroup): UIField {
+  return {
+    name: group.uiName,
+    type: "ui",
+    label: group.heading,
+    admin: {
+      components: { Field: "/admin/api-key-permissions#ApiKeyPermissionCollection" },
+    },
+  };
+}
+
+const permissionFields: CollectionConfig["fields"] = [
+  {
+    name: "keyPermissions",
+    type: "ui",
+    admin: {
+      components: { Field: "/admin/api-key-permissions#ApiKeyPermissionsIntro" },
+    },
+  },
+  ...apiKeyPermissionCatalog.flatMap((group) => [permissionHeading(group), ...group.fields.map(permissionCheckbox)]),
+];
 
 const plaintextKey = "apiKeyPlaintext";
 
@@ -16,8 +54,16 @@ const prepareKey: CollectionBeforeValidateHook = ({ data, operation, originalDoc
   if (operation === "create") {
     const minted = mintApiKey();
     req.context[plaintextKey] = minted.token;
+    const permissions: Record<string, boolean> = {};
+    for (const group of apiKeyPermissionCatalog) {
+      for (const field of group.fields) {
+        const current = next[field.name];
+        permissions[field.name] = typeof current === "boolean" ? current : field.defaultValue;
+      }
+    }
     return {
       ...next,
+      ...permissions,
       prefix: minted.prefix,
       revoked: false,
       tokenHash: minted.tokenHash,
@@ -98,11 +144,12 @@ export const ApiKeys: CollectionConfig = {
       required: true,
       options: apiKeyScopes.map((scope) => ({ label: scope, value: scope })),
       admin: {
-        description: "Journal allows create only. Blog and note allow create, update, list, and get.",
+        description: "Create follows this list. Choose at least one. Read and update are the permissions below.",
       },
       validate: (value: unknown) =>
         Array.isArray(value) && value.length > 0 && value.every(isApiKeyScope) ? true : "Choose a scope.",
     },
+    ...permissionFields,
     {
       name: "revoked",
       type: "checkbox",

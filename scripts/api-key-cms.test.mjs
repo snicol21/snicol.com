@@ -259,7 +259,9 @@ async function readShownKeyLayout(page) {
       title: rect("header.snicol-page-header h1"),
       bar: rect(".site-shell-bar"),
       revoke: rect("button.snicol-cms-api-key-revoke"),
+      revokeField: rect(".snicol-cms-api-key-revoke-field"),
       callout: rect(".snicol-cms-api-key-shown"),
+      visibleCallout: rect(".snicol-cms-api-key-warning"),
       toast: rect("[data-sonner-toast]"),
     };
   });
@@ -364,8 +366,8 @@ async function assertPermissionReadability(page, width) {
 
 async function assertShownKeyLayout(page) {
   const wide = await readShownKeyLayout(page);
-  assert.ok(wide.revoke && wide.callout, "revoke and callout are missing at 1280");
-  const wideGap = wide.callout.top - wide.revoke.bottom;
+  assert.ok(wide.revokeField && wide.visibleCallout, "revoke field or callout is missing at 1280");
+  const wideGap = wide.visibleCallout.top - wide.revokeField.bottom;
   assert.ok(Math.abs(wideGap - wide.space4) <= 1, `1280 revoke-to-callout gap ${wideGap} vs space-4 ${wide.space4}`);
 
   await assertPermissionReadability(page, 1280);
@@ -391,9 +393,11 @@ async function assertShownKeyLayout(page) {
     await page.locator(".snicol-cms-api-key-shown").evaluate((node) => node.scrollIntoView({ block: "end" }));
     const measured = await readShownKeyLayout(page);
     assert.ok(measured.toast && measured.toast.height > 0, `${width} success toast is missing`);
+    assert.ok(measured.revokeField && measured.visibleCallout, `${width} revoke field or callout is missing`);
     assert.equal(overlaps(measured.toast, measured.revoke), false, `${width} toast covers Revoke`);
     assert.equal(overlaps(measured.toast, measured.callout), false, `${width} toast covers the key callout`);
-    const gap = measured.callout.top - measured.revoke.bottom;
+    assert.equal(overlaps(measured.toast, measured.visibleCallout), false, `${width} toast covers the visible callout`);
+    const gap = measured.visibleCallout.top - measured.revokeField.bottom;
     assert.ok(Math.abs(gap - measured.space4) <= 1, `${width} revoke-to-callout gap ${gap} vs space-4 ${measured.space4}`);
   }
 

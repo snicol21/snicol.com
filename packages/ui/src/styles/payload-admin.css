@@ -1411,6 +1411,12 @@ html:root {
     padding-top: var(--snicol-space-8);
   }
 
+  /* The shown callout follows Revoke. Drop the divider so the visible box sits one space-4 under the field. */
+  .snicol-cms-shell [class~="render-fields"] > .snicol-cms-api-key-revoke-field + .snicol-cms-api-key-shown {
+    border-top: 0;
+    padding-top: 0;
+  }
+
   .snicol-cms-shell .snicol-cms-api-key-pending {
     margin: 0;
   }

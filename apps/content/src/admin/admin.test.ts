@@ -73,7 +73,7 @@ test("the CMS shell uses the shared menu and the editor hides the footer", async
 test("api key permissions use the form spacing", async () => {
   const css = await readFile(new URL("../../../../packages/ui/src/styles/payload-admin.css", import.meta.url), "utf8");
   assert.match(css, /\.snicol-cms-api-key-permissions \{[^}]*gap: var\(--snicol-space-2\)/);
-  assert.match(css, /\.snicol-cms-api-key-permission \{[^}]*gap: var\(--snicol-space-2\)/);
+  assert.match(css, /\.snicol-cms-api-key-permission-label \{[^}]*gap: var\(--snicol-space-2\)/);
   assert.match(css, /\.snicol-cms-api-key-permission \{[^}]*margin-bottom: var\(--snicol-space-6\)/);
   assert.match(
     css,

@@ -202,7 +202,7 @@ export interface Note {
   slug: string;
   excerpt?: string | null;
   /**
-   * The entry date. Use YYYY-MM-DD. snicol --date sets this on create.
+   * The entry date. snicol --date stores YYYY-MM-DD at noon UTC.
    */
   date?: string | null;
   content: {
@@ -234,7 +234,7 @@ export interface Journal {
   slug: string;
   excerpt?: string | null;
   /**
-   * The entry date. Use YYYY-MM-DD. snicol --date sets this on create.
+   * The entry date. snicol --date stores YYYY-MM-DD at noon UTC.
    */
   date?: string | null;
   content: {
@@ -271,31 +271,31 @@ export interface ApiKey {
   prefix?: string | null;
   tokenHash: string;
   /**
-   * Create follows this list. Choose at least one. Read and update are the permissions below.
+   * Create follows this list. Choose at least one. Read and update need this scope and the toggle below.
    */
   scopes: ('blog' | 'note' | 'journal')[];
   /**
-   * List and get blog posts.
+   * List and get blog posts. Needs the blog scope.
    */
   blogRead?: boolean | null;
   /**
-   * Update blog posts.
+   * Update blog posts. Needs the blog scope.
    */
   blogUpdate?: boolean | null;
   /**
-   * List and get notes.
+   * List and get notes. Needs the note scope.
    */
   noteRead?: boolean | null;
   /**
-   * Update notes.
+   * Update notes. Needs the note scope.
    */
   noteUpdate?: boolean | null;
   /**
-   * List and get journal entries. Off for a new key.
+   * List and get journal entries. Needs the journal scope.
    */
   journalRead?: boolean | null;
   /**
-   * Update journal entries. Off for a new key.
+   * Update journal entries. Needs the journal scope.
    */
   journalUpdate?: boolean | null;
   /**

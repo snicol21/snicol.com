@@ -144,7 +144,7 @@ export const ApiKeys: CollectionConfig = {
       required: true,
       options: apiKeyScopes.map((scope) => ({ label: scope, value: scope })),
       admin: {
-        description: "Create follows this list. Choose at least one. Read and update are the permissions below.",
+        description: "Create follows this list. Choose at least one. Read and update need this scope and the toggle below.",
       },
       validate: (value: unknown) =>
         Array.isArray(value) && value.length > 0 && value.every(isApiKeyScope) ? true : "Choose a scope.",

@@ -20,7 +20,9 @@ export const newApiKeyPermissions = {
 } as const satisfies ApiKeyPermissions;
 
 export const apiKeyPermissionsIntro =
-  "Read is list and get. Update is update. Create still follows the scopes above. A new key can read and update blog posts and notes. Journal read and journal update start off.";
+  "Read is list and get. Update changes an existing entry. Both need the scope above and the toggle. Create still follows the scopes above. A new key can read and update blog posts and notes when those scopes are on. Journal read and journal update start off.";
+
+export const offForNewKey = "Off for a new key.";
 
 type PermissionField = {
   readonly name: "blogRead" | "blogUpdate" | "journalRead" | "journalUpdate" | "noteRead" | "noteUpdate";
@@ -47,14 +49,14 @@ export const apiKeyPermissionCatalog = [
         name: "blogRead",
         operation: "read",
         label: "Read",
-        description: "List and get blog posts.",
+        description: "List and get blog posts. Needs the blog scope.",
         defaultValue: true,
       },
       {
         name: "blogUpdate",
         operation: "update",
         label: "Update",
-        description: "Update blog posts.",
+        description: "Update blog posts. Needs the blog scope.",
         defaultValue: true,
       },
     ],
@@ -68,14 +70,14 @@ export const apiKeyPermissionCatalog = [
         name: "noteRead",
         operation: "read",
         label: "Read",
-        description: "List and get notes.",
+        description: "List and get notes. Needs the note scope.",
         defaultValue: true,
       },
       {
         name: "noteUpdate",
         operation: "update",
         label: "Update",
-        description: "Update notes.",
+        description: "Update notes. Needs the note scope.",
         defaultValue: true,
       },
     ],
@@ -89,14 +91,14 @@ export const apiKeyPermissionCatalog = [
         name: "journalRead",
         operation: "read",
         label: "Read",
-        description: "List and get journal entries. Off for a new key.",
+        description: "List and get journal entries. Needs the journal scope.",
         defaultValue: false,
       },
       {
         name: "journalUpdate",
         operation: "update",
         label: "Update",
-        description: "Update journal entries. Off for a new key.",
+        description: "Update journal entries. Needs the journal scope.",
         defaultValue: false,
       },
     ],

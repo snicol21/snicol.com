@@ -128,11 +128,11 @@ export function textFromLexical(value: unknown): string {
     .join("\n\n");
 }
 
-const journalReadDenied = `A key without journal read gets 403. snicol exits ${exitAuth}.`;
-const journalUpdateDenied = `A key without journal update gets 403. snicol exits ${exitAuth}.`;
+const journalReadDenied = `List and get need the journal scope and journal read. Without both, the server returns 403. snicol exits ${exitAuth}.`;
+const journalUpdateDenied = `Update needs the journal scope and journal update. Without both, the server returns 403. snicol exits ${exitAuth}.`;
 
 function journalNote(): string {
-  return `Journal read and update depend on the key. Without that permission, the server returns 403. snicol exits ${exitAuth}.`;
+  return `List and get need the journal scope and journal read. Update needs the journal scope and journal update. Without both, the server returns 403. snicol exits ${exitAuth}.`;
 }
 
 function subject(collection: CollectionName, plural: boolean): string {
@@ -192,17 +192,17 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  --json               Print one JSON document.",
       "  --help",
       "",
-      "--date on create uses YYYY-MM-DD. A blog post stores it as publishedAt. A note or a journal entry stores it as date.",
+      "--date is optional on create. Use YYYY-MM-DD. 2026-02-31 is a usage error, exit 2. Update, list, and get do not take --date. A blog post stores it as publishedAt at noon UTC. A note or a journal entry stores it as date at noon UTC.",
       "",
       "Environment",
       "  SNICOL_CONTENT_URL     Site origin, such as https://snicol.com",
       "  SNICOL_CONTENT_TOKEN   API key from /cms, such as sk_live_xxx",
       "",
-      "An API key with the blog scope can create a post. List and get need blog read. Update needs blog update.",
-      "An API key with the note scope can create a note. List and get need note read. Update needs note update.",
-      "An API key with the journal scope can create a journal entry. List and get need journal read. Update needs journal update.",
-      "A new key can read and update blog posts and notes. Journal read and journal update start off.",
-      "Without that permission, the server returns 403.",
+      "An API key with the blog scope can create a post. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
+      "An API key with the note scope can create a note. List and get need the note scope and note read. Update needs the note scope and note update.",
+      "An API key with the journal scope can create a journal entry. List and get need the journal scope and journal read. Update needs the journal scope and journal update.",
+      "A new key can read and update blog posts and notes when it has those scopes. Journal read and journal update start off.",
+      "Without the scope and the toggle, the server returns 403.",
       "Create and revoke API keys at /cms/collections/api-keys while signed in as an admin.",
       "The CMS shows a new API key once. A revoked API key receives 401 on every call.",
       "list prints at most 100 results.",
@@ -220,7 +220,7 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  With --json, an error is one JSON document on stderr and stdout is empty.",
       '  The error shape is {"error":{"code","message","status"}}.',
       "  code is usage, auth, api, or internal. status is an HTTP status, or null.",
-      `  Journal list and get return 403 unless the key has journal read. Journal update returns 403 unless the key has journal update. snicol exits ${exitAuth}.`,
+      `  Journal list and get return 403 unless the key has the journal scope and journal read. Journal update returns 403 unless the key has the journal scope and journal update. snicol exits ${exitAuth}.`,
       "",
       ...exitCodeLines(),
       "",
@@ -267,9 +267,11 @@ function commandUsage(collection: CollectionName, command: CommandName): {
   readonly example?: string;
 } {
   const options = ["--title <text>", "--slug <slug>", "--excerpt <text>", "--date <YYYY-MM-DD>", "--body <text>", "--file <path>", "--id <id>", "--json", "--help"];
-  const dateNote = "--date is optional. Use YYYY-MM-DD.";
-  const blogDateNote = `${dateNote} It sets publishedAt.`;
-  const entryDateNote = `${dateNote} It sets date.`;
+  const dateFacts =
+    "--date is optional on create. Use YYYY-MM-DD. 2026-02-31 is a usage error, exit 2. Update, list, and get do not take --date.";
+  const blogDateNote = `${dateFacts} A blog post stores it as publishedAt at noon UTC.`;
+  const noteDateNote = `${dateFacts} A note stores it as date at noon UTC.`;
+  const journalDateNote = `${dateFacts} A journal entry stores it as date at noon UTC.`;
   const examples = {
     blog: {
       create: 'snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."',
@@ -300,8 +302,8 @@ function commandUsage(collection: CollectionName, command: CommandName): {
           collection === "blog"
             ? `--excerpt is required for a blog post. --body is the post text. ${blogDateNote}`
             : collection === "note"
-              ? `--excerpt is optional. --body is the note text. ${entryDateNote}`
-              : `--excerpt is optional. --body is the entry text. ${entryDateNote}`,
+              ? `--excerpt is optional. --body is the note text. ${noteDateNote}`
+              : `--excerpt is optional. --body is the entry text. ${journalDateNote}`,
         body: [...bodyLines, "Omit --body and --file to read a piped stdin."],
         example: examples[collection].create,
       };
@@ -669,8 +671,9 @@ export async function run(io: RunIO): Promise<number> {
     };
     if (values.excerpt) data.excerpt = values.excerpt;
     if (values.date) {
-      if (collectionArg === "blog") data.publishedAt = values.date;
-      else data.date = values.date;
+      const noon = `${values.date}T12:00:00.000Z`;
+      if (collectionArg === "blog") data.publishedAt = noon;
+      else data.date = noon;
     }
     if (collectionArg === "blog") data._status = "published";
     const result = await call({ body: data, fetch: io.fetch, method: "POST", token, url: root });

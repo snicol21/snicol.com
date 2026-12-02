@@ -113,8 +113,16 @@ test("blog create stays on the scope, and read and update follow the key", () =>
   assert.equal(canUpdatePosts(blogCreateOnly), false);
   const blogReadOnly = { kind: "api-key", scopes: [], permissions: { blog: { read: true, update: false }, note: off, journal: off } };
   assert.equal(canEditPosts(blogReadOnly), false);
-  assert.equal(postsReadAccess(blogReadOnly), true);
+  assert.equal(postsReadAccess(blogReadOnly), false);
   assert.equal(canUpdatePosts(blogReadOnly), false);
+  const noteTogglesWithoutScope = {
+    kind: "api-key",
+    scopes: ["blog"],
+    permissions: { blog: off, note: { read: true, update: true }, journal: off },
+  };
+  assert.equal(notesReadAccess(noteTogglesWithoutScope), false);
+  assert.equal(notesUpdateAccess(noteTogglesWithoutScope), false);
+  assert.equal(notesCreateAccess(noteTogglesWithoutScope), false);
   assert.equal(canDeletePosts(journalKeyWithAdminRole), false);
   assert.equal(adminOnly(journalKeyWithAdminRole), false);
   assert.equal(canAccessAdmin(journalKeyWithAdminRole), false);

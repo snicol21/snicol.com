@@ -6,7 +6,7 @@ export function entryDateField(): DateField {
     type: "date",
     admin: {
       date: { pickerAppearance: "dayOnly" },
-      description: "The entry date. Use YYYY-MM-DD. snicol --date sets this on create.",
+      description: "The entry date. snicol --date stores YYYY-MM-DD at noon UTC.",
       position: "sidebar",
     },
   };

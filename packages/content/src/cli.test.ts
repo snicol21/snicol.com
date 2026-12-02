@@ -93,7 +93,7 @@ test("help is available on every command and does not need env", async () => {
       assert.match(io.stdout, new RegExp(`snicol ${collection} ${command}`));
       assert.match(io.stdout, /--json/);
       if (collection === "journal" && command !== "create") {
-        assert.match(io.stdout, /gets 403\. snicol exits 3\./);
+        assert.match(io.stdout, /returns 403\. snicol exits 3\./);
         assert.doesNotMatch(io.stdout, /^Example$/m);
       }
       if (command === "create") assert.match(io.stdout, /--date <YYYY-MM-DD>/);
@@ -487,7 +487,7 @@ test("--date sets the entry date on create and a bad date exits 2", async () => 
   });
   assert.equal(created.code, 0, created.stderr);
   const sent = seen[0];
-  assert.equal(typeof sent === "object" && sent !== null && "publishedAt" in sent && sent.publishedAt, "2026-03-15");
+  assert.equal(typeof sent === "object" && sent !== null && "publishedAt" in sent && sent.publishedAt, "2026-03-15T12:00:00.000Z");
 
   const noted = await invoke({
     argv: ["note", "create", "--title", "Pins", "--slug", "pins", "--body", "A private note.", "--date", "2026-01-02"],
@@ -499,7 +499,7 @@ test("--date sets the entry date on create and a bad date exits 2", async () => 
   });
   assert.equal(noted.code, 0, noted.stderr);
   const noteSent = seen[1];
-  assert.equal(typeof noteSent === "object" && noteSent !== null && "date" in noteSent && noteSent.date, "2026-01-02");
+  assert.equal(typeof noteSent === "object" && noteSent !== null && "date" in noteSent && noteSent.date, "2026-01-02T12:00:00.000Z");
 
   for (const date of ["2026-02-31", "2026-2-01", "15/03/2026", "2026-03-15T00:00:00.000Z"]) {
     const bad = await invoke({

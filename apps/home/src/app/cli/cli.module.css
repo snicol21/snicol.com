@@ -87,6 +87,11 @@
   margin-top: var(--snicol-space-2);
 }
 
+.flagWord {
+  white-space: nowrap;
+  font: inherit;
+}
+
 .codes {
   width: 100%;
   margin: 0 0 var(--snicol-space-6);

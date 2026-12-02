@@ -20,7 +20,7 @@ export const cliStepInstallFollow =
   "The bin name is snicol. The examples on this page write snicol for node packages/content/src/bin.ts.";
 
 export const cliStepKey =
-  "Sign in as an admin and open /cms/collections/api-keys. Create a key. Give it a name and at least one scope. For the first command below, include the blog scope. Blog read is on for a new key, so list works. Journal read and journal update start off.";
+  "Sign in as an admin and open /cms/collections/api-keys. Create a key. Give it a name and at least one scope. For the first command below, include the blog scope. Blog read is on for a new key, so list works when the key has the blog scope. Journal read and journal update start off.";
 
 export const cliStepKeySave =
   'Save the key. The page shows the key once, with the line "Copy the key now. This page shows it once." Copy it before you leave. The server stores a hash and a short prefix, not the key. A revoked key receives 401 on every call.';
@@ -44,7 +44,7 @@ export const cliTasksLead =
   "Create a blog post, then a note, then a journal entry. Then edit, list, and get a post or a note.";
 
 export const cliJournalTaskFollow =
-  "Those commands are in Command reference. List and get need journal read. Update needs journal update. Without that permission, the server returns 403.";
+  "Those commands are in Command reference.";
 
 export const cliReferenceLead =
   "Every flag, usage line, and example below is from snicol --help. If the README and --help disagree, --help wins.";
@@ -71,7 +71,7 @@ export const cliAgentFacts = [
   'The error shape is {"error":{"code","message","status"}}.',
   "code is usage, auth, api, or internal. status is an HTTP status, or null.",
   "It does not print the key.",
-  "Journal list and get return 403 unless the key has journal read. Journal update returns 403 unless the key has journal update. snicol exits 3.",
+  "Journal list and get return 403 unless the key has the journal scope and journal read. Journal update returns 403 unless the key has the journal scope and journal update. snicol exits 3.",
   "Pass --json. Branch on the exit code. Read the record or the error document. Do not scrape the snicol: line.",
 ] as const;
 
@@ -147,14 +147,16 @@ const bodyShared = [
 
 const createBody = [...bodyShared, "Omit --body and --file to read a piped stdin."] as const;
 
-const journalReadDenied = "A key without journal read gets 403. snicol exits 3.";
-const journalUpdateDenied = "A key without journal update gets 403. snicol exits 3.";
+const journalReadDenied = "List and get need the journal scope and journal read. Without both, the server returns 403. snicol exits 3.";
+const journalUpdateDenied = "Update needs the journal scope and journal update. Without both, the server returns 403. snicol exits 3.";
 const updateNote =
   "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.";
 const listLimit = "list prints at most 100 results.";
-const dateNote = "--date is optional. Use YYYY-MM-DD.";
-const blogDateNote = `${dateNote} It sets publishedAt.`;
-const entryDateNote = `${dateNote} It sets date.`;
+const dateFacts =
+  "--date is optional on create. Use YYYY-MM-DD. 2026-02-31 is a usage error, exit 2. Update, list, and get do not take --date.";
+const blogDateNote = `${dateFacts} A blog post stores it as publishedAt at noon UTC.`;
+const noteDateNote = `${dateFacts} A note stores it as date at noon UTC.`;
+const journalDateNote = `${dateFacts} A journal entry stores it as date at noon UTC.`;
 
 const blogCreateUsage =
   "snicol blog create --title <text> --slug <slug> --excerpt <text> [--date <YYYY-MM-DD>] [--body <text> | --file <path>] [--json]";
@@ -169,20 +171,23 @@ export const cliFamilies = [
   {
     id: "blog",
     title: "Blog posts",
-    scope: ["An API key with the blog scope can create a post. List and get need blog read. Update needs blog update."],
+    scope: [
+      "An API key with the blog scope can create a post. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
+    ],
   },
   {
     id: "note",
     title: "Notes",
-    scope: ["An API key with the note scope can create a note. List and get need note read. Update needs note update."],
+    scope: [
+      "An API key with the note scope can create a note. List and get need the note scope and note read. Update needs the note scope and note update.",
+    ],
   },
   {
     id: "journal",
     title: "Journal entries",
     scope: [
-      "An API key with the journal scope can create a journal entry. List and get need journal read. Update needs journal update.",
-      "A new key can read and update blog posts and notes. Journal read and journal update start off.",
-      "Without that permission, the server returns 403.",
+      "An API key with the journal scope can create a journal entry. List and get need the journal scope and journal read. Update needs the journal scope and journal update.",
+      "A new key can read and update blog posts and notes when it has those scopes. Journal read and journal update start off.",
     ],
   },
 ] as const;
@@ -242,7 +247,7 @@ export const cliCommands: readonly CliCommandDoc[] = [
     purpose: "Create a note.",
     usage: noteCreateUsage,
     flags: createFlags,
-    note: `--excerpt is optional. --body is the note text. ${entryDateNote}`,
+    note: `--excerpt is optional. --body is the note text. ${noteDateNote}`,
     body: createBody,
     example: 'snicol note create --title "Pins" --slug pins --body "A private note."',
   },
@@ -287,7 +292,7 @@ export const cliCommands: readonly CliCommandDoc[] = [
     purpose: "Create a journal entry.",
     usage: journalCreateUsage,
     flags: createFlags,
-    note: `--excerpt is optional. --body is the entry text. ${entryDateNote}`,
+    note: `--excerpt is optional. --body is the entry text. ${journalDateNote}`,
     body: createBody,
     example: 'snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."',
   },
@@ -359,7 +364,7 @@ export const cliTaskGroups: readonly {
         purpose: "Create a blog post.",
         example: 'snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."',
         required: `--title, --slug, --excerpt, and ${bodyRequired}`,
-        optional: "--date, --json. --help prints this command. --date uses YYYY-MM-DD.",
+        optional: "--date and --json. --help prints this command.",
         note: "--slug uses lowercase letters, numbers, and hyphens. A key needs the blog scope.",
         next: single("Create a note", "#task-note-create"),
       },
@@ -408,8 +413,8 @@ export const cliTaskGroups: readonly {
         purpose: "Create a note.",
         example: 'snicol note create --title "Pins" --slug pins --body "A private note."',
         required: `--title, --slug, and ${bodyRequired}`,
-        optional: "--date, --excerpt, and --json. --date uses YYYY-MM-DD.",
-        note: "A key needs the note scope.",
+        optional: "--date, --excerpt, and --json.",
+        note: "A key needs the note scope. List and get also need note read. Update also needs note update.",
         next: single("Create a journal entry", "#task-journal-create"),
       },
       {
@@ -463,8 +468,8 @@ export const cliTaskGroups: readonly {
         purpose: "Create a journal entry.",
         example: 'snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."',
         required: `--title, --slug, and ${bodyRequired}`,
-        optional: "--date, --excerpt, and --json. --date uses YYYY-MM-DD.",
-        note: "A key needs the journal scope. Journal read and journal update start off. List and get need journal read. Update needs journal update. Without that permission, the server returns 403.",
+        optional: "--date, --excerpt, and --json.",
+        note: "List and get need the journal scope and journal read. Update needs the journal scope and journal update. Without both, the server returns 403. Journal read and journal update start off.",
         next: pair("Edit a blog post", "#task-blog-update", ", or ", "Command reference", "#cli-reference"),
       },
     ],

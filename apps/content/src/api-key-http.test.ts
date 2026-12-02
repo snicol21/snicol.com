@@ -151,6 +151,73 @@ test("a key with the blog scope and blog update off gets 403 on media update", a
   }
 });
 
+test("a new blog-only key gets 403 on note list, get and update", async () => {
+  ensureDatabase();
+  const { getPayload } = await import("payload");
+  const { default: config } = await import("./payload.config");
+  const { userForSession } = await import("./auth/strategy");
+  const payload = await getPayload({ config });
+  try {
+    await payload.db.migrate();
+    const session = signSession(Buffer.from(secretHex, "hex"), Date.now());
+    const admin = await userForSession(payload, `snicol_session=${session}`);
+    assert.ok(admin);
+    const stamp = `${process.pid}-blog-only`;
+    const key = await payload.create({
+      collection: "api-keys",
+      overrideAccess: false,
+      user: admin,
+      data: { name: "Blog only", prefix: "pending", scopes: ["blog"], tokenHash: "b".repeat(64) },
+    });
+    const saved = await payload.findByID({ collection: "api-keys", id: key.id, depth: 0, overrideAccess: true });
+    assert.equal(saved.noteRead, true);
+    assert.equal(saved.noteUpdate, true);
+    const note = await payload.create({
+      collection: "notes",
+      overrideAccess: true,
+      data: {
+        title: "Hidden",
+        slug: `blog-only-${stamp}`,
+        content: {
+          root: {
+            children: [
+              {
+                children: [{ text: "Note.", type: "text", version: 1 }],
+                direction: "ltr",
+                format: "",
+                indent: 0,
+                type: "paragraph",
+                version: 1,
+              },
+            ],
+            direction: "ltr",
+            format: "",
+            indent: 0,
+            type: "root",
+            version: 1,
+          },
+        },
+      },
+    });
+    const user = {
+      kind: "api-key",
+      scopes: saved.scopes,
+      permissions: {
+        blog: { read: saved.blogRead === true, update: saved.blogUpdate === true },
+        note: { read: true, update: true },
+        journal: { read: saved.journalRead === true, update: saved.journalUpdate === true },
+      },
+    };
+    await expectStatus(403, () => payload.find({ collection: "notes", depth: 0, overrideAccess: false, user }));
+    await expectStatus(403, () => payload.findByID({ collection: "notes", id: note.id, depth: 0, overrideAccess: false, user }));
+    await expectStatus(403, () =>
+      payload.update({ collection: "notes", id: note.id, overrideAccess: false, user, data: { title: "Nope" } }),
+    );
+  } finally {
+    /* The shared payload client stays open for the later HTTP test. */
+  }
+});
+
 test("journal read stays off for a pre-migration key after the backfill", () => {
   const script = fileURLToPath(new URL("./api-key-backfill-check.ts", import.meta.url));
   const databaseUrl = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_key_backfill";
@@ -463,18 +530,18 @@ test("agent keys hash, scope, journal create, and revocation", async () => {
     const datedId = view(dated.stdout).id;
     const datedPost = await payload.findByID({ collection: "posts", id: datedId, depth: 0, overrideAccess: true });
     assert.equal(typeof datedPost.publishedAt, "string");
-    assert.match(String(datedPost.publishedAt), /^2026-03-15/);
+    assert.equal(datedPost.publishedAt, "2026-03-15T12:00:00.000Z");
     const datedNote = await snicol(["note", "create", "--title", "Dated note", "--slug", `dated-note-${stamp}`, "--body", "Note.", "--date", "2026-04-02"], token);
     assert.equal(datedNote.status, 0, datedNote.stderr);
     const storedNote = await payload.findByID({ collection: "notes", id: view(datedNote.stdout).id, depth: 0, overrideAccess: true });
-    assert.match(String(storedNote.date), /^2026-04-02/);
+    assert.equal(storedNote.date, "2026-04-02T12:00:00.000Z");
     const datedJournal = await snicol(
       ["journal", "create", "--title", "Dated journal", "--slug", `dated-journal-${stamp}`, "--body", "Entry.", "--date", "2026-05-09"],
       token,
     );
     assert.equal(datedJournal.status, 0, datedJournal.stderr);
     const storedJournal = await payload.findByID({ collection: "journal", id: view(datedJournal.stdout).id, depth: 0, overrideAccess: true });
-    assert.match(String(storedJournal.date), /^2026-05-09/);
+    assert.equal(storedJournal.date, "2026-05-09T12:00:00.000Z");
     const badDate = await snicol(
       ["blog", "create", "--title", "Bad", "--slug", `bad-${stamp}`, "--excerpt", "No.", "--body", "No.", "--date", "2026-02-31"],
       token,

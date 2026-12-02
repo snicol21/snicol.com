@@ -1523,22 +1523,27 @@ html:root {
   }
 
   .snicol-cms-api-key-permission {
-    display: grid;
-    gap: var(--snicol-space-2);
     max-width: 100%;
     min-width: 0;
     margin-bottom: var(--snicol-space-6);
   }
 
   .snicol-cms-api-key-permission-label {
-    display: flex;
-    align-items: center;
+    display: grid;
     gap: var(--snicol-space-2);
     min-height: 44px;
     margin: 0;
     color: var(--foreground);
     font-size: var(--snicol-text-sm);
-    font-weight: var(--snicol-font-weight-medium);
+    font-weight: var(--snicol-font-weight-regular);
+    line-height: calc(var(--snicol-text-base) + var(--snicol-space-1));
+  }
+
+  .snicol-cms-api-key-permission-control {
+    display: flex;
+    align-items: center;
+    gap: var(--snicol-space-2);
+    min-width: 0;
   }
 
   .snicol-cms-api-key-permission-label input {
@@ -1579,4 +1584,23 @@ html:root {
   .snicol-cms-shell:has([class~="list-selection"]) .site-shell-main {
     z-index: 2;
   }
+}
+
+/* Payload's heading rules are unlayered, so these have to be too. */
+.snicol-cms-shell h2.snicol-cms-api-key-label,
+.snicol-cms-shell h3.snicol-cms-api-key-label {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-family: var(--snicol-font-text);
+  font-size: var(--snicol-text-sm);
+  font-weight: var(--snicol-font-weight-medium);
+  line-height: calc(var(--snicol-text-base) + var(--snicol-space-1));
+}
+
+.snicol-cms-shell h3.snicol-cms-api-key-permission-collection {
+  margin-bottom: var(--snicol-space-2);
+}
+
+.snicol-cms-shell h3.snicol-cms-api-key-permission-collection:not(.snicol-cms-api-key-permission-collection--first) {
+  margin-top: var(--snicol-space-8);
 }

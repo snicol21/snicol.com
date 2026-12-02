@@ -2,8 +2,8 @@
 
 import { useId } from "react";
 import type { CheckboxFieldClientComponent, UIFieldClientComponent } from "payload";
-import { useField } from "@payloadcms/ui";
-import { apiKeyPermissionCatalog, apiKeyPermissionsIntro } from "../api-key-permissions";
+import { useField, useOperation } from "@payloadcms/ui";
+import { apiKeyPermissionCatalog, apiKeyPermissionsIntro, offForNewKey } from "../api-key-permissions";
 
 function collectionLabel(name: string): string {
   if (name.startsWith("blog")) return "Blog";
@@ -35,7 +35,12 @@ export const ApiKeyPermissionCollection: UIFieldClientComponent = ({ field }) =>
 
 export const ApiKeyPermissionField: CheckboxFieldClientComponent = ({ field, path }) => {
   const { setValue, value } = useField<boolean>({ path });
-  const description = typeof field.admin?.description === "string" ? field.admin.description : "";
+  const operation = useOperation();
+  const base = typeof field.admin?.description === "string" ? field.admin.description : "";
+  const startsOff = apiKeyPermissionCatalog.some((group) =>
+    group.fields.some((item) => item.name === field.name && item.defaultValue === false),
+  );
+  const description = operation === "create" && startsOff && base.length > 0 ? `${base} ${offForNewKey}` : base;
   const label = typeof field.label === "string" ? field.label : "Permission";
   const fallback = apiKeyPermissionCatalog.some((group) => group.fields.some((item) => item.name === field.name && item.defaultValue));
   const checked = typeof value === "boolean" ? value : fallback;
@@ -44,22 +49,24 @@ export const ApiKeyPermissionField: CheckboxFieldClientComponent = ({ field, pat
   const accessibleName = `${collectionLabel(field.name)} ${label}`;
   return (
     <div className="snicol-cms-api-key-permission">
-      <label className="snicol-cms-api-key-permission-label" htmlFor={inputId}>
-        <input
-          id={inputId}
-          type="checkbox"
-          checked={checked}
-          aria-label={accessibleName}
-          aria-describedby={description.length > 0 ? noteId : undefined}
-          onChange={(event) => setValue(event.target.checked)}
-        />
-        {label}
+      <label className="snicol-cms-api-key-permission-label">
+        <span className="snicol-cms-api-key-permission-control">
+          <input
+            id={inputId}
+            type="checkbox"
+            checked={checked}
+            aria-label={accessibleName}
+            aria-describedby={description.length > 0 ? noteId : undefined}
+            onChange={(event) => setValue(event.target.checked)}
+          />
+          <span>{label}</span>
+        </span>
+        {description.length > 0 ? (
+          <span className="snicol-cms-api-key-permission-note" id={noteId}>
+            {description}
+          </span>
+        ) : null}
       </label>
-      {description.length > 0 ? (
-        <p className="snicol-cms-api-key-permission-note" id={noteId}>
-          {description}
-        </p>
-      ) : null}
     </div>
   );
 };

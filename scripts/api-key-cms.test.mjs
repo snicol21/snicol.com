@@ -102,9 +102,10 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         assert.equal(await page.getByRole("checkbox", { name: "Notes Update" }).isChecked(), true);
         assert.equal(await page.getByRole("checkbox", { name: "Journal Read" }).isChecked(), false);
         assert.equal(await page.getByRole("checkbox", { name: "Journal Update" }).isChecked(), false);
-        await page.getByText("List and get journal entries. Off for a new key.").waitFor();
-        await page.getByText("Update journal entries. Off for a new key.").waitFor();
+        await page.getByText("List and get journal entries. Needs the journal scope. Off for a new key.").waitFor();
+        await page.getByText("Update journal entries. Needs the journal scope. Off for a new key.").waitFor();
         if (shots) {
+          await maskKey(page);
           await page.screenshot({ fullPage: true, path: resolve(shots, `create-1280-${theme}.png`) });
           await page.setViewportSize({ width: 375, height: 800 });
           await page.screenshot({ fullPage: true, path: resolve(shots, `create-375-${theme}.png`) });
@@ -125,6 +126,7 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         await key.waitFor();
         assert.equal(await page.getByRole("checkbox", { name: "Journal Read" }).isChecked(), false);
         assert.equal(await page.getByRole("checkbox", { name: "Blog Read" }).isChecked(), true);
+        assert.equal(await page.getByText("Off for a new key.").count(), 0);
         const value = await key.innerText();
         assert.equal(value.startsWith("sk_live_"), true);
         assert.equal(value.length > "sk_live_".length, true);
@@ -160,12 +162,14 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
         if (shots) {
           await page.locator(".snicol-cms-api-key-permissions").scrollIntoViewIfNeeded();
           await maskKey(page);
+          await page.evaluate(() => window.scrollTo(0, 0));
           await page.setViewportSize({ width: 1280, height: 900 });
           await page.screenshot({ fullPage: true, path: resolve(shots, `edit-1280-${theme}.png`) });
           const wide = await measurePermissions(page);
           await page.setViewportSize({ width: 375, height: 800 });
           await page.locator(".snicol-cms-api-key-permissions").scrollIntoViewIfNeeded();
           await maskKey(page);
+          await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ fullPage: true, path: resolve(shots, `edit-375-${theme}.png`) });
           const narrow = await measurePermissions(page);
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -218,17 +222,38 @@ async function measurePermissions(page) {
       const rect = node.getBoundingClientRect();
       return {
         borderTopWidth: style.borderTopWidth,
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
         gap: style.gap,
+        lineHeight: style.lineHeight,
         marginBottom: style.marginBottom,
         marginTop: style.marginTop,
         paddingTop: style.paddingTop,
         width: Math.round(rect.width),
       };
     };
+    const gap = (from, to) => {
+      if (!(from instanceof HTMLElement) || !(to instanceof HTMLElement)) return null;
+      return Math.round(to.getBoundingClientRect().top - from.getBoundingClientRect().bottom);
+    };
+    const heading = document.querySelector("h2.snicol-cms-api-key-label");
+    const intro = document.querySelector(".snicol-cms-api-key-permissions .snicol-cms-api-key-permission-note");
+    const section = document.querySelector(".snicol-cms-api-key-permissions");
+    const label = document.querySelector(".snicol-cms-api-key-permission-control span");
+    const note = document.querySelector(".snicol-cms-api-key-permission-label .snicol-cms-api-key-permission-note");
+    const nextLabel = document.querySelectorAll(".snicol-cms-api-key-permission-control span")[1] ?? null;
+    const divider = section instanceof HTMLElement ? section.getBoundingClientRect().top : null;
+    const headingTop = heading instanceof HTMLElement ? heading.getBoundingClientRect().top : null;
     return {
-      collectionDivider: box(".snicol-cms-api-key-permission-collection:not(.snicol-cms-api-key-permission-collection--first)"),
+      collectionDivider: box("h3.snicol-cms-api-key-permission-collection:not(.snicol-cms-api-key-permission-collection--first)"),
+      dividerToHeading: divider === null || headingTop === null ? null : Math.round(headingTop - divider),
+      heading: box("h2.snicol-cms-api-key-label"),
+      headingToIntro: gap(heading, intro),
+      labelToNote: gap(label, note),
+      noteToNextLabel: gap(note, nextLabel),
       permission: box(".snicol-cms-api-key-permission"),
       section: box(".snicol-cms-api-key-permissions"),
+      toggleLabel: box(".snicol-cms-api-key-permission-label"),
     };
   });
 }

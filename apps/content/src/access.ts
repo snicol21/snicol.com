@@ -37,6 +37,7 @@ export function apiKeyAllows(user: unknown, scope: ApiKeyScope): boolean {
 
 export function apiKeyPermits(user: unknown, collection: ApiKeyPermissionCollection, operation: ApiKeyPermissionOperation): boolean {
   if (!isApiKeyPrincipal(user) || !("permissions" in user) || !isApiKeyPermissions(user.permissions)) return false;
+  if (!apiKeyAllows(user, collection)) return false;
   return user.permissions[collection][operation];
 }
 
@@ -121,7 +122,7 @@ export function postsReadAccess(user: unknown): true | false | { _status: { equa
   return { _status: { equals: "published" } };
 }
 
-/** Post create and media create. An API key needs the blog scope. Media update uses the blog update toggle. */
+/** Post create and media create. An API key needs the blog scope. Media update needs the blog scope and blog update. */
 export function canEditPosts(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "blog");
   return hasContentRole(user, ["admin", "editor"]);

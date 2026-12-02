@@ -67,7 +67,7 @@ test("the page copy matches snicol --help and the content README", () => {
   );
   assert.equal(
     cliStepKey,
-    "Sign in as an admin and open /cms/collections/api-keys. Create a key. Give it a name and at least one scope. For the first command below, include the blog scope. Blog read is on for a new key, so list works. Journal read and journal update start off.",
+    "Sign in as an admin and open /cms/collections/api-keys. Create a key. Give it a name and at least one scope. For the first command below, include the blog scope. Blog read is on for a new key, so list works when the key has the blog scope. Journal read and journal update start off.",
   );
   assert.equal(
     cliStepKeySave,
@@ -96,7 +96,7 @@ test("the page copy matches snicol --help and the content README", () => {
   );
   assert.equal(
     cliJournalTaskFollow,
-    "Those commands are in Command reference. List and get need journal read. Update needs journal update. Without that permission, the server returns 403.",
+    "Those commands are in Command reference.",
   );
   assert.equal(
     cliReferenceLead,

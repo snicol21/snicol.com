@@ -6,7 +6,7 @@ import { pageHeaderLabel } from "@snicol/ui/site-routes";
 import { siteMetadata } from "@/site-metadata";
 import { CliToc } from "./cli-toc";
 import {
-  cliAgentFacts,
+  cliAgentGroups,
   cliAgentIntro,
   cliCommands,
   cliDescription,
@@ -15,7 +15,6 @@ import {
   cliFamilies,
   cliInstall,
   cliIntroSecond,
-  cliJournalTaskFollow,
   cliQuickstartLead,
   cliReferenceLead,
   cliStepEnv,
@@ -30,6 +29,7 @@ import {
   cliTaskGroups,
   cliTasksLead,
   cliToc,
+  repeatsHeading,
   type CliCommandDoc,
   type CliNext,
   type CliTask,
@@ -134,17 +134,17 @@ function withExitCodes(text: string): ReactNode {
 function TaskBlock({ task }: { readonly task: CliTask }) {
   return (
     <section aria-labelledby={task.id}>
-      <h3 id={task.id}>{task.heading}</h3>
-      <p>{task.purpose}</p>
+      <h4 id={task.id}>{task.heading}</h4>
+      {repeatsHeading(task.heading, task.purpose) ? null : <p>{task.purpose}</p>}
       <CodeBlock text={task.example} />
-      <p>
+      <p className={styles.meta}>
         Required: <FlagText text={task.required} />
       </p>
-      <p>
+      <p className={styles.meta}>
         Optional: <FlagText text={task.optional} />
       </p>
       {task.note ? (
-        <p>
+        <p className={styles.meta}>
           <FlagText text={task.note} />
         </p>
       ) : null}
@@ -156,8 +156,8 @@ function TaskBlock({ task }: { readonly task: CliTask }) {
 function CommandBlock({ command }: { readonly command: CliCommandDoc }) {
   return (
     <section aria-labelledby={command.id}>
-      <h3 id={command.id}>{command.heading}</h3>
-      <p>{command.purpose}</p>
+      <h4 id={command.id}>{command.heading}</h4>
+      {repeatsHeading(command.heading, command.purpose) ? null : <p>{command.purpose}</p>}
       <p className={styles.kicker}>Usage</p>
       <CodeBlock text={command.usage} />
       <p className={styles.kicker}>Flags</p>
@@ -247,15 +247,15 @@ export default function CliPage() {
               <NextLine next={{ kind: "single", label: "Create a blog post", href: "#task-blog-create" }} />
             </section>
           </section>
-          <section aria-label="Tasks">
-            <p className={styles.tasksLead}>{cliTasksLead}</p>
+          <section aria-labelledby="cli-tasks">
+            <h2 id="cli-tasks">Tasks</h2>
+            <p>{cliTasksLead}</p>
             {cliTaskGroups.map((group) => (
               <section aria-labelledby={`tasks-${group.id}`} key={group.id}>
-                <h2 id={`tasks-${group.id}`}>{group.title}</h2>
+                <h3 id={`tasks-${group.id}`}>{group.title}</h3>
                 {group.tasks.map((task) => (
                   <TaskBlock key={task.id} task={task} />
                 ))}
-                {group.id === "journal" ? <p>{cliJournalTaskFollow}</p> : null}
               </section>
             ))}
           </section>
@@ -264,7 +264,7 @@ export default function CliPage() {
             <p>{cliReferenceLead}</p>
             {cliFamilies.map((family) => (
               <section aria-labelledby={`reference-${family.id}`} key={family.id}>
-                <h2 id={`reference-${family.id}`}>{family.title}</h2>
+                <h3 id={`reference-${family.id}`}>{family.title}</h3>
                 {family.scope.map((sentence) => (
                   <p key={sentence}>
                     <FlagText text={sentence} />
@@ -283,31 +283,36 @@ export default function CliPage() {
             {cliAgentIntro.map((sentence) => (
               <p key={sentence}>{sentence}</p>
             ))}
-            <h3>What already ships</h3>
-            <ul className={styles.notes}>
-              {cliAgentFacts.map((fact) => (
-                <li key={fact}>
-                  <FlagText text={fact} />
-                </li>
-              ))}
-            </ul>
-            <h3 id="cli-exit-codes">Exit codes</h3>
-            <table className={styles.codes}>
-              <thead>
-                <tr>
-                  <th scope="col">Code</th>
-                  <th scope="col">Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cliExitCodes.map((row) => (
-                  <tr key={row.code}>
-                    <td>{row.code}</td>
-                    <td>{row.text}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {cliAgentGroups.map((group) => (
+              <section aria-labelledby={group.id} key={group.id}>
+                <h3 id={group.id}>{group.heading}</h3>
+                <ul className={styles.notes}>
+                  {group.facts.map((fact) => (
+                    <li key={fact}>
+                      <FlagText text={fact} />
+                    </li>
+                  ))}
+                </ul>
+                {group.id === "cli-exit-codes" ? (
+                  <table className={styles.codes}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Meaning</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cliExitCodes.map((row) => (
+                        <tr key={row.code}>
+                          <td>{row.code}</td>
+                          <td>{row.text}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+              </section>
+            ))}
           </section>
         </div>
       </div>

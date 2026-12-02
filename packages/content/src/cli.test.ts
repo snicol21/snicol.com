@@ -75,6 +75,9 @@ test("help is available on every command and does not need env", async () => {
   assert.match(root.stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
   assert.match(root.stdout, /the server returns 403\./);
   assert.match(root.stdout, /list prints at most 100 results\./);
+  assert.match(root.stdout, /List and get need the blog scope and blog read/);
+  assert.match(root.stdout, /List and get need the note scope and note read/);
+  assert.match(root.stdout, /Update needs the journal scope and journal update/);
   assert.match(root.stdout, /For agents/);
   assert.match(root.stdout, /Exit codes/);
   assert.match(root.stdout, / {2}0 {2}Success\./);

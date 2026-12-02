@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import type { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 import { mintApiKey } from "./api-key";
+import { localBackfillUrls } from "./api-key-backfill-url";
 import { migrations } from "./migrations/index";
 
 function isMigrateArgs(value: unknown): value is MigrateUpArgs & MigrateDownArgs {
@@ -13,10 +14,8 @@ function isMigrateArgs(value: unknown): value is MigrateUpArgs & MigrateDownArgs
 }
 
 const database = "payload_key_backfill";
-const url = process.env.DATABASE_URL ?? "";
-if (!url.startsWith("postgresql://payload:payload_local_test@127.0.0.1:5432/") || !url.endsWith(`/${database}`)) {
-  throw new Error("refusing to run the backfill check against this database");
-}
+const urls = localBackfillUrls(process.env.DATABASE_URL ?? "");
+const url = urls.app;
 
 function psql(databaseUrl: string, sql: string): string {
   const result = spawnSync("psql", [databaseUrl, "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", sql], { encoding: "utf8" });
@@ -24,10 +23,10 @@ function psql(databaseUrl: string, sql: string): string {
   return result.stdout.trim();
 }
 
-const adminUrl = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
+const adminUrl = urls.admin;
 psql(adminUrl, `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${database}' AND pid <> pg_backend_pid()`);
 psql(adminUrl, `DROP DATABASE IF EXISTS ${database}`);
-psql(adminUrl, `CREATE DATABASE ${database} OWNER payload`);
+psql(adminUrl, `CREATE DATABASE ${database} OWNER ${urls.owner}`);
 
 const legacy = mintApiKey();
 const journalOnly = mintApiKey();

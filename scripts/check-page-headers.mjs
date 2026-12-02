@@ -277,6 +277,50 @@ function throwawayPasswordHash() {
   return ["snicol-scrypt-v1", 16384, 8, 1, 32, salt.toString("base64url"), digest.toString("base64url")].join("$");
 }
 
+async function readBar(page) {
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate(() => {
+    const wordmark = document.querySelector("a.site-shell-wordmark");
+    const home = document.querySelector('.site-shell-nav a[href="/"]');
+    const frame = document.querySelector(".site-shell-bar .site-frame");
+    const wordBox = wordmark.getBoundingClientRect();
+    const homeBox = home.getBoundingClientRect();
+    const frameBox = frame.getBoundingClientRect();
+    const frameStyle = getComputedStyle(frame);
+    const wordStyle = getComputedStyle(wordmark);
+    const probe = document.createElement("span");
+    probe.textContent = wordmark.innerText;
+    probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;display:inline;";
+    probe.style.font = wordStyle.font;
+    probe.style.letterSpacing = wordStyle.letterSpacing;
+    probe.style.lineHeight = wordStyle.lineHeight;
+    document.body.appendChild(probe);
+    const probeBox = probe.getBoundingClientRect();
+    probe.remove();
+    return {
+      wordX: wordBox.x,
+      wordW: wordBox.width,
+      wordH: wordBox.height,
+      wordRight: wordBox.right,
+      homeX: homeBox.x,
+      frameX: frameBox.x + Number.parseFloat(frameStyle.paddingLeft),
+      gap: Number.parseFloat(frameStyle.columnGap || frameStyle.gap),
+      probeW: probeBox.width,
+      probeH: probeBox.height,
+    };
+  });
+}
+
+function assertBar(bar, label) {
+  near(bar.wordX, bar.frameX, 1, `${label} wordmark x`);
+  near(bar.wordW, bar.probeW, 1, `${label} wordmark width`);
+  near(bar.wordH, bar.probeH, 1, `${label} wordmark height`);
+  near(bar.homeX, bar.wordRight + bar.gap, 1, `${label} home link x`);
+  console.log(
+    `${label} wordmark ${bar.wordW.toFixed(1)}x${bar.wordH.toFixed(1)} at x ${bar.wordX.toFixed(1)} home x=${bar.homeX.toFixed(1)}`,
+  );
+}
+
 async function assertWordmark(browser) {
   const context = await browser.newContext({
     colorScheme: "light",
@@ -292,17 +336,7 @@ async function assertWordmark(browser) {
   };
   page.on("request", onRequest);
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
-  await page.evaluate(() => document.fonts.ready);
-  const wide = await page.evaluate(() => {
-    const wordmark = document.querySelector("a.site-shell-wordmark");
-    const home = document.querySelector('.site-shell-nav a[href="/"]');
-    const wordBox = wordmark.getBoundingClientRect();
-    const homeBox = home.getBoundingClientRect();
-    return { width: wordBox.width, height: wordBox.height, homeX: homeBox.x };
-  });
-  near(wide.width, 83.1, 2, "wordmark width at 1280");
-  near(wide.height, 27, 1, "wordmark height at 1280");
-  near(wide.homeX, 195.6, 10, "first nav link x at 1280");
+  assertBar(await readBar(page), "light 1280");
   assert.equal(
     requests.some((url) => url.includes("spencer_profile_cartoon")),
     false,
@@ -313,7 +347,9 @@ async function assertWordmark(browser) {
     true,
     `wide nav did not fetch home-32: ${requests.join(" ")}`,
   );
-  console.log(`wordmark ${wide.width.toFixed(1)}x${wide.height.toFixed(1)} home x=${wide.homeX.toFixed(1)}`);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
+  assertBar(await readBar(page), "dark 1280");
   requests.length = 0;
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
-import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { SitePageHeader, TitleWithMark } from "@snicol/ui/components/site-page-header";
 import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
@@ -78,10 +78,14 @@ export default async function BlogPostPage({ params }: Args) {
               ) : null}
               <div className="post-hero-title">
                 <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(post.slug) }}>
-                  {post.title}
-                  <span className="snicol-page-header__leading">
-                    <PageHeaderMark path="/blog" />
-                  </span>
+                  <TitleWithMark
+                    title={post.title}
+                    mark={
+                      <span className="snicol-page-header__leading">
+                        <PageHeaderMark path="/blog" />
+                      </span>
+                    }
+                  />
                 </h1>
               </div>
               {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}

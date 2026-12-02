@@ -62,7 +62,7 @@ test("a depth-2 header puts Home on the trail and keeps one h1", () => {
   assert.match(markup, /snicol-page-header__ellipsis/);
   assert.equal(markup.match(/aria-current="page"/g)?.length, 1);
   assert.equal(markup.match(/<h1/g)?.length, 1);
-  assert.match(markup, /<h1>This site<span class="snicol-page-header__leading">/);
+  assert.match(markup, /<h1>This <span class="snicol-page-header__title-end">site<span class="snicol-page-header__leading">/);
   assert.doesNotMatch(markup, /section-label|snicol-page-header__chevron|data-parent/);
 });
 

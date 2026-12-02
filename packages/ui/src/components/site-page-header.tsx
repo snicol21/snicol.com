@@ -57,6 +57,21 @@ function Breadcrumb({ crumbs }: { readonly crumbs: BreadcrumbTrail }) {
   );
 }
 
+export function TitleWithMark({ title, mark }: { readonly title: string; readonly mark: ReactNode }) {
+  const words = title.trim().split(/\s+/);
+  const last = words.pop() ?? title;
+  const lead = words.join(" ");
+  return (
+    <>
+      {lead.length > 0 ? <>{lead} </> : null}
+      <span className="snicol-page-header__title-end">
+        {last}
+        {mark}
+      </span>
+    </>
+  );
+}
+
 export function SitePageHeader(props: SitePageHeaderProps) {
   const scene = props.scene ?? "here";
   const className = ["snicol-page-header", props.className].filter(Boolean).join(" ");
@@ -83,8 +98,7 @@ export function SitePageHeader(props: SitePageHeaderProps) {
         <div className="snicol-page-header__title-row">
           <div className="snicol-page-header__title-main">
             <h1 id={props.titleId}>
-              {props.title}
-              {props.label ? null : leading}
+              {props.label || !leading ? props.title : <TitleWithMark title={props.title} mark={leading} />}
             </h1>
           </div>
           {props.actions ? <div className="snicol-page-header__actions">{props.actions}</div> : null}

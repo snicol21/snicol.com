@@ -64,17 +64,17 @@ header.snicol-page-header {
   box-shadow: 0 0 0 2px var(--border);
 }
 
-h1 .snicol-page-header__leading {
-  position: absolute;
-  display: inline-grid;
-  vertical-align: middle;
-  margin-bottom: 0;
-  margin-inline-start: var(--snicol-space-3);
+.snicol-page-header__title-end {
+  white-space: nowrap;
 }
 
-header.snicol-page-header h1,
-.post-hero h1 {
-  position: relative;
+h1 .snicol-page-header__leading {
+  position: static;
+  display: inline-grid;
+  width: 0.75em;
+  height: 0.75em;
+  margin: 0 0 0 0.2em;
+  vertical-align: middle;
 }
 
 .snicol-page-header__leading img {

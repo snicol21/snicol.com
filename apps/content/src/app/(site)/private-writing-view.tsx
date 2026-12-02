@@ -1,6 +1,6 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
-import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { SitePageHeader, TitleWithMark } from "@snicol/ui/components/site-page-header";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
@@ -93,10 +93,14 @@ export function PrivateWritingArticle({
               </p>
               <div className="post-hero-title">
                 <h1 className="post-title" style={{ viewTransitionName: postTitleTransitionName(entry.slug) }}>
-                  {entry.title}
-                  <span className="snicol-page-header__leading">
-                    <PageHeaderMark path={copy.path} />
-                  </span>
+                  <TitleWithMark
+                    title={entry.title}
+                    mark={
+                      <span className="snicol-page-header__leading">
+                        <PageHeaderMark path={copy.path} />
+                      </span>
+                    }
+                  />
                 </h1>
               </div>
               {entry.excerpt.length > 0 ? <p className="post-hero-summary">{entry.excerpt}</p> : null}

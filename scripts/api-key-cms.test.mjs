@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { chromium } from "playwright";
+import { withContentDevServer } from "./content-dev-lock.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const database = "payload_api_key_ui";
@@ -53,7 +54,22 @@ async function waitForServer() {
   throw new Error("content server did not start");
 }
 
-test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
+function waitForExit(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+  return new Promise((resolveExit) => {
+    const timer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      resolveExit();
+    });
+  });
+}
+
+test("the cms shows a new API key once", { timeout: 480_000 }, async () => {
+  await withContentDevServer(showApiKeyOnce);
+});
+
+async function showApiKeyOnce() {
   ensureDatabase();
   const env = {
     ...process.env,
@@ -210,8 +226,9 @@ test("the cms shows a new API key once", { timeout: 180_000 }, async () => {
     }
   } finally {
     server.kill("SIGTERM");
+    await waitForExit(server);
   }
-});
+}
 
 async function measurePermissions(page) {
   return page.evaluate(() => {

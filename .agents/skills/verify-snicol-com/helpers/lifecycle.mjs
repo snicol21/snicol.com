@@ -86,9 +86,20 @@ async function fetchText(url) {
   return response.text();
 }
 
+function recentLog(processInfo) {
+  try {
+    const lines = readFileSync(processInfo.logPath, "utf8").trim().split("\n").slice(-30);
+    return `\n--- ${processInfo.name} log ---\n${lines.join("\n")}`;
+  } catch {
+    return "";
+  }
+}
+
 async function inspect(state) {
   for (const processInfo of state.processes) {
-    assert(alive(processInfo.pid), `${processInfo.name} process ${processInfo.pid} is not running`);
+    if (!alive(processInfo.pid)) {
+      throw new Error(`${processInfo.name} process ${processInfo.pid} is not running${recentLog(processInfo)}`);
+    }
   }
   const home = await fetchText(`http://127.0.0.1:${state.ports.home}/`);
   const portfolio = await fetchText(`http://127.0.0.1:${state.ports.portfolio}/portfolio`);

@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { chromium } from "playwright";
+import { withContentDevServer } from "./content-dev-lock.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const png = Buffer.from(
@@ -175,6 +176,10 @@ async function originUp(origin) {
 }
 
 test("upload drawers omit the page header and a chosen file fills Cover", async () => {
+  await withContentDevServer(checkDrawers);
+});
+
+async function checkDrawers() {
   const preferred = process.env.DRAWER_ORIGIN ?? "http://127.0.0.1:43102";
   let origin = preferred;
   let launched = false;
@@ -502,4 +507,4 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
       });
     }
   }
-});
+}

@@ -311,13 +311,39 @@ html:root {
     backdrop-filter: none;
   }
 
+  /* Phone padding is outside a content-box width, so the meta row widens the page. */
   .snicol-cms-shell [class~="doc-controls__wrapper"],
   .snicol-cms-shell [class~="doc-controls__content"],
   .snicol-cms-shell [class~="doc-controls__meta"],
   .snicol-cms-shell [class~="doc-controls__controls"] {
+    box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
     height: auto;
+  }
+
+  /*
+    On a phone the scroll fade is a flex item beside Save and Publish. It wraps
+    onto a second row, the fixed bar centers that row, and the top border cuts
+    through the buttons. Drop the fade and let the bar grow. space-2 under the
+    meta and space-2 above the buttons leave the border between them.
+  */
+  @media (max-width: 40rem) {
+    .snicol-cms-shell [class~="doc-controls__controls"]::after {
+      content: none;
+    }
+
+    .snicol-cms-shell [class~="doc-controls__content"] {
+      padding-bottom: var(--snicol-space-2);
+    }
+
+    .snicol-cms-shell [class~="doc-controls__controls-wrapper"] {
+      box-sizing: border-box;
+      height: auto;
+      align-items: center;
+      padding-top: var(--snicol-space-2);
+      padding-bottom: var(--snicol-space-2);
+    }
   }
 
   .snicol-cms-shell [class~="doc-controls__meta"],

@@ -304,6 +304,59 @@ const scrollFixture = `<!doctype html>
   </body>
 </html>`;
 
+function docControls(id, buttons) {
+  const controls = buttons
+    .map(
+      (button) =>
+        `<div class="form-submit"><button class="btn btn--style-${button.style} btn--size-medium btn--withoutPopup" id="${id}-${button.id}" type="button">${button.label}</button></div>`,
+    )
+    .join("");
+  return `<div class="doc-controls gutter gutter--left gutter--right" id="${id}">
+    <div class="doc-controls__wrapper">
+      <div class="doc-controls__content">
+        <ul class="doc-controls__meta">
+          <li class="doc-controls__status doc-controls__list-item"><p class="doc-controls__label">Status:</p><p class="doc-controls__value">Published</p></li>
+          <li class="doc-controls__list-item doc-controls__value-wrap"><p class="doc-controls__label">Last Modified:&nbsp;</p><p class="doc-controls__value">December 1st 2026, 12:04 PM</p></li>
+          <li class="doc-controls__list-item doc-controls__value-wrap" id="${id}-created"><p class="doc-controls__label">Created:&nbsp;</p><p class="doc-controls__value">December 1st 2026, 12:04 PM</p></li>
+        </ul>
+      </div>
+      <div class="doc-controls__controls-wrapper" id="${id}-wrap">
+        <div class="doc-controls__controls">${controls}</div>
+        <div class="popup doc-controls__popup">
+          <div class="popup__trigger-wrap">
+            <button class="popup-button popup-button--default popup-button--background" id="${id}-more" type="button" aria-label="More options">
+              <div class="doc-controls__dots"><div></div><div></div><div></div></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="doc-controls__divider" id="${id}-divider"></div>
+  </div>`;
+}
+
+const controlsFixture = `<!doctype html>
+<html dir="ltr">
+  <head>
+    <style>html { scrollbar-width: none; } body { margin: 0; }</style>
+    <link rel="stylesheet" href="/apps/content/node_modules/@payloadcms/next/dist/prod/styles.css" />
+    <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
+  </head>
+  <body>
+    <div class="snicol-cms-shell">
+      <div class="site-frame">
+        <div class="snicol-cms-document">
+          ${docControls("posts", [
+            { id: "draft", style: "secondary", label: "Save Draft" },
+            { id: "publish", style: "primary", label: "Publish changes" },
+          ])}
+          ${docControls("save", [{ id: "save", style: "primary", label: "Save" }])}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`;
+
 const loginFixture = `<!doctype html>
 <html>
   <head>
@@ -328,13 +381,14 @@ const loginFixture = `<!doctype html>
 function serve() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap" || url.pathname === "/scroll" || url.pathname === "/login") {
+    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap" || url.pathname === "/scroll" || url.pathname === "/login" || url.pathname === "/controls") {
       const pages = new Map([
         ["/fixture", fixture],
         ["/stack", stackFixture],
         ["/overlap", overlapFixture],
         ["/scroll", scrollFixture],
         ["/login", loginFixture],
+        ["/controls", controlsFixture],
       ]);
       response.writeHead(200, { "content-type": "text/html" });
       response.end(pages.get(url.pathname));
@@ -1224,6 +1278,94 @@ test("the sign-in form pads for the phone home indicator", async () => {
             assert.ok(Math.abs(measured.gap - measured.pad) <= 1, `${label} button gap ${measured.gap} vs ${measured.pad}`);
           } else {
             assert.equal(measured.pad, 0, `${label} desktop padding ${measured.pad}`);
+          }
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("doc controls keep the more menu with the buttons at 375 and 1280", async () => {
+  const { server, origin } = await serve();
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const response = await page.goto(`${origin}/controls`, { waitUntil: "load" });
+      assert.equal(response?.status(), 200);
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate((value) => {
+          document.documentElement.dataset.theme = value;
+        }, theme);
+        for (const width of [1280, 375]) {
+          await page.setViewportSize({ width, height: 900 });
+          const measured = await page.evaluate(() => {
+            const box = (node) => {
+              const rect = node.getBoundingClientRect();
+              return {
+                top: rect.top,
+                bottom: rect.bottom,
+                left: rect.left,
+                right: rect.right,
+                cy: (rect.top + rect.bottom) / 2,
+              };
+            };
+            const read = (id, buttonIds) => {
+              const created = document.getElementById(`${id}-created`);
+              const wrap = document.getElementById(`${id}-wrap`);
+              const more = document.getElementById(`${id}-more`);
+              const divider = document.getElementById(`${id}-divider`);
+              const buttons = buttonIds.map((buttonId) => document.getElementById(`${id}-${buttonId}`));
+              if (!(created instanceof HTMLElement) || !(wrap instanceof HTMLElement) || !(more instanceof HTMLElement) || !(divider instanceof HTMLElement)) {
+                return null;
+              }
+              if (buttons.some((button) => !(button instanceof HTMLElement))) return null;
+              const content = wrap.parentElement?.querySelector(".doc-controls__content");
+              const wrapStyle = getComputedStyle(wrap);
+              const contentStyle = content instanceof HTMLElement ? getComputedStyle(content) : null;
+              const border = parseFloat(wrapStyle.borderTopWidth) || 0;
+              return {
+                created: box(created),
+                more: box(more),
+                buttons: buttons.map((button) => box(button)),
+                divider: box(divider),
+                borderY: wrap.getBoundingClientRect().top + border / 2,
+                belowMeta: parseFloat(contentStyle?.paddingBottom ?? "0"),
+                aboveControls: parseFloat(wrapStyle.paddingTop),
+              };
+            };
+            return {
+              scroll: document.documentElement.scrollWidth,
+              client: document.documentElement.clientWidth,
+              posts: read("posts", ["draft", "publish"]),
+              save: read("save", ["save"]),
+            };
+          });
+          const label = `${theme} ${width}`;
+          assert.ok(measured?.posts && measured.save, `${label} controls fixture`);
+          assert.ok(measured.scroll <= measured.client + 1, `${label} overflow ${measured.scroll} > ${measured.client}`);
+          for (const [name, bar] of [["posts", measured.posts], ["save", measured.save]]) {
+            for (const button of bar.buttons) {
+              assert.ok(bar.borderY <= button.top || bar.borderY >= button.bottom, `${label} ${name} border cuts a button`);
+              assert.ok(bar.divider.cy <= button.top || bar.divider.cy >= button.bottom, `${label} ${name} divider cuts a button`);
+            }
+            assert.ok(bar.borderY <= bar.more.top || bar.borderY >= bar.more.bottom, `${label} ${name} border cuts the more menu`);
+            if (width === 375) {
+              for (const button of bar.buttons) {
+                assert.ok(Math.abs(bar.more.cy - button.cy) <= 2, `${label} ${name} more menu is ${bar.more.cy - button.cy}px off the button`);
+              }
+              const rowTop = Math.min(bar.more.top, ...bar.buttons.map((button) => button.top));
+              const gap = rowTop - bar.created.bottom;
+              assert.ok(Math.abs(gap - (bar.belowMeta + bar.aboveControls)) <= 1.5, `${label} ${name} gap ${gap} is not the token padding ${bar.belowMeta}+${bar.aboveControls}`);
+            } else {
+              const mid = bar.buttons.reduce((sum, button) => sum + button.cy, 0) / bar.buttons.length;
+              assert.ok(Math.abs(bar.more.cy - mid) <= 2, `${label} ${name} more menu left the desktop group`);
+              assert.equal(bar.aboveControls, 0, `${label} ${name} phone padding reached 1280`);
+            }
           }
         }
       }

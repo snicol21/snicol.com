@@ -225,16 +225,20 @@ body {
   display: block;
 }
 
-.directory-card-image {
-  display: block;
+.directory-card-mark {
+  display: grid;
+  place-items: center;
   width: 96px;
   height: 96px;
-  border: 0;
-  box-shadow: none;
-  object-fit: cover;
-  mask-mode: alpha;
-  -webkit-mask-image: radial-gradient(closest-side, var(--foreground) 70%, transparent 100%);
-  mask-image: radial-gradient(closest-side, var(--foreground) 70%, transparent 100%);
+  border-radius: var(--snicol-radius-pill);
+  background: var(--muted);
+  color: var(--foreground);
+  box-shadow: 0 0 0 2px var(--border);
+}
+
+.directory-card-mark svg {
+  width: 50%;
+  height: 50%;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -245,7 +249,7 @@ body {
 }
 
 @media (min-width: 500px) {
-  .directory-card-image {
+  .directory-card-mark {
     width: 128px;
     height: 128px;
   }
@@ -258,7 +262,7 @@ body {
 }
 
 @media (min-width: 1024px) {
-  .directory-card-image {
+  .directory-card-mark {
     width: 160px;
     height: 160px;
   }

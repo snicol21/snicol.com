@@ -53,6 +53,11 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/icon-maskable-192.png").name, "home");
   assert.equal(owner("/icon-maskable-512.png").name, "home");
   assert.equal(owner("/site.webmanifest").name, "home");
+  assert.equal(owner("/icons").name, "home");
+  assert.equal(owner("/icons/blog.svg").name, "home");
+  assert.equal(owner("/icons/blog-32.png").name, "home");
+  assert.equal(owner("/icons/blog-apple-touch.png").name, "home");
+  assert.equal(owner("/icons/portfolio.svg").name, "home");
   assert.equal(owner("/about").name, "home");
   assert.equal(owner("/cli").name, "home");
   assert.equal(owner("/resume").name, "home");
@@ -108,6 +113,8 @@ test("Vercel forwards exact and nested paths to each app without stripping baseP
     { source: "/cms/:path*", destination: "https://content.example.org/cms/:path*" },
     { source: "/content-static", destination: "https://content.example.org/content-static" },
     { source: "/content-static/:path*", destination: "https://content.example.org/content-static/:path*" },
+    { source: "/icons", destination: "https://home.example.org/icons" },
+    { source: "/icons/:path*", destination: "https://home.example.org/icons/:path*" },
     { source: "/", destination: "https://home.example.org/" },
     { source: "/:path*", destination: "https://home.example.org/:path*" },
   ]);

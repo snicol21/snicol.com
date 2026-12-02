@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { BlocksFeature, CodeBlock, lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
-import { siteIcons } from "@snicol/ui/site-icons";
+import { pageIcons } from "@snicol/ui/site-icons";
 import { siteOrigin } from "@snicol/ui/site-title";
 import { buildConfig } from "payload";
 import sharp from "sharp";
@@ -73,7 +73,7 @@ export default buildConfig({
     },
     meta: {
       defaultOGImageType: "off",
-      icons: siteIcons,
+      icons: pageIcons("cms"),
       openGraph: {
         siteName: "snicol.com",
       },

@@ -1,14 +1,19 @@
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { pageIcons } from "@snicol/ui/site-icons";
 import { pageHeaderLabel, siteRouteLabel } from "@snicol/ui/site-routes";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
-export const metadata = siteMetadata.sitePageMetadata("Now", {
-  description:
-    "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform.",
-  path: "/now",
-});
+export const metadata = {
+  ...siteMetadata.sitePageMetadata("Now", {
+    description:
+      "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform.",
+    path: "/now",
+  }),
+  icons: pageIcons("now"),
+};
 
 const entries = [
   {
@@ -34,6 +39,7 @@ export default function NowPage() {
         <SitePageHeader
           className="now-hero"
           label={pageHeaderLabel("/now")}
+          leading={<PageHeaderMark path="/now" />}
           subtitle={
             <>
               <p>Last updated November 15, 2026</p>

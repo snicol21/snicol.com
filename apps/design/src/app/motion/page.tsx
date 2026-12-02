@@ -1,3 +1,4 @@
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { snicolTheme } from "@snicol/ui";
 import { siteMetadata } from "@/site-metadata";
@@ -18,6 +19,7 @@ export default function MotionPage() {
             { href: "/design", label: "Design" },
             { label: "Motion" },
           ]}
+          leading={<PageHeaderMark path="/design" />}
           subtitle={<p>Animate transform and opacity. Inline links transition color and underline, and they do not move.</p>}
           title="Motion"
           titleId="motion-title"

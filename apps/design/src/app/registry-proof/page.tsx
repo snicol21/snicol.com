@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Button as PackageButton } from "@snicol/ui/components/ui/button";
 import { Button as CopiedButton } from "@/registry-proof/button";
@@ -17,6 +18,7 @@ export default function RegistryProofPage() {
             { href: "/design", label: "Design" },
             { label: "Package import and local copy" },
           ]}
+          leading={<PageHeaderMark path="/design" />}
           subtitle={
             <p>
               Both columns render the canonical Button source. The right column is copied into this

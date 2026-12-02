@@ -1126,3 +1126,50 @@ test("page transitions opt in from the site shell and stay off for the CMS", () 
   assert.match(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*var\(--snicol-ease-out\)/);
   assert.doesNotMatch(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*snicol-ease-spring/);
 });
+
+test("nav and menu show a mark before each label and the footer stays text", () => {
+  render(<SiteShell pathname="/blog" session={{ kind: "known", signedIn: true }}>{null}</SiteShell>);
+  const nav = screen.getByRole("navigation", { name: "Primary" });
+  const home = [...nav.querySelectorAll("a")].find((link) => link.textContent === "Home");
+  assert.ok(home instanceof HTMLElement);
+  const avatar = home.querySelector(".site-shell-nav-avatar img");
+  assert.equal(avatar?.getAttribute("src"), "/spencer_profile_cartoon.jpg");
+  assert.equal(avatar?.getAttribute("alt"), "");
+  assert.equal(home.querySelector(".site-shell-nav-avatar")?.getAttribute("aria-hidden"), "true");
+  assert.ok(home.querySelector(".site-shell-route-lamp"));
+  for (const label of ["Portfolio", "Blog", "Design"]) {
+    const link = [...nav.querySelectorAll("a")].find((node) => node.textContent === label);
+    assert.ok(link instanceof HTMLElement, label);
+    const mark = link.querySelector("svg.site-shell-mark");
+    assert.equal(mark?.getAttribute("aria-hidden"), "true", label);
+    assert.equal(mark?.getAttribute("viewBox"), "0 0 16 16", label);
+    assert.equal(mark?.getAttribute("stroke-width"), "1.5", label);
+    assert.ok(link.querySelector(".site-shell-route-lamp"), label);
+  }
+  const menu = document.querySelector(".site-shell-menu");
+  assert.ok(menu instanceof HTMLElement);
+  const rows = [...menu.querySelectorAll("a, button")];
+  assert.equal(rows.length > 0, true);
+  for (const row of rows) {
+    assert.equal(row.querySelector("svg.site-shell-mark")?.getAttribute("aria-hidden"), "true", row.textContent ?? "");
+  }
+  assert.equal([...rows].some((row) => row.textContent === "Sign out"), true);
+  const footer = screen.getByRole("navigation", { name: "Footer" });
+  assert.equal(footer.querySelector("svg"), null);
+  assert.match(shellCss, /\.site-shell-mark\s*\{[^}]*width:\s*16px/);
+  assert.match(shellCss, /\.site-shell-mark\s*\{[^}]*height:\s*16px/);
+  assert.match(shellCss, /\.site-shell-nav-avatar\s*\{[^}]*width:\s*16px/);
+  assert.match(shellCss, /\.site-shell-nav-avatar\s*\{[^}]*height:\s*16px/);
+  assert.match(shellCss, /\.site-shell-nav-avatar\s*\{[^}]*box-shadow:\s*0 0 0 1px var\(--border\)/);
+  assert.match(shellCss, /\.site-shell-menu a,\s*\n\.site-shell-menu button\s*\{[^}]*gap:\s*var\(--snicol-space-2\)/);
+  const headerCss = readFileSync(new URL("../styles/site-page-header.css", import.meta.url), "utf8");
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*width:\s*var\(--snicol-space-12\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*background:\s*var\(--muted\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*color:\s*var\(--foreground\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*border-radius:\s*var\(--snicol-radius-pill\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading \.snicol-page-mark\s*\{[^}]*width:\s*24px/);
+  assert.match(headerCss, /\.snicol-page-header__leading \.snicol-page-mark\s*\{[^}]*height:\s*24px/);
+  assert.match(headerCss, /\.snicol-page-header__leading img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
+  cleanup();
+});

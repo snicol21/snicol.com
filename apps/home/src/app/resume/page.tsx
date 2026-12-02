@@ -1,4 +1,6 @@
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { pageIcons } from "@snicol/ui/site-icons";
 import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
@@ -6,11 +8,14 @@ import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
-export const metadata = siteMetadata.sitePageMetadata("Resume", {
-  description:
-    "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.",
-  path: "/resume",
-});
+export const metadata = {
+  ...siteMetadata.sitePageMetadata("Resume", {
+    description:
+      "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.",
+    path: "/resume",
+  }),
+  icons: pageIcons("resume"),
+};
 
 type ResumeRole = {
   title: string;
@@ -170,6 +175,7 @@ export default function ResumePage() {
           </Button>
         }
         label={pageHeaderLabel("/resume")}
+        leading={<PageHeaderMark path="/resume" />}
         subtitle={<p className="resume-tagline">{tagline}</p>}
         title="Spencer Nicol"
       />

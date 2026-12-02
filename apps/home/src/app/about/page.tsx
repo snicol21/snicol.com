@@ -1,15 +1,20 @@
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { pageIcons } from "@snicol/ui/site-icons";
 import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
 
-export const metadata = siteMetadata.sitePageMetadata("About", {
-  description:
-    "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering.",
-  path: "/about",
-});
+export const metadata = {
+  ...siteMetadata.sitePageMetadata("About", {
+    description:
+      "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering.",
+    path: "/about",
+  }),
+  icons: pageIcons("about"),
+};
 
 function AboutPlaceholder({
   title,
@@ -72,6 +77,7 @@ export default function AboutPage() {
       <SitePageHeader
         className="resume-header"
         label={pageHeaderLabel("/about")}
+        leading={<PageHeaderMark path="/about" />}
         subtitle={
           <p className="lede">
             Software engineer with an eye for design and a passion for automation.

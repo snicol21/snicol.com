@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
+import { pageMarkIds, pageMarks } from "../packages/ui/src/page-mark-data.ts";
 
 const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/home/public");
 const TILE = [0x3b, 0x3b, 0xf0];
@@ -59,6 +60,75 @@ test("any icons keep the rounded brand tile", async () => {
     assert.equal(png.colorType, 6, icon.src);
     assert.equal(pixel(png, 0, 0)[3], 0, icon.src);
   }
+});
+
+test("each first-level route other than home has an svg, a 32px png, and an apple touch png", async () => {
+  for (const id of pageMarkIds) {
+    const svg = await readFile(resolve(publicDir, `icons/${id}.svg`), "utf8");
+    assert.match(svg, /prefers-color-scheme:\s*dark/, id);
+    assert.match(svg, /#3b3bf0/, id);
+    assert.match(svg, /#ffffff/, id);
+    assert.match(svg, /#8fa3ff/, id);
+    assert.match(svg, /#12151c/, id);
+    const shape = pageMarks[id][0];
+    assert.ok(shape, id);
+    if (shape.kind === "path") assert.equal(svg.includes(shape.d), true, id);
+    if (shape.kind === "rect") assert.equal(svg.includes(`width="${shape.width}"`), true, id);
+    if (shape.kind === "circle") assert.equal(svg.includes(`r="${shape.r}"`), true, id);
+    const png32 = decodePng(await readFile(resolve(publicDir, `icons/${id}-32.png`)));
+    assert.equal(png32.width, 32, id);
+    assert.equal(png32.height, 32, id);
+    assert.equal(png32.colorType, 2, id);
+    assert.deepEqual(pixel(png32, 0, 0).slice(0, 3), TILE, id);
+    const apple = decodePng(await readFile(resolve(publicDir, `icons/${id}-apple-touch.png`)));
+    assert.equal(apple.width, 180, id);
+    assert.equal(apple.height, 180, id);
+    assert.equal(apple.colorType, 2, id);
+    assert.deepEqual(pixel(apple, 0, 0).slice(0, 3), TILE, id);
+    const margins = markMargins(apple);
+    for (const [side, margin] of Object.entries(margins)) {
+      assert.ok(margin >= 0.17, `${id} ${side} margin ${(margin * 100).toFixed(1)}% is under 17%`);
+    }
+  }
+});
+
+test("page icon metadata points at the generated files", async () => {
+  const sources = {
+    blog: [
+      "apps/content/src/app/(site)/blog/page.tsx",
+      "apps/content/src/app/(site)/blog/[slug]/page.tsx",
+    ],
+    notes: [
+      "apps/content/src/app/(site)/notes/page.tsx",
+      "apps/content/src/app/(site)/notes/[slug]/page.tsx",
+    ],
+    journal: [
+      "apps/content/src/app/(site)/journal/page.tsx",
+      "apps/content/src/app/(site)/journal/[slug]/page.tsx",
+    ],
+    cms: ["apps/content/src/payload.config.ts"],
+    portfolio: ["apps/portfolio/src/app/layout.tsx"],
+    design: ["apps/design/src/app/layout.tsx"],
+    cli: ["apps/home/src/app/cli/page.tsx"],
+    about: ["apps/home/src/app/about/page.tsx"],
+    now: ["apps/home/src/app/now/page.tsx"],
+    resume: ["apps/home/src/app/resume/page.tsx"],
+    login: ["apps/home/src/app/login/page.tsx"],
+    admin: ["apps/home/src/app/admin/page.tsx"],
+  };
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  for (const id of pageMarkIds) {
+    const files = sources[id];
+    assert.ok(files, id);
+    for (const file of files) {
+      const source = await readFile(resolve(root, file), "utf8");
+      assert.match(source, new RegExp(`pageIcons\\("${id}"\\)`), file);
+    }
+  }
+  const homeLayout = await readFile(resolve(root, "apps/home/src/app/layout.tsx"), "utf8");
+  assert.match(homeLayout, /icons:\s*siteIcons/);
+  const cmsIcon = await readFile(resolve(root, "apps/content/src/admin/graphics.tsx"), "utf8");
+  assert.match(cmsIcon, /favicon\.svg/);
 });
 
 function decodePng(buffer) {

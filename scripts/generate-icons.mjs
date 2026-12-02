@@ -2,9 +2,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { pageMarkIds, pageMarks, pageMarkTitles } from "../packages/ui/src/page-mark-data.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = resolve(root, "apps/home/public");
+const iconsDir = resolve(publicDir, "icons");
 const sourcePath = resolve(publicDir, "favicon.svg");
 const previewPath = resolve(root, "docs/icon-maskable-safe-zone.png");
 
@@ -176,6 +178,88 @@ async function assertIcon(buffer, { size, colorType, transparentCorner, opaqueTi
   console.log(`${size}px mark radius ${ratio.toFixed(3)} (safe zone ${maxRadiusRatio})`);
 }
 
+const PAGE_GLYPH = "#ffffff";
+const PAGE_GLYPH_DARK = "#12151c";
+const PAGE_TILE_DARK = "#8fa3ff";
+const PAGE_PROBE = 256;
+
+function markElements(shapes, glyph, css) {
+  return shapes
+    .map((shape) => {
+      if (shape.kind === "path") return `<path d="${shape.d}"/>`;
+      if (shape.kind === "circle") {
+        if (!shape.fill) return `<circle cx="${shape.cx}" cy="${shape.cy}" r="${shape.r}"/>`;
+        const dot = css ? ` class="dot"` : "";
+        return `<circle${dot} cx="${shape.cx}" cy="${shape.cy}" r="${shape.r}" fill="${glyph}"/>`;
+      }
+      if (shape.kind === "rect") {
+        const rx = shape.rx == null ? "" : ` rx="${shape.rx}"`;
+        return `<rect x="${shape.x}" y="${shape.y}" width="${shape.width}" height="${shape.height}"${rx}/>`;
+      }
+      throw new Error(`Unknown mark shape ${shape.kind}`);
+    })
+    .join("");
+}
+
+async function measurePageMark(id) {
+  const markup = markElements(pageMarks[id], "#000000", false);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_PROBE}" height="${PAGE_PROBE}" viewBox="0 0 16 16"><g fill="none" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${markup}</g></svg>`;
+  const { data, info } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let minX = info.width;
+  let minY = info.height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      if (data[(y * info.width + x) * 4 + 3] <= ALPHA_MIN) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < minX || maxY < minY) throw new Error(`${id} mark has no opaque pixels`);
+  const unit = 16 / PAGE_PROBE;
+  const centerX = ((minX + maxX) / 2) * unit;
+  const centerY = ((minY + maxY) / 2) * unit;
+  const box = Math.max(maxX - minX + 1, maxY - minY + 1) * unit;
+  const scale = (64 * APPLE_MARK_BOX_RATIO) / box;
+  return {
+    scale,
+    tx: 32 - centerX * scale,
+    ty: 32 - centerY * scale,
+  };
+}
+
+function pageFaviconSvg(id, place) {
+  const body = markElements(pageMarks[id], PAGE_GLYPH, true);
+  const transform = `translate(${place.tx.toFixed(4)} ${place.ty.toFixed(4)}) scale(${place.scale.toFixed(6)})`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>${pageMarkTitles[id]}</title><style>.tile{fill:${TILE}}.glyph{stroke:${PAGE_GLYPH};fill:none}.dot{fill:${PAGE_GLYPH}}@media (prefers-color-scheme:dark){.tile{fill:${PAGE_TILE_DARK}}.glyph{stroke:${PAGE_GLYPH_DARK}}.dot{fill:${PAGE_GLYPH_DARK}}}</style><rect class="tile" width="64" height="64" rx="16" fill="${TILE}"/><g class="glyph" fill="none" stroke="${PAGE_GLYPH}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="${transform}">${body}</g></svg>`;
+}
+
+function pageRasterSvg(id, place) {
+  const body = markElements(pageMarks[id], PAGE_GLYPH, false);
+  const transform = `translate(${place.tx.toFixed(4)} ${place.ty.toFixed(4)}) scale(${place.scale.toFixed(6)})`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="${TILE}"/><g fill="none" stroke="${PAGE_GLYPH}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="${transform}">${body}</g></svg>`;
+}
+
+async function writePageIcons() {
+  mkdirSync(iconsDir, { recursive: true });
+  for (const id of pageMarkIds) {
+    const place = await measurePageMark(id);
+    const svg = pageFaviconSvg(id, place);
+    const raster = pageRasterSvg(id, place);
+    const png32 = await sharp(Buffer.from(raster)).resize(32, 32).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
+    const apple = await sharp(Buffer.from(raster)).resize(180, 180).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
+    await assertIcon(png32, { size: 32, colorType: 2, opaqueTile: true });
+    await assertIcon(apple, { size: 180, colorType: 2, opaqueTile: true });
+    writeFileSync(resolve(iconsDir, `${id}.svg`), svg);
+    writeFileSync(resolve(iconsDir, `${id}-32.png`), png32);
+    writeFileSync(resolve(iconsDir, `${id}-apple-touch.png`), apple);
+  }
+  console.log(`Wrote page icons in ${iconsDir}`);
+}
+
 async function preview(large, small) {
   const pad = 48;
   const gap = 48;
@@ -193,3 +277,5 @@ async function preview(large, small) {
     { input: smallOverlay, left: pad + 512 + gap, top: pad + (512 - 192) / 2 },
   ]).png().toBuffer();
 }
+
+await writePageIcons();

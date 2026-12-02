@@ -13,7 +13,7 @@ function assertIconLink(html, page, { rel, href, attr }) {
   });
   assert.equal(hits.length, 1, `${page} ${rel} ${href} found ${hits.length}: ${hits.join(" | ")}`);
   const prefixed = links.filter((tag) =>
-    /href="\/(?:portfolio|design|content-static)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-)/.test(tag),
+    /href="\/(?:portfolio|design|content-static)\/(?:favicon|apple-touch-icon|site\.webmanifest|icon-|icons\/)/.test(tag),
   );
   assert.equal(prefixed.length, 0, `${page} prefixed an icon href: ${prefixed.join(" | ")}`);
 }
@@ -373,34 +373,69 @@ assert.deepEqual(
 );
 console.log("200 /site.webmanifest");
 
-const home = await (await fetch(new URL("/", base))).text();
-const design = await (await fetch(new URL("/design", base))).text();
-const portfolio = await (await fetch(new URL("/portfolio", base))).text();
-for (const [page, html] of [["/", home], ["/portfolio", portfolio], ["/design", design], ["/blog", blog]]) {
+function assertPageIconSet(html, page, id) {
   const iconTags = (html.match(/<link\b[^>]*>/g) ?? []).filter((tag) =>
     /\brel="(?:shortcut icon|icon|apple-touch-icon|manifest)"/.test(tag),
   );
   assert.equal(iconTags.length, 4, `${page} icon links:\n${iconTags.join("\n")}`);
+  if (!id) {
+    assert.deepEqual(
+      iconTags.map((tag) => `${tag.match(/\brel="([^"]*)"/)?.[1]} ${tag.match(/\bhref="([^"]*)"/)?.[1]}`),
+      [
+        "icon /favicon.svg",
+        "icon /favicon.ico",
+        "apple-touch-icon /apple-touch-icon.png",
+        "manifest /site.webmanifest",
+      ],
+      `${page} icon link order`,
+    );
+    assertIconLink(html, page, { rel: "icon", href: "/favicon.svg", attr: 'type="image/svg+xml"' });
+    assertIconLink(html, page, { rel: "icon", href: "/favicon.ico", attr: 'sizes="any"' });
+    assertIconLink(html, page, {
+      rel: "apple-touch-icon",
+      href: "/apple-touch-icon.png",
+      attr: 'sizes="180x180"',
+    });
+    assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
+    return;
+  }
   assert.deepEqual(
     iconTags.map((tag) => `${tag.match(/\brel="([^"]*)"/)?.[1]} ${tag.match(/\bhref="([^"]*)"/)?.[1]}`),
     [
-      "icon /favicon.svg",
-      "icon /favicon.ico",
-      "apple-touch-icon /apple-touch-icon.png",
+      `icon /icons/${id}.svg`,
+      `icon /icons/${id}-32.png`,
+      `apple-touch-icon /icons/${id}-apple-touch.png`,
       "manifest /site.webmanifest",
     ],
     `${page} icon link order`,
   );
-  assertIconLink(html, page, { rel: "icon", href: "/favicon.svg", attr: 'type="image/svg+xml"' });
-  assertIconLink(html, page, { rel: "icon", href: "/favicon.ico", attr: 'sizes="any"' });
+  assertIconLink(html, page, { rel: "icon", href: `/icons/${id}.svg`, attr: 'type="image/svg+xml"' });
+  assertIconLink(html, page, { rel: "icon", href: `/icons/${id}-32.png`, attr: 'sizes="32x32"' });
   assertIconLink(html, page, {
     rel: "apple-touch-icon",
-    href: "/apple-touch-icon.png",
+    href: `/icons/${id}-apple-touch.png`,
     attr: 'sizes="180x180"',
   });
   assertIconLink(html, page, { rel: "manifest", href: "/site.webmanifest" });
 }
-console.log("Icon links on /, /portfolio, /design, and /blog use root-absolute hrefs");
+
+const home = await (await fetch(new URL("/", base))).text();
+const design = await (await fetch(new URL("/design", base))).text();
+const portfolio = await (await fetch(new URL("/portfolio", base))).text();
+const portfolioStudy = await (await fetch(new URL("/portfolio/automated-insights", base))).text();
+const designMotion = await (await fetch(new URL("/design/motion", base))).text();
+for (const [page, html, id] of [
+  ["/", home, null],
+  ["/portfolio", portfolio, "portfolio"],
+  ["/portfolio/automated-insights", portfolioStudy, "portfolio"],
+  ["/design", design, "design"],
+  ["/design/motion", designMotion, "design"],
+  ["/blog", blog, "blog"],
+  ["/about", aboutHtml, "about"],
+]) {
+  assertPageIconSet(html, page, id);
+}
+console.log("Icon links use the S mark on / and the page mark on the other first-level routes");
 assert.match(home, /href="\/portfolio"/);
 assert.doesNotMatch(home, /href="\/work(?:\/|")/);
 assert.doesNotMatch(portfolio, /href="\/work(?:\/|")/);

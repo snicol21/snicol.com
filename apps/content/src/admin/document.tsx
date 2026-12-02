@@ -1,6 +1,7 @@
 "use client";
 
 import { useConfig, useDocumentInfo, useEditDepth } from "@payloadcms/ui";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { ViewPostEditorLink } from "./view-post-editor";
 
@@ -36,6 +37,7 @@ export function CmsDocumentHeader() {
         { label: title },
       ]}
       actions={collectionSlug === "posts" ? <ViewPostEditorLink /> : undefined}
+      leading={<PageHeaderMark path="/cms" />}
       title={title}
     />
   );

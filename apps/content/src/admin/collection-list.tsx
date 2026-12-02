@@ -20,6 +20,7 @@ import {
   useWindowInfo,
 } from "@payloadcms/ui";
 import { NoListResults } from "@payloadcms/ui/elements/NoListResults";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
@@ -165,7 +166,9 @@ export function CmsCollectionList(props: ListViewClientProps) {
 
   return (
     <Fragment>
-      {isInDrawer ? null : <SitePageHeader actions={createNew} label="CMS" title={plural} />}
+      {isInDrawer ? null : (
+        <SitePageHeader actions={createNew} label="CMS" leading={<PageHeaderMark path="/cms" />} title={plural} />
+      )}
       <TableColumnsProvider collectionSlug={collectionSlug} columnState={columnState}>
         <div className={`${baseClass} ${baseClass}--${collectionSlug}`} ref={listRef}>
           <SelectionProvider docs={docs} totalDocs={data?.totalDocs ?? 0}>

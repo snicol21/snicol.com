@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
@@ -41,6 +42,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
             { href: "/portfolio", label: "Portfolio" },
             { label: project.title },
           ]}
+          leading={<PageHeaderMark path="/portfolio" />}
           subtitle={<p className="lede">{project.summary}</p>}
           title={project.title}
         />

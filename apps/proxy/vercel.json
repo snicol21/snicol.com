@@ -66,6 +66,14 @@
       "destination": "https://snicol-com-content.vercel.app/content-static/:path*"
     },
     {
+      "source": "/icons",
+      "destination": "https://snicol-com-home.vercel.app/icons"
+    },
+    {
+      "source": "/icons/:path*",
+      "destination": "https://snicol-com-home.vercel.app/icons/:path*"
+    },
+    {
       "source": "/",
       "destination": "https://snicol-com-home.vercel.app/"
     },

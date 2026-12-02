@@ -39,13 +39,22 @@ header.snicol-page-header {
 }
 
 .snicol-page-header__leading {
+  display: grid;
+  place-items: center;
   flex: none;
   width: var(--snicol-space-12);
   height: var(--snicol-space-12);
   margin-bottom: calc(var(--snicol-text-sm) * var(--snicol-line-height-normal) - var(--snicol-space-12));
   overflow: hidden;
   border-radius: var(--snicol-radius-pill);
+  background: var(--muted);
+  color: var(--foreground);
   box-shadow: 0 0 0 2px var(--border);
+}
+
+.snicol-page-header__leading .snicol-page-mark {
+  width: 24px;
+  height: 24px;
 }
 
 .snicol-page-header__leading img {

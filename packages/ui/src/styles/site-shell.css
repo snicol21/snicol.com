@@ -242,6 +242,30 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   opacity: 0;
 }
 
+.site-shell-mark {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.site-shell-nav-avatar {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: var(--snicol-radius-pill);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.site-shell-nav-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .site-shell-route[data-active="true"] .site-shell-route-lamp {
   background: var(--brand-pop);
   opacity: 1;
@@ -383,6 +407,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 .site-shell-menu button {
   display: flex;
   align-items: center;
+  gap: var(--snicol-space-2);
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;

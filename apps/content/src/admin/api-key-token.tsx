@@ -25,6 +25,7 @@ export function ApiKeyTokenField() {
   }, [id, visible]);
 
   if (!visible) {
+    if (id !== undefined) return null;
     return <p className="snicol-cms-api-key-pending">Save to create the key. The key is shown once, after you save.</p>;
   }
 

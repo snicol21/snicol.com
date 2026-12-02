@@ -216,7 +216,8 @@ async function showApiKeyOnce() {
           await page.screenshot({ fullPage: true, path: resolve(shots, `revoke-375-${theme}.png`) });
         }
         await page.reload({ waitUntil: "networkidle" });
-        await page.getByText("Save to create the key. The key is shown once, after you save.").waitFor();
+        await page.getByRole("region", { name: "Permissions" }).waitFor();
+        assert.equal(await page.getByText("Save to create the key. The key is shown once, after you save.").count(), 0);
         assert.equal(await page.locator("[data-snicol-api-key]").count(), 0);
         await page.goto(new URL("/cms/collections/api-keys", origin).href, { waitUntil: "networkidle" });
         await page.getByText("Active", { exact: true }).first().waitFor();

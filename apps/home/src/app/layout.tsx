@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { readCurrentSession } from "@snicol/auth/require-session";
 import { siteIcons } from "@snicol/ui/site-icons";
+import { siteViewport } from "@snicol/ui/site-viewport";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import { siteMetadata } from "@/site-metadata";
@@ -12,6 +13,7 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
+  ...siteViewport,
   viewportFit: "cover",
 };
 

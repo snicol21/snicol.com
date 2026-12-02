@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
 import type { SiteSection } from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
@@ -114,6 +115,10 @@ export function SiteShell({
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   useFrostedBar(barRef, sentinelRef);
+  useEffect(() => {
+    registerSiteServiceWorker();
+    return bindSignOutCacheClear();
+  }, []);
 
   return (
     <div className="site-shell">

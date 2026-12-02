@@ -53,6 +53,11 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/icon-maskable-192.png").name, "home");
   assert.equal(owner("/icon-maskable-512.png").name, "home");
   assert.equal(owner("/site.webmanifest").name, "home");
+  assert.equal(owner("/sw.js").name, "home");
+  assert.equal(owner("/offline.html").name, "home");
+  assert.equal(owner("/shortcut-new-note-96.png").name, "home");
+  assert.equal(owner("/shortcut-journal-192.png").name, "home");
+  assert.equal(owner("/icons/notes-32.png").name, "home");
   assert.equal(owner("/icons").name, "home");
   assert.equal(owner("/icons/blog.svg").name, "home");
   assert.equal(owner("/icons/blog-32.png").name, "home");

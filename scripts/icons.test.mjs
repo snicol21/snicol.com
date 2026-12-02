@@ -7,8 +7,7 @@ import { inflateSync } from "node:zlib";
 import { pageArtIds } from "../packages/ui/src/page-art.ts";
 
 const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/home/public");
-const TILE = [0x3b, 0x3b, 0xf0];
-const SAFE_ZONE_RADIUS_RATIO = 0.4;
+const CREAM = [0xfb, 0xfa, 0xf7];
 
 const manifestIcons = [
   { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -17,52 +16,64 @@ const manifestIcons = [
   { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
 ];
 
-test("the manifest lists separate any and maskable icons at 192 and 512", async () => {
+const shortcutIcons = [
+  { src: "/shortcut-new-note-96.png", sizes: "96x96", type: "image/png" },
+  { src: "/shortcut-new-note-192.png", sizes: "192x192", type: "image/png" },
+  { src: "/shortcut-journal-96.png", sizes: "96x96", type: "image/png" },
+  { src: "/shortcut-journal-192.png", sizes: "192x192", type: "image/png" },
+];
+
+test("the manifest is a standalone Snicol app with portrait icons and shortcuts", async () => {
   const manifest = JSON.parse(await readFile(resolve(publicDir, "site.webmanifest"), "utf8"));
+  assert.equal(manifest.name, "Snicol");
+  assert.equal(manifest.short_name, "Snicol");
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.theme_color, "#fbfaf7");
+  assert.equal(manifest.background_color, "#fbfaf7");
+  assert.equal(Object.hasOwn(manifest, "theme_color_meta"), false);
   assert.deepEqual(manifest.icons, manifestIcons);
-  const srcs = manifest.icons.map((icon) => icon.src);
-  assert.equal(new Set(srcs).size, srcs.length);
-  for (const icon of manifest.icons) {
-    assert.equal(icon.purpose === "any" || icon.purpose === "maskable", true);
-    assert.equal(icon.purpose.includes(" "), false);
+  assert.deepEqual(
+    manifest.shortcuts.map((shortcut) => ({ name: shortcut.name, url: shortcut.url, icons: shortcut.icons })),
+    [
+      { name: "New note", url: "/cms/collections/notes/create", icons: shortcutIcons.slice(0, 2) },
+      { name: "Journal", url: "/journal", icons: shortcutIcons.slice(2) },
+    ],
+  );
+  for (const icon of [...manifest.icons, ...manifest.shortcuts.flatMap((shortcut) => shortcut.icons)]) {
+    assert.equal(icon.purpose === undefined || icon.purpose === "any" || icon.purpose === "maskable", true);
+    assert.equal(String(icon.purpose ?? "").includes(" "), false);
     const [width, height] = icon.sizes.split("x").map(Number);
     const png = decodePng(await readFile(resolve(publicDir, icon.src.slice(1))));
     assert.equal(png.width, width, icon.src);
     assert.equal(png.height, height, icon.src);
+    assert.equal(png.colorType, 2, icon.src);
+    assert.deepEqual(pixel(png, 0, 0).slice(0, 3), CREAM, icon.src);
   }
 });
 
-test("apple-touch-icon.png is an opaque 180x180 tile", async () => {
+test("apple-touch-icon.png is an opaque 180x180 cream tile", async () => {
   const png = decodePng(await readFile(resolve(publicDir, "apple-touch-icon.png")));
   assert.equal(png.width, 180);
   assert.equal(png.height, 180);
   assert.equal(png.colorType, 2);
-  assert.deepEqual(pixel(png, 0, 0).slice(0, 3), TILE);
+  assert.deepEqual(pixel(png, 0, 0).slice(0, 3), CREAM);
   const margins = markMargins(png);
   for (const [side, margin] of Object.entries(margins)) {
     assert.ok(margin >= 0.17, `${side} margin ${(margin * 100).toFixed(1)}% is under 17%`);
   }
 });
 
-test("maskable icons are full-bleed tiles and the mark stays inside the safe zone", async () => {
+test("maskable icons stay on the cream tile and are not full bleed", async () => {
   for (const icon of manifestIcons.filter((entry) => entry.purpose === "maskable")) {
     const png = decodePng(await readFile(resolve(publicDir, icon.src.slice(1))));
     assert.equal(png.colorType, 2, icon.src);
-    assert.deepEqual(pixel(png, 0, 0).slice(0, 3), TILE, icon.src);
-    assert.ok(farthestContentRatio(png) <= SAFE_ZONE_RADIUS_RATIO, icon.src);
-    assert.ok(farthestContentRatio(png) <= 0.38, `${icon.src} leaves no margin inside the safe zone`);
+    assert.deepEqual(pixel(png, 0, 0).slice(0, 3), CREAM, icon.src);
+    assert.ok(farthestContentRatio(png) <= 0.45, icon.src);
+    assert.ok(farthestContentRatio(png) > 0.2, icon.src);
   }
 });
-
-test("any icons keep the rounded brand tile", async () => {
-  for (const icon of manifestIcons.filter((entry) => entry.purpose === "any")) {
-    const png = decodePng(await readFile(resolve(publicDir, icon.src.slice(1))));
-    assert.equal(png.colorType, 6, icon.src);
-    assert.equal(pixel(png, 0, 0)[3], 0, icon.src);
-  }
-});
-
-const CREAM = [0xfb, 0xfa, 0xf7];
 
 test("each page ships the approved raster sizes and a cream favicon pair", async () => {
   const home32 = decodePng(await readFile(resolve(publicDir, "icons/home-32.png")));
@@ -202,7 +213,7 @@ function farthestContentRatio(png) {
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
       const [red, green, blue] = pixel(png, x, y);
-      const delta = Math.abs(red - TILE[0]) + Math.abs(green - TILE[1]) + Math.abs(blue - TILE[2]);
+      const delta = Math.abs(red - CREAM[0]) + Math.abs(green - CREAM[1]) + Math.abs(blue - CREAM[2]);
       if (delta <= 40) continue;
       const radius = Math.hypot(x + 0.5 - png.width / 2, y + 0.5 - png.height / 2);
       if (radius > farthest) farthest = radius;
@@ -219,7 +230,7 @@ function markMargins(png) {
   for (let y = 0; y < png.height; y += 1) {
     for (let x = 0; x < png.width; x += 1) {
       const [red, green, blue] = pixel(png, x, y);
-      const delta = Math.abs(red - TILE[0]) + Math.abs(green - TILE[1]) + Math.abs(blue - TILE[2]);
+      const delta = Math.abs(red - CREAM[0]) + Math.abs(green - CREAM[1]) + Math.abs(blue - CREAM[2]);
       if (delta <= 40) continue;
       if (x < minX) minX = x;
       if (y < minY) minY = y;

@@ -8,6 +8,7 @@ import {
   type SiteSection,
 } from "../site-routes";
 import { MenuArt } from "./page-marks";
+import { InstallControl } from "./install-control";
 import { WordmarkText } from "./wordmark";
 
 type SiteMenuProps = {
@@ -205,6 +206,7 @@ export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenu
             </MenuGroupView>
           );
         })}
+        <InstallControl />
       </nav>
     </>
   );

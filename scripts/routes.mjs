@@ -9,7 +9,7 @@ export const routes = [
     port: 3004,
     originEnv: "CONTENT_ORIGIN",
   },
-  { name: "home", prefixes: ["/"], port: 3000, originEnv: "HOME_ORIGIN" },
+  { name: "home", prefixes: ["/icons", "/"], port: 3000, originEnv: "HOME_ORIGIN" },
 ];
 
 /** First-level pages, plus the CMS collection lists that use the same header. */

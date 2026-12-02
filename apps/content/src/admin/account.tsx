@@ -4,6 +4,7 @@ import { formatAdminURL } from "payload/shared";
 import { DefaultEditView, DocumentInfoProvider, EditDepthProvider, HydrateAuthProvider } from "@payloadcms/ui";
 import { hasSavePermission, isEditing } from "@payloadcms/ui/shared";
 import { buildFormState } from "@payloadcms/ui/utilities/buildFormState";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 
 export async function CmsAccountView({ initPageResult, user }: AdminViewServerProps) {
@@ -76,6 +77,7 @@ export async function CmsAccountView({ initPageResult, user }: AdminViewServerPr
           { href: "/cms", label: "CMS" },
           { label: name },
         ]}
+        leading={<PageHeaderMark path="/cms" />}
         title={name}
       />
       <HydrateAuthProvider permissions={permissions} />

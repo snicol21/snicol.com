@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { pageIcons } from "@snicol/ui/site-icons";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { publishedPostBySlug } from "@/posts";
@@ -19,10 +21,11 @@ type Args = {
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { slug } = await params;
   const post = await publishedPostBySlug(slug);
-  if (!post) return { title: "Not found" };
+  if (!post) return { icons: pageIcons("blog"), title: "Not found" };
   const description = post.excerpt.length > 0 ? post.excerpt : undefined;
   const path = `/blog/${post.slug}`;
   return {
+    icons: pageIcons("blog"),
     title: post.title,
     description,
     alternates: {
@@ -63,6 +66,7 @@ export default async function BlogPostPage({ params }: Args) {
                 { href: "/blog", label: "Blog" },
                 { label: post.title },
               ]}
+              leading={<PageHeaderMark path="/blog" />}
               scene="parent"
             />
             <div className="post-hero-copy">

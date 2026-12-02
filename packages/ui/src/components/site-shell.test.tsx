@@ -1126,3 +1126,58 @@ test("page transitions opt in from the site shell and stay off for the CMS", () 
   assert.match(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*var\(--snicol-ease-out\)/);
   assert.doesNotMatch(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*snicol-ease-spring/);
 });
+
+test("nav and menu show a mark before each label and the footer stays text", () => {
+  render(<SiteShell pathname="/blog" session={{ kind: "known", signedIn: true }}>{null}</SiteShell>);
+  const nav = screen.getByRole("navigation", { name: "Primary" });
+  const home = [...nav.querySelectorAll("a")].find((link) => link.textContent === "Home");
+  assert.ok(home instanceof HTMLElement);
+  const avatar = home.querySelector(".site-shell-glyph img");
+  const avatarSource = home.querySelector(".site-shell-glyph source");
+  assert.equal(avatar?.getAttribute("src"), null);
+  assert.match(avatarSource?.getAttribute("srcset") ?? "", /\/icons\/home-32\.webp 2x/);
+  assert.match(avatarSource?.getAttribute("srcset") ?? "", /\/icons\/home-16\.webp 1x/);
+  assert.equal(avatarSource?.getAttribute("media"), "(min-width: 50.0625rem)");
+  assert.equal(avatar?.getAttribute("alt"), "");
+  assert.equal(avatar?.getAttribute("aria-hidden"), "true");
+  assert.doesNotMatch(home.innerHTML, /spencer_profile_cartoon\.jpg/);
+  assert.ok(home.querySelector(".site-shell-route-lamp"));
+  for (const label of ["Portfolio", "Blog", "Design"]) {
+    const link = [...nav.querySelectorAll("a")].find((node) => node.textContent === label);
+    assert.ok(link instanceof HTMLElement, label);
+    const mark = link.querySelector(".site-shell-glyph img");
+    assert.equal(mark?.getAttribute("aria-hidden"), "true", label);
+    assert.equal(mark?.getAttribute("width"), "16", label);
+    assert.equal(mark?.getAttribute("loading"), "lazy", label);
+    assert.ok(link.querySelector(".site-shell-route-lamp"), label);
+  }
+  const menu = document.querySelector(".site-shell-menu");
+  assert.ok(menu instanceof HTMLElement);
+  const rows = [...menu.querySelectorAll("a")];
+  assert.equal(rows.length > 0, true);
+  for (const row of rows) {
+    assert.equal(row.querySelector(".site-shell-glyph img")?.getAttribute("aria-hidden"), "true", row.textContent ?? "");
+  }
+  assert.equal([...menu.querySelectorAll("button")].some((row) => row.textContent === "Sign out"), true);
+  assert.equal(menu.querySelector("button .site-shell-glyph"), null);
+  const footer = screen.getByRole("navigation", { name: "Footer" });
+  assert.equal(footer.querySelector("img"), null);
+  const wordmark = screen.getByRole("link", { name: "snicol.com, home" });
+  const wordmarkMark = wordmark.querySelector(".site-shell-mark");
+  assert.ok(wordmarkMark instanceof HTMLElement);
+  assert.equal(wordmark.querySelector(".site-shell-glyph"), null);
+  assert.match(shellCss, /\.site-shell-mark\s*\{\s*display:\s*inline;\s*\}/);
+  assert.doesNotMatch(shellCss, /\.site-shell-mark\s*\{[^}]*(?:width|height):\s*16px/);
+  assert.doesNotMatch(shellCss, /\.site-shell-glyph\s*\{[^}]*color:\s*var\(--foreground\)/);
+  assert.match(shellCss, /\.site-shell-glyph\s*\{[^}]*width:\s*16px/);
+  assert.match(shellCss, /\.site-shell-glyph\s*\{[^}]*height:\s*16px/);
+  assert.match(shellCss, /\.site-shell-menu a,\s*\n\.site-shell-menu button\s*\{[^}]*gap:\s*var\(--snicol-space-2\)/);
+  const headerCss = readFileSync(new URL("../styles/site-page-header.css", import.meta.url), "utf8");
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*width:\s*var\(--snicol-space-12\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*background:\s*var\(--muted\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading\s*\{[^}]*border-radius:\s*var\(--snicol-radius-pill\)/);
+  assert.match(headerCss, /\.snicol-page-header__leading img\s*\{[^}]*object-fit:\s*contain/);
+  assert.doesNotMatch(headerCss, /\.snicol-page-header__leading img\s*\{[^}]*scale\(1\.06\)/);
+  cleanup();
+});

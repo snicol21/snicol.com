@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
@@ -45,6 +46,7 @@ export default async function CatalogEntryPage({ params }: { params: Promise<{ s
             { href: "/design", label: "Design" },
             { label: entry.title },
           ]}
+          leading={<PageHeaderMark path="/design" />}
           subtitle={<p>{entry.summary}</p>}
           title={entry.title}
           titleId="entry-title"

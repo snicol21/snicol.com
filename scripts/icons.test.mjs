@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
+import { pageArtIds } from "../packages/ui/src/page-art.ts";
 
 const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/home/public");
 const TILE = [0x3b, 0x3b, 0xf0];
@@ -59,6 +60,74 @@ test("any icons keep the rounded brand tile", async () => {
     assert.equal(png.colorType, 6, icon.src);
     assert.equal(pixel(png, 0, 0)[3], 0, icon.src);
   }
+});
+
+const CREAM = [0xfb, 0xfa, 0xf7];
+
+test("each page ships the approved raster sizes and a cream favicon pair", async () => {
+  const home32 = decodePng(await readFile(resolve(publicDir, "icons/home-32.png")));
+  assert.equal(home32.width, 32);
+  assert.equal(home32.height, 32);
+  for (const id of pageArtIds) {
+    for (const [name, size] of [
+      [`${id}-16.png`, 16],
+      [`${id}-32.png`, 32],
+      [`${id}-48.png`, 48],
+      [`${id}-96.png`, 96],
+      [`${id}-160.png`, 160],
+      [`${id}-320.png`, 320],
+      [`${id}-favicon-32.png`, 32],
+      [`${id}-apple-touch-180.png`, 180],
+    ]) {
+      const png = decodePng(await readFile(resolve(publicDir, `icons/${name}`)));
+      assert.equal(png.width, size, name);
+      assert.equal(png.height, size, name);
+    }
+    const favicon = decodePng(await readFile(resolve(publicDir, `icons/${id}-favicon-32.png`)));
+    assert.deepEqual(pixel(favicon, 0, 0).slice(0, 3), CREAM, id);
+    const apple = decodePng(await readFile(resolve(publicDir, `icons/${id}-apple-touch-180.png`)));
+    assert.deepEqual(pixel(apple, 0, 0).slice(0, 3), CREAM, id);
+    await assert.rejects(readFile(resolve(publicDir, `icons/${id}.svg`)), id);
+  }
+});
+
+test("page icon metadata points at the generated files", async () => {
+  const sources = {
+    blog: [
+      "apps/content/src/app/(site)/blog/page.tsx",
+      "apps/content/src/app/(site)/blog/[slug]/page.tsx",
+    ],
+    notes: [
+      "apps/content/src/app/(site)/notes/page.tsx",
+      "apps/content/src/app/(site)/notes/[slug]/page.tsx",
+    ],
+    journal: [
+      "apps/content/src/app/(site)/journal/page.tsx",
+      "apps/content/src/app/(site)/journal/[slug]/page.tsx",
+    ],
+    cms: ["apps/content/src/payload.config.ts"],
+    portfolio: ["apps/portfolio/src/app/layout.tsx"],
+    design: ["apps/design/src/app/layout.tsx"],
+    cli: ["apps/home/src/app/cli/page.tsx"],
+    about: ["apps/home/src/app/about/page.tsx"],
+    now: ["apps/home/src/app/now/page.tsx"],
+    resume: ["apps/home/src/app/resume/page.tsx"],
+    login: ["apps/home/src/app/login/page.tsx"],
+    admin: ["apps/home/src/app/admin/page.tsx"],
+  };
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  for (const id of pageArtIds) {
+    const files = sources[id];
+    assert.ok(files, id);
+    for (const file of files) {
+      const source = await readFile(resolve(root, file), "utf8");
+      assert.match(source, new RegExp(`pageIcons\\("${id}"\\)`), file);
+    }
+  }
+  const homeLayout = await readFile(resolve(root, "apps/home/src/app/layout.tsx"), "utf8");
+  assert.match(homeLayout, /icons:\s*siteIcons/);
+  const cmsIcon = await readFile(resolve(root, "apps/content/src/admin/graphics.tsx"), "utf8");
+  assert.match(cmsIcon, /favicon\.svg/);
 });
 
 function decodePng(buffer) {

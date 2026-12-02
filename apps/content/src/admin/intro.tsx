@@ -1,3 +1,4 @@
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 
 /* These anchors are full-page loads onto routes Payload does not own. */
@@ -8,6 +9,7 @@ export function CmsIntro() {
     <>
       <SitePageHeader
         label="CMS"
+        leading={<PageHeaderMark path="/cms" />}
         subtitle={
           <p className="snicol-cms-intro">
             Write posts, notes, and journal entries here. Published posts appear on <a href="/blog">the Blog</a>. Notes and journal stay private. Create and revoke API keys in <a href="/cms/collections/api-keys">API keys</a>.

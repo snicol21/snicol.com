@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@snicol/ui/components/ui/tooltip";
-import { siteIcons } from "@snicol/ui/site-icons";
+import { pageIcons } from "@snicol/ui/site-icons";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
 import { siteMetadata } from "@/site-metadata";
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     title: titles,
     description,
   },
-  icons: siteIcons,
+  icons: pageIcons("design"),
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

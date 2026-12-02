@@ -242,6 +242,21 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   opacity: 0;
 }
 
+.site-shell-glyph {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.site-shell-glyph img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  object-position: center;
+}
+
 .site-shell-route[data-active="true"] .site-shell-route-lamp {
   background: var(--brand-pop);
   opacity: 1;
@@ -383,6 +398,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 .site-shell-menu button {
   display: flex;
   align-items: center;
+  gap: var(--snicol-space-2);
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;

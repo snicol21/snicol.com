@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageHeaderLabel } from "@snicol/ui/site-routes";
 import { Image } from "@/components/site-image";
@@ -21,6 +22,7 @@ export default function Portfolio() {
       <header className="portfolio-header">
         <SitePageHeader
           label={pageHeaderLabel("/portfolio")}
+          leading={<PageHeaderMark path="/portfolio" />}
           subtitle={
             <p className="lede">
               A small selection of digital products and systems shaped around

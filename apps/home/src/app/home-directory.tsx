@@ -1,6 +1,6 @@
+import { DirectoryArt } from "@snicol/ui/components/page-marks";
 import { CardDescription, CardTitle } from "@snicol/ui/components/ui/card";
 import { visibleSiteMenuGroups, type PageHeaderPath, type SiteMenuItem } from "@snicol/ui/site-routes";
-import { Image } from "@/components/site-image";
 
 type DirectoryPath = Exclude<PageHeaderPath, "/" | "/cli">;
 
@@ -11,31 +11,22 @@ type DirectoryEntry = {
   readonly section: string;
 };
 
-const directoryArt = { width: 160, height: 160 } as const;
-
-const directoryCartoons = {
-  "/blog": "/spencer_blog_cartoon_v4.webp",
-  "/notes": "/spencer_notes_cartoon_v4.webp",
-  "/journal": "/spencer_journal_cartoon_v4.webp",
-  "/design": "/spencer_design_cartoon_v4.webp",
-  "/portfolio": "/spencer_portfolio_cartoon_v4.webp",
-  "/about": "/spencer_about_cartoon_v4.webp",
-  "/now": "/spencer_now_cartoon_v4.webp",
-  "/resume": "/spencer_resume_cartoon_v4.webp",
-  "/login": "/spencer_signin_cartoon_v4.webp",
-  "/admin": "/spencer_admin_cartoon_v4.webp",
-  "/cms": "/spencer_cms_cartoon_v4.webp",
-} satisfies Record<DirectoryPath, string>;
+const directoryPaths = [
+  "/blog",
+  "/notes",
+  "/journal",
+  "/design",
+  "/portfolio",
+  "/about",
+  "/now",
+  "/resume",
+  "/login",
+  "/admin",
+  "/cms",
+] as const satisfies readonly DirectoryPath[];
 
 function isDirectoryPath(path: string): path is DirectoryPath {
-  return Object.hasOwn(directoryCartoons, path);
-}
-
-function directoryCartoon(path: string): { readonly path: DirectoryPath; readonly src: string } {
-  if (!isDirectoryPath(path)) {
-    throw new Error(`No directory cartoon for ${path}`);
-  }
-  return { path, src: directoryCartoons[path] };
+  return (directoryPaths as readonly string[]).includes(path);
 }
 
 function directoryDescription(path: DirectoryPath): string {
@@ -78,8 +69,8 @@ function isDirectoryLink(item: SiteMenuItem): item is DirectoryLinkItem {
 }
 
 function DirectoryCard({ item, section }: DirectoryEntry) {
-  const cartoon = directoryCartoon(item.path);
-  const description = directoryDescription(cartoon.path);
+  if (!isDirectoryPath(item.path)) throw new Error(`No directory mark for ${item.path}`);
+  const description = directoryDescription(item.path);
   const titleId = `home-directory-${item.id}-title`;
   const descriptionId = `home-directory-${item.id}-description`;
 
@@ -101,15 +92,9 @@ function DirectoryCard({ item, section }: DirectoryEntry) {
           </CardDescription>
         </span>
         <span className="directory-card-art">
-          <Image
-            alt=""
-            className="directory-card-image"
-            height={directoryArt.height}
-            loading="lazy"
-            sizes="(min-width: 1024px) 160px, (min-width: 500px) 128px, 96px"
-            src={cartoon.src}
-            width={directoryArt.width}
-          />
+          <span className="directory-card-mark">
+            <DirectoryArt path={item.path} />
+          </span>
         </span>
       </span>
     </a>

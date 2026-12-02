@@ -55,13 +55,11 @@ Payload is pinned at `3.94.1` in `apps/content/package.json`. The scope test is 
 
 `apps/content/src/admin/collection-list.tsx` names `useWindowInfo().breakpoints.s` as `smallBreak`. In Payload `3.94.1` that breakpoint is `(max-width: 768px)`.
 
-## Cartoon
+## Directory art
 
-The home directory uses one cartoon per linked page. Each file is a 1024 square WebP with alpha. The files live under `apps/home/public/` as `spencer_<page>_cartoon_v4.webp`. `apps/home/src/app/home-directory.tsx` maps the route to the file. The sign-in file is `spencer_signin_cartoon_v4.webp`. Bump the version in the filename when the art changes, so caches do not serve the old image.
+The home directory draws one illustration per linked page. The files live in `apps/home/public/icons/` as `<page>-160` and `<page>-320`, in WebP and PNG. `DirectoryArt` in `packages/ui/src/components/page-marks.tsx` picks the file from the route. CLI is in the menu and is not a directory card. Home keeps the profile portrait in the header. The nav uses `home-16` and `home-32`.
 
-`.directory-card-image` is 96px by 96px. It is 128px from `@media (min-width: 500px)`, and 160px from `@media (min-width: 1024px)`. The mask is `radial-gradient(closest-side, var(--foreground) 70%, transparent 100%)` on both `mask-image` and `-webkit-mask-image`.
-
-New art needs Director review before the build.
+`.directory-card-mark` is a circle. It is 96px below 500px, 128px from `@media (min-width: 500px)`, and 160px from `@media (min-width: 1024px)`. The image uses `object-fit: contain`. The circle uses `background: var(--muted)` and `box-shadow: 0 0 0 2px var(--border)`.
 
 ## Theme
 

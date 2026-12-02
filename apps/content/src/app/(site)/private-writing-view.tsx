@@ -1,3 +1,4 @@
+import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
@@ -37,7 +38,7 @@ export function PrivateWritingList({
   const copy = privateCollectionCopy(collection);
   return (
     <main className="blog">
-      <SitePageHeader label={pageHeaderLabel(copy.path)} title={copy.title} />
+      <SitePageHeader label={pageHeaderLabel(copy.path)} leading={<PageHeaderMark path={copy.path} />} title={copy.title} />
       {entries.length === 0 ? (
         <p className="blog-empty">{copy.empty}</p>
       ) : (
@@ -81,6 +82,7 @@ export function PrivateWritingArticle({
                 { href: copy.path, label: copy.title },
                 { label: entry.title },
               ]}
+              leading={<PageHeaderMark path={copy.path} />}
               scene="parent"
             />
             <div className="post-hero-copy">

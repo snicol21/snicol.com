@@ -52,19 +52,19 @@ async function renderHome(fetchImpl: typeof fetch, signedIn = false) {
   }
 }
 
-const directoryCartoons: Record<string, string> = {
-  "/blog": "/spencer_blog_cartoon_v4.webp",
-  "/notes": "/spencer_notes_cartoon_v4.webp",
-  "/journal": "/spencer_journal_cartoon_v4.webp",
-  "/design": "/spencer_design_cartoon_v4.webp",
-  "/portfolio": "/spencer_portfolio_cartoon_v4.webp",
-  "/about": "/spencer_about_cartoon_v4.webp",
-  "/now": "/spencer_now_cartoon_v4.webp",
-  "/resume": "/spencer_resume_cartoon_v4.webp",
-  "/login": "/spencer_signin_cartoon_v4.webp",
-  "/admin": "/spencer_admin_cartoon_v4.webp",
-  "/cms": "/spencer_cms_cartoon_v4.webp",
-};
+const directoryPaths = [
+  "/blog",
+  "/notes",
+  "/journal",
+  "/design",
+  "/portfolio",
+  "/about",
+  "/now",
+  "/resume",
+  "/login",
+  "/admin",
+  "/cms",
+] as const;
 
 const directoryDescriptions: Record<string, string> = {
   "/blog": "Spencer's blog posts.",
@@ -80,13 +80,8 @@ const directoryDescriptions: Record<string, string> = {
   "/cms": "Edit blog posts in Payload.",
 };
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function assertDirectoryCard(link: Element, href: string) {
-  const src = directoryCartoons[href];
-  assert.ok(src, href);
+  assert.equal(directoryPaths.includes(href as (typeof directoryPaths)[number]), true, href);
   assert.ok(link instanceof HTMLElement, href);
   assert.equal(link.tagName, "A");
   assert.equal(link.parentElement?.tagName, "LI");
@@ -111,15 +106,14 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.match(description.className, /text-muted-foreground/);
   assert.equal(description.textContent, directoryDescriptions[href], href);
   assert.equal(link.getAttribute("aria-describedby"), description.id);
-  const image = link.querySelector("img");
+  const image = link.querySelector(".directory-card-mark img");
   assert.ok(image instanceof HTMLElement, href);
-  assert.equal(image.tagName, "IMG");
   assert.equal(image.getAttribute("alt"), "");
+  assert.equal(image.getAttribute("aria-hidden"), "true");
   assert.equal(image.getAttribute("width"), "160");
   assert.equal(image.getAttribute("height"), "160");
-  assert.equal(image.getAttribute("loading"), "lazy");
-  assert.match(decodeURIComponent(image.getAttribute("src") ?? ""), new RegExp(escapeRegExp(src)));
-  assert.equal(link.querySelector(".directory-mark, [data-fallback], svg"), null, href);
+  assert.match(image.getAttribute("src") ?? "", new RegExp(`/icons/${href.slice(1)}-160\\.png$`));
+  assert.equal(link.querySelector("svg, .directory-mark, [data-fallback]"), null, href);
 }
 const inventedDirectoryCopy = [
   "Work, education, volunteering, and how to reach me.",
@@ -146,7 +140,7 @@ function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
 function expectedCards(signedIn: boolean) {
   return visibleSiteMenuGroups(signedIn).flatMap((group) =>
     group.items.flatMap((item) => {
-      if (item.kind === "sign-out" || !Object.hasOwn(directoryCartoons, item.path)) return [];
+      if (item.kind === "sign-out" || !directoryPaths.includes(item.path as (typeof directoryPaths)[number])) return [];
       return [{ label: item.label, href: item.path, section: group.id === "cms" ? "Account" : group.label }];
     }),
   );
@@ -237,20 +231,18 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   for (const copy of inventedDirectoryCopy) {
     assert.equal(directory.textContent?.includes(copy), false, copy);
   }
-  for (const src of ["/spencer_notes_cartoon_v4.webp", "/spencer_journal_cartoon_v4.webp"]) {
-    assert.equal(directory.innerHTML.includes(src), false, src);
-  }
+  assert.equal(directory.innerHTML.includes("cartoon_v4"), false);
   const seen = new Set<string>();
   for (const item of rendered) {
     const href = item.href ?? "";
-    const link = directory.querySelector(`a[href="${href}"]`);
+    const link: Element | null = directory.querySelector(`a[href="${href}"]`);
     assert.ok(link instanceof HTMLElement, href);
     assert.equal(item.name, item.label);
     assertDirectoryCard(link, href);
-    const src = directoryCartoons[href];
-    assert.ok(src);
-    assert.equal(seen.has(src), false, src);
-    seen.add(src);
+    const signature: string = link.querySelector(".directory-card-mark img")?.getAttribute("src") ?? "";
+    assert.equal(signature.length > 0, true, href);
+    assert.equal(seen.has(signature), false, href);
+    seen.add(signature);
   }
 
   const avatar = screen.getByRole("img", {
@@ -283,22 +275,23 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*text-transform:\s*uppercase/);
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*margin:\s*var\(--snicol-space-1\)/);
   assert.match(css, /\.directory-card-description\s*\{[^}]*margin-top:\s*var\(--snicol-space-2\)/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*object-fit:\s*cover/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*width:\s*96px/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*height:\s*96px/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*border:\s*0/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*box-shadow:\s*none/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-mode:\s*alpha/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*-webkit-mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 70%, transparent 100%\)/);
-  assert.match(css, /\.directory-card-image\s*\{[^}]*mask-image:\s*radial-gradient\(closest-side, var\(--foreground\) 70%, transparent 100%\)/);
+  assert.match(css, /\.directory-card-mark\s*\{[^}]*width:\s*96px/);
+  assert.match(css, /\.directory-card-mark\s*\{[^}]*height:\s*96px/);
+  assert.match(css, /\.directory-card-mark\s*\{[^}]*background:\s*var\(--muted\)/);
+  assert.match(css, /\.directory-card-mark\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
+  assert.match(css, /\.directory-card-mark\s*\{[^}]*border-radius:\s*var\(--snicol-radius-pill\)/);
+  assert.match(css, /\.directory-card-mark img\s*\{[^}]*object-fit:\s*contain/);
+  assert.match(css, /\.directory-card-mark img\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /\.directory-card-mark img\s*\{[^}]*height:\s*100%/);
+  assert.doesNotMatch(css, /directory-card-image|mask-image/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
   assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*outline:/);
-  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-image\s*\{[^}]*width:\s*128px/);
-  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-image\s*\{[^}]*height:\s*128px/);
+  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*width:\s*128px/);
+  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*height:\s*128px/);
   assert.match(css, /@media \(min-width: 900px\)\s*\{\s*\.directory\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-image\s*\{[^}]*width:\s*160px/);
-  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-image\s*\{[^}]*height:\s*160px/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*width:\s*160px/);
+  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*height:\s*160px/);
   assert.doesNotMatch(css, /\.directory\s*\{[^}]*repeat\(3/);
   const hoverAt = css.indexOf(".directory-card:hover .directory-card-frame");
   const reduceAt = css.indexOf("@media (prefers-reduced-motion: reduce)");
@@ -317,9 +310,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(pageSource, /HomeDirectory/);
   assert.match(directorySource, /visibleSiteMenuGroups/);
   assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph|TODO:/);
-  assert.doesNotMatch(directorySource, /unoptimized|spencer_suit_cartoon|spencer_family_cartoon/);
-  const cartoonSrcs = Object.values(directoryCartoons);
-  assert.equal(new Set(cartoonSrcs).size, cartoonSrcs.length);
+  assert.doesNotMatch(directorySource, /unoptimized|spencer_suit_cartoon|spencer_family_cartoon|cartoon_v4/);
 
   assert.equal(screen.queryByRole("contentinfo"), null);
   assert.equal(screen.queryByRole("img", { name: "Wasatch mountains" }), null);
@@ -348,14 +339,14 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   const seen = new Set<string>();
   for (const item of rendered) {
     const href = item.href ?? "";
-    const link = document.querySelector(`a[href="${href}"]`);
+    const link: Element | null = document.querySelector(`a[href="${href}"]`);
     assert.ok(link instanceof HTMLElement, href);
     assert.equal(item.name, item.label);
     assertDirectoryCard(link, href);
-    const src = directoryCartoons[href];
-    assert.ok(src);
-    assert.equal(seen.has(src), false, src);
-    seen.add(src);
+    const signature: string = link.querySelector(".directory-card-mark img")?.getAttribute("src") ?? "";
+    assert.equal(signature.length > 0, true, href);
+    assert.equal(seen.has(signature), false, href);
+    seen.add(signature);
   }
   for (const copy of inventedDirectoryCopy) {
     assert.equal(document.querySelector(".directory")?.textContent?.includes(copy), false, copy);

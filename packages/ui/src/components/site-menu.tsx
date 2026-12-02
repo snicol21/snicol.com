@@ -7,6 +7,7 @@ import {
   type SiteMenuItem,
   type SiteSection,
 } from "../site-routes";
+import { MenuArt } from "./page-marks";
 import { WordmarkText } from "./wordmark";
 
 type SiteMenuProps = {
@@ -62,6 +63,7 @@ function MenuRow({
   return (
     <li>
       <a className="snicol-bar" href={item.path} aria-current={current ? "page" : undefined} onClick={onNavigate}>
+        <MenuArt path={item.path} />
         {item.label}
       </a>
     </li>

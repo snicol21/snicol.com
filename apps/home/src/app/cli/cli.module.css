@@ -54,9 +54,8 @@
   font-weight: var(--snicol-font-weight-medium);
 }
 
-.reading .tasksLead {
-  margin-top: var(--snicol-space-12);
-  margin-bottom: var(--snicol-space-4);
+.reading .meta {
+  margin-bottom: var(--snicol-space-2);
 }
 
 .reading .next {
@@ -64,7 +63,7 @@
   margin-bottom: var(--snicol-space-6);
 }
 
-.reading :is(p, .code, .notes):has(+ .next) {
+.reading :is(p, .code, .notes, .meta):has(+ .next) {
   margin-bottom: 0;
 }
 
@@ -154,7 +153,7 @@
 
 @media (min-width: 768px) {
   .code pre {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     white-space: pre-wrap;
   }
 }
@@ -254,7 +253,7 @@
 }
 
 .toc a {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .toc a[aria-current="true"] {
@@ -298,6 +297,21 @@
     max-height: calc(100vh - var(--snicol-bar-height) - var(--snicol-space-8));
     margin-top: 0;
     overflow: auto;
+    /* 14px type fills a 9/7 line box. A taller box adds to the ink gap. */
+    line-height: calc(9 / 7);
+  }
+
+  .toc a,
+  .tocLabel {
+    line-height: calc(9 / 7);
+  }
+
+  .toc > * + * {
+    margin-top: var(--snicol-space-6);
+  }
+
+  .tocBranch > .tocLabel {
+    margin-top: 0;
   }
 }
 

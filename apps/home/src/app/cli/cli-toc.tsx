@@ -92,26 +92,26 @@ export function CliToc({
     .join(" ");
 
   useEffect(() => {
-    if (typeof IntersectionObserver !== "function") return;
     const headings = ids
       .split(" ")
       .map((id) => document.getElementById(id))
       .filter((node) => node instanceof HTMLElement);
     if (headings.length === 0) return;
-    const visible = new Map<string, number>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.set(entry.target.id, entry.boundingClientRect.top);
-          else visible.delete(entry.target.id);
-        }
-        const next = [...visible.entries()].sort((left, right) => left[1] - right[1])[0]?.[0];
-        if (next) setCurrent(next);
-      },
-      { rootMargin: "-30% 0px -55% 0px", threshold: [0, 1] },
-    );
-    for (const heading of headings) observer.observe(heading);
-    return () => observer.disconnect();
+    const update = () => {
+      const margin = Number.parseFloat(getComputedStyle(headings[0]).scrollMarginTop) || 0;
+      let next: string | undefined;
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top <= margin + 1) next = heading.id;
+      }
+      setCurrent(next);
+    };
+    update();
+    window.addEventListener("hashchange", update);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      window.removeEventListener("hashchange", update);
+      window.removeEventListener("scroll", update);
+    };
   }, [ids]);
 
   return (

@@ -13,10 +13,29 @@ function isMigrateArgs(value: unknown): value is MigrateUpArgs & MigrateDownArgs
 }
 
 const database = "payload_key_backfill";
-const url = process.env.DATABASE_URL ?? "";
-if (!url.startsWith("postgresql://payload:payload_local_test@127.0.0.1:5432/") || !url.endsWith(`/${database}`)) {
-  throw new Error("refusing to run the backfill check against this database");
+
+function localBackfillUrls(value: string): { readonly admin: string; readonly app: string; readonly owner: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error("refusing to run the backfill check against this database");
+  }
+  const postgres = parsed.protocol === "postgresql:" || parsed.protocol === "postgres:";
+  const local = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+  if (!postgres || !local || parsed.pathname !== `/${database}`) {
+    throw new Error("refusing to run the backfill check against this database");
+  }
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(parsed.username)) {
+    throw new Error("refusing to run the backfill check against this database");
+  }
+  const admin = new URL(parsed.href);
+  admin.pathname = "/payload_test";
+  return { admin: admin.href, app: parsed.href, owner: parsed.username };
 }
+
+const urls = localBackfillUrls(process.env.DATABASE_URL ?? "");
+const url = urls.app;
 
 function psql(databaseUrl: string, sql: string): string {
   const result = spawnSync("psql", [databaseUrl, "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", sql], { encoding: "utf8" });
@@ -24,10 +43,10 @@ function psql(databaseUrl: string, sql: string): string {
   return result.stdout.trim();
 }
 
-const adminUrl = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
+const adminUrl = urls.admin;
 psql(adminUrl, `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${database}' AND pid <> pg_backend_pid()`);
 psql(adminUrl, `DROP DATABASE IF EXISTS ${database}`);
-psql(adminUrl, `CREATE DATABASE ${database} OWNER payload`);
+psql(adminUrl, `CREATE DATABASE ${database} OWNER ${urls.owner}`);
 
 const legacy = mintApiKey();
 const journalOnly = mintApiKey();

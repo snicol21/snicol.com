@@ -13,8 +13,8 @@ import {
   cliExitCodes,
   cliFamilies,
   cliInstall,
+  cliAgentGroups,
   cliIntroSecond,
-  cliJournalTaskFollow,
   cliLocalUrl,
   cliQuickstartLead,
   cliReferenceLead,
@@ -30,6 +30,7 @@ import {
   cliTaskGroups,
   cliTasksLead,
   cliToc,
+  repeatsHeading,
   type CliTocSection,
 } from "./cli/cli-reference";
 
@@ -43,6 +44,10 @@ function help(args: readonly string[]): string {
 
 function normalize(text: string): string {
   return text.replaceAll("`", "");
+}
+
+function sourcesNever(text: string): number {
+  return (text.match(/does not print the key|never prints the key/g) ?? []).length;
 }
 
 function linksOf(section: CliTocSection): readonly { readonly ariaLabel: string; readonly id: string }[] {
@@ -60,7 +65,7 @@ test("the page copy matches snicol --help and the content README", () => {
     cliQuickstartLead,
     "These four steps install the command, create a key, set the environment, and list the blog posts.",
   );
-  assert.equal(cliStepInstall, "From this repo, with Node 22.18 or later:");
+  assert.equal(cliStepInstall, "From this repo, with Node 22.23.5 or later:");
   assert.equal(
     cliStepInstallFollow,
     "The bin name is snicol. The examples on this page write snicol for node packages/content/src/bin.ts.",
@@ -83,7 +88,7 @@ test("the page copy matches snicol --help and the content README", () => {
   );
   assert.equal(
     cliStepFailure,
-    "If something is wrong, snicol prints a short error to stderr and exits with a code. 2 is a usage error. 3 is an auth error: a missing or revoked key, a 401, or a 403. 4 is any other non-2xx status, a redirect, or a network error. 1 is an unexpected internal error. The page lists every code in Exit codes under For agents. snicol never prints the key.",
+    "If something is wrong, snicol prints a short error to stderr and exits with a code. 2 is a usage error. 3 is an auth error: a missing or revoked key, a 401, or a 403. 4 is any other non-2xx status, a redirect, or a network error. 1 is an unexpected internal error. The page lists every code in Exit codes under For agents.",
   );
   assert.equal(
     cliStepSuccess,
@@ -93,10 +98,6 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.equal(
     cliTasksLead,
     "Create a blog post, then a note, then a journal entry. Then edit, list, and get a post or a note.",
-  );
-  assert.equal(
-    cliJournalTaskFollow,
-    "Those commands are in Command reference.",
   );
   assert.equal(
     cliReferenceLead,
@@ -111,6 +112,12 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.ok(readme.includes(cliInstall));
   assert.ok(readme.includes(cliEnv));
   assert.ok(readme.includes(cliLocalUrl));
+  assert.ok(readme.includes("It reads two environment variables and does not read a config file."));
+  assert.ok(readme.includes("--id <id> is the numeric id from list or get."));
+  assert.ok(readme.includes("the journal scope and"));
+  assert.ok(readme.includes("Node 22.23.5 or later"));
+  assert.equal(readme.includes("22.18"), false);
+  assert.equal(sourcesNever(readme), 1);
   assert.equal(cliEnv.includes("sk_live_xxx"), true);
   assert.equal(/sk_live_[a-z0-9]{8,}/i.test(`${cliEnv}\n${readme}`), false);
   for (const family of cliFamilies) {
@@ -164,13 +171,32 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.match(css, /min-height: 44px/);
   assert.match(css, /overflow-x: auto/);
   assert.match(css, /@media \(min-width: 768px\) \{[^}]*white-space: pre-wrap;/);
-  assert.match(css, /@media \(min-width: 768px\) \{[^}]*overflow-wrap: anywhere;/);
+  assert.match(css, /@media \(min-width: 768px\) \{[^}]*overflow-wrap: break-word;/);
+  assert.doesNotMatch(css, /overflow-wrap: anywhere/);
+  assert.match(css, /\.reading \.meta \{[^}]*margin-bottom: var\(--snicol-space-2\)/);
   assert.match(css, /\.tocGroup \{[^}]*align-items: baseline;/);
   assert.match(css, /\.tocBranch > \.tocLabel \{[^}]*margin-top: var\(--snicol-space-4\);/);
-  assert.match(page, /id="cli-exit-codes"/);
+  assert.match(css, /@media \(min-width: 80rem\) \{[\s\S]*line-height: calc\(9 \/ 7\);/);
+  assert.match(css, /@media \(min-width: 80rem\) \{[\s\S]*\.toc > \* \+ \* \{[^}]*margin-top: var\(--snicol-space-6\);/);
+  assert.match(page, /<h2 id="cli-tasks">Tasks<\/h2>/);
+  assert.match(page, /<h3 id=\{`reference-\$\{family\.id\}`\}>/);
+  assert.doesNotMatch(page, /<h2 id=\{`reference-/);
+  assert.deepEqual(
+    cliAgentGroups.map((group) => group.heading),
+    ["Pass the body", "Read the output", "Handle errors", "Exit codes"],
+  );
+  assert.equal(repeatsHeading("List blog posts", "List blog posts."), true);
+  assert.equal(repeatsHeading("Edit a blog post", "Change a blog post that already exists."), false);
+  assert.equal(page.includes("Those commands are in Command reference."), false);
+  assert.equal(page.includes("What already ships"), false);
+  assert.equal((sources.match(/does not print the key|never prints the key/g) ?? []).length, 1);
+  assert.equal(cliAgentGroups.some((group) => group.id === "cli-exit-codes"), true);
+  assert.match(page, /<h3 id=\{group\.id\}>/);
   assert.match(page, /href="#cli-exit-codes"/);
   const toc = readFileSync(new URL("./cli/cli-toc.tsx", import.meta.url), "utf8");
-  assert.match(toc, /if \(next\) setCurrent\(next\)/);
+  assert.match(toc, /addEventListener\("hashchange", update\)/);
+  assert.match(toc, /scrollMarginTop/);
+  assert.match(toc, /heading\.getBoundingClientRect\(\)\.top <= margin \+ 1/);
   const markers = ["cli-quickstart", "cli-install", "cli-api-key", "cli-setup", "cli-first-command", "Tasks", "cli-reference", "cli-agents"];
   let at = -1;
   for (const marker of markers) {
@@ -257,6 +283,60 @@ test("the TOC exposes full names and unique short labels", () => {
   const aria = short.map((link) => link.getAttribute("aria-label"));
   assert.equal(new Set(aria).size, aria.length);
   unmount();
+});
+
+test("the TOC follows the last heading at or above the scroll margin", async () => {
+  const margin = 80;
+  const tops = new Map<string, number>([
+    ["a", 200],
+    ["b", 400],
+    ["c", 700],
+  ]);
+  for (const id of tops.keys()) {
+    const heading = document.createElement("h2");
+    heading.id = id;
+    heading.style.scrollMarginTop = `${margin}px`;
+    heading.getBoundingClientRect = () => new dom.window.DOMRect(0, tops.get(id) ?? 0, 100, 20);
+    document.body.appendChild(heading);
+  }
+  const { unmount } = render(
+    <CliToc
+      branchClassName="branch"
+      fullClassName="full"
+      groupClassName="group"
+      labelClassName="label"
+      linkClassName="link"
+      navClassName="toc"
+      sections={[
+        {
+          kind: "links",
+          label: "Quickstart",
+          links: [
+            { id: "a", full: "A", short: "A", ariaLabel: "A" },
+            { id: "b", full: "B", short: "B", ariaLabel: "B" },
+            { id: "c", full: "C", short: "C", ariaLabel: "C" },
+          ],
+        },
+      ]}
+      shortClassName="short"
+    />,
+  );
+  const current = () => document.querySelector("[aria-current='true']")?.getAttribute("href");
+  assert.equal(current(), undefined);
+  tops.set("a", 40);
+  tops.set("b", 70);
+  tops.set("c", 400);
+  await act(async () => {
+    window.dispatchEvent(new Event("scroll"));
+  });
+  assert.equal(current(), "#b");
+  tops.set("c", margin);
+  await act(async () => {
+    window.dispatchEvent(new Event("hashchange"));
+  });
+  assert.equal(current(), "#c");
+  unmount();
+  for (const id of tops.keys()) document.getElementById(id)?.remove();
 });
 
 test("the copy control shows Copied only after a successful copy", async () => {

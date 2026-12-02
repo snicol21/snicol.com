@@ -14,7 +14,7 @@ export const cliLocalUrl = "http://127.0.0.1:3004";
 export const cliQuickstartLead =
   "These four steps install the command, create a key, set the environment, and list the blog posts.";
 
-export const cliStepInstall = "From this repo, with Node 22.18 or later:";
+export const cliStepInstall = "From this repo, with Node 22.23.5 or later:";
 
 export const cliStepInstallFollow =
   "The bin name is snicol. The examples on this page write snicol for node packages/content/src/bin.ts.";
@@ -38,13 +38,10 @@ export const cliStepSuccess =
   "If it worked, the command prints a JSON array and exits 0. Each item has an id, title, slug, excerpt, and body. The list has at most 100 results. If there are no posts yet, the array is empty.";
 
 export const cliStepFailure =
-  "If something is wrong, snicol prints a short error to stderr and exits with a code. 2 is a usage error. 3 is an auth error: a missing or revoked key, a 401, or a 403. 4 is any other non-2xx status, a redirect, or a network error. 1 is an unexpected internal error. The page lists every code in Exit codes under For agents. snicol never prints the key.";
+  "If something is wrong, snicol prints a short error to stderr and exits with a code. 2 is a usage error. 3 is an auth error: a missing or revoked key, a 401, or a 403. 4 is any other non-2xx status, a redirect, or a network error. 1 is an unexpected internal error. The page lists every code in Exit codes under For agents.";
 
 export const cliTasksLead =
   "Create a blog post, then a note, then a journal entry. Then edit, list, and get a post or a note.";
-
-export const cliJournalTaskFollow =
-  "Those commands are in Command reference.";
 
 export const cliReferenceLead =
   "Every flag, usage line, and example below is from snicol --help. If the README and --help disagree, --help wins.";
@@ -54,26 +51,55 @@ export const cliAgentIntro = [
   "It describes only behavior that ships.",
 ] as const;
 
-export const cliAgentFacts = [
-  "snicol never prompts. A missing flag is a usage error, exit 2.",
-  "--body <text> sets the body. Piped stdin is ignored.",
-  "--body - reads stdin. A terminal stdin is a usage error.",
-  "--file <path> reads the file. Piped stdin is ignored.",
-  "Passing --body and --file together is a usage error. snicol reads neither source.",
-  "Create reads stdin when --body and --file are omitted and stdin is not a terminal.",
-  "Pass --body - to read stdin on update.",
-  "Success prints one JSON document on stdout with or without --json.",
-  "Stdout has no other text.",
-  "Create, update, and get print the record. List prints an array of at most 100 records.",
-  "A record has id, title, slug, excerpt, and body.",
-  "With --json, an error is one JSON document on stderr and stdout is empty.",
-  "Without --json, an error is one snicol: line on stderr.",
-  'The error shape is {"error":{"code","message","status"}}.',
-  "code is usage, auth, api, or internal. status is an HTTP status, or null.",
-  "It does not print the key.",
-  "Journal list and get return 403 unless the key has the journal scope and journal read. Journal update returns 403 unless the key has the journal scope and journal update. snicol exits 3.",
-  "Pass --json. Branch on the exit code. Read the record or the error document. Do not scrape the snicol: line.",
+export const cliAgentGroups = [
+  {
+    id: "cli-pass-body",
+    heading: "Pass the body",
+    facts: [
+      "--body <text> sets the body. Piped stdin is ignored.",
+      "--body - reads stdin. A terminal stdin is a usage error.",
+      "--file <path> reads the file. Piped stdin is ignored.",
+      "Passing --body and --file together is a usage error. snicol reads neither source.",
+      "Create reads stdin when --body and --file are omitted and stdin is not a terminal.",
+      "Pass --body - to read stdin on update.",
+    ],
+  },
+  {
+    id: "cli-read-output",
+    heading: "Read the output",
+    facts: [
+      "Success prints one JSON document on stdout with or without --json.",
+      "Stdout has no other text.",
+      "Create, update, and get print the record. List prints an array of at most 100 records.",
+      "A record has id, title, slug, excerpt, and body.",
+    ],
+  },
+  {
+    id: "cli-handle-errors",
+    heading: "Handle errors",
+    facts: [
+      "With --json, an error is one JSON document on stderr and stdout is empty.",
+      "Without --json, an error is one snicol: line on stderr.",
+      'The error shape is {"error":{"code","message","status"}}.',
+      "code is usage, auth, api, or internal. status is an HTTP status, or null.",
+      "Journal list and get return 403 unless the key has the journal scope and journal read. Journal update returns 403 unless the key has the journal scope and journal update. snicol exits 3.",
+    ],
+  },
+  {
+    id: "cli-exit-codes",
+    heading: "Exit codes",
+    facts: [
+      "snicol never prompts. A missing flag is a usage error, exit 2.",
+      "Pass --json. Branch on the exit code. Read the record or the error document. Do not scrape the snicol: line.",
+    ],
+  },
 ] as const;
+
+export const cliAgentFacts = cliAgentGroups.flatMap((group) => group.facts);
+
+export function repeatsHeading(heading: string, purpose: string): boolean {
+  return purpose === heading || purpose === `${heading}.`;
+}
 
 export const cliExitCodes = [
   { code: "0", text: "Success." },

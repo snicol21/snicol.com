@@ -11,9 +11,11 @@ pnpm install
 node packages/content/src/bin.ts --help
 ```
 
-The bin name is `snicol`. Node 22.18 or later runs the TypeScript file directly. The examples write snicol for node packages/content/src/bin.ts.
+The bin name is `snicol`. Node 22.23.5 or later runs the TypeScript file directly. The examples write snicol for node packages/content/src/bin.ts.
 
 ## Set the environment
+
+It reads two environment variables and does not read a config file.
 
 `SNICOL_CONTENT_URL` is the site origin, such as `https://snicol.com`. For a local content server, use `http://127.0.0.1:3004`.
 
@@ -47,6 +49,8 @@ snicol note get --slug pins
 
 snicol journal create --title "Tuesday" --slug tuesday --body "A private entry."
 ```
+
+`--id <id>` is the numeric id from list or get. `update` and `get` take `--id` or `--slug`. `create` and `list` do not take `--id`.
 
 `--excerpt` is required for `blog create`. It is optional for a note or a journal entry. `--body` is the text of the post, note, or entry.
 
@@ -99,7 +103,7 @@ Without `--json`, an error is one `snicol:` line on stderr.
 - `3` is an auth error. The token is missing or revoked, or the server returned 401 or 403.
 - `4` is an API error. The server returned another non-2xx status, redirected, or could not be reached.
 
-Journal list and get return 403 unless the key has journal read. Journal update returns 403 unless the key has journal update. A journal scope can still create an entry. snicol exits 3.
+Journal update, list, and get return 403 for API keys unless the key has the journal scope and the matching toggle. List and get need journal read. Update needs journal update. A journal scope can still create an entry. snicol exits 3.
 
 ## For agents
 

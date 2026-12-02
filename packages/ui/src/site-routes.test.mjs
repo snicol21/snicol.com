@@ -29,6 +29,10 @@ const {
   backTarget,
   appPathname,
   showsBackControl,
+  initialInAppDepth,
+  navigationBack,
+  readInAppDepth,
+  stateWithDepth,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
@@ -242,40 +246,91 @@ test("parent paths follow the spec examples", () => {
 
 test("back uses history only for a same-origin in-app entry", () => {
   const origin = "https://snicol.com";
-  const none = { historyLength: 1, referrerOrigin: null, sameDocumentNavigation: false, origin };
-  assert.deepEqual(backTarget({ pathname: "/blog/post", history: none }), { kind: "path", href: "/blog" });
+  const absent = { kind: "absent" };
+  assert.deepEqual(
+    backTarget({ pathname: "/blog/post", history: { inAppDepth: 0, navigation: absent, origin } }),
+    { kind: "path", href: "/blog" },
+  );
+  assert.deepEqual(
+    backTarget({ pathname: "/design/motion", history: { inAppDepth: 1, navigation: absent, origin } }),
+    { kind: "history" },
+  );
   assert.deepEqual(
     backTarget({
-      pathname: "/about",
-      history: { historyLength: 2, referrerOrigin: "https://example.com", sameDocumentNavigation: false, origin },
+      pathname: "/cms/collections/posts",
+      history: {
+        inAppDepth: 2,
+        navigation: { kind: "available", canGoBack: false, previousOrigin: null },
+        origin,
+      },
     }),
-    { kind: "path", href: "/" },
+    { kind: "path", href: "/cms" },
   );
   assert.deepEqual(
     backTarget({
       pathname: "/blog/post",
-      history: { historyLength: 2, referrerOrigin: origin, sameDocumentNavigation: false, origin },
+      history: {
+        inAppDepth: 0,
+        navigation: { kind: "available", canGoBack: true, previousOrigin: origin },
+        origin,
+      },
     }),
     { kind: "history" },
   );
   assert.deepEqual(
     backTarget({
-      pathname: "/design/motion",
-      history: { historyLength: 2, referrerOrigin: null, sameDocumentNavigation: true, origin },
+      pathname: "/about",
+      history: {
+        inAppDepth: 1,
+        navigation: { kind: "available", canGoBack: true, previousOrigin: "https://example.com" },
+        origin,
+      },
     }),
-    { kind: "history" },
+    { kind: "path", href: "/" },
   );
-  assert.deepEqual(
-    backTarget({
-      pathname: "/cms/collections/posts/4",
-      history: { historyLength: 1, referrerOrigin: origin, sameDocumentNavigation: true, origin },
-    }),
-    { kind: "path", href: "/cms/collections/posts" },
-  );
+  assert.equal(initialInAppDepth({ referrerOrigin: null, origin, historyLength: 1 }), 0);
+  assert.equal(initialInAppDepth({ referrerOrigin: "https://example.com", origin, historyLength: 2 }), 0);
+  assert.equal(initialInAppDepth({ referrerOrigin: origin, origin, historyLength: 2 }), 1);
   assert.equal(showsBackControl("/"), false);
   assert.equal(showsBackControl(undefined), false);
   assert.equal(showsBackControl(""), false);
   assert.equal(showsBackControl("/blog"), true);
+});
+
+test("first entry, push, back, then Back again opens the parent path", () => {
+  const origin = "https://snicol.com";
+  const absent = { kind: "absent" };
+  let depth = initialInAppDepth({ referrerOrigin: null, origin, historyLength: 1 });
+  assert.equal(depth, 0);
+  const list = stateWithDepth({}, depth);
+  assert.equal(readInAppDepth(list), 0);
+  depth += 1;
+  const doc = stateWithDepth(list, depth);
+  assert.equal(readInAppDepth(doc), 1);
+  assert.deepEqual(
+    backTarget({
+      pathname: "/cms/collections/posts/2",
+      history: { inAppDepth: readInAppDepth(doc), navigation: absent, origin },
+    }),
+    { kind: "history" },
+  );
+  depth = readInAppDepth(list);
+  assert.deepEqual(
+    backTarget({
+      pathname: "/cms/collections/posts",
+      history: { inAppDepth: depth, navigation: absent, origin },
+    }),
+    { kind: "path", href: "/cms" },
+  );
+  assert.deepEqual(navigationBack(undefined), { kind: "absent" });
+  assert.deepEqual(
+    navigationBack({
+      canGoBack: false,
+      currentEntry: { index: 0 },
+      entries: () => [{ url: "https://snicol.com/cms/collections/posts" }],
+    }),
+    { kind: "available", canGoBack: false, previousOrigin: null },
+  );
 });
 
 test("portfolio and design indexes are public paths, not Home", () => {

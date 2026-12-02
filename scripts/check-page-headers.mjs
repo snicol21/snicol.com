@@ -227,6 +227,19 @@ async function measure(page, path, width) {
       middleDisplays: crumbItems
         .filter((item, index) => index > 0 && index < crumbItems.length - 1 && !item.classList.contains("snicol-page-header__ellipsis"))
         .map((item) => getComputedStyle(item).display),
+      crumbBoxes: crumbItems
+        .filter((item) => item instanceof HTMLElement && getComputedStyle(item).display !== "none")
+        .flatMap((item) => {
+          const text = item.querySelector("a, span");
+          if (!(text instanceof HTMLElement)) return [];
+          const rect = text.getBoundingClientRect();
+          return [{ x: rect.x, right: rect.right }];
+        }),
+      hitHeight: (() => {
+        const link = header?.querySelector(".snicol-page-header__crumbs a");
+        if (!(link instanceof HTMLElement)) return null;
+        return Number.parseFloat(getComputedStyle(link, "::after").height);
+      })(),
     };
   });
   if (path === "/notes" || path === "/journal") {
@@ -268,6 +281,19 @@ async function measure(page, path, width) {
   assert.equal(box.title.fontWeight, "500", `${path} title weight ${width}`);
   near(Number.parseFloat(box.title.lineHeight), wide ? 54.88 : 39.2, 0.35, `${path} title line-height ${width}`);
   near(box.label.x, box.title.x, 1, `${path} label and title x ${width}`);
+  if (!home && box.crumbBoxes.length > 0) {
+    near(box.crumbBoxes[0].x, box.title.x, 1, `${path} first crumb x ${width}`);
+    const gaps = box.crumbBoxes.slice(1).map((item, index) => item.x - box.crumbBoxes[index].right);
+    if (gaps.length > 1) {
+      for (const gap of gaps) {
+        near(gap, gaps[0], 1, `${path} crumb gaps ${width} ${gaps.map((value) => value.toFixed(1)).join(",")}`);
+      }
+    }
+    if (box.hitHeight !== null) near(box.hitHeight, 44, 1, `${path} crumb hit ${width}`);
+    console.log(
+      `${path} ${width} crumb x=${box.crumbBoxes[0].x.toFixed(1)} title x=${box.title.x.toFixed(1)} gaps=${gaps.map((value) => value.toFixed(1)).join(",") || "none"} hit=${box.hitHeight ?? "none"}`,
+    );
+  }
   remember(path, width, "light", box);
   if (path === "/portfolio/clabsi") {
     assert.equal(box.currentCrumb, "Catching bloodstream infections sooner", `${width} long crumb`);

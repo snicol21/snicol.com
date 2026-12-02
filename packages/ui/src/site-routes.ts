@@ -355,10 +355,62 @@ export function parentPath(pathname: string): string {
   return `/${segments.join("/")}`;
 }
 
-export type InAppHistory = {
-  readonly historyLength: number;
+const inAppDepthKey = "snicolDepth";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function readInAppDepth(state: unknown): number | null {
+  if (!isRecord(state)) return null;
+  const depth = state[inAppDepthKey];
+  if (typeof depth !== "number" || !Number.isFinite(depth) || depth < 0) return null;
+  return depth;
+}
+
+export function stateWithDepth(state: unknown, depth: number): Record<string, unknown> {
+  const base = isRecord(state) ? { ...state } : {};
+  return { ...base, [inAppDepthKey]: depth };
+}
+
+/** A same-origin referrer means one real back exists before any in-app push. */
+export function initialInAppDepth(input: {
   readonly referrerOrigin: string | null;
-  readonly sameDocumentNavigation: boolean;
+  readonly origin: string;
+  readonly historyLength: number;
+}): number {
+  if (input.historyLength > 1 && input.referrerOrigin !== null && input.referrerOrigin === input.origin) return 1;
+  return 0;
+}
+
+export type BackNavigation =
+  | { readonly kind: "absent" }
+  | { readonly kind: "available"; readonly canGoBack: boolean; readonly previousOrigin: string | null };
+
+/** Navigation API snapshot. Absent where the browser has no navigation.entries. */
+export function navigationBack(value: unknown): BackNavigation {
+  if (!isRecord(value) || typeof value.canGoBack !== "boolean" || typeof value.entries !== "function") {
+    return { kind: "absent" };
+  }
+  const listed: unknown = value.entries();
+  if (!Array.isArray(listed)) return { kind: "absent" };
+  const current = value.currentEntry;
+  const index = isRecord(current) && typeof current.index === "number" ? current.index : -1;
+  const previous: unknown = index > 0 ? listed[index - 1] : undefined;
+  let previousOrigin: string | null = null;
+  if (isRecord(previous) && typeof previous.url === "string" && previous.url.length > 0) {
+    try {
+      previousOrigin = new URL(previous.url).origin;
+    } catch {
+      previousOrigin = null;
+    }
+  }
+  return { kind: "available", canGoBack: value.canGoBack, previousOrigin };
+}
+
+export type InAppHistory = {
+  readonly inAppDepth: number;
+  readonly navigation: BackNavigation;
   readonly origin: string;
 };
 
@@ -366,12 +418,20 @@ export type BackTarget =
   | { readonly kind: "history" }
   | { readonly kind: "path"; readonly href: string };
 
-/** history.back() only when a prior entry is in this app on this origin. Otherwise the parent path. */
+/**
+ * history.back() when the previous entry is in this app on this origin.
+ * The Navigation API wins where it exists. Otherwise the depth in history.state does,
+ * and that depth drops again after a pop back to the first entry.
+ */
 export function backTarget(input: { readonly pathname: string; readonly history: InAppHistory }): BackTarget {
   const history = input.history;
-  const sameOriginReferrer = history.referrerOrigin !== null && history.referrerOrigin === history.origin;
-  const canReturn = history.historyLength > 1 && (history.sameDocumentNavigation || sameOriginReferrer);
-  if (canReturn) return { kind: "history" };
+  if (history.navigation.kind === "available") {
+    const previous = history.navigation.previousOrigin;
+    const sameOrigin = history.navigation.canGoBack && previous !== null && previous === history.origin;
+    if (sameOrigin) return { kind: "history" };
+    return { kind: "path", href: parentPath(input.pathname) };
+  }
+  if (history.inAppDepth > 0) return { kind: "history" };
   return { kind: "path", href: parentPath(input.pathname) };
 }
 

@@ -31,6 +31,7 @@ const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
 const { SiteShell, backNavigation } = await import("./site-shell");
+const { stateWithDepth } = await import("../site-routes");
 const { SiteBackdrop } = await import("./site-backdrop");
 const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOffset, packedX, springValue, wordmarkClickStays, wordmarkFrames, wordmarkMotionEnd } = await import("./wordmark-intro");
 
@@ -1232,6 +1233,38 @@ test("Back is hidden on Home and walks to the parent path without in-app history
     assert.deepEqual(visits, ["/blog"]);
   } finally {
     backNavigation.assign = originalAssign;
+    cleanup();
+  }
+});
+
+test("first entry, push, back, then Back again opens the parent path", async () => {
+  const user = userEvent.setup();
+  const visits: string[] = [];
+  const backs: string[] = [];
+  const assign = backNavigation.assign;
+  const historyBack = backNavigation.back;
+  backNavigation.assign = (href) => {
+    visits.push(href);
+  };
+  backNavigation.back = () => {
+    backs.push("history");
+  };
+  try {
+    const view = render(<SiteShell pathname="/cms/collections/posts">{null}</SiteShell>);
+    window.history.pushState(window.history.state, "", "/cms/collections/posts/2");
+    view.rerender(<SiteShell pathname="/cms/collections/posts/2">{null}</SiteShell>);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    assert.deepEqual(backs, ["history"]);
+    assert.deepEqual(visits, []);
+
+    window.history.replaceState(stateWithDepth(window.history.state, 0), "");
+    window.dispatchEvent(new window.Event("popstate"));
+    view.rerender(<SiteShell pathname="/cms/collections/posts">{null}</SiteShell>);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    assert.deepEqual(visits, ["/cms"]);
+  } finally {
+    backNavigation.assign = assign;
+    backNavigation.back = historyBack;
     cleanup();
   }
 });

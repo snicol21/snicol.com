@@ -108,6 +108,7 @@ header.snicol-page-header {
 
 .snicol-page-header__crumbs > li + li::before {
   content: "/";
+  content: "/" / "";
   margin-inline: 0.45em;
   color: var(--muted-foreground);
 }
@@ -116,8 +117,6 @@ header.snicol-page-header {
   position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 2.75rem;
   color: var(--muted-foreground);
   text-decoration: none;
 }

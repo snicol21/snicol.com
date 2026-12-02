@@ -75,9 +75,14 @@ test("the trail keeps its line, gives links a 44px hit area, and collapses the m
     headerCss,
     /\.snicol-page-header__line\s*\{[^}]*height:\s*calc\(var\(--snicol-text-sm\) \* var\(--snicol-line-height-normal\)\)/,
   );
-  assert.match(headerCss, /\.snicol-page-header__crumbs a\s*\{[^}]*min-width:\s*2\.75rem/);
+  const linkRule = headerCss.slice(
+    headerCss.indexOf(".snicol-page-header__crumbs a {"),
+    headerCss.indexOf(".snicol-page-header__crumbs a::after"),
+  );
+  assert.doesNotMatch(linkRule, /min-width|justify-content/);
   assert.match(headerCss, /\.snicol-page-header__crumbs a::after\s*\{[^}]*height:\s*2\.75rem/);
-  assert.match(headerCss, /\.snicol-page-header__crumbs > li \+ li::before\s*\{[^}]*content:\s*"\/"/);
+  assert.match(headerCss, /\.snicol-page-header__crumbs a::after\s*\{[^}]*width:\s*max\(100%,\s*2\.75rem\)/);
+  assert.match(headerCss, /content:\s*"\/";\s*content:\s*"\/"\s*\/\s*"";/);
   assert.match(headerCss, /@media \(max-width: 40rem\)[\s\S]*\.snicol-page-header__ellipsis\s*\{[^}]*display:\s*flex/);
   assert.match(headerCss, /\.snicol-page-header__crumbs\s*\{[^}]*flex-wrap:\s*nowrap/);
   assert.match(headerCss, /\.snicol-page-header__line\s*\{[^}]*flex-wrap:\s*nowrap/);

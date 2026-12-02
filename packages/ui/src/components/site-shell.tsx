@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
-import { backTarget, showsBackControl, type InAppHistory, type SiteSection } from "../site-routes";
+import {
+  backTarget,
+  initialInAppDepth,
+  navigationBack,
+  readInAppDepth,
+  showsBackControl,
+  stateWithDepth,
+  type SiteSection,
+} from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
@@ -113,30 +121,20 @@ export const backNavigation = {
   },
 };
 
-function readInAppHistory(sameDocumentNavigation: boolean): InAppHistory {
-  let referrerOrigin: string | null = null;
-  if (document.referrer.length > 0) {
-    try {
-      referrerOrigin = new URL(document.referrer).origin;
-    } catch {
-      referrerOrigin = null;
-    }
+function referrerOrigin(): string | null {
+  if (document.referrer.length === 0) return null;
+  try {
+    return new URL(document.referrer).origin;
+  } catch {
+    return null;
   }
-  return {
-    historyLength: window.history.length,
-    referrerOrigin,
-    sameDocumentNavigation,
-    origin: window.location.origin,
-  };
 }
 
-function SiteBack({
-  pathname,
-  sameDocumentNavigation,
-}: {
-  readonly pathname: string;
-  readonly sameDocumentNavigation: RefObject<boolean>;
-}) {
+function stampDepth(depth: number) {
+  window.history.replaceState(stateWithDepth(window.history.state, depth), "");
+}
+
+function SiteBack({ pathname, depth }: { readonly pathname: string; readonly depth: RefObject<number> }) {
   return (
     <button
       aria-label="Back"
@@ -145,7 +143,11 @@ function SiteBack({
       onClick={() => {
         const target = backTarget({
           pathname,
-          history: readInAppHistory(sameDocumentNavigation.current),
+          history: {
+            inAppDepth: depth.current,
+            navigation: navigationBack(Reflect.get(window, "navigation")),
+            origin: window.location.origin,
+          },
         });
         if (target.kind === "history") {
           backNavigation.back();
@@ -178,11 +180,54 @@ export function SiteShell({
   const signedIn = useSiteSession(session);
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const sameDocumentNavigation = useRef(false);
-  const initialPathname = useRef(pathname);
+  const depthRef = useRef(0);
+  const lengthRef = useRef(0);
+  const poppedRef = useRef(false);
+  const sawPathRef = useRef(false);
   useFrostedBar(barRef, sentinelRef);
   useEffect(() => {
-    if (pathname !== initialPathname.current) sameDocumentNavigation.current = true;
+    const onPop = () => {
+      poppedRef.current = true;
+      depthRef.current = readInAppDepth(window.history.state) ?? 0;
+    };
+    window.addEventListener("popstate", onPop);
+    const existing = readInAppDepth(window.history.state);
+    const depth =
+      existing ??
+      initialInAppDepth({
+        referrerOrigin: referrerOrigin(),
+        origin: window.location.origin,
+        historyLength: window.history.length,
+      });
+    if (existing === null) stampDepth(depth);
+    depthRef.current = depth;
+    lengthRef.current = window.history.length;
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    if (!sawPathRef.current) {
+      sawPathRef.current = true;
+      return;
+    }
+    if (poppedRef.current) {
+      poppedRef.current = false;
+      depthRef.current = readInAppDepth(window.history.state) ?? 0;
+      lengthRef.current = window.history.length;
+      return;
+    }
+    const length = window.history.length;
+    const pushed = length > lengthRef.current;
+    lengthRef.current = length;
+    const stamped = readInAppDepth(window.history.state);
+    if (!pushed) {
+      const depth = stamped ?? depthRef.current;
+      if (stamped === null) stampDepth(depth);
+      depthRef.current = depth;
+      return;
+    }
+    const depth = depthRef.current + 1;
+    stampDepth(depth);
+    depthRef.current = depth;
   }, [pathname]);
   useEffect(() => {
     registerSiteServiceWorker();
@@ -197,7 +242,7 @@ export function SiteShell({
         <div className="site-frame">
           <div className="site-shell-brand">
             {showsBackControl(pathname) ? (
-              <SiteBack pathname={pathname} sameDocumentNavigation={sameDocumentNavigation} />
+              <SiteBack pathname={pathname} depth={depthRef} />
             ) : null}
             <SiteWordmark />
           </div>

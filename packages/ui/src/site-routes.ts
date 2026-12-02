@@ -284,6 +284,108 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
   }
 }
 
+/** Crumb names. Home's page label stays "Spencer Nicol"; its crumb is "Home". */
+const routeCrumbLabels = {
+  "/": "Home",
+  "/blog": "Blog",
+  "/notes": "Notes",
+  "/journal": "Journal",
+  "/portfolio": "Portfolio",
+  "/design": "Design",
+  "/cli": "CLI",
+  "/about": "About",
+  "/now": "Now",
+  "/resume": "Resume",
+  "/login": "Sign in",
+  "/admin": "Admin",
+  "/cms": "CMS",
+} as const satisfies Record<PageHeaderPath, string>;
+
+export type TrailCrumb = {
+  readonly href?: string;
+  readonly label: string;
+};
+
+type AncestorRouteCrumb = {
+  readonly href: PageHeaderPath;
+  readonly label: (typeof routeCrumbLabels)[PageHeaderPath];
+};
+
+type CurrentRouteCrumb = {
+  readonly label: (typeof routeCrumbLabels)[PageHeaderPath];
+};
+
+export function routeCrumb(path: PageHeaderPath, role: "ancestor"): AncestorRouteCrumb;
+export function routeCrumb(path: PageHeaderPath, role: "current"): CurrentRouteCrumb;
+export function routeCrumb(
+  path: PageHeaderPath,
+  role: "ancestor" | "current",
+): AncestorRouteCrumb | CurrentRouteCrumb {
+  const label = routeCrumbLabels[path];
+  if (role === "current") return { label };
+  return { href: path, label };
+}
+
+/** The trail always starts with Home. Ancestors sit between Home and the current crumb. */
+export function crumbTrail(
+  current: TrailCrumb,
+  ancestors: readonly TrailCrumb[] = [],
+): readonly [TrailCrumb, ...TrailCrumb[]] {
+  return [routeCrumb("/", "ancestor"), ...ancestors, current];
+}
+
+const skippedParentSegments = new Set<string>(["catalog", "collections"]);
+
+/**
+ * Parent of a public pathname. Drop the last segment, then drop segments that are not pages
+ * (`catalog`, `collections`) until a real route or `/` remains.
+ */
+export function parentPath(pathname: string): string {
+  const raw = pathname.split("?")[0]?.split("#")[0] ?? "/";
+  const trimmed = raw.length > 1 && raw.endsWith("/") ? raw.slice(0, -1) : raw;
+  if (trimmed === "" || trimmed === "/") return "/";
+  const segments = trimmed.split("/").filter((segment) => segment.length > 0);
+  segments.pop();
+  while (segments.length > 0) {
+    const last = segments[segments.length - 1];
+    if (last === undefined || !skippedParentSegments.has(last)) break;
+    segments.pop();
+  }
+  if (segments.length === 0) return "/";
+  return `/${segments.join("/")}`;
+}
+
+export type InAppHistory = {
+  readonly historyLength: number;
+  readonly referrerOrigin: string | null;
+  readonly sameDocumentNavigation: boolean;
+  readonly origin: string;
+};
+
+export type BackTarget =
+  | { readonly kind: "history" }
+  | { readonly kind: "path"; readonly href: string };
+
+/** history.back() only when a prior entry is in this app on this origin. Otherwise the parent path. */
+export function backTarget(input: { readonly pathname: string; readonly history: InAppHistory }): BackTarget {
+  const history = input.history;
+  const sameOriginReferrer = history.referrerOrigin !== null && history.referrerOrigin === history.origin;
+  const canReturn = history.historyLength > 1 && (history.sameDocumentNavigation || sameOriginReferrer);
+  if (canReturn) return { kind: "history" };
+  return { kind: "path", href: parentPath(input.pathname) };
+}
+
+/** Portfolio and Design omit basePath from usePathname, so `/` there is not Home. */
+export function appPathname(basePath: "/portfolio" | "/design", pathname: string): string {
+  if (pathname === "/" || pathname === "") return basePath;
+  const suffix = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return `${basePath}${suffix}`;
+}
+
+export function showsBackControl(pathname: string | undefined): pathname is string {
+  return typeof pathname === "string" && pathname.length > 0 && pathname !== "/";
+}
+
 export function menuLinkIsCurrent(
   item: MenuSectionLink | MenuPageLink,
   input: { readonly activeSection?: SiteSection; readonly pathname?: string },

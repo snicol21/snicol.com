@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
-import { pageHeaderLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { Separator } from "@snicol/ui/components/ui/separator";
 import { catalog } from "@/content/catalog";
@@ -20,7 +20,7 @@ export default function DesignCatalog() {
     <main className="frame">
       <div className="frame-inner">
         <SitePageHeader
-          label={pageHeaderLabel("/design")}
+          breadcrumb={crumbTrail(routeCrumb("/design", "current"))}
           leading={<PageHeaderMark path="/design" />}
           subtitle={
             <p>

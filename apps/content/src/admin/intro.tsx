@@ -1,5 +1,6 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 
 /* These anchors are full-page loads onto routes Payload does not own. */
 /* eslint-disable @next/next/no-html-link-for-pages */
@@ -8,7 +9,7 @@ export function CmsIntro() {
   return (
     <>
       <SitePageHeader
-        label="CMS"
+        breadcrumb={crumbTrail(routeCrumb("/cms", "current"))}
         leading={<PageHeaderMark path="/cms" />}
         subtitle={
           <p className="snicol-cms-intro">

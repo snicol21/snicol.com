@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
-import type { SiteSection } from "../site-routes";
+import { backTarget, showsBackControl, type InAppHistory, type SiteSection } from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
@@ -104,6 +104,70 @@ function SiteWordmark() {
   );
 }
 
+export const backNavigation = {
+  back(): void {
+    window.history.back();
+  },
+  assign(href: string): void {
+    window.location.assign(href);
+  },
+};
+
+function readInAppHistory(sameDocumentNavigation: boolean): InAppHistory {
+  let referrerOrigin: string | null = null;
+  if (document.referrer.length > 0) {
+    try {
+      referrerOrigin = new URL(document.referrer).origin;
+    } catch {
+      referrerOrigin = null;
+    }
+  }
+  return {
+    historyLength: window.history.length,
+    referrerOrigin,
+    sameDocumentNavigation,
+    origin: window.location.origin,
+  };
+}
+
+function SiteBack({
+  pathname,
+  sameDocumentNavigation,
+}: {
+  readonly pathname: string;
+  readonly sameDocumentNavigation: RefObject<boolean>;
+}) {
+  return (
+    <button
+      aria-label="Back"
+      className="site-shell-back snicol-bar"
+      type="button"
+      onClick={() => {
+        const target = backTarget({
+          pathname,
+          history: readInAppHistory(sameDocumentNavigation.current),
+        });
+        if (target.kind === "history") {
+          backNavigation.back();
+          return;
+        }
+        backNavigation.assign(target.href);
+      }}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16">
+        <path
+          d="M10 3.5 5.5 8 10 12.5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </button>
+  );
+}
+
 export function SiteShell({
   activeSection,
   children,
@@ -114,7 +178,12 @@ export function SiteShell({
   const signedIn = useSiteSession(session);
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const sameDocumentNavigation = useRef(false);
+  const initialPathname = useRef(pathname);
   useFrostedBar(barRef, sentinelRef);
+  useEffect(() => {
+    if (pathname !== initialPathname.current) sameDocumentNavigation.current = true;
+  }, [pathname]);
   useEffect(() => {
     registerSiteServiceWorker();
     return bindSignOutCacheClear();
@@ -126,7 +195,12 @@ export function SiteShell({
       <SiteBackdrop place="sky" />
       <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
-          <SiteWordmark />
+          <div className="site-shell-brand">
+            {showsBackControl(pathname) ? (
+              <SiteBack pathname={pathname} sameDocumentNavigation={sameDocumentNavigation} />
+            ) : null}
+            <SiteWordmark />
+          </div>
           <SiteNav activeSection={activeSection} />
           <div className="site-shell-tools">
             <SiteDisplayControl />

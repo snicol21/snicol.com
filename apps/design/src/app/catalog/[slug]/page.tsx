@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
 import { catalogDescription } from "@/content/catalog-descriptions";
@@ -42,10 +43,7 @@ export default async function CatalogEntryPage({ params }: { params: Promise<{ s
       <div className="frame-inner">
         <SitePageHeader
           actions={<Badge variant="outline">{STATUS_LABEL[entry.status]}</Badge>}
-          breadcrumb={[
-            { href: "/design", label: "Design" },
-            { label: entry.title },
-          ]}
+          breadcrumb={crumbTrail({ label: entry.title }, [routeCrumb("/design", "ancestor")])}
           leading={<PageHeaderMark path="/design" />}
           subtitle={<p>{entry.summary}</p>}
           title={entry.title}

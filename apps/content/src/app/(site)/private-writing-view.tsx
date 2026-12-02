@@ -5,7 +5,7 @@ import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { readingMinutes } from "@snicol/ui/reading-time";
-import { pageHeaderLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { privateCollectionCopy, type PrivateCollection, type PrivateEntry } from "@/private-entry";
 import { BlogBody } from "./blog/blog-body";
 import { BlogCover } from "./blog/blog-cover";
@@ -38,7 +38,11 @@ export function PrivateWritingList({
   const copy = privateCollectionCopy(collection);
   return (
     <main className="blog">
-      <SitePageHeader label={pageHeaderLabel(copy.path)} leading={<PageHeaderMark path={copy.path} />} title={copy.title} />
+      <SitePageHeader
+        breadcrumb={crumbTrail(routeCrumb(copy.path, "current"))}
+        leading={<PageHeaderMark path={copy.path} />}
+        title={copy.title}
+      />
       {entries.length === 0 ? (
         <p className="blog-empty">{copy.empty}</p>
       ) : (
@@ -78,10 +82,7 @@ export function PrivateWritingArticle({
         <div className="post-hero">
           <div className="post-hero-layout">
             <SitePageHeader
-              breadcrumb={[
-                { href: copy.path, label: copy.title },
-                { label: entry.title },
-              ]}
+              breadcrumb={crumbTrail({ label: entry.title }, [routeCrumb(copy.path, "ancestor")])}
               leading={<PageHeaderMark path={copy.path} />}
               scene="parent"
             />

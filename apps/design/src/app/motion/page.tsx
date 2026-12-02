@@ -1,5 +1,6 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { snicolTheme } from "@snicol/ui";
 import { siteMetadata } from "@/site-metadata";
 import { MotionBoop } from "@/components/motion-boop";
@@ -15,10 +16,7 @@ export default function MotionPage() {
     <main className="frame">
       <div className="frame-inner">
         <SitePageHeader
-          breadcrumb={[
-            { href: "/design", label: "Design" },
-            { label: "Motion" },
-          ]}
+          breadcrumb={crumbTrail({ label: "Motion" }, [routeCrumb("/design", "ancestor")])}
           leading={<PageHeaderMark path="/design" />}
           subtitle={<p>Animate transform and opacity. Inline links transition color and underline, and they do not move.</p>}
           title="Motion"

@@ -30,7 +30,7 @@ const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
-const { SiteShell } = await import("./site-shell");
+const { SiteShell, backNavigation } = await import("./site-shell");
 const { SiteBackdrop } = await import("./site-backdrop");
 const { closeProgress, comOpacity, isPlainWordmarkClick, leavingOpacity, packOffset, packedX, springValue, wordmarkClickStays, wordmarkFrames, wordmarkMotionEnd } = await import("./wordmark-intro");
 
@@ -1167,6 +1167,11 @@ test("nav and menu show a mark before each label and the footer stays text", () 
   assert.ok(wordmarkMark instanceof HTMLElement);
   assert.equal(wordmark.querySelector(".site-shell-glyph"), null);
   assert.match(shellCss, /\.site-shell-mark\s*\{\s*display:\s*inline;\s*\}/);
+  assert.equal(screen.getByRole("button", { name: "Back" }).classList.contains("site-shell-icon-button"), false);
+  const brand = document.querySelector(".site-shell-brand");
+  assert.ok(brand instanceof HTMLElement);
+  assert.equal(brand.firstElementChild, screen.getByRole("button", { name: "Back" }));
+  assert.equal(brand.lastElementChild, wordmark);
   assert.doesNotMatch(shellCss, /\.site-shell-mark\s*\{[^}]*(?:width|height):\s*16px/);
   assert.doesNotMatch(shellCss, /\.site-shell-glyph\s*\{[^}]*color:\s*var\(--foreground\)/);
   assert.match(shellCss, /\.site-shell-glyph\s*\{[^}]*width:\s*16px/);
@@ -1180,4 +1185,53 @@ test("nav and menu show a mark before each label and the footer stays text", () 
   assert.match(headerCss, /\.snicol-page-header__leading img\s*\{[^}]*object-fit:\s*contain/);
   assert.doesNotMatch(headerCss, /\.snicol-page-header__leading img\s*\{[^}]*scale\(1\.06\)/);
   cleanup();
+});
+
+test("Back is hidden on Home and walks to the parent path without in-app history", async () => {
+  const user = userEvent.setup();
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  assert.equal(screen.queryByRole("button", { name: "Back" }), null);
+  const homeWordmark = screen.getByRole("link", { name: "snicol.com, home" });
+  assert.equal(homeWordmark.parentElement?.classList.contains("site-shell-brand"), true);
+  assert.equal(homeWordmark.previousElementSibling, null);
+  cleanup();
+
+  render(<SiteShell pathname="/blog/how-rhythm-holds">{null}</SiteShell>);
+  const back = screen.getByRole("button", { name: "Back" });
+  assert.equal(back.classList.contains("site-shell-back"), true);
+  assert.equal(back.classList.contains("site-shell-icon-button"), false);
+  assert.equal(back.getAttribute("type"), "button");
+  const icon = back.querySelector("svg");
+  assert.equal(icon?.getAttribute("aria-hidden"), "true");
+  assert.match(icon?.innerHTML ?? "", /stroke-linecap="round"/);
+  assert.match(icon?.innerHTML ?? "", /stroke-width="1.5"/);
+  assert.match(shellCss, /\.site-shell-back\s*\{[^}]*width:\s*2\.75rem;/);
+  assert.match(shellCss, /\.site-shell-back\s*\{[^}]*height:\s*2\.75rem;/);
+  assert.match(shellCss, /\.site-shell-back svg\s*\{[^}]*width:\s*1\.25rem;/);
+  assert.match(shellCss, /\.site-shell-brand\s*\{[^}]*gap:\s*var\(--snicol-space-2\)/);
+  assert.match(
+    shellCss,
+    /\.site-shell-bar:not\(\[data-scrolled="true"\]\) \.site-shell-back\s*\{[^}]*--foreground:\s*var\(--site-shell-sky-ink\)/,
+  );
+  assert.match(shellCss, /\.site-shell-back:hover,[\s\S]*?\{[^}]*background:\s*var\(--muted\)/);
+  assert.doesNotMatch(shellCss, /\.site-shell-back\s*\{[^}]*width:\s*2\.25rem/);
+
+  const visits: string[] = [];
+  const originalAssign = backNavigation.assign;
+  backNavigation.assign = (href) => {
+    visits.push(href);
+  };
+  try {
+    await user.click(back);
+    assert.deepEqual(visits, ["/blog"]);
+    back.focus();
+    await user.keyboard("{Enter}");
+    assert.deepEqual(visits, ["/blog", "/blog"]);
+    visits.length = 0;
+    await user.keyboard(" ");
+    assert.deepEqual(visits, ["/blog"]);
+  } finally {
+    backNavigation.assign = originalAssign;
+    cleanup();
+  }
 });

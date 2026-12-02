@@ -42,7 +42,8 @@ after(() => {
 test("Resume renders the name and a Download PDF link without page-level shell controls", () => {
   render(<ResumePage />);
 
-  assert.equal(screen.queryByRole("navigation"), null);
+  assert.equal(screen.queryByRole("navigation", { name: "Primary" }), null);
+  assert.equal(screen.getByRole("navigation", { name: "Breadcrumb" }).querySelector("[aria-current='page']")?.textContent, "Resume");
   assert.equal(screen.queryByRole("radiogroup"), null);
   assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
 
@@ -50,7 +51,6 @@ test("Resume renders the name and a Download PDF link without page-level shell c
     screen.getByRole("heading", { name: "Spencer Nicol", level: 1 }).textContent,
     "Spencer Nicol",
   );
-  assert.equal(screen.getByText("About me").className, "section-label");
   const download = screen.getByRole("link", { name: "Download PDF" });
   assert.equal(download.getAttribute("href"), "/resume.pdf");
   assert.equal(download.getAttribute("download"), "resume.pdf");

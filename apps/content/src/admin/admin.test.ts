@@ -34,8 +34,10 @@ test("the login logo does not repeat the bar wordmark", () => {
 test("the dashboard intro links the blog phrase", () => {
   const markup = html(createElement(CmsIntro));
   assert.match(markup, /data-snicol-page-header=""/);
-  assert.match(markup, /data-first-line="label"/);
-  assert.match(markup, /<p class="section-label">CMS<\/p>/);
+  assert.match(markup, /data-first-line="breadcrumb"/);
+  assert.match(markup, /<a href="\/">Home<\/a>/);
+  assert.match(markup, /<span aria-current="page">CMS<\/span>/);
+  assert.doesNotMatch(markup, /section-label/);
   assert.match(markup, /<h1>Dashboard<\/h1>/);
   assert.match(
     markup,

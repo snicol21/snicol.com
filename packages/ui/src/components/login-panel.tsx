@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageHeaderMark } from "./page-marks";
 import { SitePageHeader } from "./site-page-header";
+import { crumbTrail, routeCrumb } from "../site-routes";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 
@@ -16,7 +17,11 @@ function LoginFrame({ children }: { children: ReactNode }) {
   return (
     <main className="login-panel flex w-full flex-col">
       <div className="grid w-full max-w-xl gap-6">
-        <SitePageHeader label="Account" leading={<PageHeaderMark path="/login" />} title="Sign in" />
+        <SitePageHeader
+          breadcrumb={crumbTrail(routeCrumb("/login", "current"))}
+          leading={<PageHeaderMark path="/login" />}
+          title="Sign in"
+        />
         <Card>
           <CardContent className="grid gap-4">{children}</CardContent>
         </Card>

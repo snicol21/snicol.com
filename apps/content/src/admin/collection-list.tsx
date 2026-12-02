@@ -22,6 +22,7 @@ import {
 import { NoListResults } from "@payloadcms/ui/elements/NoListResults";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { formatFilesize } from "payload/shared";
 import type { ListViewClientProps } from "payload";
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
@@ -167,7 +168,12 @@ export function CmsCollectionList(props: ListViewClientProps) {
   return (
     <Fragment>
       {isInDrawer ? null : (
-        <SitePageHeader actions={createNew} label="CMS" leading={<PageHeaderMark path="/cms" />} title={plural} />
+        <SitePageHeader
+          actions={createNew}
+          breadcrumb={crumbTrail({ label: plural }, [routeCrumb("/cms", "ancestor")])}
+          leading={<PageHeaderMark path="/cms" />}
+          title={plural}
+        />
       )}
       <TableColumnsProvider collectionSlug={collectionSlug} columnState={columnState}>
         <div className={`${baseClass} ${baseClass}--${collectionSlug}`} ref={listRef}>

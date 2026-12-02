@@ -37,8 +37,8 @@ test("design index keeps catalog content and only the shared display control rem
 });
 
 test("catalog detail and registry proof rely on the root Design shell", () => {
-  assert.match(catalogDetailSource, /href: "\/design", label: "Design"/);
-  assert.match(registryProofSource, /href: "\/design", label: "Design"/);
+  assert.match(catalogDetailSource, /routeCrumb\("\/design", "ancestor"\)/);
+  assert.match(registryProofSource, /routeCrumb\("\/design", "ancestor"\)/);
   assert.doesNotMatch(catalogDetailSource, /back-link/);
   assert.doesNotMatch(registryProofSource, /back-link/);
   assert.doesNotMatch(catalogDetailSource, /SiteShell|ThemeToggle|Snicol \//);
@@ -46,7 +46,7 @@ test("catalog detail and registry proof rely on the root Design shell", () => {
 });
 
 test("the motion page relies on the root Design shell", () => {
-  assert.match(motionSource, /href: "\/design", label: "Design"/);
+  assert.match(motionSource, /routeCrumb\("\/design", "ancestor"\)/);
   assert.doesNotMatch(motionSource, /back-link/);
   assert.match(motionSource, /prefers-reduced-motion/);
   assert.match(motionSource, /<MotionBoop \/>/);

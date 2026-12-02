@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Button as PackageButton } from "@snicol/ui/components/ui/button";
 import { Button as CopiedButton } from "@/registry-proof/button";
 
@@ -14,10 +15,10 @@ export default function RegistryProofPage() {
     <main className="frame">
       <div className="frame-inner">
         <SitePageHeader
-          breadcrumb={[
-            { href: "/design", label: "Design" },
+          breadcrumb={crumbTrail(
             { label: "Package import and local copy" },
-          ]}
+            [routeCrumb("/design", "ancestor")],
+          )}
           leading={<PageHeaderMark path="/design" />}
           subtitle={
             <p>

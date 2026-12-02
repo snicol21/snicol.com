@@ -23,6 +23,12 @@ const {
   visibleFooterGroups,
   menuLinkIsCurrent,
   pageHeaderLabel,
+  routeCrumb,
+  crumbTrail,
+  parentPath,
+  backTarget,
+  appPathname,
+  showsBackControl,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
@@ -153,6 +159,135 @@ test("the home directory and footer groups come from the menu", () => {
   assert.equal(visibleFooterGroups(false).some((group) => group.label === "Admin"), false);
   assert.equal(visibleDirectoryGroups(true).some((group) => group.items.some((item) => item.label === "Home")), false);
   assert.equal(visibleFooterGroups(true).some((group) => group.items.some((item) => item.kind === "sign-out")), false);
+});
+
+test("crumb labels name the route, and Home is not the page title", () => {
+  const labels = {
+    "/": "Home",
+    "/blog": "Blog",
+    "/notes": "Notes",
+    "/journal": "Journal",
+    "/portfolio": "Portfolio",
+    "/design": "Design",
+    "/cli": "CLI",
+    "/about": "About",
+    "/now": "Now",
+    "/resume": "Resume",
+    "/login": "Sign in",
+    "/admin": "Admin",
+    "/cms": "CMS",
+  };
+  for (const [path, label] of Object.entries(labels)) {
+    assert.deepEqual(routeCrumb(path, "ancestor"), { href: path, label });
+    assert.deepEqual(routeCrumb(path, "current"), { label });
+  }
+  assert.notEqual(routeCrumb("/", "current").label, pageHeaderLabel("/"));
+});
+
+test("a crumb trail always starts with Home", () => {
+  assert.deepEqual(crumbTrail(routeCrumb("/blog", "current")), [
+    { href: "/", label: "Home" },
+    { label: "Blog" },
+  ]);
+  assert.deepEqual(crumbTrail({ label: "A post" }, [routeCrumb("/blog", "ancestor")]), [
+    { href: "/", label: "Home" },
+    { href: "/blog", label: "Blog" },
+    { label: "A post" },
+  ]);
+  assert.deepEqual(
+    crumbTrail({ label: "New" }, [
+      routeCrumb("/cms", "ancestor"),
+      { href: "/cms/collections/posts", label: "Posts" },
+    ]),
+    [
+      { href: "/", label: "Home" },
+      { href: "/cms", label: "CMS" },
+      { href: "/cms/collections/posts", label: "Posts" },
+      { label: "New" },
+    ],
+  );
+});
+
+test("parent paths follow the spec examples", () => {
+  const parents = {
+    "/": "/",
+    "/blog/post": "/blog",
+    "/notes/id": "/notes",
+    "/journal/id": "/journal",
+    "/portfolio/slug": "/portfolio",
+    "/design/motion": "/design",
+    "/design/catalog/slug": "/design",
+    "/cms/collections/slug/id": "/cms/collections/slug",
+    "/cms/collections/slug/create": "/cms/collections/slug",
+    "/cms/collections/slug": "/cms",
+    "/about": "/",
+    "/now": "/",
+    "/resume": "/",
+    "/cli": "/",
+    "/login": "/",
+    "/admin": "/",
+    "/blog": "/",
+    "/notes": "/",
+    "/journal": "/",
+    "/portfolio": "/",
+    "/design": "/",
+    "/cms": "/",
+  };
+  for (const [path, parent] of Object.entries(parents)) {
+    assert.equal(parentPath(path), parent, path);
+  }
+  assert.equal(parentPath("/blog/post/"), "/blog");
+  assert.equal(parentPath("/design/catalog/slug?preview=1"), "/design");
+});
+
+test("back uses history only for a same-origin in-app entry", () => {
+  const origin = "https://snicol.com";
+  const none = { historyLength: 1, referrerOrigin: null, sameDocumentNavigation: false, origin };
+  assert.deepEqual(backTarget({ pathname: "/blog/post", history: none }), { kind: "path", href: "/blog" });
+  assert.deepEqual(
+    backTarget({
+      pathname: "/about",
+      history: { historyLength: 2, referrerOrigin: "https://example.com", sameDocumentNavigation: false, origin },
+    }),
+    { kind: "path", href: "/" },
+  );
+  assert.deepEqual(
+    backTarget({
+      pathname: "/blog/post",
+      history: { historyLength: 2, referrerOrigin: origin, sameDocumentNavigation: false, origin },
+    }),
+    { kind: "history" },
+  );
+  assert.deepEqual(
+    backTarget({
+      pathname: "/design/motion",
+      history: { historyLength: 2, referrerOrigin: null, sameDocumentNavigation: true, origin },
+    }),
+    { kind: "history" },
+  );
+  assert.deepEqual(
+    backTarget({
+      pathname: "/cms/collections/posts/4",
+      history: { historyLength: 1, referrerOrigin: origin, sameDocumentNavigation: true, origin },
+    }),
+    { kind: "path", href: "/cms/collections/posts" },
+  );
+  assert.equal(showsBackControl("/"), false);
+  assert.equal(showsBackControl(undefined), false);
+  assert.equal(showsBackControl(""), false);
+  assert.equal(showsBackControl("/blog"), true);
+});
+
+test("portfolio and design indexes are public paths, not Home", () => {
+  assert.equal(appPathname("/portfolio", "/"), "/portfolio");
+  assert.equal(appPathname("/portfolio", "/clabsi"), "/portfolio/clabsi");
+  assert.equal(appPathname("/design", "/"), "/design");
+  assert.equal(appPathname("/design", "/motion"), "/design/motion");
+  assert.equal(appPathname("/design", "/catalog/button"), "/design/catalog/button");
+  assert.equal(parentPath(appPathname("/portfolio", "/")), "/");
+  assert.equal(parentPath(appPathname("/design", "/catalog/button")), "/design");
+  assert.equal(showsBackControl(appPathname("/portfolio", "/")), true);
+  assert.equal(showsBackControl(appPathname("/design", "/")), true);
 });
 
 test("the footer keeps the published contacts and copyright", () => {

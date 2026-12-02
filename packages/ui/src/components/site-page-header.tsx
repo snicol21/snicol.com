@@ -1,4 +1,4 @@
-import React, { type ReactNode } from "react";
+import React, { Fragment, type ReactNode } from "react";
 
 export type BreadcrumbCrumb = {
   readonly href?: string;
@@ -34,38 +34,30 @@ export type SitePageHeaderProps = HeaderFrame &
       }
   );
 
-function Chevron() {
-  return (
-    <svg aria-hidden="true" className="snicol-page-header__chevron" viewBox="0 0 16 16">
-      <path
-        d="M10 3.5 5.5 8 10 12.5"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
+function CrumbBody({ crumb, current }: { readonly crumb: BreadcrumbCrumb; readonly current: boolean }) {
+  if (current) return <span aria-current="page">{crumb.label}</span>;
+  if (crumb.href) return <a href={crumb.href}>{crumb.label}</a>;
+  return <span>{crumb.label}</span>;
 }
 
 function Breadcrumb({ crumbs }: { readonly crumbs: BreadcrumbTrail }) {
-  const parentIndex = crumbs.length - 2;
+  const collapseMiddle = crumbs.length > 2;
   return (
     <nav aria-label="Breadcrumb">
       <ol className="snicol-page-header__crumbs">
         {crumbs.map((crumb, index) => {
           const current = index === crumbs.length - 1;
-          const parent = index === parentIndex;
           return (
-            <li data-parent={parent ? "true" : undefined} key={`${crumb.label}-${index}`}>
-              {parent ? <Chevron /> : null}
-              {current || !crumb.href ? (
-                <span aria-current="page">{crumb.label}</span>
-              ) : (
-                <a href={crumb.href}>{crumb.label}</a>
-              )}
-            </li>
+            <Fragment key={`${crumb.label}-${index}`}>
+              {collapseMiddle && index === 1 ? (
+                <li aria-hidden="true" className="snicol-page-header__ellipsis">
+                  <span>...</span>
+                </li>
+              ) : null}
+              <li>
+                <CrumbBody crumb={crumb} current={current} />
+              </li>
+            </Fragment>
           );
         })}
       </ol>

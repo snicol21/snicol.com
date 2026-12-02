@@ -1,7 +1,7 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
+import { crumbTrail, routeCrumb, siteContacts } from "@snicol/ui/site-routes";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
 import { homePortraits } from "@/content/portraits";
@@ -76,7 +76,7 @@ export default function AboutPage() {
     <main className="resume about-page">
       <SitePageHeader
         className="resume-header"
-        label={pageHeaderLabel("/about")}
+        breadcrumb={crumbTrail(routeCrumb("/about", "current"))}
         leading={<PageHeaderMark path="/about" />}
         subtitle={
           <p className="lede">

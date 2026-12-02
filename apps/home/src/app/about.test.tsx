@@ -48,10 +48,10 @@ test("About uses the shared page frame and only marks missing personal content",
   try {
     const { container } = render(<AboutPage />);
 
-    assert.equal(screen.queryByRole("navigation"), null);
+    assert.equal(screen.queryByRole("navigation", { name: "Primary" }), null);
+    assert.equal(screen.getByRole("navigation", { name: "Breadcrumb" }).querySelector("[aria-current='page']")?.textContent, "About");
     assert.equal(screen.queryByRole("radiogroup"), null);
     assert.equal(screen.queryByRole("link", { name: "snicol.com, home" }), null);
-    assert.equal(screen.getByText("About me").className, "section-label");
     const title = screen.getByRole("heading", { name: "Spencer Nicol", level: 1 });
     assert.equal(title.textContent, "Spencer Nicol");
     const firstHeading = container.querySelector("h1, h2");

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { pageHeaderLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { siteMetadata } from "@/site-metadata";
 import { CliToc } from "./cli-toc";
 import {
@@ -198,7 +198,11 @@ function CommandBlock({ command }: { readonly command: CliCommandDoc }) {
 export default function CliPage() {
   return (
     <main className={styles.page} data-cli-page="">
-      <SitePageHeader label={pageHeaderLabel("/cli")} leading={<PageHeaderMark path="/cli" />} title="CLI" />
+      <SitePageHeader
+        breadcrumb={crumbTrail(routeCrumb("/cli", "current"))}
+        leading={<PageHeaderMark path="/cli" />}
+        title="CLI"
+      />
       <div className={styles.layout}>
         <div className={`${styles.reading} ${styles.intro}`}>
           <p>{cliDescription}</p>

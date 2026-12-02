@@ -283,7 +283,7 @@ async function checkDrawers() {
       assert.equal(pageHeaders, 1, `edit page headers ${pageHeaders}`);
       const editHeader = await page.evaluate(() => {
         const header = document.querySelector("[data-snicol-page-header]");
-        const label = header?.querySelector(".section-label, nav[aria-label='Breadcrumb']");
+        const label = header?.querySelector(".section-label, .snicol-page-header__crumbs");
         const title = header?.querySelector("h1");
         return {
           labelY: label instanceof HTMLElement ? label.getBoundingClientRect().y : null,

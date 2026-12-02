@@ -14,7 +14,9 @@ const routesSource = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)
 const compiledRoutes = transpileModule(routesSource, {
   compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
 }).outputText;
-const { pageHeaderLabel } = await import(`data:text/javascript;base64,${Buffer.from(compiledRoutes).toString("base64")}`);
+const { pageHeaderLabel, routeCrumb, showsBackControl } = await import(
+  `data:text/javascript;base64,${Buffer.from(compiledRoutes).toString("base64")}`,
+);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const widths = [1280, 375];
@@ -178,7 +180,7 @@ async function measure(page, path, width) {
   await page.evaluate(() => document.fonts.ready);
   const box = await page.evaluate(() => {
     const header = document.querySelector("[data-snicol-page-header]");
-    const label = header?.querySelector(".section-label, nav[aria-label='Breadcrumb']");
+    const label = header?.querySelector(".section-label, .snicol-page-header__crumbs");
     const title = header?.querySelector("h1");
     const read = (element) => {
       if (!(element instanceof HTMLElement)) return null;
@@ -194,6 +196,13 @@ async function measure(page, path, width) {
         lineHeight: style.lineHeight,
       };
     };
+    const backButton = document.querySelector(".site-shell-back");
+    const backRect = backButton instanceof HTMLElement ? backButton.getBoundingClientRect() : null;
+    const wordRect = document.querySelector("a.site-shell-wordmark")?.getBoundingClientRect() ?? null;
+    const barRect = document.querySelector(".site-shell-bar")?.getBoundingClientRect() ?? null;
+    const current = header?.querySelector("[aria-current='page']");
+    const ellipsis = header?.querySelector(".snicol-page-header__ellipsis");
+    const crumbItems = [...(header?.querySelectorAll(".snicol-page-header__crumbs > li") ?? [])];
     return {
       firstLine: header?.getAttribute("data-first-line") ?? null,
       headings: document.querySelectorAll("h1").length,
@@ -201,6 +210,23 @@ async function measure(page, path, width) {
       clientWidth: document.documentElement.clientWidth,
       label: read(label),
       title: read(title),
+      back: backRect
+        ? {
+            width: backRect.width,
+            height: backRect.height,
+            x: backRect.x,
+            gap: wordRect ? wordRect.x - backRect.right : null,
+          }
+        : null,
+      barHeight: barRect?.height ?? null,
+      wordX: wordRect?.x ?? null,
+      currentCrumb: current instanceof HTMLElement ? (current.textContent ?? "").trim() : "",
+      currentScroll: current instanceof HTMLElement ? current.scrollWidth : 0,
+      currentClient: current instanceof HTMLElement ? current.clientWidth : 0,
+      ellipsis: ellipsis instanceof HTMLElement ? getComputedStyle(ellipsis).display : "absent",
+      middleDisplays: crumbItems
+        .filter((item, index) => index > 0 && index < crumbItems.length - 1 && !item.classList.contains("snicol-page-header__ellipsis"))
+        .map((item) => getComputedStyle(item).display),
     };
   });
   if (path === "/notes" || path === "/journal") {
@@ -210,15 +236,28 @@ async function measure(page, path, width) {
     const robots = await page.locator('meta[name="robots"]').getAttribute("content");
     assert.match(robots ?? "", /noindex/, `${path} robots at ${width}: ${robots}`);
   }
-  assert.equal(box.firstLine, "label", `${path} first line at ${width}`);
+  const home = path === "/";
+  assert.equal(box.firstLine, home ? "label" : "breadcrumb", `${path} first line at ${width}`);
   assert.equal(box.headings, 1, `${path} h1 count at ${width}`);
   assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} scrolls sideways at ${width}`);
   assert.ok(box.label, `${path} is missing a label at ${width}`);
   assert.ok(box.title, `${path} is missing a title at ${width}`);
-  if (path.split("/").length <= 2) {
-    assert.equal(box.label.source, pageHeaderLabel(path), `${path} label is not its group at ${width}`);
-    assert.notEqual(box.label.source, box.title.source, `${path} label repeats the title at ${width}`);
+  if (home) {
+    assert.equal(box.label.source, pageHeaderLabel("/"), `${path} label at ${width}`);
+    assert.equal(box.back, null, `${path} reserves a back control at ${width}`);
+  } else {
+    assert.equal(showsBackControl(path), true, path);
+    assert.ok(box.back, `${path} hides Back at ${width}`);
+    near(box.back.width, 44, 1, `${path} back width ${width}`);
+    near(box.back.height, 44, 1, `${path} back height ${width}`);
+    near(box.back.gap, 8, 1, `${path} back gap ${width}`);
+    assert.match(box.label.source, /Home/, `${path} trail misses Home at ${width}`);
+    if (path.split("/").length <= 2) {
+      assert.equal(box.currentCrumb, routeCrumb(path, "current").label, `${path} crumb at ${width}`);
+    }
   }
+  assert.notEqual(box.label.source, box.title.source, `${path} label repeats the title at ${width}`);
+  near(box.barHeight, width === 375 ? 61 : 64, 1, `${path} bar height ${width}`);
   const wide = width > 640;
   near(box.label.y, 236, 1.25, `${path} label y ${width}`);
   near(Number.parseFloat(box.label.fontSize), 14, 0.2, `${path} label size ${width}`);
@@ -229,8 +268,20 @@ async function measure(page, path, width) {
   assert.equal(box.title.fontWeight, "500", `${path} title weight ${width}`);
   near(Number.parseFloat(box.title.lineHeight), wide ? 54.88 : 39.2, 0.35, `${path} title line-height ${width}`);
   near(box.label.x, box.title.x, 1, `${path} label and title x ${width}`);
+  remember(path, width, "light", box);
+  if (path === "/portfolio/clabsi") {
+    assert.equal(box.currentCrumb, "Catching bloodstream infections sooner", `${width} long crumb`);
+    if (width === 375) {
+      assert.equal(box.ellipsis, "flex", "375 trail did not collapse");
+      assert.deepEqual(box.middleDisplays, ["none"], `375 middle crumbs ${box.middleDisplays.join(",")}`);
+      assert.ok(box.currentScroll > box.currentClient + 1, `375 long crumb did not ellipsize (${box.currentClient}/${box.currentScroll})`);
+    } else {
+      assert.equal(box.ellipsis, "none", "1280 trail collapsed");
+      assert.deepEqual(box.middleDisplays, ["flex"], `1280 middle crumbs ${box.middleDisplays.join(",")}`);
+    }
+  }
   console.log(
-    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} x=${box.title.x.toFixed(1)} ${box.title.fontSize}/${box.title.fontWeight}/${box.title.lineHeight} "${box.title.text}"`,
+    `${path} ${width} label y=${box.label.y.toFixed(1)} x=${box.label.x.toFixed(1)} ${box.label.fontSize}/${box.label.fontWeight}/${box.label.lineHeight} title y=${box.title.y.toFixed(1)} delta=${(box.title.y - 289).toFixed(2)} bar=${box.barHeight?.toFixed(1) ?? "missing"} back=${box.back ? `${box.back.width.toFixed(1)}x${box.back.height.toFixed(1)} gap ${box.back.gap?.toFixed(1)}` : "hidden"} "${box.title.text}"`,
   );
   if (width === 1280 && (path === "/portfolio" || path === "/now")) {
     const tops = await page.evaluate(() =>
@@ -297,6 +348,9 @@ async function readBar(page) {
     document.body.appendChild(probe);
     const probeBox = probe.getBoundingClientRect();
     probe.remove();
+    const back = document.querySelector(".site-shell-back");
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null;
+    const barBox = document.querySelector(".site-shell-bar")?.getBoundingClientRect();
     return {
       wordX: wordBox.x,
       wordW: wordBox.width,
@@ -307,17 +361,31 @@ async function readBar(page) {
       gap: Number.parseFloat(frameStyle.columnGap || frameStyle.gap),
       probeW: probeBox.width,
       probeH: probeBox.height,
+      backX: backBox?.x ?? null,
+      backRight: backBox?.right ?? null,
+      backW: backBox?.width ?? null,
+      backH: backBox?.height ?? null,
+      barHeight: barBox?.height ?? null,
     };
   });
 }
 
 function assertBar(bar, label) {
-  near(bar.wordX, bar.frameX, 1, `${label} wordmark x`);
+  const nested = bar.backW !== null;
+  if (nested) {
+    near(bar.backX, bar.frameX, 1, `${label} back x`);
+    near(bar.backW, 44, 1, `${label} back width`);
+    near(bar.backH, 44, 1, `${label} back height`);
+    near(bar.wordX, bar.backRight + 8, 1, `${label} back gap`);
+  } else {
+    near(bar.wordX, bar.frameX, 1, `${label} wordmark x`);
+  }
   near(bar.wordW, bar.probeW, 1, `${label} wordmark width`);
   near(bar.wordH, bar.probeH, 1, `${label} wordmark height`);
   near(bar.homeX, bar.wordRight + bar.gap, 1, `${label} home link x`);
+  near(bar.barHeight, 64, 1, `${label} bar height`);
   console.log(
-    `${label} wordmark ${bar.wordW.toFixed(1)}x${bar.wordH.toFixed(1)} at x ${bar.wordX.toFixed(1)} home x=${bar.homeX.toFixed(1)}`,
+    `${label} wordmark ${bar.wordW.toFixed(1)}x${bar.wordH.toFixed(1)} at x ${bar.wordX.toFixed(1)} home x=${bar.homeX.toFixed(1)} back=${nested ? `${bar.backW.toFixed(1)} gap ${(bar.wordX - bar.backRight).toFixed(1)}` : "hidden"} bar=${bar.barHeight.toFixed(1)}`,
   );
 }
 
@@ -336,7 +404,7 @@ async function assertWordmark(browser) {
   };
   page.on("request", onRequest);
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
-  assertBar(await readBar(page), "light 1280");
+  assertBar(await readBar(page), "about light 1280");
   assert.equal(
     requests.some((url) => url.includes("spencer_profile_cartoon")),
     false,
@@ -347,9 +415,13 @@ async function assertWordmark(browser) {
     true,
     `wide nav did not fetch home-32: ${requests.join(" ")}`,
   );
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  assertBar(await readBar(page), "home light 1280");
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto(new URL("/", origin).href, { waitUntil: "networkidle" });
+  assertBar(await readBar(page), "home dark 1280");
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
-  assertBar(await readBar(page), "dark 1280");
+  assertBar(await readBar(page), "about dark 1280");
   requests.length = 0;
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" });
@@ -360,6 +432,131 @@ async function assertWordmark(browser) {
   );
   page.off("request", onRequest);
   await context.close();
+}
+
+const measured = [];
+
+function remember(path, width, theme, box) {
+  measured.push({
+    path,
+    width,
+    theme,
+    barHeight: box.barHeight,
+    back: box.back,
+    titleY: box.title?.y ?? null,
+    titleDelta: box.title ? box.title.y - 289 : null,
+    labelY: box.label?.y ?? null,
+    ellipsis: box.ellipsis,
+    middleDisplays: box.middleDisplays,
+    overflow: box.scrollWidth - box.clientWidth,
+  });
+}
+
+async function readContrast(page) {
+  return page.evaluate(() => {
+    const parsed = (color) => {
+      const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (match) return [Number(match[1]), Number(match[2]), Number(match[3])];
+      const srgb = color.match(/color\(srgb\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/);
+      if (!srgb) return null;
+      return [Number(srgb[1]) * 255, Number(srgb[2]) * 255, Number(srgb[3]) * 255];
+    };
+    const luminance = (rgb) => {
+      const linear = rgb.map((value) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    };
+    const ratio = (foreground, background) => {
+      const ink = parsed(foreground);
+      const paper = parsed(background);
+      if (!ink || !paper) return null;
+      const [lighter, darker] = [luminance(ink), luminance(paper)].sort((left, right) => right - left);
+      return (lighter + 0.05) / (darker + 0.05);
+    };
+    const skyNode = document.querySelector(".site-backdrop-edge[data-edge='top']");
+    const sky = skyNode instanceof HTMLElement ? getComputedStyle(skyNode).getPropertyValue("--sky-bar").trim() : "";
+    const paper = getComputedStyle(document.body).backgroundColor;
+    const back = document.querySelector(".site-shell-back");
+    const crumb = document.querySelector(".snicol-page-header__crumbs a");
+    const current = document.querySelector(".snicol-page-header__crumbs [aria-current='page']");
+    const slash = document.querySelector(".snicol-page-header__crumbs > li + li");
+    const backColor = back instanceof HTMLElement ? getComputedStyle(back).color : null;
+    const crumbColor = crumb instanceof HTMLElement ? getComputedStyle(crumb).color : null;
+    const currentColor = current instanceof HTMLElement ? getComputedStyle(current).color : null;
+    const slashColor = slash instanceof HTMLElement ? getComputedStyle(slash, "::before").color : null;
+    return {
+      sky,
+      paper,
+      backColor,
+      crumbColor,
+      currentColor,
+      slashColor,
+      backRatio: backColor ? ratio(backColor, sky) : null,
+      crumbRatio: crumbColor ? ratio(crumbColor, paper) : null,
+      currentRatio: currentColor ? ratio(currentColor, paper) : null,
+      slashRatio: slashColor ? ratio(slashColor, paper) : null,
+    };
+  });
+}
+
+async function assertContrast(page, path, width, theme) {
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: width === 1280 ? 900 : 800 });
+  const response = await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" });
+  assert.equal(response?.status(), 200, `${theme} ${path} ${width} returned ${response?.status()}`);
+  await page.evaluate((name) => {
+    document.documentElement.dataset.theme = name;
+  }, theme);
+  await page.evaluate(() => document.fonts.ready);
+  const contrast = await readContrast(page);
+  if (path !== "/") {
+    assert.ok(contrast.backRatio !== null && contrast.backRatio >= 3, `${theme} ${width} back contrast ${contrast.backRatio} ink ${contrast.backColor} on ${contrast.sky}`);
+    assert.ok(contrast.crumbRatio !== null && contrast.crumbRatio >= 4.5, `${theme} ${width} crumb contrast ${contrast.crumbRatio}`);
+    assert.ok(contrast.currentRatio !== null && contrast.currentRatio >= 4.5, `${theme} ${width} current crumb contrast ${contrast.currentRatio}`);
+    assert.ok(contrast.slashRatio !== null && contrast.slashRatio >= 4.5, `${theme} ${width} slash contrast ${contrast.slashRatio}`);
+  }
+  const chrome = await page.evaluate(() => {
+    const title = document.querySelector("[data-snicol-page-header] h1");
+    const back = document.querySelector(".site-shell-back");
+    const word = document.querySelector("a.site-shell-wordmark");
+    const bar = document.querySelector(".site-shell-bar");
+    const backRect = back instanceof HTMLElement ? back.getBoundingClientRect() : null;
+    const wordRect = word instanceof HTMLElement ? word.getBoundingClientRect() : null;
+    return {
+      barHeight: bar instanceof HTMLElement ? bar.getBoundingClientRect().height : null,
+      titleY: title instanceof HTMLElement ? title.getBoundingClientRect().y : null,
+      back: backRect && wordRect
+        ? { width: backRect.width, height: backRect.height, gap: wordRect.x - backRect.right }
+        : null,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  near(chrome.barHeight, width === 375 ? 61 : 64, 1, `${theme} ${path} bar ${width}`);
+  if (chrome.titleY !== null) near(chrome.titleY, 289, 1.25, `${theme} ${path} title y ${width}`);
+  assert.ok(chrome.scrollWidth <= chrome.clientWidth + 1, `${theme} ${path} overflows at ${width}`);
+  if (path === "/") assert.equal(chrome.back, null, `${theme} ${path} shows Back`);
+  else {
+    assert.ok(chrome.back, `${theme} ${path} hides Back`);
+    near(chrome.back.width, 44, 1, `${theme} ${path} back width`);
+    near(chrome.back.height, 44, 1, `${theme} ${path} back height`);
+    near(chrome.back.gap, 8, 1, `${theme} ${path} back gap`);
+  }
+  measured.push({
+    path,
+    width,
+    theme,
+    barHeight: chrome.barHeight,
+    back: chrome.back,
+    titleY: chrome.titleY,
+    titleDelta: chrome.titleY === null ? null : chrome.titleY - 289,
+    contrast,
+  });
+  console.log(
+    `${theme} ${width} ${path} contrast back=${contrast.backRatio?.toFixed(2) ?? "none"} crumb=${contrast.crumbRatio?.toFixed(2) ?? "none"} current=${contrast.currentRatio?.toFixed(2) ?? "none"} slash=${contrast.slashRatio?.toFixed(2) ?? "none"} bar=${chrome.barHeight?.toFixed(1)} titleDelta=${chrome.titleY === null ? "none" : (chrome.titleY - 289).toFixed(2)}`,
+  );
 }
 
 const browser = await chromium.launch();
@@ -384,6 +581,9 @@ try {
       await measure(page, route.path, width);
     }
   }
+  for (const width of widths) {
+    await measure(page, "/portfolio/clabsi", width);
+  }
   const gated = pageHeaderRoutes.filter((route) => route.access === "gated" && route.path.split("/").length <= 2);
   for (const path of ["/notes", "/journal", "/admin"]) {
     assert.equal(
@@ -400,7 +600,15 @@ try {
       await measure(page, route.path, width);
     }
   }
+  for (const theme of ["light", "dark"]) {
+    for (const width of widths) {
+      for (const path of ["/", "/cli", "/portfolio/clabsi"]) {
+        await assertContrast(page, path, width, theme);
+      }
+    }
+  }
 } finally {
+  console.log(`measured ${JSON.stringify(measured)}`);
   await browser.close();
   if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
     spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {

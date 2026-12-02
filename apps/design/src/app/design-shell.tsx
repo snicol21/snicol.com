@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { SiteShell } from "@snicol/ui/components/site-shell";
+import { appPathname } from "@snicol/ui/site-routes";
 import { catalog } from "@/content/catalog";
 
 const designPaths = new Set([
@@ -18,7 +19,7 @@ export function DesignShell({ children }: { children: ReactNode }) {
   return (
     <SiteShell
       activeSection={designPaths.has(pathname) ? "design" : undefined}
-      pathname={pathname}
+      pathname={appPathname("/design", pathname)}
       session={{ kind: "discover" }}
     >
       {children}

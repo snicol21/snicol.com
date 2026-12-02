@@ -1,7 +1,7 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { pageHeaderLabel, siteContacts } from "@snicol/ui/site-routes";
+import { crumbTrail, routeCrumb, siteContacts } from "@snicol/ui/site-routes";
 import { Button } from "@snicol/ui/components/ui/button";
 import { Card } from "@snicol/ui/components/ui/card";
 import { FramedPhoto } from "@/components/framed-photo";
@@ -174,7 +174,7 @@ export default function ResumePage() {
             </a>
           </Button>
         }
-        label={pageHeaderLabel("/resume")}
+        breadcrumb={crumbTrail(routeCrumb("/resume", "current"))}
         leading={<PageHeaderMark path="/resume" />}
         subtitle={<p className="resume-tagline">{tagline}</p>}
         title="Spencer Nicol"

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
+import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
@@ -62,10 +63,7 @@ export default async function BlogPostPage({ params }: Args) {
         <div className="post-hero">
           <div className="post-hero-layout">
             <SitePageHeader
-              breadcrumb={[
-                { href: "/blog", label: "Blog" },
-                { label: post.title },
-              ]}
+              breadcrumb={crumbTrail({ label: post.title }, [routeCrumb("/blog", "ancestor")])}
               leading={<PageHeaderMark path="/blog" />}
               scene="parent"
             />

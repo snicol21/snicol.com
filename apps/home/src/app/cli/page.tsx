@@ -80,16 +80,33 @@ function NextLine({ next }: { readonly next: CliNext }) {
   );
 }
 
-function withPath(text: string): ReactNode {
-  const [before, after] = text.split(apiKeyPath);
-  if (after === undefined) return text;
+function FlagText({ text }: { readonly text: string }) {
+  const parts = text.split(/(--[a-z][a-z0-9-]*)/);
   return (
     <>
-      {before}
+      {parts.map((part, index) =>
+        part.startsWith("--") ? (
+          <code className={styles.flagWord} key={`${index}-${part}`}>
+            {part}
+          </code>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+function withPath(text: string): ReactNode {
+  const [before, after] = text.split(apiKeyPath);
+  if (after === undefined) return <FlagText text={text} />;
+  return (
+    <>
+      <FlagText text={before} />
       <a className={styles.link} href={apiKeyPath}>
         {apiKeyPath}
       </a>
-      {after}
+      <FlagText text={after} />
     </>
   );
 }
@@ -115,9 +132,17 @@ function TaskBlock({ task }: { readonly task: CliTask }) {
       <h3 id={task.id}>{task.heading}</h3>
       <p>{task.purpose}</p>
       <CodeBlock text={task.example} />
-      <p>Required: {task.required}</p>
-      <p>Optional: {task.optional}</p>
-      {task.note ? <p>{task.note}</p> : null}
+      <p>
+        Required: <FlagText text={task.required} />
+      </p>
+      <p>
+        Optional: <FlagText text={task.optional} />
+      </p>
+      {task.note ? (
+        <p>
+          <FlagText text={task.note} />
+        </p>
+      ) : null}
       <NextLine next={task.next} />
     </section>
   );
@@ -138,13 +163,19 @@ function CommandBlock({ command }: { readonly command: CliCommandDoc }) {
           </li>
         ))}
       </ul>
-      {command.note ? <p>{command.note}</p> : null}
+      {command.note ? (
+        <p>
+          <FlagText text={command.note} />
+        </p>
+      ) : null}
       {command.body ? (
         <>
           <p className={styles.kicker}>Body</p>
           <ul className={styles.notes}>
             {command.body.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line}>
+                <FlagText text={line} />
+              </li>
             ))}
           </ul>
         </>
@@ -230,7 +261,9 @@ export default function CliPage() {
               <section aria-labelledby={`reference-${family.id}`} key={family.id}>
                 <h2 id={`reference-${family.id}`}>{family.title}</h2>
                 {family.scope.map((sentence) => (
-                  <p key={sentence}>{sentence}</p>
+                  <p key={sentence}>
+                    <FlagText text={sentence} />
+                  </p>
                 ))}
                 {cliCommands
                   .filter((command) => command.family === family.id)
@@ -248,7 +281,9 @@ export default function CliPage() {
             <h3>What already ships</h3>
             <ul className={styles.notes}>
               {cliAgentFacts.map((fact) => (
-                <li key={fact}>{fact}</li>
+                <li key={fact}>
+                  <FlagText text={fact} />
+                </li>
               ))}
             </ul>
             <h3 id="cli-exit-codes">Exit codes</h3>

@@ -73,7 +73,7 @@ test("help is available on every command and does not need env", async () => {
   assert.equal(root.code, 0);
   assert.match(root.stdout, /snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol\.com\./);
   assert.match(root.stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
-  assert.match(root.stdout, /The server returns 403\./);
+  assert.match(root.stdout, /the server returns 403\./);
   assert.match(root.stdout, /list prints at most 100 results\./);
   assert.match(root.stdout, /For agents/);
   assert.match(root.stdout, /Exit codes/);
@@ -93,10 +93,10 @@ test("help is available on every command and does not need env", async () => {
       assert.match(io.stdout, new RegExp(`snicol ${collection} ${command}`));
       assert.match(io.stdout, /--json/);
       if (collection === "journal" && command !== "create") {
-        assert.match(io.stdout, /API keys cannot run this command on journal entries\. The server returns 403\./);
-        assert.match(io.stdout, /snicol exits 3\./);
+        assert.match(io.stdout, /returns 403\. snicol exits 3\./);
         assert.doesNotMatch(io.stdout, /^Example$/m);
       }
+      if (command === "create") assert.match(io.stdout, /--date <YYYY-MM-DD>/);
       if (command === "create" || command === "update") {
         assert.match(io.stdout, /--file <path>/);
         assert.match(io.stdout, /--body -/);
@@ -472,6 +472,48 @@ test("an unknown option is a usage error", async () => {
   const io = await invoke({ argv: ["blog", "list", "--nope"], env });
   assert.equal(io.code, 2);
   assert.equal(io.stderr, "snicol: unknown option --nope\n");
+});
+
+test("--date sets the entry date on create and a bad date exits 2", async () => {
+  const seen: unknown[] = [];
+  const fetchImpl: typeof fetch = async (_input, init) => {
+    seen.push(JSON.parse(String(init?.body)));
+    return docResponse({ body: "The first paragraph.", excerpt: "Why queues grow.", slug: "queueing-theory", title: "Queueing theory" });
+  };
+  const created = await invoke({
+    argv: ["blog", "create", "--title", "Queueing theory", "--slug", "queueing-theory", "--excerpt", "Why queues grow.", "--body", "The first paragraph.", "--date", "2026-03-15"],
+    env,
+    fetch: fetchImpl,
+  });
+  assert.equal(created.code, 0, created.stderr);
+  const sent = seen[0];
+  assert.equal(typeof sent === "object" && sent !== null && "publishedAt" in sent && sent.publishedAt, "2026-03-15T12:00:00.000Z");
+
+  const noted = await invoke({
+    argv: ["note", "create", "--title", "Pins", "--slug", "pins", "--body", "A private note.", "--date", "2026-01-02"],
+    env,
+    fetch: async (_input, init) => {
+      seen.push(JSON.parse(String(init?.body)));
+      return docResponse({ body: "A private note.", slug: "pins", title: "Pins" });
+    },
+  });
+  assert.equal(noted.code, 0, noted.stderr);
+  const noteSent = seen[1];
+  assert.equal(typeof noteSent === "object" && noteSent !== null && "date" in noteSent && noteSent.date, "2026-01-02T12:00:00.000Z");
+
+  for (const date of ["2026-02-31", "2026-2-01", "15/03/2026", "2026-03-15T00:00:00.000Z"]) {
+    const bad = await invoke({
+      argv: ["journal", "create", "--title", "Tuesday", "--slug", "tuesday", "--body", "A private entry.", "--date", date],
+      env,
+    });
+    assert.equal(bad.code, 2, date);
+    assert.equal(bad.stderr, "snicol: --date must be YYYY-MM-DD\n");
+    assert.equal(bad.stdout, "");
+  }
+
+  const update = await invoke({ argv: ["blog", "update", "--slug", "queueing-theory", "--date", "2026-03-15"], env });
+  assert.equal(update.code, 2);
+  assert.equal(update.stderr, "snicol: update does not take --date\n");
 });
 
 function bodyText(value: unknown): string {

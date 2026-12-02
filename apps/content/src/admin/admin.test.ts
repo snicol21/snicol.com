@@ -70,6 +70,21 @@ test("the CMS shell uses the shared menu and the editor hides the footer", async
   assert.doesNotMatch(nav, /Back to snicol\.com|Admin hub|cmsMenuLinks/);
 });
 
+test("api key permissions use the form spacing", async () => {
+  const css = await readFile(new URL("../../../../packages/ui/src/styles/payload-admin.css", import.meta.url), "utf8");
+  assert.match(css, /\.snicol-cms-api-key-permissions \{[^}]*gap: var\(--snicol-space-2\)/);
+  assert.match(css, /\.snicol-cms-api-key-permission-label \{[^}]*gap: var\(--snicol-space-2\)/);
+  assert.match(css, /\.snicol-cms-api-key-permission \{[^}]*margin-bottom: var\(--snicol-space-6\)/);
+  assert.match(
+    css,
+    /\.snicol-cms-shell \[class~="render-fields"\] > \.snicol-cms-api-key-permissions \{[^}]*border-top: 1px solid var\(--border\);[^}]*padding-top: var\(--snicol-space-8\)/,
+  );
+  assert.match(
+    css,
+    /\.snicol-cms-shell \[class~="render-fields"\] > \.snicol-cms-api-key-permission-collection \{[^}]*margin-top: var\(--snicol-space-8\);[^}]*border-top: 1px solid var\(--border\);[^}]*padding-top: var\(--snicol-space-8\)/,
+  );
+});
+
 test("theme choices map system to auto in both directions", () => {
   assert.equal(sitePreferenceFromStored(null), "system");
   assert.equal(sitePreferenceFromStored("nope"), "system");

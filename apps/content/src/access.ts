@@ -1,5 +1,6 @@
 import type { Payload } from "payload";
 import type { ApiKeyScope } from "./api-key";
+import { isApiKeyPermissions, type ApiKeyPermissionCollection, type ApiKeyPermissionOperation } from "./api-key-permissions";
 import { publishedMediaIds } from "./published-media";
 
 export const contentRoles = ["admin", "editor", "viewer"] as const;
@@ -34,6 +35,12 @@ export function apiKeyAllows(user: unknown, scope: ApiKeyScope): boolean {
   return user.scopes.some((item) => item === scope);
 }
 
+export function apiKeyPermits(user: unknown, collection: ApiKeyPermissionCollection, operation: ApiKeyPermissionOperation): boolean {
+  if (!isApiKeyPrincipal(user) || !("permissions" in user) || !isApiKeyPermissions(user.permissions)) return false;
+  if (!apiKeyAllows(user, collection)) return false;
+  return user.permissions[collection][operation];
+}
+
 export type AccessPrincipal = { readonly kind: "admin" } | { readonly kind: "api-key" } | { readonly kind: "none" };
 
 /** An API key wins over any roles on the same object, so a key cannot become an admin by carrying a role. */
@@ -43,8 +50,18 @@ export function accessPrincipal(user: unknown): AccessPrincipal {
   return { kind: "none" };
 }
 
-export function notesReadAccess(user: unknown): boolean {
+export function notesCreateAccess(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "note");
+  return accessPrincipal(user).kind === "admin";
+}
+
+export function notesReadAccess(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "note", "read");
+  return accessPrincipal(user).kind === "admin";
+}
+
+export function notesUpdateAccess(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "note", "update");
   return accessPrincipal(user).kind === "admin";
 }
 
@@ -72,6 +89,16 @@ export function journalAdminAccess(user: unknown): boolean {
   return accessPrincipal(user).kind === "admin";
 }
 
+export function journalReadAccess(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "journal", "read");
+  return accessPrincipal(user).kind === "admin";
+}
+
+export function journalUpdateAccess(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "journal", "update");
+  return accessPrincipal(user).kind === "admin";
+}
+
 export async function mediaReadAccess(args: {
   readonly isReadingStaticFile?: boolean;
   readonly req: { readonly payload?: Payload; readonly user?: unknown };
@@ -90,13 +117,19 @@ export async function mediaReadAccess(args: {
 }
 
 export function postsReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
-  if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "blog");
+  if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "blog", "read");
   if (hasContentRole(user, contentRoles)) return true;
   return { _status: { equals: "published" } };
 }
 
+/** Post create and media create. An API key needs the blog scope. Media update needs the blog scope and blog update. */
 export function canEditPosts(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "blog");
+  return hasContentRole(user, ["admin", "editor"]);
+}
+
+export function canUpdatePosts(user: unknown): boolean {
+  if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "blog", "update");
   return hasContentRole(user, ["admin", "editor"]);
 }
 

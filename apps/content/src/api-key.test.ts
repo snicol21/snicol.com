@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { decideAgentAuth, hashApiKey, isApiKeyToken, mintApiKey, type StoredApiKey } from "./api-key";
+import { decideAgentAuth, hashApiKey, isApiKeyToken, mintApiKey, storedApiKey, type StoredApiKey } from "./api-key";
 import { apiKeyFromSave, shownApiKey } from "./admin/shown-api-key";
 
 test("a minted key is stored as sha256 and the hash does not contain the token", () => {
@@ -18,16 +18,22 @@ test("a minted key is stored as sha256 and the hash does not contain the token",
 
 test("a revoked key and an unknown key are rejected and the decision omits the token", () => {
   const minted = mintApiKey();
+  const permissions = {
+    blog: { read: true, update: false },
+    note: { read: false, update: false },
+    journal: { read: false, update: false },
+  };
   const stored: StoredApiKey = {
     id: 3,
     name: "Agent",
     prefix: minted.prefix,
     revoked: false,
     scopes: ["blog"],
+    permissions,
     tokenHash: minted.tokenHash,
   };
   const ok = decideAgentAuth({ authorization: `Bearer ${minted.token}`, match: stored });
-  assert.deepEqual(ok, { kind: "key", id: 3, scopes: ["blog"] });
+  assert.deepEqual(ok, { kind: "key", id: 3, scopes: ["blog"], permissions });
   const revoked = decideAgentAuth({ authorization: `Bearer ${minted.token}`, match: { ...stored, revoked: true } });
   assert.deepEqual(revoked, { kind: "rejected" });
   const unknown = decideAgentAuth({ authorization: `Bearer ${minted.token}`, match: undefined });
@@ -38,6 +44,35 @@ test("a revoked key and an unknown key are rejected and the decision omits the t
   assert.deepEqual(otherScheme, { kind: "anonymous" });
   assert.equal(JSON.stringify(revoked).includes(minted.token), false);
   assert.equal(JSON.stringify(unknown).includes(minted.token), false);
+});
+
+test("a stored key reads permission columns and rejects a non-boolean", () => {
+  const minted = mintApiKey();
+  const base = {
+    id: 8,
+    name: "Agent",
+    prefix: minted.prefix,
+    revoked: false,
+    scopes: ["blog", "journal"],
+    tokenHash: minted.tokenHash,
+    blogRead: true,
+    blogUpdate: true,
+    noteRead: false,
+    noteUpdate: false,
+    journalRead: false,
+    journalUpdate: false,
+  };
+  const stored = storedApiKey(base);
+  assert.ok(stored);
+  assert.deepEqual(stored.permissions, {
+    blog: { read: true, update: true },
+    note: { read: false, update: false },
+    journal: { read: false, update: false },
+  });
+  const legacy = storedApiKey({ ...base, blogRead: undefined, blogUpdate: undefined, noteRead: undefined, noteUpdate: undefined, journalRead: undefined, journalUpdate: undefined });
+  assert.equal(legacy?.permissions.blog.read, false);
+  assert.equal(legacy?.permissions.journal.read, false);
+  assert.equal(storedApiKey({ ...base, journalRead: "yes" }), undefined);
 });
 
 test("a create response supplies the key for that row only", () => {

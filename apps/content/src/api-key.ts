@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { permissionsFromDoc, type ApiKeyPermissions } from "./api-key-permissions";
 
 export const apiKeyScopes = ["blog", "note", "journal"] as const;
 
@@ -50,6 +51,7 @@ export type StoredApiKey = {
   readonly prefix: string;
   readonly tokenHash: ApiKeyHash;
   readonly scopes: readonly ApiKeyScope[];
+  readonly permissions: ApiKeyPermissions;
   readonly revoked: boolean;
 };
 
@@ -60,6 +62,8 @@ export function storedApiKey(doc: unknown): StoredApiKey | undefined {
   if (!("prefix" in doc) || typeof doc.prefix !== "string" || doc.prefix.length === 0) return undefined;
   if (!("tokenHash" in doc) || typeof doc.tokenHash !== "string" || !isApiKeyHash(doc.tokenHash)) return undefined;
   if (!("scopes" in doc) || !Array.isArray(doc.scopes) || !doc.scopes.every(isApiKeyScope)) return undefined;
+  const permissions = permissionsFromDoc(doc);
+  if (!permissions) return undefined;
   const revoked = !("revoked" in doc) || doc.revoked == null ? false : doc.revoked;
   if (typeof revoked !== "boolean") return undefined;
   return {
@@ -68,6 +72,7 @@ export function storedApiKey(doc: unknown): StoredApiKey | undefined {
     prefix: doc.prefix,
     tokenHash: doc.tokenHash,
     scopes: doc.scopes,
+    permissions,
     revoked,
   };
 }
@@ -86,7 +91,7 @@ export function readBearer(header: string | null): Bearer {
 export type AgentDecision =
   | { readonly kind: "anonymous" }
   | { readonly kind: "rejected" }
-  | { readonly kind: "key"; readonly id: number; readonly scopes: readonly ApiKeyScope[] };
+  | { readonly kind: "key"; readonly id: number; readonly scopes: readonly ApiKeyScope[]; readonly permissions: ApiKeyPermissions };
 
 function hashesMatch(computed: ApiKeyHash, stored: ApiKeyHash): boolean {
   const left = Buffer.from(computed);
@@ -104,5 +109,5 @@ export function decideAgentAuth(input: {
   if (!isApiKeyToken(bearer.token)) return { kind: "rejected" };
   if (!input.match || input.match.revoked) return { kind: "rejected" };
   if (!hashesMatch(hashApiKey(bearer.token), input.match.tokenHash)) return { kind: "rejected" };
-  return { kind: "key", id: input.match.id, scopes: input.match.scopes };
+  return { kind: "key", id: input.match.id, scopes: input.match.scopes, permissions: input.match.permissions };
 }

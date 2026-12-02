@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from "payload";
 import { decideAgentAuth, hashApiKey, isApiKeyToken, readBearer, storedApiKey, type ApiKeyScope } from "./api-key";
+import type { ApiKeyPermissions } from "./api-key-permissions";
 import { privateCacheControl } from "./private-api";
 
 const decisions = new WeakMap<Headers, ReturnType<typeof decideAgentAuth>>();
@@ -58,7 +59,11 @@ export async function unauthorizedAgentResponse(request: Request | undefined): P
   return unauthorizedResponse();
 }
 
-export function apiKeyUser(input: { readonly id: number; readonly scopes: readonly ApiKeyScope[] }): {
+export function apiKeyUser(input: {
+  readonly id: number;
+  readonly scopes: readonly ApiKeyScope[];
+  readonly permissions: ApiKeyPermissions;
+}): {
   readonly id: number;
   readonly collection: "users";
   readonly email: string;
@@ -70,6 +75,7 @@ export function apiKeyUser(input: { readonly id: number; readonly scopes: readon
   readonly _strategy: "api-key";
   readonly kind: "api-key";
   readonly scopes: readonly ApiKeyScope[];
+  readonly permissions: ApiKeyPermissions;
 } {
   const stamp = new Date(0).toISOString();
   return {
@@ -84,6 +90,7 @@ export function apiKeyUser(input: { readonly id: number; readonly scopes: readon
     _strategy: "api-key",
     kind: "api-key",
     scopes: input.scopes,
+    permissions: input.permissions,
   };
 }
 

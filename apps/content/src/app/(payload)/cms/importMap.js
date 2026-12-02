@@ -28,6 +28,9 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ViewPostCell as ViewPostCell_2a560ca797dae9baaa4108150279dd0c } from '../../../admin/view-post'
+import { ApiKeyPermissionsIntro as ApiKeyPermissionsIntro_636b425ca92cd60414471cbfd4b46802 } from '../../../admin/api-key-permissions'
+import { ApiKeyPermissionCollection as ApiKeyPermissionCollection_636b425ca92cd60414471cbfd4b46802 } from '../../../admin/api-key-permissions'
+import { ApiKeyPermissionField as ApiKeyPermissionField_636b425ca92cd60414471cbfd4b46802 } from '../../../admin/api-key-permissions'
 import { ApiKeyStatusCell as ApiKeyStatusCell_537da1084385795455e3906a15809e6e } from '../../../admin/api-key-revoke'
 import { ApiKeyRevokeField as ApiKeyRevokeField_537da1084385795455e3906a15809e6e } from '../../../admin/api-key-revoke'
 import { ApiKeyTokenField as ApiKeyTokenField_d6d3b7f18d134aeb4f225b57af924ab0 } from '../../../admin/api-key-token'
@@ -76,6 +79,9 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/admin/view-post#ViewPostCell": ViewPostCell_2a560ca797dae9baaa4108150279dd0c,
+  "/admin/api-key-permissions#ApiKeyPermissionsIntro": ApiKeyPermissionsIntro_636b425ca92cd60414471cbfd4b46802,
+  "/admin/api-key-permissions#ApiKeyPermissionCollection": ApiKeyPermissionCollection_636b425ca92cd60414471cbfd4b46802,
+  "/admin/api-key-permissions#ApiKeyPermissionField": ApiKeyPermissionField_636b425ca92cd60414471cbfd4b46802,
   "/admin/api-key-revoke#ApiKeyStatusCell": ApiKeyStatusCell_537da1084385795455e3906a15809e6e,
   "/admin/api-key-revoke#ApiKeyRevokeField": ApiKeyRevokeField_537da1084385795455e3906a15809e6e,
   "/admin/api-key-token#ApiKeyTokenField": ApiKeyTokenField_d6d3b7f18d134aeb4f225b57af924ab0,

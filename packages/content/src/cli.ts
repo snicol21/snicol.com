@@ -128,10 +128,11 @@ export function textFromLexical(value: unknown): string {
     .join("\n\n");
 }
 
-const journalRefusal = "API keys cannot run this command on journal entries. The server returns 403.";
+const journalReadDenied = `List and get need the journal scope and journal read. Without both, the server returns 403. snicol exits ${exitAuth}.`;
+const journalUpdateDenied = `Update needs the journal scope and journal update. Without both, the server returns 403. snicol exits ${exitAuth}.`;
 
 function journalNote(): string {
-  return `${journalRefusal} snicol exits ${exitAuth}.`;
+  return `List and get need the journal scope and journal read. Update needs the journal scope and journal update. Without both, the server returns 403. snicol exits ${exitAuth}.`;
 }
 
 function subject(collection: CollectionName, plural: boolean): string {
@@ -170,9 +171,9 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  snicol --help",
       "",
       "Collections",
-      "  blog      Posts. Create, update, list, and get.",
-      "  note      Notes. Create, update, list, and get.",
-      "  journal   Journal entries. Create only.",
+      "  blog      Posts. Create needs the blog scope. List and get need blog read. Update needs blog update.",
+      "  note      Notes. Create needs the note scope. List and get need note read. Update needs note update.",
+      "  journal   Journal entries. Create needs the journal scope. List and get need journal read. Update needs journal update.",
       "",
       "Commands",
       "  create",
@@ -181,23 +182,27 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  get",
       "",
       "Options",
-      "  --title <text>     Required for create.",
-      "  --slug <slug>      Lowercase letters, numbers, and hyphens.",
-      "  --excerpt <text>   Required for blog create.",
-      "  --body <text>      Required for create.",
-      "  --file <path>      Read the body from a file.",
-      "  --id <id>          Numeric id, from list or get.",
-      "  --json             Print one JSON document.",
+      "  --title <text>       Required for create.",
+      "  --slug <slug>        Lowercase letters, numbers, and hyphens.",
+      "  --excerpt <text>     Required for blog create.",
+      "  --date <YYYY-MM-DD>  Optional on create.",
+      "  --body <text>        Required for create.",
+      "  --file <path>        Read the body from a file.",
+      "  --id <id>            Numeric id, from list or get.",
+      "  --json               Print one JSON document.",
       "  --help",
+      "",
+      "--date is optional on create. Use YYYY-MM-DD. 2026-02-31 is a usage error, exit 2. Update, list, and get do not take --date. A blog post stores it as publishedAt at noon UTC. A note or a journal entry stores it as date at noon UTC.",
       "",
       "Environment",
       "  SNICOL_CONTENT_URL     Site origin, such as https://snicol.com",
       "  SNICOL_CONTENT_TOKEN   API key from /cms, such as sk_live_xxx",
       "",
-      "An API key with the blog scope can create, update, list, and get posts.",
-      "An API key with the note scope can create, update, list, and get notes.",
-      "An API key with the journal scope can create a journal entry.",
-      "API keys cannot list, get, or update journal entries. The server returns 403.",
+      "An API key with the blog scope can create a post. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
+      "An API key with the note scope can create a note. List and get need the note scope and note read. Update needs the note scope and note update.",
+      "An API key with the journal scope can create a journal entry. List and get need the journal scope and journal read. Update needs the journal scope and journal update.",
+      "A new key can read and update blog posts and notes when it has those scopes. Journal read and journal update start off.",
+      "Without the scope and the toggle, the server returns 403.",
       "Create and revoke API keys at /cms/collections/api-keys while signed in as an admin.",
       "The CMS shows a new API key once. A revoked API key receives 401 on every call.",
       "list prints at most 100 results.",
@@ -215,7 +220,7 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  With --json, an error is one JSON document on stderr and stdout is empty.",
       '  The error shape is {"error":{"code","message","status"}}.',
       "  code is usage, auth, api, or internal. status is an HTTP status, or null.",
-      `  Journal list, get, and update return 403. snicol exits ${exitAuth}.`,
+      `  Journal list and get return 403 unless the key has the journal scope and journal read. Journal update returns 403 unless the key has the journal scope and journal update. snicol exits ${exitAuth}.`,
       "",
       ...exitCodeLines(),
       "",
@@ -261,7 +266,12 @@ function commandUsage(collection: CollectionName, command: CommandName): {
   readonly body?: readonly string[];
   readonly example?: string;
 } {
-  const options = ["--title <text>", "--slug <slug>", "--excerpt <text>", "--body <text>", "--file <path>", "--id <id>", "--json", "--help"];
+  const options = ["--title <text>", "--slug <slug>", "--excerpt <text>", "--date <YYYY-MM-DD>", "--body <text>", "--file <path>", "--id <id>", "--json", "--help"];
+  const dateFacts =
+    "--date is optional on create. Use YYYY-MM-DD. 2026-02-31 is a usage error, exit 2. Update, list, and get do not take --date.";
+  const blogDateNote = `${dateFacts} A blog post stores it as publishedAt at noon UTC.`;
+  const noteDateNote = `${dateFacts} A note stores it as date at noon UTC.`;
+  const journalDateNote = `${dateFacts} A journal entry stores it as date at noon UTC.`;
   const examples = {
     blog: {
       create: 'snicol blog create --title "Queueing theory" --slug queueing-theory --excerpt "Why queues grow." --body "The first paragraph."',
@@ -285,15 +295,15 @@ function commandUsage(collection: CollectionName, command: CommandName): {
         summary: `Create ${subject(collection, false)}.`,
         usage:
           collection === "blog"
-            ? "snicol blog create --title <text> --slug <slug> --excerpt <text> [--body <text> | --file <path>] [--json]"
-            : `snicol ${collection} create --title <text> --slug <slug> [--body <text> | --file <path>] [--json]`,
+            ? "snicol blog create --title <text> --slug <slug> --excerpt <text> [--date <YYYY-MM-DD>] [--body <text> | --file <path>] [--json]"
+            : `snicol ${collection} create --title <text> --slug <slug> [--date <YYYY-MM-DD>] [--body <text> | --file <path>] [--json]`,
         options: options.filter((option) => option !== "--id <id>"),
         note:
           collection === "blog"
-            ? "--excerpt is required for a blog post. --body is the post text."
+            ? `--excerpt is required for a blog post. --body is the post text. ${blogDateNote}`
             : collection === "note"
-              ? "--excerpt is optional. --body is the note text."
-              : "--excerpt is optional. --body is the entry text.",
+              ? `--excerpt is optional. --body is the note text. ${noteDateNote}`
+              : `--excerpt is optional. --body is the entry text. ${journalDateNote}`,
         body: [...bodyLines, "Omit --body and --file to read a piped stdin."],
         example: examples[collection].create,
       };
@@ -301,10 +311,10 @@ function commandUsage(collection: CollectionName, command: CommandName): {
       return {
         summary: `Update ${subject(collection, false)}.`,
         usage: `snicol ${collection} update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--excerpt <text>] [--body <text> | --file <path>] [--json]`,
-        options,
+        options: options.filter((option) => option !== "--date <YYYY-MM-DD>"),
         note:
           collection === "journal"
-            ? journalNote()
+            ? `Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug. ${journalUpdateDenied}`
             : "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.",
         body: bodyLines,
         example: collection === "journal" ? undefined : examples[collection].update,
@@ -314,7 +324,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
         summary: `List ${subject(collection, true)}.`,
         usage: `snicol ${collection} list [--json]`,
         options: ["--json", "--help"],
-        note: collection === "journal" ? journalNote() : "list prints at most 100 results.",
+        note: collection === "journal" ? `list prints at most 100 results. ${journalReadDenied}` : "list prints at most 100 results.",
         example: collection === "journal" ? undefined : examples[collection].list,
       };
     case "get":
@@ -322,7 +332,7 @@ function commandUsage(collection: CollectionName, command: CommandName): {
         summary: `Get ${subject(collection, false)}.`,
         usage: `snicol ${collection} get (--id <id> | --slug <slug>) [--json]`,
         options: ["--id <id>", "--slug <slug>", "--json", "--help"],
-        note: collection === "journal" ? journalNote() : undefined,
+        note: collection === "journal" ? journalReadDenied : undefined,
         example: collection === "journal" ? undefined : examples[collection].get,
       };
     default: {
@@ -500,6 +510,19 @@ async function loadBody(io: RunIO, command: CommandName, bodyFlag: string | unde
   return { kind: "absent" };
 }
 
+const entryDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function entryDate(value: string): string | undefined {
+  const match = entryDatePattern.exec(value);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return undefined;
+  return value;
+}
+
 function parseFailure(error: unknown): Failure {
   const message = error instanceof Error ? error.message : "";
   const unknown = message.match(/^Unknown option '(--[a-z-]+)'/);
@@ -514,6 +537,7 @@ export async function run(io: RunIO): Promise<number> {
     body?: string;
     excerpt?: string;
     file?: string;
+    date?: string;
     help?: boolean;
     id?: string;
     json?: boolean;
@@ -527,6 +551,7 @@ export async function run(io: RunIO): Promise<number> {
       allowPositionals: true,
       options: {
         body: { type: "string" },
+        date: { type: "string" },
         excerpt: { type: "string" },
         file: { type: "string" },
         help: { type: "boolean", short: "h" },
@@ -555,6 +580,12 @@ export async function run(io: RunIO): Promise<number> {
   if (!collectionArg || !isCollection(collectionArg)) return report(io, undefined, json, usage("choose a collection: blog, note, or journal."));
   if (!commandArg || !isCommand(commandArg)) return report(io, undefined, json, usage("choose a command: create, update, list, or get."));
 
+  if (values.date !== undefined && commandArg !== "create") {
+    return report(io, undefined, json, usage(`${commandArg} does not take --date`));
+  }
+  if (commandArg === "create" && values.date !== undefined && entryDate(values.date) === undefined) {
+    return report(io, undefined, json, usage("--date must be YYYY-MM-DD"));
+  }
   if (values.body !== undefined && values.file !== undefined) {
     return report(io, undefined, json, usage("--body and --file cannot be used together"));
   }
@@ -639,6 +670,11 @@ export async function run(io: RunIO): Promise<number> {
       title: createTitle,
     };
     if (values.excerpt) data.excerpt = values.excerpt;
+    if (values.date) {
+      const noon = `${values.date}T12:00:00.000Z`;
+      if (collectionArg === "blog") data.publishedAt = noon;
+      else data.date = noon;
+    }
     if (collectionArg === "blog") data._status = "published";
     const result = await call({ body: data, fetch: io.fetch, method: "POST", token, url: root });
     if (result.kind === "error") return report(io, token, json, result.failure);

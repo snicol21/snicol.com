@@ -36,6 +36,12 @@ test("the desktop nav art waits for the wide breakpoint and the menu art does no
   assert.match(nav, /media="\(min-width: 50\.0625rem\)"/);
   assert.match(nav, /\/icons\/home-32\.webp 2x/);
   assert.match(nav, /\/icons\/home-16\.webp 1x/);
+  const navImage = nav.match(/<img\b[^>]*>/)?.[0] ?? "";
+  assert.match(
+    navImage,
+    /src="data:image\/svg\+xml,%3Csvg%20xmlns=%27http:\/\/www\.w3\.org\/2000\/svg%27%20width=%2716%27%20height=%2716%27\/%3E"/,
+  );
+  assert.doesNotMatch(navImage, /srcset=/i);
   assert.doesNotMatch(nav, /src="\/icons\/home/);
   assert.doesNotMatch(nav, /spencer_profile_cartoon\.jpg/);
   const menu = renderToStaticMarkup(createElement(MenuArt, { path: "/blog" }));

@@ -1,5 +1,8 @@
-export const adminLinks = [
-  { href: "/notes", title: "Notes", hint: "Private notes, with pins and tags." },
-  { href: "/journal", title: "Journal", hint: "Private journal, grouped by date." },
-  { href: "/cms", title: "CMS", hint: "Edit blog posts in Payload." },
-] as const;
+import { pageListing } from "@snicol/ui/site-routes";
+
+const adminPaths = ["/notes", "/journal", "/cms"] as const;
+
+export const adminLinks = adminPaths.map((href) => {
+  const listing = pageListing(href);
+  return { href, title: listing.subtitle, hint: listing.label };
+});

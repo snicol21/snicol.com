@@ -217,10 +217,6 @@ body {
   text-transform: uppercase;
 }
 
-.directory-card-description {
-  margin-top: var(--snicol-space-2);
-}
-
 .directory-card-art {
   display: block;
 }

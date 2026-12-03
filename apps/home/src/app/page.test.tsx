@@ -30,7 +30,7 @@ for (const [key, value] of Object.entries(globals)) {
 const { cleanup, render, screen } = await import("@testing-library/react");
 const { HomeContent } = await import("./page");
 const { loadLatestPosts } = await import("../content/latest-posts");
-const { visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
+const { pageListing, visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
   return async () =>
@@ -66,20 +66,6 @@ const directoryPaths = [
   "/cms",
 ] as const;
 
-const directoryDescriptions: Record<string, string> = {
-  "/blog": "Spencer's blog posts.",
-  "/notes": "Spencer keeps private notes here, with pins and tags.",
-  "/journal": "Spencer's private journal is grouped by date.",
-  "/portfolio": "Six project pages cover Spencer's work at Mayo Clinic Platform, Health Catalyst, and snicol.com.",
-  "/design": "The @snicol/ui catalog shows the tokens and components behind snicol.com.",
-  "/about": "Spencer is a software engineer in Salt Lake City with more than a decade in healthcare software.",
-  "/now": "Spencer is building snicol.com, its design system, and a research app at Mayo Clinic Platform.",
-  "/resume": "Spencer's resume, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst.",
-  "/login": "Sign in to snicol.com.",
-  "/admin": "Signed-in links to Notes, Journal, and the CMS.",
-  "/cms": "Edit blog posts in Payload.",
-};
-
 function assertDirectoryCard(link: Element, href: string) {
   assert.equal(directoryPaths.includes(href as (typeof directoryPaths)[number]), true, href);
   assert.ok(link instanceof HTMLElement, href);
@@ -100,12 +86,11 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.equal(link.getAttribute("aria-labelledby"), title.id);
   const kicker = link.querySelector(".directory-card-kicker");
   assert.ok(kicker instanceof HTMLElement, href);
-  const description = link.querySelector("[data-slot='card-description']");
-  assert.ok(description instanceof HTMLElement, href);
-  assert.match(description.className, /text-sm/);
-  assert.match(description.className, /text-muted-foreground/);
-  assert.equal(description.textContent, directoryDescriptions[href], href);
-  assert.equal(link.getAttribute("aria-describedby"), description.id);
+  const listing = pageListing(href as Exclude<Parameters<typeof pageListing>[0], "/">);
+  assert.equal(title.textContent, listing.subtitle, href);
+  assert.equal(kicker.textContent, listing.label, href);
+  assert.equal(link.querySelector("[data-slot='card-description']"), null, href);
+  assert.equal(link.getAttribute("aria-describedby"), null, href);
   const image = link.querySelector(".directory-card-mark img");
   assert.ok(image instanceof HTMLElement, href);
   assert.equal(image.getAttribute("alt"), "");
@@ -141,7 +126,9 @@ function expectedCards(signedIn: boolean) {
   return visibleSiteMenuGroups(signedIn).flatMap((group) =>
     group.items.flatMap((item) => {
       if (item.kind === "sign-out" || !directoryPaths.includes(item.path as (typeof directoryPaths)[number])) return [];
-      return [{ label: item.label, href: item.path, section: group.id === "cms" ? "Account" : group.label }];
+      if (!("path" in item)) return [];
+      const listing = pageListing(item.path as Exclude<Parameters<typeof pageListing>[0], "/">);
+      return [{ label: listing.subtitle, href: item.path, section: listing.label }];
     }),
   );
 }
@@ -274,7 +261,6 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*text-transform:\s*uppercase/);
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*margin:\s*var\(--snicol-space-1\)/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*margin-top:\s*var\(--snicol-space-2\)/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*width:\s*96px/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*height:\s*96px/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*background:\s*var\(--muted\)/);
@@ -332,7 +318,7 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   );
   assert.deepEqual(
     rendered.map(({ section }) => section),
-    ["Writing", "Writing", "Writing", "Work", "Work", "About me", "About me", "About me", "Account", "Account"],
+    ["Writing", "Writing", "Writing", "Work", "Work", "About me", "About me", "About me", "Account", "Editor"],
   );
   assert.equal(document.querySelector('a[href="/login"]'), null);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);

@@ -190,19 +190,25 @@ export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenu
           <WordmarkText />
         </p>
         {groups.map((group) => {
+          const rows = group.items.map((item) => (
+            <MenuRow
+              key={item.kind === "sign-out" ? "sign-out" : item.id}
+              item={item}
+              current={item.kind === "sign-out" ? false : menuLinkIsCurrent(item, { activeSection, pathname })}
+              onNavigate={close}
+            />
+          ));
+          if (group.id === "sign-out") {
+            return (
+              <div className="site-shell-menu-group" key={group.id}>
+                <ul>{rows}</ul>
+              </div>
+            );
+          }
           const headingId = `${menuId}-${group.id}`;
           return (
             <MenuGroupView key={group.id} headingId={headingId} label={group.label}>
-              {group.items.map((item) => (
-                <MenuRow
-                  key={item.kind === "sign-out" ? "sign-out" : item.id}
-                  item={item}
-                  current={
-                    item.kind === "sign-out" ? false : menuLinkIsCurrent(item, { activeSection, pathname })
-                  }
-                  onNavigate={close}
-                />
-              ))}
+              {rows}
             </MenuGroupView>
           );
         })}

@@ -23,7 +23,7 @@ These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 - At `@media (max-width: 50rem)`, `.site-footer-links` uses `column-gap: var(--snicol-space-4)` and `row-gap: 0`.
 - `.site-footer-contact` uses `gap: var(--snicol-space-2) var(--snicol-space-4)`. `--snicol-space-2` is `0.5rem`.
 
-`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. It does not print group names. The first link of each group after the first includes `<span aria-hidden="true" className="site-footer-sep" />`. `.site-footer-sep` is `width: 1px` and `background: var(--border)`.
+`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link reads `eyebrow / h1`, for example `Editor / CMS`. The first link of each group after the first includes `<span aria-hidden="true" className="site-footer-sep" />`. `.site-footer-sep` is `width: 1px` and `background: var(--border)`.
 
 The groups follow `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` drops Sign out.
 
@@ -41,9 +41,9 @@ First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-rout
 
 Signed out, Writing lists Blog. Work lists Portfolio and Design. About me lists About, Now, and Resume. Account lists Sign in.
 
-Signed in, Writing also lists Notes and Journal. Account lists Admin and Sign out. CMS lists CMS.
+Signed in, Writing also lists Notes and Journal. Account lists Admin. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
 
-`visibleFooterGroups` drops Sign out. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. Its kicker for the CMS group is Account.
+`visibleFooterGroups` drops Sign out. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. A card title is the page h1. Its kicker is the pink eyebrow. CMS is Editor, then CMS. Footer links use the same pair, as `Editor / CMS`.
 
 ## Payload CSS
 

@@ -41,15 +41,27 @@ function DirectoryCard({ item }: DirectoryEntry) {
   if (!isDirectoryPath(item.path)) throw new Error(`No directory mark for ${item.path}`);
   const listing = pageListing(item.path);
   const titleId = `home-directory-${item.id}-title`;
+  const descriptionId = `home-directory-${item.id}-description`;
+  const description = listing.description;
 
   return (
-    <a aria-labelledby={titleId} className="directory-card snicol-lift" href={item.path}>
+    <a
+      aria-describedby={description === undefined ? undefined : descriptionId}
+      aria-labelledby={titleId}
+      className="directory-card snicol-lift"
+      href={item.path}
+    >
       <span className="directory-card-frame rounded-xl border border-border bg-card text-card-foreground shadow-sm">
         <span className="directory-card-copy">
           <CardTitle className="directory-card-title" id={titleId}>
             {listing.subtitle}
           </CardTitle>
           <p className="directory-card-kicker">{listing.label}</p>
+          {description === undefined ? null : (
+            <p className="directory-card-description" id={descriptionId}>
+              {description}
+            </p>
+          )}
         </span>
         <span className="directory-card-art">
           <span className="directory-card-mark">

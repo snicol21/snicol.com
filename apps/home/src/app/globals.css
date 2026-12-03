@@ -193,11 +193,10 @@ body {
 .directory-card-frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: var(--snicol-space-4);
   flex: 1;
   min-width: 0;
-  min-height: 176px;
   padding: var(--snicol-space-6);
   overflow: hidden;
 }
@@ -215,6 +214,21 @@ body {
   letter-spacing: 0.08em;
   line-height: 16px;
   text-transform: uppercase;
+}
+
+.directory-card-description {
+  display: -webkit-box;
+  margin: var(--snicol-space-2) 0 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: var(--snicol-text-sm);
+  font-weight: var(--snicol-font-weight-regular);
+  line-height: var(--snicol-line-height-normal);
+  overflow-wrap: break-word;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .directory-card-art {
@@ -247,23 +261,9 @@ body {
   }
 }
 
-@media (min-width: 500px) {
-  .directory-card-mark {
-    width: 128px;
-    height: 128px;
-  }
-}
-
 @media (min-width: 900px) {
   .directory {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .directory-card-mark {
-    width: 160px;
-    height: 160px;
   }
 }
 

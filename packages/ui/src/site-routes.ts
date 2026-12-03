@@ -319,12 +319,31 @@ export function pageHeading(path: PageHeaderPath): string {
   return routeCrumbLabels[path];
 }
 
-/** Eyebrow and h1 for a listed page. Home is not a listed destination. */
+/** Short home-card sentence. CLI is listed in the menu and has no card. */
+const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>> = {
+  "/blog": "Longer articles on software and engineering.",
+  "/notes": "My private notes, with pins and tags.",
+  "/journal": "My private journal, grouped by date.",
+  "/portfolio": "Six projects, from Mayo Clinic to this site.",
+  "/design": "The tokens and components behind this site.",
+  "/about": "Who I am, where I live, how to reach me.",
+  "/now": "What I'm building and focused on right now.",
+  "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
+  "/login": "Sign in to see notes, journal, and the CMS.",
+  "/admin": "Shortcuts to my notes, journal, and the CMS.",
+  "/cms": "Write posts, notes, and journal entries.",
+};
+
+/** Eyebrow, h1, and optional short description for a listed page. Home is not a listed destination. */
 export function pageListing(path: Exclude<PageHeaderPath, "/">): {
   readonly label: string;
   readonly subtitle: string;
+  readonly description?: string;
 } {
-  return { label: pageHeaderLabel(path), subtitle: pageHeading(path) };
+  const description = pageCardDescriptions[path];
+  const listing = { label: pageHeaderLabel(path), subtitle: pageHeading(path) };
+  if (description === undefined) return listing;
+  return { ...listing, description };
 }
 
 export function isPageHeaderPath(path: string): path is PageHeaderPath {

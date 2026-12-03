@@ -89,8 +89,10 @@ function assertDirectoryCard(link: Element, href: string) {
   const listing = pageListing(href as Exclude<Parameters<typeof pageListing>[0], "/">);
   assert.equal(title.textContent, listing.subtitle, href);
   assert.equal(kicker.textContent, listing.label, href);
-  assert.equal(link.querySelector("[data-slot='card-description']"), null, href);
-  assert.equal(link.getAttribute("aria-describedby"), null, href);
+  const description = link.querySelector(".directory-card-description");
+  assert.ok(description instanceof HTMLElement, href);
+  assert.equal(description.textContent, listing.description, href);
+  assert.equal(link.getAttribute("aria-describedby"), description.id, href);
   const image = link.querySelector(".directory-card-mark img");
   assert.ok(image instanceof HTMLElement, href);
   assert.equal(image.getAttribute("alt"), "");
@@ -205,8 +207,11 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
     assert.equal(directory.innerHTML.includes(`href="${href}"`), false, href);
   }
   assert.equal(directory.textContent?.includes("Account"), true);
-  assert.equal(directory.textContent?.includes("CMS"), false);
-  assert.equal(directory.textContent?.includes("Admin"), false);
+  assert.equal(rendered.some((card) => card.label === "CMS" || card.label === "Admin"), false);
+  assert.equal(
+    directory.querySelector('a[href="/login"] .directory-card-description')?.textContent,
+    "Sign in to see notes, journal, and the CMS.",
+  );
   assert.equal(directory.querySelector('a[href="/cli"]'), null);
   const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
   assert.deepEqual(
@@ -251,7 +256,8 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.hero-avatar img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
   assert.match(css, /\.directory\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.match(css, /\.directory\s*\{[^}]*gap:\s*var\(--snicol-space-6\)/);
-  assert.match(css, /\.directory-card-frame\s*\{[^}]*min-height:\s*176px/);
+  assert.match(css, /\.directory-card-frame\s*\{[^}]*align-items:\s*center/);
+  assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*min-height:/);
   assert.match(css, /\.directory-card-frame\s*\{[^}]*overflow:\s*hidden/);
   assert.match(css, /\.directory-card-frame\s*\{[^}]*padding:\s*var\(--snicol-space-6\)/);
   assert.match(css, /\.directory-card-frame\s*\{[^}]*gap:\s*var\(--snicol-space-4\)/);
@@ -261,6 +267,12 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*text-transform:\s*uppercase/);
   assert.match(css, /\.directory-card-kicker\s*\{[^}]*margin:\s*var\(--snicol-space-1\)/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*margin:\s*var\(--snicol-space-2\)/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*overflow:\s*hidden/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*font-size:\s*var\(--snicol-text-sm\)/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*line-clamp:\s*2/);
+  assert.match(css, /\.directory-card-description\s*\{[^}]*text-overflow:\s*ellipsis/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*width:\s*96px/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*height:\s*96px/);
   assert.match(css, /\.directory-card-mark\s*\{[^}]*background:\s*var\(--muted\)/);
@@ -273,11 +285,8 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
   assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
   assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*outline:/);
-  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*width:\s*128px/);
-  assert.match(css, /@media \(min-width: 500px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*height:\s*128px/);
+  assert.doesNotMatch(css, /directory-card-mark\s*\{[^}]*(?:128|160)px/);
   assert.match(css, /@media \(min-width: 900px\)\s*\{\s*\.directory\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*width:\s*160px/);
-  assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.directory-card-mark\s*\{[^}]*height:\s*160px/);
   assert.doesNotMatch(css, /\.directory\s*\{[^}]*repeat\(3/);
   const hoverAt = css.indexOf(".directory-card:hover .directory-card-frame");
   const reduceAt = css.indexOf("@media (prefers-reduced-motion: reduce)");

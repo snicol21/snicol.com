@@ -29,7 +29,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const { render, screen, cleanup, act } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
-const { siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
+const { isPageHeaderPath, pageListing, siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
 const { SiteShell, backNavigation } = await import("./site-shell");
 const { stateWithDepth } = await import("../site-routes");
 const { SiteBackdrop } = await import("./site-backdrop");
@@ -370,28 +370,32 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.match(footerSource, /visibleFooterGroups/);
   assert.doesNotMatch(footerSource, /siteFooterRoutes/);
   const menuLinks = (signedIn: boolean) =>
-    visibleSiteMenuGroups(signedIn).flatMap((group) =>
-      group.items.flatMap((item) => (item.kind === "sign-out" ? [] : [[item.label, "path" in item ? item.path : ""]])),
+    visibleFooterGroups(signedIn).flatMap((group) =>
+      group.items.flatMap((item) => {
+        if (item.kind === "sign-out" || !("path" in item)) return [];
+        const text =
+          isPageHeaderPath(item.path) && item.path !== "/"
+            ? `${pageListing(item.path).label} / ${pageListing(item.path).subtitle}`
+            : item.label;
+        return [[text, item.path]];
+      }),
     );
   const footerLinks = (root: ParentNode) =>
     [...root.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
   assert.deepEqual(footerLinks(nav), menuLinks(false));
   assert.deepEqual(footerLinks(nav), [
-    ["Blog", "/blog"],
-    ["Portfolio", "/portfolio"],
-    ["Design", "/design"],
-    ["CLI", "/cli"],
-    ["About", "/about"],
-    ["Now", "/now"],
-    ["Resume", "/resume"],
-    ["Sign in", "/login"],
+    ["Writing / Blog", "/blog"],
+    ["Work / Portfolio", "/portfolio"],
+    ["Work / Design", "/design"],
+    ["Work / CLI", "/cli"],
+    ["About me / About", "/about"],
+    ["About me / Now", "/now"],
+    ["About me / Resume", "/resume"],
+    ["Account / Sign in", "/login"],
   ]);
   const signedOutFooter = nav.innerHTML;
   for (const token of ['href="/notes"', 'href="/journal"', 'href="/cms"', 'href="/admin"', "CMS", "Admin", "Sign out"]) {
     assert.equal(signedOutFooter.includes(token), false, token);
-  }
-  for (const heading of ["Writing", "Work", "About me", "Account"]) {
-    assert.equal(signedOutFooter.includes(heading), false, heading);
   }
   assert.equal(signedOutFooter.includes('href="/login"'), true);
   assert.equal(footer.querySelector(".site-footer-heading"), null);
@@ -446,10 +450,10 @@ test("the footer lists the site routes, published contacts, and copyright inside
   render(<SiteShell activeSection="home" pathname="/" session={{ kind: "known", signedIn: true }}>{null}</SiteShell>);
   const signedInNav = screen.getByRole("navigation", { name: "Footer" });
   assert.deepEqual(footerLinks(signedInNav), menuLinks(true));
-  assert.equal(signedInNav.querySelector('a[href="/notes"]')?.textContent, "Notes");
-  assert.equal(signedInNav.querySelector('a[href="/journal"]')?.textContent, "Journal");
-  assert.equal(signedInNav.querySelector('a[href="/cms"]')?.textContent, "CMS");
-  assert.equal(signedInNav.querySelector('a[href="/admin"]')?.textContent, "Admin");
+  assert.equal(signedInNav.querySelector('a[href="/notes"]')?.textContent, "Writing / Notes");
+  assert.equal(signedInNav.querySelector('a[href="/journal"]')?.textContent, "Writing / Journal");
+  assert.equal(signedInNav.querySelector('a[href="/cms"]')?.textContent, "Editor / CMS");
+  assert.equal(signedInNav.querySelector('a[href="/admin"]')?.textContent, "Account / Admin");
   assert.equal(signedInNav.querySelector('a[href="/login"]'), null);
   assert.equal(signedInNav.querySelector(".site-footer-heading"), null);
   assert.equal(signedInNav.querySelectorAll(".site-footer-sep").length, visibleFooterGroups(true).length - 1);
@@ -734,8 +738,8 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
       { label: "Writing", items: ["Blog", "Notes", "Journal"] },
       { label: "Work", items: ["Portfolio", "Design", "CLI"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
-      { label: "Account", items: ["Admin", "Sign out"] },
-      { label: "CMS", items: ["CMS"] },
+      { label: "Account", items: ["Admin"] },
+      { label: "Editor", items: ["CMS"] },
     ]);
     assert.equal(closed.querySelector('a[href="/cms"]')?.getAttribute("aria-current"), "page");
 
@@ -745,12 +749,15 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "Sign out", "CMS"],
+      ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
     assert.equal(signOut?.getAttribute("method"), "post");
-    assert.equal(signOut?.closest('[role="group"]')?.getAttribute("aria-labelledby")?.endsWith("-account"), true);
+    assert.equal(signOut?.closest('[role="group"]'), null);
+    const focusableText = [...menu.querySelectorAll("a, button")].map((node) => node.textContent);
+    assert.equal(focusableText.at(-1), "Sign out");
+    assert.equal(focusableText.at(-2), "CMS");
     assert.equal(menu.querySelector('a[href="/login"]'), null);
     assert.equal(fetched, false);
 
@@ -789,7 +796,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
     assert.equal(document.querySelector('.site-footer a[href="/cms"]'), null);
     assert.equal(document.querySelector('.site-footer a[href="/admin"]'), null);
     assert.equal(document.querySelector(".site-footer-heading"), null);
-    assert.equal(document.querySelector('.site-footer a[href="/login"]')?.textContent, "Sign in");
+    assert.equal(document.querySelector('.site-footer a[href="/login"]')?.textContent, "Account / Sign in");
     const before = document.querySelector(".site-shell-menu");
     assert.ok(before instanceof HTMLElement);
     assertSignedOutMenu(before);
@@ -808,9 +815,12 @@ test("discovering a session leaves the public bar until the endpoint says signed
     });
     assertNoAccount();
     const menu = screen.getByRole("navigation", { name: "Site menu" });
-    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work", "About me", "Account", "CMS"]);
-    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin", "Sign out"]);
-    assert.deepEqual(menuGroups(menu).find((group) => group.label === "CMS")?.items, ["CMS"]);
+    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work", "About me", "Account", "Editor"]);
+    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin"]);
+    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Editor")?.items, ["CMS"]);
+    const discovered = [...menu.querySelectorAll("a, button")].map((node) => node.textContent);
+    assert.equal(discovered.at(-1), "Sign out");
+    assert.equal(discovered.at(-2), "CMS");
     assert.equal(menu.querySelector('a[href="/login"]'), null);
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");

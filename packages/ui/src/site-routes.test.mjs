@@ -23,6 +23,8 @@ const {
   visibleFooterGroups,
   menuLinkIsCurrent,
   pageHeaderLabel,
+  pageHeading,
+  pageListing,
   routeCrumb,
   crumbTrail,
   parentPath,
@@ -89,8 +91,9 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     { label: "Writing", items: ["Blog", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
-    { label: "Account", items: ["Admin", "Sign out"] },
-    { label: "CMS", items: ["CMS"] },
+    { label: "Account", items: ["Admin"] },
+    { label: "Editor", items: ["CMS"] },
+    { label: "Sign out", items: ["Sign out"] },
   ]);
   const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
   assert.equal(signedOut.includes("/login"), true);
@@ -100,8 +103,26 @@ test("the grouped menu keeps public rows in order and omits private rows until s
   }
   const signedIn = JSON.stringify(visibleSiteMenuGroups(true));
   assert.equal(signedIn.includes("/login"), false);
-  const account = visibleSiteMenuGroups(true).find((group) => group.label === "Account");
-  assert.deepEqual(account?.items.at(-1), { kind: "sign-out", label: "Sign out", action: "/logout" });
+  const signedInItems = visibleSiteMenuGroups(true).flatMap((group) => group.items);
+  assert.deepEqual(signedInItems.at(-1), { kind: "sign-out", label: "Sign out", action: "/logout" });
+  assert.equal(signedInItems.at(-2)?.label, "CMS");
+  assert.equal(visibleSiteMenuGroups(true).find((group) => group.label === "Account")?.items.some((item) => item.kind === "sign-out"), false);
+});
+
+test("each menu page uses the destination eyebrow as its group and the h1 as its label", () => {
+  for (const signedIn of [false, true]) {
+    for (const group of visibleSiteMenuGroups(signedIn)) {
+      for (const item of group.items) {
+        if (item.kind === "sign-out") continue;
+        const listing = pageListing(item.path);
+        assert.equal(item.label, listing.subtitle, item.path);
+        assert.equal(group.label, listing.label, item.path);
+        assert.equal(pageHeading(item.path), listing.subtitle, item.path);
+      }
+    }
+  }
+  assert.deepEqual(pageListing("/cms"), { label: "Editor", subtitle: "CMS" });
+  assert.notEqual(pageListing("/cms").subtitle, "Edit blog posts in Payload.");
 });
 
 test("section links follow the active section, and page links follow the pathname", () => {

@@ -12,6 +12,7 @@ import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
 import { BlogCover } from "../blog-cover";
 import { EditPostLink } from "../edit-post-link";
+import { StartReadingLink } from "../../start-reading-link";
 
 export const dynamic = "force-dynamic";
 
@@ -90,19 +91,7 @@ export default async function BlogPostPage({ params }: Args) {
               </div>
               {post.excerpt.length > 0 ? <p className="post-hero-summary">{post.excerpt}</p> : null}
             </div>
-            <a className="post-hero-cue snicol-link" href="#content">
-              <span className="post-hero-cue-label">Start reading</span>
-              <svg className="post-hero-cue-arrow" viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M8 3v8.5M4.25 8.25 8 12l3.75-3.75"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </a>
+            <StartReadingLink />
           </div>
           <SiteBackdrop place="divider" />
         </div>

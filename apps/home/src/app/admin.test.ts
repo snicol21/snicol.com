@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { pageListing } from "@snicol/ui/site-routes";
 import { adminLinks } from "./admin/links";
 
-test("the admin hub links to notes, journal, and the cms", () => {
-  assert.deepEqual(adminLinks, [
-    { href: "/notes", title: "Notes", hint: "Private notes, with pins and tags." },
-    { href: "/journal", title: "Journal", hint: "Private journal, grouped by date." },
-    { href: "/cms", title: "CMS", hint: "Edit blog posts in Payload." },
+test("the admin hub links use each page's eyebrow and h1", () => {
+  assert.deepEqual(
+    adminLinks,
+    (["/notes", "/journal", "/cms"] as const).map((href) => {
+      const listing = pageListing(href);
+      return { href, title: listing.subtitle, hint: listing.label };
+    }),
+  );
+  assert.deepEqual(adminLinks.map((link) => [link.title, link.hint]), [
+    ["Notes", "Writing"],
+    ["Journal", "Writing"],
+    ["CMS", "Editor"],
   ]);
 });

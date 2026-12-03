@@ -19,6 +19,8 @@ test("the post hero shows the shared scene and ends on the divider", () => {
   );
   assert.match(css, /\.post-hero-cue\s*\{[^}]*margin-bottom:\s*var\(--snicol-space-6\);/);
   assert.match(css, /#content\s*\{[^}]*padding-top:\s*var\(--snicol-space-6\);/);
+  assert.match(css, /#content:focus:not\(:focus-visible\),\s*#content\[data-pointer-jump\]:focus\s*\{[^}]*outline:\s*none;/);
+  assert.match(page, /<StartReadingLink \/>/);
   assert.match(css, /\.site-shell-main:has\(\.post-hero\)\s*\{\s*padding-top:\s*0;\s*\}/);
   assert.doesNotMatch(css, /\.site-shell-main:has\(\.post-hero\)\s*\{[^}]*background:/);
   assert.doesNotMatch(css, /#[\da-f]{3,8}\b/i);

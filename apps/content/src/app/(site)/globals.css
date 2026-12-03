@@ -352,6 +352,13 @@ a.post-hero-cue.snicol-link:focus-visible {
   scroll-margin-top: calc(var(--snicol-bar-height) + var(--snicol-space-4));
 }
 
+/* WebKit treats a pointer jump to this tabindex=-1 target as :focus-visible.
+   The attribute is set from the Start reading pointerdown, so the ring stays for the keyboard. */
+#content:focus:not(:focus-visible),
+#content[data-pointer-jump]:focus {
+  outline: none;
+}
+
 @media (min-width: 80rem) {
   .post-hero h1 {
     font-size: var(--snicol-text-5xl);

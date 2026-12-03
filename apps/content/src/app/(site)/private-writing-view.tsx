@@ -9,6 +9,7 @@ import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes"
 import { privateCollectionCopy, type PrivateCollection, type PrivateEntry } from "@/private-entry";
 import { BlogBody } from "./blog/blog-body";
 import { BlogCover } from "./blog/blog-cover";
+import { StartReadingLink } from "./start-reading-link";
 
 function EditEntryLink({ collection, id }: { readonly collection: PrivateCollection; readonly id: number }) {
   return (
@@ -105,19 +106,7 @@ export function PrivateWritingArticle({
               </div>
               {entry.excerpt.length > 0 ? <p className="post-hero-summary">{entry.excerpt}</p> : null}
             </div>
-            <a className="post-hero-cue snicol-link" href="#content">
-              <span className="post-hero-cue-label">Start reading</span>
-              <svg className="post-hero-cue-arrow" viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M8 3v8.5M4.25 8.25 8 12l3.75-3.75"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </a>
+            <StartReadingLink />
           </div>
           <SiteBackdrop place="divider" />
         </div>

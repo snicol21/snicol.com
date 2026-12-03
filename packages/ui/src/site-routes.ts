@@ -94,16 +94,22 @@ type PublicMenuGroup = {
 type AccountMenuGroup = {
   readonly id: "account";
   readonly label: "Account";
-  readonly items: readonly (SignedInPageLink | SignedOutPageLink | MenuSignOut)[];
+  readonly items: readonly (SignedInPageLink | SignedOutPageLink)[];
 };
 
 type CmsMenuGroup = {
   readonly id: "cms";
-  readonly label: "CMS";
+  readonly label: "Editor";
   readonly items: readonly SignedInPageLink[];
 };
 
-export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup | CmsMenuGroup;
+type SignOutMenuGroup = {
+  readonly id: "sign-out";
+  readonly label: "Sign out";
+  readonly items: readonly MenuSignOut[];
+};
+
+export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup | CmsMenuGroup | SignOutMenuGroup;
 export type SiteMenuItem = MenuSectionLink | MenuPageLink | MenuSignOut;
 
 /** One menu for every app. Private rows stay out until the session is known. */
@@ -144,15 +150,19 @@ const signedInMenuGroups = [
     items: [
       { kind: "page", audience: "signed-out", id: "login", label: "Sign in", path: "/login" },
       { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
-      { kind: "sign-out", label: "Sign out", action: "/logout" },
     ],
   },
   {
     id: "cms",
-    label: "CMS",
+    label: "Editor",
     items: [{ kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" }],
   },
-] as const satisfies readonly (AccountMenuGroup | CmsMenuGroup)[];
+  {
+    id: "sign-out",
+    label: "Sign out",
+    items: [{ kind: "sign-out", label: "Sign out", action: "/logout" }],
+  },
+] as const satisfies readonly (AccountMenuGroup | CmsMenuGroup | SignOutMenuGroup)[];
 
 export const siteMenuGroups = [...publicMenuGroups, ...signedInMenuGroups] as const;
 
@@ -300,6 +310,43 @@ const routeCrumbLabels = {
   "/admin": "Admin",
   "/cms": "CMS",
 } as const satisfies Record<PageHeaderPath, string>;
+
+/**
+ * The h1 on that path. Home's h1 is the intro sentence, so "/" returns the crumb "Home".
+ * Every other path uses this string as its h1.
+ */
+export function pageHeading(path: PageHeaderPath): string {
+  return routeCrumbLabels[path];
+}
+
+/** Eyebrow and h1 for a listed page. Home is not a listed destination. */
+export function pageListing(path: Exclude<PageHeaderPath, "/">): {
+  readonly label: string;
+  readonly subtitle: string;
+} {
+  return { label: pageHeaderLabel(path), subtitle: pageHeading(path) };
+}
+
+export function isPageHeaderPath(path: string): path is PageHeaderPath {
+  switch (path) {
+    case "/":
+    case "/blog":
+    case "/notes":
+    case "/journal":
+    case "/portfolio":
+    case "/design":
+    case "/cli":
+    case "/about":
+    case "/now":
+    case "/resume":
+    case "/login":
+    case "/admin":
+    case "/cms":
+      return true;
+    default:
+      return false;
+  }
+}
 
 export type TrailCrumb = {
   readonly href?: string;

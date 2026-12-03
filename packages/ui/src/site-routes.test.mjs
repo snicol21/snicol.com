@@ -121,7 +121,38 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       }
     }
   }
-  assert.deepEqual(pageListing("/cms"), { label: "Editor", subtitle: "CMS" });
+  assert.deepEqual(pageListing("/cms"), {
+    label: "Editor",
+    subtitle: "CMS",
+    description: "Write posts, notes, and journal entries.",
+  });
+  assert.equal(pageListing("/cli").description, undefined);
+  assert.deepEqual(
+    {
+      "/blog": pageListing("/blog").description,
+      "/notes": pageListing("/notes").description,
+      "/journal": pageListing("/journal").description,
+      "/portfolio": pageListing("/portfolio").description,
+      "/design": pageListing("/design").description,
+      "/about": pageListing("/about").description,
+      "/now": pageListing("/now").description,
+      "/resume": pageListing("/resume").description,
+      "/login": pageListing("/login").description,
+      "/admin": pageListing("/admin").description,
+    },
+    {
+      "/blog": "Longer articles on software and engineering.",
+      "/notes": "My private notes, with pins and tags.",
+      "/journal": "My private journal, grouped by date.",
+      "/portfolio": "Six projects, from Mayo Clinic to this site.",
+      "/design": "The tokens and components behind this site.",
+      "/about": "Who I am, where I live, how to reach me.",
+      "/now": "What I'm building and focused on right now.",
+      "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
+      "/login": "Sign in to see notes, journal, and the CMS.",
+      "/admin": "Shortcuts to my notes, journal, and the CMS.",
+    },
+  );
   assert.notEqual(pageListing("/cms").subtitle, "Edit blog posts in Payload.");
 });
 

@@ -58,6 +58,7 @@ const directoryPaths = [
   "/journal",
   "/design",
   "/portfolio",
+  "/cli",
   "/about",
   "/now",
   "/resume",
@@ -200,7 +201,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     expected.map(({ label, href }) => ({ label, href })),
-    menuPageGroups(false, ["Home", "Sign out", "CLI"]).flatMap((group) => group.items),
+    menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items),
   );
   const privateHrefs = ["/notes", "/journal", "/cms", "/admin", "/logout"];
   for (const href of privateHrefs) {
@@ -212,7 +213,10 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
     directory.querySelector('a[href="/login"] .directory-card-description')?.textContent,
     "Sign in to see notes, journal, and the CMS.",
   );
-  assert.equal(directory.querySelector('a[href="/cli"]'), null);
+  assert.equal(
+    directory.querySelector('a[href="/cli"] .directory-card-description')?.textContent,
+    "My terminal command for posts, notes, and journal.",
+  );
   const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
   assert.deepEqual(
     work?.items.map((item) => ("label" in item ? item.label : "")),
@@ -323,11 +327,11 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     rendered.map(({ label }) => label),
-    ["Blog", "Notes", "Journal", "Portfolio", "Design", "About", "Now", "Resume", "Admin", "CMS"],
+    ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS"],
   );
   assert.deepEqual(
     rendered.map(({ section }) => section),
-    ["Writing", "Writing", "Writing", "Work", "Work", "About me", "About me", "About me", "Account", "Editor"],
+    ["Writing", "Writing", "Writing", "Work", "Work", "Work", "About me", "About me", "About me", "Account", "Editor"],
   );
   assert.equal(document.querySelector('a[href="/login"]'), null);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);
@@ -363,7 +367,7 @@ test("Home hides Latest writing when the content source fails", async () => {
       screen.getByRole("heading", { level: 1 }).textContent,
       "I build design systems and front-end platforms at Mayo Clinic Platform.",
     );
-    assert.equal(screen.getAllByRole("link").length, menuPageGroups(false, ["Home", "Sign out", "CLI"]).flatMap((group) => group.items).length);
+    assert.equal(screen.getAllByRole("link").length, menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items).length);
   } finally {
     console.error = previousError;
   }

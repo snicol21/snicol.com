@@ -88,6 +88,7 @@ test("the portfolio lists the six cards and drops the seed mark", () => {
     screen.getByRole("link", { name: /Automated Insights/ }).getAttribute("href"),
     "/automated-insights",
   );
+  assert.equal(screen.getByText("Six pieces").textContent, "Six pieces");
   assert.equal(document.querySelector("img[src*='seed-mark']"), null);
   const suit = screen.getByRole("img", {
     name: "Illustration of Spencer winking in a suit, jacket over his shoulder",
@@ -134,4 +135,14 @@ test("the root layout wraps portfolio routes in the shared Work shell", () => {
   const rootLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
   assert.match(rootLayout, /import \{ PortfolioShell \} from "\.\/portfolio-shell"/);
   assert.match(rootLayout, /<PortfolioShell>\s*\{children\}\s*<\/PortfolioShell>/);
+});
+
+test("the projects count wraps under the heading instead of clipping", () => {
+  const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+  const heading = css.slice(css.indexOf(".section-heading {"), css.indexOf(".project-list"));
+  assert.match(heading, /\.section-heading\s*\{[^}]*display:\s*flex;/);
+  assert.match(heading, /\.section-heading\s*\{[^}]*flex-wrap:\s*wrap;/);
+  assert.match(heading, /\.section-heading span\s*\{[^}]*flex:\s*none;/);
+  assert.match(heading, /\.section-heading span\s*\{[^}]*max-width:\s*100%/);
+  assert.doesNotMatch(heading, /text-overflow:\s*ellipsis|white-space:\s*nowrap/);
 });

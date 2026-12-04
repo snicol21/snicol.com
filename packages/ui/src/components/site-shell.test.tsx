@@ -1297,3 +1297,77 @@ test("first entry, push, back, then Back again opens the parent path", async () 
     cleanup();
   }
 });
+
+test("the wordmark clears 4.5:1 on the header sky in light and dark", (t) => {
+  const backdropCss = readFileSync(new URL("../styles/backdrop.css", import.meta.url), "utf8");
+  assert.match(
+    shellCss,
+    /html\[data-theme="dark"\] \.site-shell-bar:not\(\[data-scrolled="true"\]\) \.site-shell-wordmark-s,\s*html\[data-theme="dark"\] \.site-shell-bar\[data-scrolled="true"\] \.site-shell-wordmark-s\s*\{\s*color:\s*var\(--foreground\);/,
+  );
+  assert.match(
+    shellCss,
+    /html:not\(\[data-theme="light"\]\) \.site-shell-bar:not\(\[data-scrolled="true"\]\) \.site-shell-wordmark-s,\s*html:not\(\[data-theme="light"\]\) \.site-shell-bar\[data-scrolled="true"\] \.site-shell-wordmark-s\s*\{\s*color:\s*var\(--foreground\);/,
+  );
+  assert.match(
+    shellCss,
+    /\.site-shell-bar:not\(\[data-scrolled="true"\]\) \.site-shell-wordmark-s,\s*\.site-shell-bar\[data-scrolled="true"\] \.site-shell-wordmark-s\s*\{\s*color:\s*color-mix\(in srgb, var\(--snicol-brand-copper\) 62%, black\);/,
+  );
+  assert.match(
+    shellCss,
+    /\.site-shell-bar:not\(\[data-scrolled="true"\]\) \.site-shell-wordmark,\s*\.site-shell-bar:not\(\[data-scrolled="true"\]\) \.site-shell-nav\s*\{\s*--foreground:\s*var\(--site-shell-sky-ink\);/,
+  );
+  assert.equal(
+    backdropCss.match(/--sky-bar:\s*color-mix\(in srgb, var\(--brand-sun\) 42%, var\(--background\)\)/g)?.length,
+    1,
+  );
+  assert.equal(
+    backdropCss.match(/--sky-bar:\s*color-mix\(in srgb, var\(--brand-deep\) 20%, var\(--background\)\)/g)?.length,
+    2,
+  );
+  assert.equal(
+    backdropCss.match(/--sky-top:\s*color-mix\(in srgb, var\(--brand-deep\) 48%, var\(--background\)\)/g)?.length,
+    2,
+  );
+
+  const channels = (hex: string) => [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
+  const mix = (first: readonly number[], second: readonly number[], amount: number) =>
+    first.map((channel, index) => channel * amount + (second[index] ?? 0) * (1 - amount));
+  const luminance = (rgb: readonly number[]) => {
+    const linear = rgb.map((channel) => {
+      const unit = channel / 255;
+      return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+    });
+    return (linear[0] ?? 0) * 0.2126 + (linear[1] ?? 0) * 0.7152 + (linear[2] ?? 0) * 0.0722;
+  };
+  const ratio = (foreground: readonly number[], background: readonly number[]) => {
+    const [lighter, darker] = [luminance(foreground), luminance(background)].sort((left, right) => right - left);
+    return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
+  };
+
+  const light = snicolTheme.colors.light;
+  const dark = snicolTheme.colors.dark;
+  const lightCopper = tokenCss.match(/--snicol-brand-copper:\s*(#[0-9a-f]{6})/)?.[1];
+  assert.equal(lightCopper, "#b4461f");
+  if (lightCopper === undefined) throw new Error("missing copper token");
+  const lightSky = mix(channels(light.brandSun), channels(light.background), 0.42);
+  const lightS = mix(channels(lightCopper), [0, 0, 0], 0.62);
+  const lightNicol = channels(light.foreground);
+  const darkSky = mix(channels(dark.brandDeep), channels(dark.background), 0.2);
+  const darkSkyTop = mix(channels(dark.brandDeep), channels(dark.background), 0.48);
+  const darkInk = mix(channels(dark.foreground), [255, 255, 255], 0.55);
+  const lightSRatio = ratio(lightS, lightSky);
+  const lightNicolRatio = ratio(lightNicol, lightSky);
+  const darkSRatio = ratio(darkInk, darkSky);
+  const darkSTopRatio = ratio(darkInk, darkSkyTop);
+  const darkNicolRatio = ratio(darkInk, darkSky);
+  const darkNicolTopRatio = ratio(darkInk, darkSkyTop);
+  t.diagnostic(
+    `light s ${lightSRatio.toFixed(2)} nicol ${lightNicolRatio.toFixed(2)} dark s ${darkSRatio.toFixed(2)} sky-top ${darkSTopRatio.toFixed(2)} nicol ${darkNicolRatio.toFixed(2)} sky-top ${darkNicolTopRatio.toFixed(2)}`,
+  );
+  assert.ok(lightSRatio >= 4.5, `light s ${lightSRatio.toFixed(2)}`);
+  assert.ok(lightNicolRatio >= 4.5, `light nicol ${lightNicolRatio.toFixed(2)}`);
+  assert.ok(darkSRatio >= 4.5, `dark s on sky-bar ${darkSRatio.toFixed(2)}`);
+  assert.ok(darkSTopRatio >= 4.5, `dark s on sky-top ${darkSTopRatio.toFixed(2)}`);
+  assert.ok(darkNicolRatio >= 4.5, `dark nicol on sky-bar ${darkNicolRatio.toFixed(2)}`);
+  assert.ok(darkNicolTopRatio >= 4.5, `dark nicol on sky-top ${darkNicolTopRatio.toFixed(2)}`);
+});

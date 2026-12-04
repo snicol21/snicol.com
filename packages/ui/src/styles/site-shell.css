@@ -147,7 +147,7 @@ html[data-theme="dark"] .site-shell {
 
   html:not([data-theme="light"]) .site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s,
   html:not([data-theme="light"]) .site-shell-bar[data-scrolled="true"] .site-shell-wordmark-s {
-    color: var(--snicol-brand-copper);
+    color: var(--foreground);
   }
 }
 
@@ -193,7 +193,7 @@ html[data-theme="dark"] .site-shell {
 
 html[data-theme="dark"] .site-shell-bar:not([data-scrolled="true"]) .site-shell-wordmark-s,
 html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordmark-s {
-  color: var(--snicol-brand-copper);
+  color: var(--foreground);
 }
 
 .site-shell-wordmark-com {

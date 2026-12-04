@@ -96,6 +96,21 @@ test("shared stylesheet owns the faces and apps do not load fonts themselves", a
   }
 });
 
+test("the design palette and accessibility list stay inside the shared page gutter", async () => {
+  const designStyles = await readFile("apps/design/src/app/globals.css", "utf8");
+  const shellCss = await readFile("packages/ui/src/styles/site-shell.css", "utf8");
+  const designPage = await readFile("apps/design/src/app/page.tsx", "utf8");
+  assert.match(shellCss, /\.site-frame\s*\{[^}]*padding-inline:\s*var\(--snicol-space-6\)/);
+  const narrow = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
+  assert.match(narrow, /\.site-frame\s*\{[^}]*padding-inline:\s*var\(--snicol-space-4\)/);
+  assert.match(designPage, /<TokenPalette \/>/);
+  assert.match(designPage, /className="a11y-list"/);
+  assert.doesNotMatch(designStyles, /100vw/);
+  assert.doesNotMatch(designStyles, /\.swatch-grid\s*\{[^}]*(?:margin-inline:\s*-|padding-inline:\s*0)/);
+  assert.doesNotMatch(designStyles, /\.a11y-list\s*\{[^}]*margin-inline:\s*-/);
+  assert.match(designStyles, /\.frame-inner\s*\{[^}]*padding:\s*0 0 72px;/);
+});
+
 test("home keeps shared styles and contains no raw theme colors", async () => {
   const appRoot = "apps/home/src";
   const files = await sourceFiles(appRoot);

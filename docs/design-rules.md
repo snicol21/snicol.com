@@ -43,7 +43,7 @@ Signed out, Writing lists Blog. Work lists Portfolio and Design. About me lists 
 
 Signed in, Writing also lists Notes and Journal. Account lists Admin. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
 
-`visibleFooterGroups` drops Sign out. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. A card title is the page h1. Its kicker is the pink eyebrow. `pageListing` may include `description`. The card prints that sentence under the kicker when the field is set, and leaves no gap when it is absent. CLI has no description. CMS is Editor, then CMS. A footer link is the page name alone, so CMS stays CMS.
+`visibleFooterGroups` drops Sign out. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. A card title is the page h1. Its kicker is the pink eyebrow. `pageListing` may include `description`. The card prints that sentence under the kicker when the field is set, and leaves no gap when it is absent. CMS is Editor, then CMS. A footer link is the page name alone, so CMS stays CMS.
 
 ## Payload CSS
 
@@ -57,7 +57,7 @@ Payload is pinned at `3.94.1` in `apps/content/package.json`. The scope test is 
 
 ## Directory art
 
-The home directory draws one illustration per linked page. The files live in `apps/home/public/icons/` as `<page>-160` and `<page>-320`, in WebP and PNG. `DirectoryArt` in `packages/ui/src/components/page-marks.tsx` picks the file from the route. CLI is in the menu and is not a directory card. Home keeps the profile portrait in the header. The nav uses `home-16` and `home-32`.
+The home directory draws one illustration per linked page. The files live in `apps/home/public/icons/` as `<page>-160` and `<page>-320`, in WebP and PNG. `DirectoryArt` in `packages/ui/src/components/page-marks.tsx` picks the file from the route. CLI is in the menu and is a directory card. Home keeps the profile portrait in the header. The nav uses `home-16` and `home-32`.
 
 `.directory-card-mark` is a 96px circle. The image uses `object-fit: contain`. The circle uses `background: var(--muted)` and `box-shadow: 0 0 0 2px var(--border)`. The title and kicker sit in the vertical center of the card. `.directory-card-description` uses `color: var(--muted-foreground)`, `font-size: var(--snicol-text-sm)`, and `line-clamp: 2`.
 

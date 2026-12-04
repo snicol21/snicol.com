@@ -6,7 +6,7 @@ import { signIn } from "./actions";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  ...siteMetadata.sitePageMetadata("Login", {
+  ...siteMetadata.sitePageMetadata("Sign in", {
     description: "Sign in to snicol.com.",
     robots: { index: false, follow: false },
   }),

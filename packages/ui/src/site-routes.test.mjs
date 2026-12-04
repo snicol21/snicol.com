@@ -126,7 +126,6 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
     subtitle: "CMS",
     description: "Write posts, notes, and journal entries.",
   });
-  assert.equal(pageListing("/cli").description, undefined);
   assert.deepEqual(
     {
       "/blog": pageListing("/blog").description,
@@ -134,6 +133,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/journal": pageListing("/journal").description,
       "/portfolio": pageListing("/portfolio").description,
       "/design": pageListing("/design").description,
+      "/cli": pageListing("/cli").description,
       "/about": pageListing("/about").description,
       "/now": pageListing("/now").description,
       "/resume": pageListing("/resume").description,
@@ -146,6 +146,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/journal": "My private journal, grouped by date.",
       "/portfolio": "Six projects, from Mayo Clinic to this site.",
       "/design": "The tokens and components behind this site.",
+      "/cli": "My terminal command for posts, notes, and journal.",
       "/about": "Who I am, where I live, how to reach me.",
       "/now": "What I'm building and focused on right now.",
       "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",

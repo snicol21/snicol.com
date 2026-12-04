@@ -319,13 +319,14 @@ export function pageHeading(path: PageHeaderPath): string {
   return routeCrumbLabels[path];
 }
 
-/** Short home-card sentence. CLI is listed in the menu and has no card. */
+/** Short home-card sentence. */
 const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>> = {
   "/blog": "Longer articles on software and engineering.",
   "/notes": "My private notes, with pins and tags.",
   "/journal": "My private journal, grouped by date.",
   "/portfolio": "Six projects, from Mayo Clinic to this site.",
   "/design": "The tokens and components behind this site.",
+  "/cli": "My terminal command for posts, notes, and journal.",
   "/about": "Who I am, where I live, how to reach me.",
   "/now": "What I'm building and focused on right now.",
   "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",

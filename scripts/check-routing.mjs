@@ -496,7 +496,7 @@ const pageTitles = [
   ["/about", "About | snicol.com"],
   ["/now", "Now | snicol.com"],
   ["/resume", "Resume | snicol.com"],
-  ["/login", "Login | snicol.com"],
+  ["/login", "Sign in | snicol.com"],
   ["/portfolio", "Portfolio | snicol.com"],
   ["/portfolio/automated-insights", "Automated Insights | snicol.com"],
   ["/portfolio/design-system", "Mayo Clinic Platform design system | snicol.com"],

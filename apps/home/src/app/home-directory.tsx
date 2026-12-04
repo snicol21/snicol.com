@@ -7,7 +7,7 @@ import {
   type SiteMenuItem,
 } from "@snicol/ui/site-routes";
 
-type DirectoryPath = Exclude<PageHeaderPath, "/" | "/cli">;
+type DirectoryPath = Exclude<PageHeaderPath, "/">;
 
 type DirectoryLinkItem = Exclude<SiteMenuItem, { readonly kind: "sign-out" }>;
 
@@ -21,6 +21,7 @@ const directoryPaths = [
   "/journal",
   "/design",
   "/portfolio",
+  "/cli",
   "/about",
   "/now",
   "/resume",

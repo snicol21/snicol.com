@@ -116,7 +116,6 @@
   backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
   opacity: 0;
   pointer-events: none;
-  view-transition-name: site-shell-frost;
 }
 
 .site-shell-bar[data-scrolled="true"] + .site-shell-frost {
@@ -527,6 +526,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 }
 
 @media print {
+  .site-shell-bar,
   .site-shell-frost {
     display: none;
   }
@@ -639,10 +639,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 
 ::view-transition-group(site-shell),
 ::view-transition-old(site-shell),
-::view-transition-new(site-shell),
-::view-transition-group(site-shell-frost),
-::view-transition-old(site-shell-frost),
-::view-transition-new(site-shell-frost) {
+::view-transition-new(site-shell) {
   animation-duration: 0s;
   animation-delay: 0s;
 }
@@ -680,6 +677,10 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 html[data-theme-switch] .site-shell-bar,
 html[data-theme-switch] .site-shell-frost {
   view-transition-name: none;
+}
+
+html[data-theme-switch] .post-title {
+  view-transition-name: none !important;
 }
 
 html[data-theme-switch]::view-transition-old(root) {

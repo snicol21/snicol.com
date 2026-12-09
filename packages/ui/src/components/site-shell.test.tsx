@@ -1158,7 +1158,13 @@ test("page transitions opt in from the site shell and stay off for the CMS", () 
   assert.doesNotMatch(motionCss, /@view-transition/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /::view-transition-group\(\*\),\s*::view-transition-old\(\*\),\s*::view-transition-new\(\*\)\s*\{[^}]*animation:\s*none;/);
-  assert.match(shellCss, /::view-transition-group\(site-shell-frost\)/);
+  assert.doesNotMatch(shellCss, /view-transition-name:\s*site-shell-frost/);
+  assert.match(
+    shellCss,
+    /html\[data-theme-switch\] \.post-title\s*\{[^}]*view-transition-name:\s*none !important;/,
+  );
+  const printBlock = shellCss.slice(shellCss.indexOf("@media print"));
+  assert.match(printBlock, /\.site-shell-bar,\s*\.site-shell-frost\s*\{[^}]*display:\s*none;/);
   assert.match(shellCss, /::view-transition-old\(root\)\s*\{[^}]*var\(--snicol-duration-color-enter\)/);
   assert.match(shellCss, /::view-transition-new\(root\)\s*\{[^}]*var\(--snicol-duration-enter\)/);
   assert.match(shellCss, /html\[data-theme-switch\]::view-transition-old\(root\)\s*\{[^}]*animation:\s*none;/);

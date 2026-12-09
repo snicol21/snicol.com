@@ -732,6 +732,7 @@ async function readContrast(page) {
       if (!color || parsed(color)) return color;
       const probe = document.createElement("span");
       probe.style.color = color;
+      if (probe.style.color === "") return color;
       document.body.appendChild(probe);
       const resolved = getComputedStyle(probe).color;
       probe.remove();

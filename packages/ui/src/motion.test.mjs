@@ -89,6 +89,29 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   assert.doesNotMatch(rowBase, /transform|box-shadow/);
 });
 
+test("the pending cue uses tokens and no raw duration or color", () => {
+  const pendingCss = [motionCss, styleSources.find(([name]) => name === "post-row.css")?.[1] ?? "", styleSources.find(([name]) => name === "site-shell.css")?.[1] ?? ""].join("\n");
+  assert.match(motionCss, /\.site-shell-route\[data-pending\]::before[\s\S]*?\{[^}]*opacity:\s*1;/);
+  assert.match(motionCss, /\.site-shell-route\[data-pending\]::after[\s\S]*?\{[^}]*transform:\s*scaleX\(1\);/);
+  assert.match(motionCss, /background:\s*var\(--muted\);/);
+  assert.match(motionCss, /background:\s*var\(--snicol-brand-copper\);/);
+  assert.match(motionCss, /transition-duration:\s*var\(--snicol-motion-duration-normal\);/);
+  assert.match(motionCss, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
+  assert.match(pendingCss, /\.post-row\[data-pending\] \.post-title/);
+  assert.match(pendingCss, /\.work-card\[data-pending\]/);
+  assert.match(pendingCss, /\.catalog-row\[data-pending\] \.catalog-row-title/);
+  const pendingRules = pendingCss
+    .split("}")
+    .filter((block) => block.includes("data-pending") || block.includes("site-shell-route::") || block.includes("site-shell-wordmark::"));
+  for (const block of pendingRules) {
+    assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}/, block);
+    assert.doesNotMatch(block, /\d+ms/, block);
+  }
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-route::before,\s*\.site-shell-route::after[\s\S]*transition:\s*none;/);
+  assert.match(reduced, /\.post-row\[data-pending\] \.post-row-arrow\s*\{[^}]*transform:\s*none;/);
+});
+
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(

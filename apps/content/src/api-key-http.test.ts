@@ -8,11 +8,12 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { signSession } from "../../../packages/auth/src/session";
+import { testDatabaseUrl } from "./test-database";
 
 const database = "payload_agent";
 const secretHex = "cd".repeat(32);
 
-process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:5432/${database}`;
+process.env.DATABASE_URL = testDatabaseUrl(database, "payload:payload_local_test");
 process.env.PAYLOAD_SECRET = "agent-key-test-secret-not-production";
 process.env.SNICOL_AUTH_SECRET = secretHex;
 process.env.VERCEL_ENV = "production";
@@ -24,7 +25,7 @@ function ensureDatabase() {
   const result = spawnSync(
     "psql",
     [
-      "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test",
+      testDatabaseUrl("payload_test", "payload:payload_local_test"),
       "-v",
       "ON_ERROR_STOP=1",
       "-c",
@@ -220,7 +221,7 @@ test("a new blog-only key gets 403 on note list, get and update", async () => {
 
 test("journal read stays off for a pre-migration key after the backfill", () => {
   const script = fileURLToPath(new URL("./api-key-backfill-check.ts", import.meta.url));
-  const databaseUrl = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_key_backfill";
+  const databaseUrl = testDatabaseUrl("payload_key_backfill", "payload:payload_local_test");
   const result = spawnSync(process.execPath, ["--import", "tsx", script], {
     encoding: "utf8",
     env: {

@@ -6,11 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { signSession } from "../../../packages/auth/src/session";
 import type { Post } from "./payload-types";
+import { testDatabaseUrl } from "./test-database";
 
 const database = "payload_private";
 const secretHex = "ef".repeat(32);
 
-process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:5432/${database}`;
+process.env.DATABASE_URL = testDatabaseUrl(database, "payload:payload_local_test");
 process.env.PAYLOAD_SECRET = "private-access-test-secret-not-production";
 process.env.SNICOL_AUTH_SECRET = secretHex;
 process.env.VERCEL_ENV = "production";
@@ -62,7 +63,7 @@ function ensureDatabase() {
   const result = spawnSync(
     "psql",
     [
-      "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test",
+      testDatabaseUrl("payload_test", "payload:payload_local_test"),
       "-v",
       "ON_ERROR_STOP=1",
       "-c",

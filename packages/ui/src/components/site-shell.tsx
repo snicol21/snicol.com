@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import {
+  pendingActivation,
+  pendingDelayMs,
+  pendingLabel,
+  pendingMinVisibleMs,
+  pendingSafetyMs,
+  pendingTarget,
+  type PendingLocation,
+} from "../navigation-pending";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
 import {
   backTarget,
@@ -92,6 +101,153 @@ function SiteWordmark() {
   );
 }
 
+type PendingSession = {
+  readonly anchor: HTMLAnchorElement;
+  shownAt: number | null;
+  timers: number[];
+};
+
+function pendingLocation(location: Location): PendingLocation {
+  return { origin: location.origin, pathname: location.pathname, search: location.search };
+}
+
+function viewTransitionFinished(doc: Document): Promise<unknown> | undefined {
+  const transition: unknown = Reflect.get(doc, "activeViewTransition");
+  if (typeof transition !== "object" || transition === null) return undefined;
+  const finished: unknown = Reflect.get(transition, "finished");
+  return finished instanceof Promise ? finished : undefined;
+}
+
+function stopPending(session: PendingSession) {
+  for (const timer of session.timers) window.clearTimeout(timer);
+  session.timers.length = 0;
+  session.anchor.removeAttribute("data-pending");
+  session.anchor.removeAttribute("aria-busy");
+}
+
+function useNavigationPending(pathname: string | undefined) {
+  const statusRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef<PendingSession | null>(null);
+  const startTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
+  const skipPathRef = useRef(true);
+
+  const apiRef = useRef({
+    onClick(_event: Event) {},
+    onPageShow(_event: Event) {},
+    onPathname() {},
+    dispose() {},
+  });
+
+  const writeStatus = (text: string) => {
+    if (statusRef.current) statusRef.current.textContent = text;
+  };
+
+  const dropStart = () => {
+    if (startTimerRef.current === null) return;
+    window.clearTimeout(startTimerRef.current);
+    startTimerRef.current = null;
+  };
+
+  const end = (session: PendingSession) => {
+    if (sessionRef.current !== session) return;
+    stopPending(session);
+    sessionRef.current = null;
+    writeStatus("");
+  };
+
+  apiRef.current = {
+    onClick(event: Event) {
+      const anchor = pendingTarget(event, pendingLocation(window.location));
+      if (!anchor) return;
+      const previous = sessionRef.current;
+      if (previous) end(previous);
+      dropStart();
+      startTimerRef.current = window.setTimeout(() => {
+        startTimerRef.current = null;
+        if (!mountedRef.current || !anchor.isConnected) return;
+        if (pendingActivation(event.defaultPrevented, anchor, pendingLocation(window.location)) === "ignore") return;
+        const session: PendingSession = { anchor, shownAt: null, timers: [] };
+        sessionRef.current = session;
+        session.timers.push(
+          window.setTimeout(() => {
+            if (sessionRef.current !== session || !anchor.isConnected) return;
+            session.shownAt = Date.now();
+            anchor.setAttribute("data-pending", "true");
+            anchor.setAttribute("aria-busy", "true");
+            writeStatus(`Loading ${pendingLabel(anchor)}`);
+          }, pendingDelayMs),
+          window.setTimeout(() => end(session), pendingSafetyMs),
+        );
+      }, 0);
+    },
+    onPageShow(event: Event) {
+      if (Reflect.get(event, "persisted") !== true) return;
+      dropStart();
+      const session = sessionRef.current;
+      if (session) end(session);
+      else writeStatus("");
+    },
+    onPathname() {
+      dropStart();
+      const session = sessionRef.current;
+      if (!session) return;
+      if (session.shownAt === null) {
+        end(session);
+        return;
+      }
+      const wait = Math.max(0, pendingMinVisibleMs - (Date.now() - session.shownAt));
+      session.timers.push(
+        window.setTimeout(() => {
+          if (sessionRef.current !== session) return;
+          const finished = viewTransitionFinished(document);
+          if (!finished) {
+            end(session);
+            return;
+          }
+          void finished.then(
+            () => end(session),
+            () => end(session),
+          );
+        }, wait),
+      );
+    },
+    dispose() {
+      dropStart();
+      const session = sessionRef.current;
+      if (session) end(session);
+    },
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const onClick = (event: Event) => {
+      apiRef.current.onClick(event);
+    };
+    const onPageShow = (event: Event) => {
+      apiRef.current.onPageShow(event);
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      mountedRef.current = false;
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("pageshow", onPageShow);
+      apiRef.current.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (skipPathRef.current) {
+      skipPathRef.current = false;
+      return;
+    }
+    apiRef.current.onPathname();
+  }, [pathname]);
+
+  return statusRef;
+}
+
 export const backNavigation = {
   back(): void {
     window.history.back();
@@ -164,6 +320,7 @@ export function SiteShell({
   const lengthRef = useRef(0);
   const poppedRef = useRef(false);
   const sawPathRef = useRef(false);
+  const pendingStatusRef = useNavigationPending(pathname);
   useFrostedBar(barRef, sentinelRef);
   useEffect(() => {
     const onPop = () => {
@@ -219,6 +376,7 @@ export function SiteShell({
       <a className="site-shell-skip" href="#main-content">
         Skip to content
       </a>
+      <div aria-live="polite" className="site-shell-status" ref={pendingStatusRef} role="status" />
       <div aria-hidden="true" className="site-shell-sentinel" ref={sentinelRef} />
       <SiteBackdrop place="sky" />
       <header className="site-shell-bar" ref={barRef}>

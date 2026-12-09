@@ -7,11 +7,12 @@ import { loadLatestPosts } from "../../home/src/content/latest-posts";
 import { latestWritingRevalidateResponse } from "../../home/src/app/api/revalidate/route";
 import { EditPostLink, isPayloadAdmin } from "./app/(site)/blog/edit-post-link";
 import type { Post } from "./payload-types";
+import { testDatabaseUrl } from "./test-database";
 
 // tsx compiles @snicol/ui with the classic JSX runtime when this file loads it.
 Object.assign(globalThis, { React });
 
-process.env.DATABASE_URL = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_edit_link";
+process.env.DATABASE_URL = testDatabaseUrl("payload_edit_link", "payload:payload_local_test");
 process.env.PAYLOAD_SECRET = "test-only-payload-secret-not-for-production";
 process.env.SNICOL_AUTH_SECRET = "ab".repeat(32);
 process.env.VERCEL_ENV = "production";

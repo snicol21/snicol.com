@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withViewPostColumn } from "./view-post-column";
+import { testDatabaseUrl } from "./test-database";
 
-process.env.DATABASE_URL = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_columns";
+process.env.DATABASE_URL = testDatabaseUrl("payload_columns", "payload:payload_local_test");
 process.env.PAYLOAD_SECRET = "test-only-payload-secret-not-for-production";
 process.env.SNICOL_AUTH_SECRET = "ab".repeat(32);
 process.env.VERCEL_ENV = "production";

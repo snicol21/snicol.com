@@ -9,6 +9,12 @@ export { toPublishedPost, type PublishedPost } from "./published-post";
 export const getContentPayload = cache(async (): Promise<Payload> => getPayload({ config }));
 
 const blogPostsKey = ["blog-posts", "v1"] as const;
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const maxSlugLength = 200;
+
+export function isPublicSlug(slug: string): boolean {
+  return slug.length <= maxSlugLength && slugPattern.test(slug);
+}
 
 function postKey(slug: string): string[] {
   return ["blog-post", "v1", slug];
@@ -85,6 +91,7 @@ function cachedPost(slug: string): Promise<PublishedPost[]> {
 export const publishedPosts = cache(async (): Promise<PublishedPost[]> => cachedPosts());
 
 export const publishedPostBySlug = cache(async (slug: string): Promise<PublishedPost | undefined> => {
+  if (!isPublicSlug(slug)) return undefined;
   const posts = await cachedPost(slug);
   return posts[0];
 });

@@ -4,11 +4,7 @@ import type { CollectionBeforeChangeHook } from "payload";
 const slugBeforeKey = "snicolSlugBefore";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-type PostStatus = "draft" | "published";
-
 type ExpireTag = (tag: string, profile: { readonly expire: 0 }) => void;
-
-type LiveStatus = (id: number) => Promise<PostStatus | undefined>;
 
 const expireProfile = { expire: 0 } as const;
 
@@ -37,13 +33,6 @@ export function revalidateBlogTags(slug?: string): void {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-function statusOf(doc: unknown): PostStatus | undefined {
-  if (!isRecord(doc)) return undefined;
-  const status = doc._status;
-  if (status === "draft" || status === "published") return status;
-  return undefined;
 }
 
 function idOf(doc: unknown): number | undefined {
@@ -91,31 +80,11 @@ function uniqueSlugs(slugs: readonly (string | undefined)[]): string[] {
   return [...seen];
 }
 
-export async function revalidateChangedPost(args: {
-  readonly doc: unknown;
-  readonly publishedBefore: boolean;
-  readonly previousSlug: string | undefined;
-  readonly findLiveStatus: LiveStatus;
-}): Promise<void> {
-  const next = statusOf(args.doc);
-  let expire = false;
-  if (next === "published") expire = true;
-  else if (args.publishedBefore) {
-    const id = idOf(args.doc);
-    if (id !== undefined && (await args.findLiveStatus(id)) === "draft") expire = true;
-  }
-  if (!expire) return;
-  const slugs = uniqueSlugs([slugOf(args.doc), args.previousSlug]);
+export function expireBlogDocument(doc: unknown, previousSlug?: string): void {
+  const slugs = uniqueSlugs([slugOf(doc), previousSlug]);
   if (slugs.length === 0) {
     revalidateBlogTags();
     return;
   }
   for (const slug of slugs) revalidateBlogTags(slug);
-}
-
-export async function revalidateDeletedPost(doc: unknown): Promise<void> {
-  if (statusOf(doc) !== "published") return;
-  const slug = slugOf(doc);
-  if (slug === undefined) revalidateBlogTags();
-  else revalidateBlogTags(slug);
 }

@@ -46,7 +46,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
   const { default: config } = await import("./payload.config");
   const { queryPublishedPosts } = await import("./posts");
   const { useBlogRevalidate } = await import("./revalidate-blog");
-  const { settleRevalidateHooks } = await import("./revalidate-home");
   const calls: TagCall[] = [];
   const restore = useBlogRevalidate((tag, profile) => {
     calls.push({ tag, expire: profile.expire });
@@ -60,9 +59,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
   };
   const reset = () => {
     calls.length = 0;
-  };
-  const settle = async () => {
-    await settleRevalidateHooks();
   };
 
   try {
@@ -84,7 +80,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
         _status: "draft",
       },
     });
-    await settle();
     assert.deepEqual(tags(), []);
     assert.equal((await queryPublishedPosts(slug)).length, 0);
 
@@ -96,7 +91,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
       overrideAccess: true,
       data: { title: "Still never published", _status: "draft" },
     });
-    await settle();
     assert.deepEqual(tags(), []);
     assert.equal((await queryPublishedPosts(slug)).length, 0);
 
@@ -108,7 +102,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
       overrideAccess: true,
       data: { _status: "published", publishedAt: "2026-04-01T12:00:00.000Z" },
     });
-    await settle();
     assertProfile();
     assert.deepEqual(tags(), ["blog-posts", `blog-post:${slug}`]);
     assert.equal((await queryPublishedPosts(slug))[0]?.title, "Still never published");
@@ -121,7 +114,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
       overrideAccess: true,
       data: { title: "Edited title", excerpt: "Edited excerpt." },
     });
-    await settle();
     assertProfile();
     assert.deepEqual(tags(), ["blog-posts", `blog-post:${slug}`]);
     const edited = (await queryPublishedPosts(slug))[0];
@@ -136,7 +128,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
       overrideAccess: true,
       data: { slug: "blog-cache-renamed" },
     });
-    await settle();
     assertProfile();
     assert.deepEqual(new Set(tags()), new Set(["blog-posts", `blog-post:${slug}`, "blog-post:blog-cache-renamed"]));
     assert.equal((await queryPublishedPosts(slug)).length, 0);
@@ -150,7 +141,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
       overrideAccess: true,
       data: { _status: "draft" },
     });
-    await settle();
     assertProfile();
     assert.deepEqual(new Set(tags()), new Set(["blog-posts", "blog-post:blog-cache-renamed"]));
     assert.equal((await queryPublishedPosts("blog-cache-renamed")).length, 0);
@@ -169,11 +159,9 @@ test("post and media saves expire the blog tags and the loader returns the new p
         _status: "published",
       },
     });
-    await settle();
     assert.equal((await queryPublishedPosts("blog-cache-deleted"))[0]?.title, "Delete me");
     reset();
     await payload.delete({ collection: "posts", id: removed.id, overrideAccess: true });
-    await settle();
     assertProfile();
     assert.deepEqual(tags(), ["blog-posts", "blog-post:blog-cache-deleted"]);
     assert.equal((await queryPublishedPosts("blog-cache-deleted")).length, 0);
@@ -210,7 +198,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
         cover: media.id,
       },
     });
-    await settle();
     assert.equal((await queryPublishedPosts("blog-cache-covered"))[0]?.cover?.alt, "First alt");
 
     reset();
@@ -225,7 +212,6 @@ test("post and media saves expire the blog tags and the loader returns the new p
     assert.equal((await queryPublishedPosts("blog-cache-covered"))[0]?.cover?.alt, "Updated alt");
 
     await payload.delete({ collection: "posts", id: covered.id, overrideAccess: true });
-    await settle();
     reset();
     await payload.delete({ collection: "media", id: media.id, overrideAccess: true });
     assertProfile();

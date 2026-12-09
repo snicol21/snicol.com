@@ -5,7 +5,7 @@ import {
   type CollectionBeforeChangeHook,
   type Payload,
 } from "payload";
-import { previousBlogSlug, revalidateChangedPost, revalidateDeletedPost } from "./revalidate-blog";
+import { expireBlogDocument, previousBlogSlug } from "./revalidate-blog";
 
 const timeoutMs = 2000;
 const secretHeader = "x-revalidate-secret";
@@ -142,20 +142,10 @@ async function livePostStatus(payload: Payload, id: number, req?: ReadRequest): 
   }
 }
 
-const inflight = new Set<Promise<void>>();
-
 function schedule(task: Promise<void>): void {
-  const tracked = task.catch((error: unknown) => {
+  void task.catch((error: unknown) => {
     logRevalidateError({ reason: error instanceof Error ? error.name : "Error" });
   });
-  inflight.add(tracked);
-  void tracked.finally(() => {
-    inflight.delete(tracked);
-  });
-}
-
-export async function settleRevalidateHooks(): Promise<void> {
-  while (inflight.size > 0) await Promise.all([...inflight]);
 }
 
 export const rememberPublishedBeforeChange: CollectionBeforeChangeHook = async ({ originalDoc, req }) => {
@@ -167,37 +157,33 @@ export const rememberPublishedBeforeChange: CollectionBeforeChangeHook = async (
   remembered.set(id, live === "published");
 };
 
-export const revalidateHomeAfterChange: CollectionAfterChangeHook = ({ doc, req }) => {
+export const revalidateHomeAfterChange: CollectionAfterChangeHook = async ({ doc, req }) => {
   const id = idOf(doc);
   const publishedBefore = publishedBeforeChange(req.context, id);
-  const findLiveStatus = (postId: number) => livePostStatus(req.payload, postId, req);
+  const previousSlug = previousBlogSlug(req.context, id);
+  if (statusOf(doc) === "published") {
+    expireBlogDocument(doc, previousSlug);
+  } else if (publishedBefore && id !== undefined) {
+    const live = await livePostStatus(req.payload, id, req);
+    if (live === "draft") expireBlogDocument(doc, previousSlug);
+  }
   schedule(
-    (async () => {
-      await notifyHomeOnPostChange({
-        doc,
-        publishedBefore,
-        findLiveStatus,
-        notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
-      });
-      await revalidateChangedPost({
-        doc,
-        publishedBefore,
-        previousSlug: previousBlogSlug(req.context, id),
-        findLiveStatus,
-      });
-    })(),
+    notifyHomeOnPostChange({
+      doc,
+      publishedBefore,
+      findLiveStatus: (postId) => livePostStatus(req.payload, postId, req),
+      notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
+    }),
   );
   return doc;
 };
 
 export const revalidateHomeAfterDelete: CollectionAfterDeleteHook = ({ doc }) => {
+  if (statusOf(doc) === "published") expireBlogDocument(doc);
   schedule(
-    (async () => {
-      await notifyHomeOnPostDelete({
-        doc,
-        notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
-      });
-      await revalidateDeletedPost(doc);
-    })(),
+    notifyHomeOnPostDelete({
+      doc,
+      notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
+    }),
   );
 };

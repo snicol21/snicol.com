@@ -17,6 +17,37 @@ const content = {
   },
 };
 
+test("a slug outside the public pattern never opens a cache entry", async () => {
+  process.env.DATABASE_URL ??= "postgresql://payload:payload_local_test@127.0.0.1:55432/payload_blog_fresh";
+  process.env.DATABASE_URL_UNPOOLED ??= process.env.DATABASE_URL;
+  process.env.PAYLOAD_SECRET ??= "test-only-payload-secret-not-for-production";
+  const { publishedPostBySlug, usePublishedPostCache } = await import("./posts");
+  const keys: string[][] = [];
+  const lines: string[] = [];
+  const restore = usePublishedPostCache(async (load, key) => {
+    keys.push([...key]);
+    return load();
+  });
+  const original = console.log;
+  console.log = (line?: unknown, ...rest: unknown[]) => {
+    if (typeof line === "string") lines.push(line);
+    else lines.push(JSON.stringify([line, ...rest]));
+  };
+  try {
+    for (const slug of ["Bad", "bad slug", "bad%20slug", "bad_slug", "a".repeat(400)]) {
+      assert.equal(await publishedPostBySlug(slug), undefined, slug);
+    }
+  } finally {
+    console.log = original;
+    restore();
+  }
+  assert.deepEqual(keys, []);
+  assert.equal(
+    lines.some((line) => line.includes("blog-cache")),
+    false,
+  );
+});
+
 test("public posts keep published documents and drop drafts", () => {
   const published = toPublishedPost({
     _status: "published",

@@ -489,6 +489,15 @@ test("shared lift and press motion stays inside the no-preference block", () => 
   assert.match(reduced, /transform:\s*none/);
 });
 
+test("Home and its layout both link the blog feed", () => {
+  const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+  assert.match(page, /feedTypes/);
+  assert.match(layout, /feedTypes/);
+  assert.match(page, /types:\s*feedTypes/);
+  assert.match(layout, /alternates:\s*\{\s*types:\s*feedTypes\s*\}/);
+});
+
 test("the Home canonical lives on the page and the layout does not hand it to child routes", () => {
   const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
   const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");

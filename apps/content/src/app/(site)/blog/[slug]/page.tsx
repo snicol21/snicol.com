@@ -7,6 +7,8 @@ import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
+import { postArticleTags } from "@/post-article-tags";
+import { postSocialImages } from "@/post-social-image";
 import { publishedPostBySlug } from "@/posts";
 import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
@@ -26,6 +28,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   if (!post) return { icons: pageIcons("blog"), title: "Not found" };
   const description = post.excerpt.length > 0 ? post.excerpt : undefined;
   const path = `/blog/${post.slug}`;
+  const images = postSocialImages(post.cover, siteMetadata.openGraph.images, siteMetadata.metadataBase);
   return {
     icons: pageIcons("blog"),
     title: post.title,
@@ -42,13 +45,15 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
       url: new URL(path, siteMetadata.metadataBase).href,
       type: "article",
       siteName: siteMetadata.openGraph.siteName,
-      images: [...siteMetadata.openGraph.images],
+      locale: siteMetadata.openGraph.locale,
+      images: [...images],
+      ...postArticleTags(post),
     },
     twitter: {
       card: siteMetadata.twitter.card,
       title: post.title,
       description,
-      images: [...siteMetadata.twitter.images],
+      images: [...images],
     },
   };
 }

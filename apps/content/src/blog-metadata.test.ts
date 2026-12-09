@@ -13,6 +13,6 @@ test("the blog index sets its own description on the page, Open Graph, and Twitt
   const twitter = page.slice(page.indexOf("twitter:"));
   assert.match(openGraph, /description\s*[,}]/);
   assert.match(twitter, /description\s*[,}]/);
-  assert.match(openGraph, /siteTitle\("Blog"\)/);
-  assert.match(twitter, /siteTitle\("Blog"\)/);
+  assert.match(openGraph, /absolute:\s*siteTitle\("Blog"\)/);
+  assert.match(twitter, /absolute:\s*siteTitle\("Blog"\)/);
 });

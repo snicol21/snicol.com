@@ -25,11 +25,11 @@ export const metadata: Metadata = {
   },
   openGraph: {
     ...siteMetadata.openGraph,
-    title: siteTitle("Blog"),
+    title: { absolute: siteTitle("Blog") },
     description,
     url: new URL("/blog", siteMetadata.metadataBase).href,
   },
-  twitter: { ...siteMetadata.twitter, title: siteTitle("Blog"), description },
+  twitter: { ...siteMetadata.twitter, title: { absolute: siteTitle("Blog") }, description },
 };
 
 export default async function BlogPage() {

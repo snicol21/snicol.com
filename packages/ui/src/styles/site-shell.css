@@ -35,6 +35,34 @@
   flex-direction: column;
 }
 
+.site-shell-skip {
+  position: fixed;
+  z-index: 30;
+  inset-block-start: var(--snicol-space-2);
+  inset-inline-start: var(--snicol-space-4);
+  padding: var(--snicol-space-2) var(--snicol-space-4);
+  border-radius: var(--snicol-radius-md);
+  background: var(--foreground);
+  color: var(--background);
+  font-family: var(--snicol-font-text);
+  font-size: var(--snicol-text-sm);
+  font-weight: var(--snicol-font-weight-bold);
+  line-height: var(--snicol-line-height-normal);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.site-shell-skip:focus-visible {
+  inset-block-start: calc(var(--snicol-bar-height) + var(--snicol-space-2));
+  transform: translateY(0);
+  /* The global ring sits 3px out and is 2px thick. 7px of background reaches 2px past that ring and stays 1px clear of the bar. */
+  box-shadow: 0 0 0 7px var(--background);
+}
+
+.site-shell-main:focus {
+  outline: none;
+}
+
 .site-shell-sentinel {
   position: absolute;
   top: 0;
@@ -528,6 +556,10 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 @media print {
   .site-shell-bar,
   .site-shell-frost {
+    display: none;
+  }
+
+  .site-shell-skip {
     display: none;
   }
 

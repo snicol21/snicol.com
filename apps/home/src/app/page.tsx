@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { readCurrentSession } from "@snicol/auth/require-session";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
@@ -5,6 +6,12 @@ import { Image } from "@/components/site-image";
 import { loadLatestPosts, type LatestPost } from "@/content/latest-posts";
 import { homePortraits } from "@/content/portraits";
 import { HomeDirectory } from "./home-directory";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 function LatestWriting({ posts }: { readonly posts: readonly LatestPost[] }) {
   if (posts.length === 0) return null;

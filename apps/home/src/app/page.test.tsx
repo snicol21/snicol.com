@@ -488,3 +488,14 @@ test("shared lift and press motion stays inside the no-preference block", () => 
   assert.doesNotMatch(reduced, /translateY\(-2px\)|scale\(0\.96\)/);
   assert.match(reduced, /transform:\s*none/);
 });
+
+test("the Home canonical lives on the page and the layout does not hand it to child routes", () => {
+  const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+  assert.match(page, /export const metadata[^=]*=\s*\{\s*alternates:\s*\{\s*canonical:\s*"\/"/);
+  assert.equal(layout.includes("canonical"), false);
+  for (const route of ["about", "now", "cli", "resume", "login", "admin"]) {
+    const source = readFileSync(new URL(`./${route}/page.tsx`, import.meta.url), "utf8");
+    assert.equal(source.includes("canonical"), false, route);
+  }
+});

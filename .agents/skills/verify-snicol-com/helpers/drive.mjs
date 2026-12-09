@@ -71,11 +71,19 @@ async function chooseTheme(preference, target = page) {
   const direct = target.getByRole("button", { name: want, exact: true });
   if ((await direct.count()) === 1) {
     await direct.click();
-    return;
+  } else {
+    const current = preference === "dark" ? "Switch to light theme" : "Switch to dark theme";
+    await target.getByRole("button", { name: current, exact: true }).click();
+    await target.waitForFunction(
+      (value) => document.documentElement.getAttribute("data-theme") === value,
+      preference === "dark" ? "light" : "dark",
+    );
+    await target.getByRole("button", { name: want, exact: true }).click();
   }
-  const current = preference === "dark" ? "Switch to light theme" : "Switch to dark theme";
-  await target.getByRole("button", { name: current, exact: true }).click();
-  await target.getByRole("button", { name: want, exact: true }).click();
+  await target.waitForFunction(
+    (value) => document.documentElement.getAttribute("data-theme") === value,
+    preference,
+  );
 }
 
 async function waitForThemePaint(preference) {
@@ -91,7 +99,9 @@ async function waitForThemePaint(preference) {
 async function readBarGlass() {
   return page.locator(".site-shell-bar").evaluate((bar) => {
     const style = getComputedStyle(bar);
-    const glass = getComputedStyle(bar, "::before");
+    const next = bar.nextElementSibling;
+    const frost = next instanceof HTMLElement && next.classList.contains("site-shell-frost") ? next : null;
+    const frostStyle = frost ? getComputedStyle(frost) : null;
     const parse = (value) => {
       const canvas = document.createElement("canvas");
       canvas.width = 1;
@@ -119,6 +129,7 @@ async function readBarGlass() {
     const sky = parse(getComputedStyle(document.querySelector(".site-backdrop-edge[data-edge='top']")).getPropertyValue("--sky-bar"));
     const link = bar.querySelector(".site-shell-route:not([data-active='true'])");
     const after = getComputedStyle(bar, "::after");
+    const blur = frostStyle ? frostStyle.backdropFilter || frostStyle.webkitBackdropFilter || "none" : "none";
     return {
       scrolled: bar.getAttribute("data-scrolled"),
       background: style.backgroundColor,
@@ -126,15 +137,11 @@ async function readBarGlass() {
       borderWidth: style.borderBottomWidth,
       outlineStyle: style.outlineStyle,
       boxShadow: style.boxShadow,
-      glassOpacity: glass.opacity,
-      glassBackground: glass.backgroundColor,
-      glassBackgroundImage: glass.backgroundImage,
-      glassBorderWidth: glass.borderBottomWidth,
-      glassOutlineStyle: glass.outlineStyle,
-      glassBoxShadow: glass.boxShadow,
-      afterContent: after.content,
+      barBlur: style.backdropFilter || style.webkitBackdropFilter || "none",
+      frostOpacity: frostStyle ? frostStyle.opacity : "",
+      frostBackground: frostStyle ? frostStyle.backgroundColor : "",
       afterBoxShadow: after.boxShadow,
-      blur: style.backdropFilter || style.webkitBackdropFilter || glass.backdropFilter || glass.webkitBackdropFilter,
+      blur,
       height: Math.round(bar.getBoundingClientRect().height),
       wordContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark")).color), sky),
       copperContrast: ratio(parse(getComputedStyle(bar.querySelector(".site-shell-wordmark-s")).color), sky),
@@ -144,46 +151,118 @@ async function readBarGlass() {
   });
 }
 
+async function readScrolledAt(offset) {
+  await page.evaluate(
+    (top) =>
+      new Promise((resolve) => {
+        window.scrollTo(0, top);
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)));
+      }),
+    offset,
+  );
+  return page.evaluate(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled"));
+}
+
+async function assertScrollStateStable(label) {
+  const offsets = [0, 1, 2, 6, 12, 13];
+  const down = [];
+  for (const offset of offsets) down.push(await readScrolledAt(offset));
+  const up = [];
+  for (const offset of [...offsets].reverse()) up.push([offset, await readScrolledAt(offset)]);
+  for (let index = 0; index < offsets.length; index += 1) {
+    const offset = offsets[index];
+    const upward = up.find(([value]) => value === offset)?.[1];
+    assert.equal(down[index], upward, `${label} scroll state at ${offset}px depends on direction`);
+  }
+  assert.equal(down[0], "false", `${label} should be clear at 0px`);
+  const flip = offsets.find((offset, index) => down[index] === "true");
+  assert.ok(flip !== undefined && flip <= 2, `${label} frost flip landed at ${String(flip)}px`);
+}
+
 async function assertBarGlass(label) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForFunction(() => {
     const bar = document.querySelector(".site-shell-bar");
     return bar && bar.getAttribute("data-scrolled") === "false";
   });
+  await assertScrollStateStable(label);
   const top = await readBarGlass();
-  assert.equal(top.glassOpacity, "0", `${label} bar should be clear at the top`);
+  assert.equal(top.frostOpacity, "0", `${label} frost should be clear at the top`);
   assert.equal(top.background, "rgba(0, 0, 0, 0)", `${label} bar should have no fill at the top`);
   assert.equal(top.borderColor, "rgba(0, 0, 0, 0)", `${label} bar should have no border at the top`);
-  assert.equal(top.blur, "none", `${label} bar should not blur the scene at the top`);
+  assert.equal(top.barBlur, "none", `${label} bar should not blur the scene`);
   assert.ok(top.wordContrast >= 4.5, `${label} wordmark contrast ${top.wordContrast.toFixed(2)} is below AA`);
   assert.ok(top.copperContrast >= 4.5, `${label} copper s contrast ${top.copperContrast.toFixed(2)} is below AA`);
   assert.ok(top.iconContrast >= 4.5, `${label} icon contrast ${top.iconContrast.toFixed(2)} is below AA`);
   if (top.linkContrast !== null) {
     assert.ok(top.linkContrast >= 4.5, `${label} link contrast ${top.linkContrast.toFixed(2)} is below AA`);
   }
+  const animated = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => {
+          window.scrollTo(0, 240);
+          requestAnimationFrame(() => {
+            resolve(
+              document.getAnimations().flatMap((animation) =>
+                typeof animation.transitionProperty === "string" ? [animation.transitionProperty] : [],
+              ),
+            );
+          });
+        });
+      }),
+  );
+  assert.ok(animated.includes("opacity"), `${label} frost fade should animate opacity, saw ${JSON.stringify(animated)}`);
+  for (const property of animated) {
+    assert.doesNotMatch(property, /backdrop-filter|background-color|^--/, `${label} animated ${property}`);
+  }
   await page.mouse.move(240, 320);
   await page.mouse.wheel(0, 700);
   await page.waitForFunction(() => {
     const bar = document.querySelector(".site-shell-bar");
-    const blur = getComputedStyle(bar).backdropFilter || getComputedStyle(bar).webkitBackdropFilter || "";
-    return bar?.getAttribute("data-scrolled") === "true" && blur.includes("blur");
+    const frost = document.querySelector(".site-shell-frost");
+    const blur = frost ? getComputedStyle(frost).backdropFilter || getComputedStyle(frost).webkitBackdropFilter || "" : "";
+    return bar?.getAttribute("data-scrolled") === "true" && blur.includes("blur") && getComputedStyle(frost).opacity === "1";
   });
   const scrolled = await readBarGlass();
-  assert.equal(scrolled.glassOpacity, "0", `${label} the old pseudo layer should stay clear`);
-  assert.match(String(scrolled.blur), /blur\(/, `${label} frosted bar should blur`);
-  assert.notEqual(scrolled.background, "rgba(0, 0, 0, 0)", `${label} frosted bar should use a token fill`);
-  assert.equal(scrolled.glassBackgroundImage, "none", `${label} frosted bar should not paint a highlight`);
+  assert.equal(scrolled.frostOpacity, "1", `${label} frost should be opaque once scrolled`);
+  assert.match(String(scrolled.blur), /blur\(/, `${label} frost layer should blur`);
+  assert.notEqual(scrolled.frostBackground, "rgba(0, 0, 0, 0)", `${label} frost layer should use a token fill`);
+  assert.equal(scrolled.background, "rgba(0, 0, 0, 0)", `${label} bar fill stays on the frost layer`);
+  assert.equal(scrolled.barBlur, "none", `${label} bar should not carry its own blur`);
   assert.equal(scrolled.height, top.height, `${label} bar height changed when the glass appeared`);
   assert.equal(top.borderWidth, "1px", `${label} resting bar keeps its transparent edge`);
   assert.equal(scrolled.borderWidth, "0px", `${label} scrolled bar should have no border`);
   assert.equal(scrolled.outlineStyle, "none", `${label} scrolled bar should have no outline`);
   assert.equal(scrolled.boxShadow, "none", `${label} scrolled bar should have no box-shadow`);
-  assert.equal(scrolled.glassBorderWidth, "0px", `${label} scrolled glass should have no border`);
-  assert.equal(scrolled.glassOutlineStyle, "none", `${label} scrolled glass should have no outline`);
-  assert.equal(scrolled.glassBoxShadow, "none", `${label} scrolled glass should have no box-shadow`);
   assert.equal(scrolled.afterBoxShadow, "none", `${label} scrolled bar ::after should have no box-shadow`);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForFunction(() => document.querySelector(".site-shell-bar")?.getAttribute("data-scrolled") === "false");
+}
+
+async function assertThemeCrossFade(preference) {
+  await page.evaluate(() => {
+    window.__themeSwitchSeen = false;
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => {
+      if (root.hasAttribute("data-theme-switch")) window.__themeSwitchSeen = true;
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme-switch"] });
+    window.__themeSwitchObserver = observer;
+  });
+  const name = preference === "dark" ? "Switch to dark theme" : "Switch to light theme";
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.waitForFunction(
+    (value) => document.documentElement.getAttribute("data-theme") === value,
+    preference,
+  );
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-theme-switch") === false);
+  const seen = await page.evaluate(() => {
+    window.__themeSwitchObserver?.disconnect();
+    return window.__themeSwitchSeen === true;
+  });
+  assert.equal(seen, true, "Theme change should cross-fade through data-theme-switch");
 }
 
 async function assertFooterBlogLink() {
@@ -1018,7 +1097,7 @@ async function driveHomePortfolio() {
     null,
     "System preference must not force a data-theme value",
   );
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await assertThemeCrossFade("dark");
   const pointerState = await readDisplayState("dark");
   assert.equal(pointerState.dataTheme, "dark");
   assert.equal(pointerState.action, "Switch to light theme");

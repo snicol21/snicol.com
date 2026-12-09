@@ -330,33 +330,8 @@ html[data-wordmark-go] .site-shell-wordmark .site-shell-mark .site-shell-wordmar
   transition: opacity var(--wordmark-com) var(--wordmark-ease) calc(var(--wordmark-hold) + var(--wordmark-collapse));
 }
 
-.site-backdrop,
-.site-backdrop-ground,
-.site-backdrop-edge[data-edge="top"] {
-  transition-property:
-    --backdrop-sun,
-    --backdrop-sun-glow,
-    --backdrop-far,
-    --backdrop-mid,
-    --backdrop-near,
-    --backdrop-bird,
-    --sky-bar,
-    --sky-top,
-    --sky-mid;
-  transition-duration: 750ms;
-  transition-timing-function: var(--snicol-ease-out);
-}
-
-.site-backdrop-star {
-  transition: opacity 750ms var(--snicol-ease-out);
-}
-
-.site-shell-bar::before {
-  transition: opacity 180ms var(--snicol-ease-out);
-}
-
-.site-shell-bar[data-frost-ready="true"] {
-  transition-property: background-color, backdrop-filter, -webkit-backdrop-filter;
+.site-shell-bar[data-frost-ready="true"] + .site-shell-frost {
+  transition-property: opacity;
   transition-duration: var(--snicol-duration-enter);
   transition-timing-function: var(--snicol-ease-out);
 }
@@ -368,6 +343,7 @@ html[data-wordmark-go] .site-shell-wordmark .site-shell-mark .site-shell-wordmar
 }
 
 html:active-view-transition .site-shell-bar::after,
+html:active-view-transition .site-shell-frost,
 html:active-view-transition .site-shell-bar {
   transition: none;
 }
@@ -410,17 +386,12 @@ html:active-view-transition .site-shell-bar {
     transform: none;
   }
 
-  .site-backdrop,
-  .site-backdrop-ground,
-  .site-backdrop-edge[data-edge="top"],
-  .site-backdrop-star,
-  .site-shell-bar::after,
-  .site-shell-bar::before {
+  .site-shell-bar::after {
     transition: none;
   }
 
   .site-shell-bar[data-frost-ready="true"]::after,
-  .site-shell-bar[data-frost-ready="true"] {
+  .site-shell-bar[data-frost-ready="true"] + .site-shell-frost {
     transition: none;
   }
 

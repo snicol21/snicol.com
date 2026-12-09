@@ -40,7 +40,7 @@
   top: 0;
   left: 0;
   width: 1px;
-  height: 12px;
+  height: 1px;
   pointer-events: none;
 }
 
@@ -65,27 +65,6 @@
   --foreground: var(--site-shell-sky-ink);
   --muted-foreground: var(--site-shell-sky-ink);
   --brand-pop: var(--site-shell-sky-mark);
-}
-
-.site-shell-bar::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.site-shell-bar[data-scrolled="true"]::before {
-  border: 0;
-  outline: none;
-  box-shadow: none;
-  background: none;
-  opacity: 0;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .site-shell-bar::after {
@@ -121,13 +100,31 @@
   border: 0;
   outline: none;
   box-shadow: none;
+}
+
+.site-shell-frost {
+  position: sticky;
+  top: 0;
+  z-index: 19;
+  align-self: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  block-size: var(--snicol-bar-height);
+  margin-block-start: calc(-1 * var(--snicol-bar-height));
   background: color-mix(in srgb, var(--background) var(--snicol-bar-alpha), transparent);
   -webkit-backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
   backdrop-filter: blur(var(--snicol-bar-blur)) saturate(var(--snicol-bar-saturate));
+  opacity: 0;
+  pointer-events: none;
+  view-transition-name: site-shell-frost;
+}
+
+.site-shell-bar[data-scrolled="true"] + .site-shell-frost {
+  opacity: 1;
 }
 
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .site-shell-bar[data-scrolled="true"] {
+  .site-shell-frost {
     background: color-mix(in srgb, var(--background) 92%, transparent);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -530,6 +527,10 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 }
 
 @media print {
+  .site-shell-frost {
+    display: none;
+  }
+
   .site-shell-main {
     padding-top: 0;
   }
@@ -638,7 +639,10 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 
 ::view-transition-group(site-shell),
 ::view-transition-old(site-shell),
-::view-transition-new(site-shell) {
+::view-transition-new(site-shell),
+::view-transition-group(site-shell-frost),
+::view-transition-old(site-shell-frost),
+::view-transition-new(site-shell-frost) {
   animation-duration: 0s;
   animation-delay: 0s;
 }
@@ -670,6 +674,29 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+html[data-theme-switch] .site-shell-bar,
+html[data-theme-switch] .site-shell-frost {
+  view-transition-name: none;
+}
+
+html[data-theme-switch]::view-transition-old(root) {
+  animation: none;
+}
+
+html[data-theme-switch]::view-transition-new(root) {
+  animation: snicol-theme-in var(--snicol-duration-color-exit) var(--snicol-ease-out) both;
+}
+
+@keyframes snicol-theme-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 

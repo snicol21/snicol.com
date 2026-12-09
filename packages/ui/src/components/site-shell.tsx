@@ -45,6 +45,7 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
       bar.dataset.scrolled = sentinel.getBoundingClientRect().top < 0 ? "true" : "false";
     };
 
+    // One layout read, for the first paint only. The observer owns every later change.
     update();
     // Two frames so the first scroll state paints before the fade exists. A reflow read is stripped in production.
     let armFrame = requestAnimationFrame(() => {
@@ -52,23 +53,6 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
         bar.dataset.frostReady = "true";
       });
     });
-
-    let disarmFrame = 0;
-    const disarmThemeFade = () => {
-      bar.style.transition = "none";
-      cancelAnimationFrame(disarmFrame);
-      disarmFrame = requestAnimationFrame(() => {
-        disarmFrame = requestAnimationFrame(() => {
-          bar.style.transition = "";
-        });
-      });
-    };
-    const ThemeObserver = window.MutationObserver;
-    const themeObserver = typeof ThemeObserver === "function" ? new ThemeObserver(disarmThemeFade) : undefined;
-    themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const colorScheme =
-      typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : undefined;
-    colorScheme?.addEventListener("change", disarmThemeFade);
 
     const observer =
       typeof IntersectionObserver === "function"
@@ -89,17 +73,13 @@ function useFrostedBar(barRef: RefObject<HTMLElement | null>, sentinelRef: RefOb
         update();
       });
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (!observer) window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer?.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      themeObserver?.disconnect();
-      colorScheme?.removeEventListener("change", disarmThemeFade);
-      cancelAnimationFrame(armFrame);
-      cancelAnimationFrame(disarmFrame);
       cancelAnimationFrame(scrollFrame);
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(armFrame);
       delete bar.dataset.frostReady;
-      bar.style.transition = "";
     };
   }, [barRef, sentinelRef]);
 }
@@ -253,6 +233,7 @@ export function SiteShell({
           </div>
         </div>
       </header>
+      <div aria-hidden="true" className="site-shell-frost" />
       <div className="site-shell-main">
         <div className="site-frame">{children}</div>
       </div>

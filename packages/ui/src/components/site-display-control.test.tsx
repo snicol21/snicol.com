@@ -30,15 +30,20 @@ const { themeChangeEvent, themeStorageKey } = await import("../theme");
 const { SiteDisplayControl } = await import("./site-display-control");
 
 const colorSchemeQuery = "(prefers-color-scheme: dark)";
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 let systemDark = false;
+let reducedMotion = false;
 const schemeListeners = new Set<(event: Event) => void>();
 
 function installMatchMedia() {
   window.matchMedia = (query: string) => {
     const scheme = query === colorSchemeQuery;
+    const reduced = query === reducedMotionQuery;
     const media = {
       get matches() {
-        return scheme ? systemDark : false;
+        if (scheme) return systemDark;
+        if (reduced) return reducedMotion;
+        return false;
       },
       media: query,
       onchange: null,
@@ -76,8 +81,11 @@ installMatchMedia();
 beforeEach(() => {
   cleanup();
   systemDark = false;
+  reducedMotion = false;
   window.localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-theme-switch");
+  Reflect.deleteProperty(document, "startViewTransition");
 });
 
 after(() => {
@@ -170,6 +178,57 @@ test("keyboard activation changes the theme and the icon", async () => {
   assert.equal(document.documentElement.getAttribute("data-theme"), "light");
   assert.equal(iconShown("sun"), "true");
   assert.equal(iconShown("moon"), "false");
+});
+
+test("a theme click cross-fades and clears the switch flag when the transition finishes", async () => {
+  const user = userEvent.setup();
+  let finish = () => {};
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let calls = 0;
+  document.startViewTransition = (callbackOptions) => {
+    calls += 1;
+    if (typeof callbackOptions === "function") callbackOptions();
+    return {
+      finished,
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+      skipTransition() {},
+      types: new Set<string>(),
+    };
+  };
+  render(<SiteDisplayControl />);
+  await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+  assert.equal(calls, 1);
+  assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
+  assert.equal(document.documentElement.hasAttribute("data-theme-switch"), true);
+  finish();
+  await act(async () => {
+    await finished;
+  });
+  assert.equal(document.documentElement.hasAttribute("data-theme-switch"), false);
+});
+
+test("reduced motion swaps the theme without a view transition", async () => {
+  const user = userEvent.setup();
+  reducedMotion = true;
+  let calls = 0;
+  document.startViewTransition = () => {
+    calls += 1;
+    return {
+      finished: Promise.resolve(),
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+      skipTransition() {},
+      types: new Set<string>(),
+    };
+  };
+  render(<SiteDisplayControl />);
+  await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+  assert.equal(calls, 0);
+  assert.equal(document.documentElement.getAttribute("data-theme"), "dark");
+  assert.equal(document.documentElement.hasAttribute("data-theme-switch"), false);
 });
 
 test("reduced motion keeps the theme icons free of transform and animation", () => {

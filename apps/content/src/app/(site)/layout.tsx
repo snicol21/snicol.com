@@ -5,7 +5,6 @@ import { siteIcons } from "@snicol/ui/site-icons";
 import { siteViewport } from "@snicol/ui/site-viewport";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
-import { timeBlogSession } from "@/blog-timing";
 import { siteMetadata } from "@/site-metadata";
 import { ContentShell } from "./content-shell";
 import "./globals.css";
@@ -36,7 +35,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = siteViewport;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const signedIn = (await timeBlogSession(() => readVerifiedSession())) !== undefined;
+  const signedIn = (await readVerifiedSession()) !== undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

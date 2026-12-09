@@ -1,53 +1,65 @@
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { getPayload, type Payload } from "payload";
 import config from "@payload-config";
-import { logBlogTiming, type BlogTimingRoute } from "./blog-timing";
 import { toPublishedPost, type PublishedPost } from "./published-post";
 
 export { toPublishedPost, type PublishedPost } from "./published-post";
 
 export const getContentPayload = cache(async (): Promise<Payload> => getPayload({ config }));
 
-async function findPublished(route: BlogTimingRoute, payload: Payload, slug?: string): Promise<PublishedPost[]> {
-  const status = { _status: { equals: "published" } };
-  const findStarted = performance.now();
-  let result: Awaited<ReturnType<Payload["find"]>>;
-  try {
-    result = await payload.find({
-      collection: "posts",
-      depth: 1,
-      draft: false,
-      limit: slug ? 1 : 100,
-      overrideAccess: true,
-      sort: "-publishedAt",
-      where: slug ? { and: [status, { slug: { equals: slug } }] } : status,
-    });
-  } finally {
-    logBlogTiming(route, "find", performance.now() - findStarted);
-  }
-  const mapStarted = performance.now();
-  try {
-    return result.docs.flatMap((doc) => {
-      const post = toPublishedPost(doc);
-      return post ? [post] : [];
-    });
-  } finally {
-    logBlogTiming(route, "map", performance.now() - mapStarted);
-  }
+const blogPostsKey = ["blog-posts", "v1"] as const;
+
+function postKey(slug: string): string[] {
+  return ["blog-post", "v1", slug];
 }
 
-async function loadPublished(route: BlogTimingRoute, slug?: string): Promise<PublishedPost[]> {
-  const payloadStarted = performance.now();
+function logMiss(key: readonly string[]): void {
+  console.log(JSON.stringify({ source: "blog-cache", event: "miss", key }));
+}
+
+export async function queryPublishedPosts(slug?: string): Promise<PublishedPost[]> {
   const payload = await getContentPayload();
-  logBlogTiming(route, "payload", performance.now() - payloadStarted);
-  return findPublished(route, payload, slug);
+  const status = { _status: { equals: "published" } };
+  const result = await payload.find({
+    collection: "posts",
+    depth: 1,
+    draft: false,
+    limit: slug === undefined ? 100 : 1,
+    overrideAccess: true,
+    sort: "-publishedAt",
+    where: slug === undefined ? status : { and: [status, { slug: { equals: slug } }] },
+  });
+  return result.docs.flatMap((doc) => {
+    const post = toPublishedPost(doc);
+    return post ? [post] : [];
+  });
 }
 
-export async function publishedPosts(route: BlogTimingRoute): Promise<PublishedPost[]> {
-  return loadPublished(route);
+const cachedPosts = unstable_cache(
+  async () => {
+    logMiss(blogPostsKey);
+    return queryPublishedPosts();
+  },
+  [...blogPostsKey],
+  { revalidate: 3600, tags: ["blog-posts"] },
+);
+
+function cachedPost(slug: string): Promise<PublishedPost[]> {
+  const key = postKey(slug);
+  return unstable_cache(
+    async () => {
+      logMiss(key);
+      return queryPublishedPosts(slug);
+    },
+    key,
+    { revalidate: 3600, tags: ["blog-posts", `blog-post:${slug}`] },
+  )();
 }
 
-export async function publishedPostBySlug(route: BlogTimingRoute, slug: string): Promise<PublishedPost | undefined> {
-  const posts = await loadPublished(route, slug);
+export const publishedPosts = cache(async (): Promise<PublishedPost[]> => cachedPosts());
+
+export const publishedPostBySlug = cache(async (slug: string): Promise<PublishedPost | undefined> => {
+  const posts = await cachedPost(slug);
   return posts[0];
-}
+});

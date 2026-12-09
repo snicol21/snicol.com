@@ -67,6 +67,7 @@ jobs:
           sudo apt-get install -y postgresql-client
           psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_edit_link'
           psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_columns'
+          psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_blog_hooks'
 
       - name: Test
         run: pnpm test

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { excerptPreview } from "../excerpt-preview";
 import { formatPublishedDate } from "../format-published-date";
 import { postTitleTransitionName } from "../post-title";
 import { readingTimeLabel } from "../reading-time";
@@ -94,7 +95,7 @@ export function PostRow({
         </Title>
         {showExcerpt ? (
           <p className="post-row-excerpt" id={excerptId}>
-            {excerpt}
+            {excerptPreview(excerpt)}
           </p>
         ) : null}
         <p className="post-row-cue">

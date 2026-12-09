@@ -115,6 +115,23 @@ test("an empty excerpt is omitted and the home row uses an h3", () => {
   assert.equal(link.querySelector(".post-row-meta")?.textContent, "Nov 24, 2025");
 });
 
+test("a two-sentence excerpt renders the first sentence only", () => {
+  const first = "The first sentence stays whole.";
+  const second = `The second sentence ${"is dropped ".repeat(12)}from the row.`;
+  render(
+    <PostRow
+      date="2023-03-29T00:00:00.000Z"
+      excerpt={`${first} ${second}`}
+      headingLevel="h2"
+      slug="two-sentences"
+      title="Two sentences"
+    />,
+  );
+  const link = screen.getByRole("link", { name: "Two sentences Read post" });
+  assert.equal(link.querySelector(".post-row-excerpt")?.textContent, first);
+  assert.equal(link.getAttribute("aria-describedby"), "post-row-excerpt-two-sentences");
+});
+
 test("the shared row stylesheet clamps, trails, and adds no tokens", () => {
   const css = readFileSync(new URL("../styles/post-row.css", import.meta.url), "utf8");
   const motion = readFileSync(new URL("../styles/motion.css", import.meta.url), "utf8");
@@ -127,8 +144,8 @@ test("the shared row stylesheet clamps, trails, and adds no tokens", () => {
   assert.match(css, /\.post-row \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-lg\)/);
   assert.match(css, /\.post-row \.post-title\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
   assert.match(css, /-webkit-box-orient:\s*vertical/);
-  assert.match(css, /-webkit-line-clamp:\s*4/);
-  assert.match(css, /line-clamp:\s*4/);
+  assert.match(css, /-webkit-line-clamp:\s*5/);
+  assert.match(css, /line-clamp:\s*5/);
   assert.match(css, /-webkit-line-clamp:\s*3/);
   assert.match(css, /line-clamp:\s*3/);
   assert.match(css, /padding-block:\s*var\(--snicol-space-4\)/);

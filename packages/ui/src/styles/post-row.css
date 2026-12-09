@@ -72,8 +72,8 @@
   line-height: var(--snicol-line-height-relaxed);
   overflow-wrap: break-word;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
 }
 
 .post-row .post-row-cue {

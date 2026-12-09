@@ -200,6 +200,41 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
   cleanup();
 });
 
+test("Skip to content is the first tab stop and points at the main target", async () => {
+  const user = userEvent.setup();
+  render(
+    <SiteShell pathname="/portfolio">
+      <button type="button">First control</button>
+    </SiteShell>,
+  );
+  const skip = screen.getByRole("link", { name: "Skip to content" });
+  const shell = document.querySelector(".site-shell");
+  const main = document.querySelector(".site-shell-main");
+  assert.ok(shell instanceof HTMLElement);
+  assert.equal(shell.firstElementChild, skip);
+  assert.equal(skip.getAttribute("href"), "#main-content");
+  assert.equal(skip.classList.contains("site-shell-skip"), true);
+  assert.ok(main instanceof HTMLElement);
+  assert.equal(main.id, "main-content");
+  assert.equal(main.getAttribute("tabindex"), "-1");
+  assert.equal(main.contains(screen.getByRole("button", { name: "First control" })), true);
+  const brand = document.querySelector(".site-shell-brand");
+  assert.equal(brand?.firstElementChild, screen.getByRole("button", { name: "Back" }));
+
+  await user.tab();
+  assert.equal(document.activeElement, skip);
+
+  const skipCss = shellCss.slice(shellCss.indexOf(".site-shell-skip {"), shellCss.indexOf(".site-shell-skip:focus-visible"));
+  assert.match(skipCss, /position:\s*fixed/);
+  assert.match(skipCss, /transform:\s*translateY\(-200%\)/);
+  assert.doesNotMatch(skipCss, /transition/);
+  assert.match(shellCss, /\.site-shell-skip:focus-visible\s*\{[^}]*transform:\s*translateY\(0\)/);
+  assert.match(shellCss, /\.site-shell-main:focus\s*\{[^}]*outline:\s*none/);
+  const printCss = shellCss.slice(shellCss.indexOf("@media print"));
+  assert.match(printCss, /\.site-shell-skip\s*\{[^}]*display:\s*none/);
+  cleanup();
+});
+
 test("wordmark uses the display face, semibold weight, and tight tracking", () => {
   const wordmark = shellCss.slice(shellCss.indexOf(".site-shell-wordmark"), shellCss.indexOf(".site-shell-nav"));
   assert.match(wordmark, /font-family:\s*var\(--font-display\);/);

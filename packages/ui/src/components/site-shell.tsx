@@ -216,6 +216,9 @@ export function SiteShell({
 
   return (
     <div className="site-shell">
+      <a className="site-shell-skip" href="#main-content">
+        Skip to content
+      </a>
       <div aria-hidden="true" className="site-shell-sentinel" ref={sentinelRef} />
       <SiteBackdrop place="sky" />
       <header className="site-shell-bar" ref={barRef}>
@@ -234,7 +237,7 @@ export function SiteShell({
         </div>
       </header>
       <div aria-hidden="true" className="site-shell-frost" />
-      <div className="site-shell-main">
+      <div className="site-shell-main" id="main-content" tabIndex={-1}>
         <div className="site-frame">{children}</div>
       </div>
       {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={signedIn} /> : null}

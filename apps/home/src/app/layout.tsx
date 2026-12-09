@@ -5,7 +5,7 @@ import { siteIcons } from "@snicol/ui/site-icons";
 import { siteViewport } from "@snicol/ui/site-viewport";
 import { siteTitleConfig } from "@snicol/ui/site-title";
 import { themeBootstrapScript } from "@snicol/ui/theme";
-import { siteMetadata } from "@/site-metadata";
+import { feedTypes, siteMetadata } from "@/site-metadata";
 import { HomeShell } from "./home-shell";
 import "./globals.css";
 
@@ -36,6 +36,7 @@ export const metadata: Metadata = {
     title: titles,
     description,
   },
+  alternates: { types: feedTypes },
   icons: siteIcons,
 };
 

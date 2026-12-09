@@ -100,7 +100,7 @@
     "./payload-admin.css": "./src/styles/payload-admin.css"
   },
   "scripts": {
-    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs src/styles/payload-admin.test.mjs && node --import tsx --test src/format-published-date.test.ts src/reading-time.test.ts src/excerpt-preview.test.ts src/components/ui/components.test.tsx src/components/post-row.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/components/media-frame.test.tsx src/components/not-found.test.tsx src/components/login-panel.test.tsx src/components/site-page-header.test.tsx src/components/page-marks.test.tsx src/components/install-control.test.tsx src/pwa.test.ts src/use-boop.test.tsx src/copy-text.test.ts",
+    "test": "node --test src/tokens.test.mjs src/theme.test.mjs src/site-routes.test.mjs src/motion.test.mjs src/styles/payload-admin.test.mjs && node --import tsx --test src/format-published-date.test.ts src/reading-time.test.ts src/excerpt-preview.test.ts src/components/ui/components.test.tsx src/components/post-row.test.tsx src/components/site-shell.test.tsx src/components/site-display-control.test.tsx src/components/media-frame.test.tsx src/components/not-found.test.tsx src/components/login-panel.test.tsx src/components/site-page-header.test.tsx src/components/page-marks.test.tsx src/components/install-control.test.tsx src/pwa.test.ts src/use-boop.test.tsx src/copy-text.test.ts src/site-title.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

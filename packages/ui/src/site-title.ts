@@ -44,6 +44,7 @@ export function siteSocialMetadata(image: SiteSocialImage) {
   const openGraph = {
     type: "website" as const,
     siteName: siteTitleSuffix,
+    locale: "en_US",
     images: [socialImage],
   };
   const twitter = {

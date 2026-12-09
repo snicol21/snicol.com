@@ -5,11 +5,13 @@ import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Image } from "@/components/site-image";
 import { loadLatestPosts, type LatestPost } from "@/content/latest-posts";
 import { homePortraits } from "@/content/portraits";
+import { feedTypes } from "@/site-metadata";
 import { HomeDirectory } from "./home-directory";
 
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",
+    types: feedTypes,
   },
 };
 

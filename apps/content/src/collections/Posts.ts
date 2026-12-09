@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import { canDeletePosts, canEditPosts, canReadVersions, canUpdatePosts, postsReadAccess } from "../access";
+import { rememberBlogSlugBeforeChange } from "../revalidate-blog";
 import {
   rememberPublishedBeforeChange,
   revalidateHomeAfterChange,
@@ -44,7 +45,7 @@ export const Posts: CollectionConfig = {
   hooks: {
     afterChange: [revalidateHomeAfterChange],
     afterDelete: [revalidateHomeAfterDelete],
-    beforeChange: [rememberPublishedBeforeChange, stampPublishedAt],
+    beforeChange: [rememberPublishedBeforeChange, rememberBlogSlugBeforeChange, stampPublishedAt],
   },
   fields: [
     { name: "title", type: "text", required: true },

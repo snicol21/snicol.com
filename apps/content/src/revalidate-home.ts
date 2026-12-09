@@ -5,6 +5,7 @@ import {
   type CollectionBeforeChangeHook,
   type Payload,
 } from "payload";
+import { expireBlogDocument, previousBlogSlug } from "./revalidate-blog";
 
 const timeoutMs = 2000;
 const secretHeader = "x-revalidate-secret";
@@ -156,12 +157,20 @@ export const rememberPublishedBeforeChange: CollectionBeforeChangeHook = async (
   remembered.set(id, live === "published");
 };
 
-export const revalidateHomeAfterChange: CollectionAfterChangeHook = ({ doc, req }) => {
+export const revalidateHomeAfterChange: CollectionAfterChangeHook = async ({ doc, req }) => {
   const id = idOf(doc);
+  const publishedBefore = publishedBeforeChange(req.context, id);
+  const previousSlug = previousBlogSlug(req.context, id);
+  if (statusOf(doc) === "published") {
+    expireBlogDocument(doc, previousSlug);
+  } else if (publishedBefore && id !== undefined) {
+    const live = await livePostStatus(req.payload, id, req);
+    if (live === "draft") expireBlogDocument(doc, previousSlug);
+  }
   schedule(
     notifyHomeOnPostChange({
       doc,
-      publishedBefore: publishedBeforeChange(req.context, id),
+      publishedBefore,
       findLiveStatus: (postId) => livePostStatus(req.payload, postId, req),
       notify: () => sendHomeRevalidate(process.env, globalThis.fetch),
     }),
@@ -170,6 +179,7 @@ export const revalidateHomeAfterChange: CollectionAfterChangeHook = ({ doc, req 
 };
 
 export const revalidateHomeAfterDelete: CollectionAfterDeleteHook = ({ doc }) => {
+  if (statusOf(doc) === "published") expireBlogDocument(doc);
   schedule(
     notifyHomeOnPostDelete({
       doc,

@@ -55,7 +55,9 @@ test("the edit link renders nothing until the browser confirms an admin", () => 
 test("an anonymous post page render has no Edit link", async () => {
   const { getPayload } = await import("payload");
   const { default: config } = await import("./payload.config");
+  const { usePublishedPostCache } = await import("./posts");
   const { default: BlogPostPage } = await import("./app/(site)/blog/[slug]/page");
+  const restoreCache = usePublishedPostCache(async (load) => load());
   const payload = await getPayload({ config });
   await payload.db.migrate();
   delete process.env.REVALIDATE_SECRET;
@@ -91,6 +93,7 @@ test("an anonymous post page render has no Edit link", async () => {
     assert.doesNotMatch(markup, /\/cms\/collections\/posts\//);
     assert.doesNotMatch(markup, />Edit</);
   } finally {
+    restoreCache();
     await payload.delete({ collection: "posts", id: created.id, overrideAccess: true });
   }
 });

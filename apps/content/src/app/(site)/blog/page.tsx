@@ -6,6 +6,7 @@ import { pageIcons } from "@snicol/ui/site-icons";
 import { readingMinutes } from "@snicol/ui/reading-time";
 import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { siteTitle } from "@snicol/ui/site-title";
+import { timeBlogRender } from "@/blog-timing";
 import { publishedPosts } from "@/posts";
 import { siteMetadata } from "@/site-metadata";
 
@@ -32,34 +33,40 @@ export const metadata: Metadata = {
   twitter: { ...siteMetadata.twitter, title: { absolute: siteTitle("Blog") }, description },
 };
 
-export default async function BlogPage() {
-  const posts = await publishedPosts();
-  return (
-    <main className="blog">
-      <SitePageHeader
-        breadcrumb={crumbTrail(routeCrumb("/blog", "current"))}
-        label={pageHeaderLabel("/blog")}
-        leading={<PageHeaderMark path="/blog" />}
-        title="Blog"
-      />
-      {posts.length === 0 ? (
-        <p className="blog-empty">No posts yet.</p>
-      ) : (
-        <ul className="post-list">
-          {posts.map((post) => (
-            <li key={post.slug}>
-              <PostRow
-                date={post.publishedAt}
-                excerpt={post.excerpt}
-                headingLevel="h2"
-                readingMinutes={readingMinutes(post.content)}
-                slug={post.slug}
-                title={post.title}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+export default function BlogPage() {
+  return timeBlogRender(
+    "blog",
+    async () => {
+      const posts = await publishedPosts("blog");
+      return (
+        <main className="blog">
+          <SitePageHeader
+            breadcrumb={crumbTrail(routeCrumb("/blog", "current"))}
+            label={pageHeaderLabel("/blog")}
+            leading={<PageHeaderMark path="/blog" />}
+            title="Blog"
+          />
+          {posts.length === 0 ? (
+            <p className="blog-empty">No posts yet.</p>
+          ) : (
+            <ul className="post-list">
+              {posts.map((post) => (
+                <li key={post.slug}>
+                  <PostRow
+                    date={post.publishedAt}
+                    excerpt={post.excerpt}
+                    headingLevel="h2"
+                    readingMinutes={readingMinutes(post.content)}
+                    slug={post.slug}
+                    title={post.title}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </main>
+      );
+    },
+    "blog",
   );
 }

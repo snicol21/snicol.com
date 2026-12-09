@@ -63,7 +63,25 @@ The home directory draws one illustration per linked page. The files live in `ap
 
 ## Pending link
 
-A link that is still loading after 250 ms shows a copper cue on the muted pill, sets `aria-busy="true"`, and a polite status of `Loading` plus the link name. The shared shell clears that cue when the next page commits, when the page returns from the back-forward cache, and 8 seconds after the click.
+A link that is still loading shows its cue after 250 ms. `pendingDelayMs` in `packages/ui/src/navigation-pending.ts` is `250`. `useNavigationPending` in `packages/ui/src/components/site-shell.tsx` waits one turn, so other click handlers can cancel the navigation, then sets `data-pending="true"` and `aria-busy="true"` on the link. The polite status lives in `.site-shell-status` (`role="status"`, `aria-live="polite"`) and reads `Loading` plus a label.
+
+`pendingLabel` picks that label in order: a known route from `siteRoutes` or `siteMenuGroups` (Sign out is skipped), the first `aria-labelledby` target, `aria-label`, the first `h2`, `h3`, or `.catalog-row-title` inside the link, then the link text when it is shorter than 40 characters. The fallback label is `page`.
+
+The muted pill is only for the top bar routes, the wordmark, and the hamburger. `.site-shell-route` and `.site-shell-wordmark` fill `::before` with `var(--muted)` and draw a 2px copper bar in `::after`. The route text and its lamp turn copper. The wordmark `.com` turns copper. A menu link marks the hamburger as well, and the hamburger clears with that link. `.site-shell-menu-button` uses the same muted pill and turns copper. It has no underline. An open menu link uses the text-link underline.
+
+Cards use a copper border and a copper title. `.work-card`, `.catalog-row`, and `.directory-card` set `border-color` to `var(--snicol-brand-copper)`. The titles are `.work-card h2`, `.catalog-row-title`, and `.directory-card-title`. That copper holds while hovered on a directory card and on a catalog row. `.directory-card[data-pending]:hover .directory-card-frame` keeps the copper border, and it beats `.directory-card:hover .directory-card-frame`. A catalog row keeps the copper border and title on hover, because `.snicol-row:hover` only changes the background. A work card title stays copper on hover. While the pointer is over a work card, `a.snicol-lift:not([data-slot="button"]):hover` sets the border color, because that selector is more specific than `.work-card[data-pending]`.
+
+Text links and breadcrumbs use the 2px copper underline. `a[data-pending]` and `a.snicol-link[data-pending]` in `packages/ui/src/styles/motion.css`, and `.snicol-page-header__crumbs a[data-pending]` in `packages/ui/src/styles/site-page-header.css`, set the color and the underline color to `var(--snicol-brand-copper)` with `text-decoration-thickness: 2px`. The route, the wordmark, a post row, a work card, a catalog row, and a directory card set `text-decoration-line: none` on the anchor, so that underline stays off those surfaces. A post row in `packages/ui/src/styles/post-row.css` turns `.post-title` and `.post-row-cue` copper, underlines the title, and shifts `.post-row-arrow` by `var(--snicol-space-1)`.
+
+A pathname commit keeps a visible cue for a 400 ms minimum. `pendingMinVisibleMs` is `400`. After that wait, the shell reads `document.activeViewTransition.finished`. When that value is a promise, the cue clears when the view transition finishes or rejects. With no view transition, the cue clears as soon as the 400 ms is up. A pathname commit before the cue is visible clears the session at once, so a fast navigation shows nothing.
+
+A `pageshow` from the back-forward cache (`persisted` true), another click that would start a cue, and the 8 second safety timer also clear it. Those three clear on their own, without the 400 ms wait. `pendingSafetyMs` is `8000`, and that timer starts with the click.
+
+`pendingTarget` leaves a click quiet when the button is not the primary button, when meta, ctrl, shift, or alt is held, when `target` is set to something other than `_self`, when the link has `download` or `data-no-pending`, when the protocol is not `http` or `https`, and when the link is the same document (same origin, pathname, and search). After the other handlers run, `pendingActivation` also leaves a prevented click quiet unless it is a same-origin path change. A click that is not prevented counts as a load, including an external link.
+
+Reduced motion shows the final cue with no transition. `@media (prefers-reduced-motion: reduce)` sets `transition: none` on the route pill and bar, the wordmark pill and bar, the hamburger pill, the route lamp, and the post-row arrow.
+
+Copper on the muted pill is 4.93:1 in light and 6.70:1 in dark. Light is `#b4461f` on `#f4f3f0`. Dark is `#ff9a6b` on `#2a2c33`. Those values are `--snicol-brand-copper` and `--muted`.
 
 ## Theme
 

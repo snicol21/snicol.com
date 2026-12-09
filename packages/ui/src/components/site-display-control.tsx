@@ -45,8 +45,20 @@ function subscribe(onStoreChange: () => void) {
 
 function setPreference(preference: DisplayPreference) {
   window.localStorage.setItem(themeStorageKey, preference);
-  applyPreference(preference);
-  window.dispatchEvent(new Event(themeChangeEvent));
+  const apply = () => {
+    applyPreference(preference);
+    window.dispatchEvent(new Event(themeChangeEvent));
+  };
+  const root = document.documentElement;
+  const reduced =
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || typeof document.startViewTransition !== "function") {
+    apply();
+    return;
+  }
+  root.setAttribute("data-theme-switch", "");
+  const transition = document.startViewTransition(apply);
+  void transition.finished.finally(() => root.removeAttribute("data-theme-switch"));
 }
 
 function subscribeColorScheme(onStoreChange: () => void) {

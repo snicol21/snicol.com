@@ -507,22 +507,29 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(bar, /position:\s*sticky;/);
   assert.match(bar, /top:\s*0;/);
   assert.match(bar, /background:\s*transparent;/);
+  assert.match(shellCss, /\.site-shell-sentinel\s*\{[^}]*height:\s*1px;/);
   const resting = bar.slice(bar.indexOf(".site-shell-bar {"), bar.indexOf(".site-shell-bar:not"));
   assert.match(resting, /background:\s*transparent;/);
   assert.doesNotMatch(resting, /backdrop-filter|box-shadow|color-mix/);
   assert.doesNotMatch(bar, /--snicol-wordmark-accent:\s*var\(--site-shell-sky-ink\)/);
   assert.doesNotMatch(shellCss, /--snicol-bar-frost/);
-  const frost = bar.slice(bar.indexOf(".site-shell-bar::before"), bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'));
+  assert.doesNotMatch(shellCss, /\.site-shell-bar::before/);
+  const scrolledBar = shellCss.match(/\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.match(scrolledBar, /border:\s*0;/);
+  assert.match(scrolledBar, /outline:\s*none;/);
+  assert.match(scrolledBar, /box-shadow:\s*none;/);
+  assert.doesNotMatch(scrolledBar, /backdrop-filter|background:\s*color-mix/);
+  const frost = shellCss.slice(shellCss.indexOf(".site-shell-frost {"), shellCss.indexOf(".site-shell-bar[data-scrolled=\"true\"] + .site-shell-frost"));
   assert.match(frost, /opacity:\s*0;/);
-  assert.doesNotMatch(frost, /backdrop-filter|box-shadow|linear-gradient/);
-  const scrolled = bar.slice(bar.indexOf('.site-shell-bar[data-scrolled="true"]::before'), bar.indexOf("@supports not"));
-  assert.match(scrolled, /opacity:\s*0;/);
+  assert.match(frost, /background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
+  assert.match(frost, /-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(frost, /backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
+  assert.match(shellCss, /\.site-shell-bar\[data-scrolled="true"\] \+ \.site-shell-frost\s*\{[^}]*opacity:\s*1;/);
+  const scrolled = bar.slice(bar.indexOf(".site-shell-bar::after"), bar.indexOf("@supports not"));
   assert.match(scrolled, /border:\s*0;/);
   assert.match(scrolled, /outline:\s*none;/);
   assert.match(scrolled, /box-shadow:\s*none;/);
   assert.doesNotMatch(scrolled, /snicol-bar-sheen|box-shadow:\s*inset|mask-image/);
-  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]::before\s*\{[^}]*opacity:\s*0;/);
-  assert.doesNotMatch(scrolled, /\.site-shell-bar\[data-scrolled="true"\]::before\s*\{[^}]*linear-gradient/);
   assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*top:\s*100%;/);
   assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*block-size:\s*var\(--snicol-space-6\);/);
   assert.match(scrolled, /\.site-shell-bar::after\s*\{[^}]*opacity:\s*0;/);
@@ -532,13 +539,13 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
     /\.site-shell-bar\[data-scrolled="true"\]::after\s*\{[^}]*background:\s*linear-gradient\(\s*to bottom,\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\),\s*transparent\s*\);/,
   );
   assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]::after\s*\{[^}]*backdrop-filter:\s*none;/);
-  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--background\) var\(--snicol-bar-alpha\), transparent\);/);
-  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*-webkit-backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
-  assert.match(scrolled, /\.site-shell-bar\[data-scrolled="true"\]\s*\{[^}]*backdrop-filter:\s*blur\(var\(--snicol-bar-blur\)\) saturate\(var\(--snicol-bar-saturate\)\);/);
   assert.match(shellCss, /block-size:\s*var\(--snicol-bar-height\);/);
   assert.match(tokenCss, /--snicol-bar-height:\s*4rem;/);
   assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
-  assert.match(bar, /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)[\s\S]*color-mix\(in srgb, var\(--background\) 92%, transparent\)/);
+  assert.match(
+    bar,
+    /@supports not \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)\s*\{\s*\.site-shell-frost\s*\{[^}]*color-mix\(in srgb, var\(--background\) 92%, transparent\)/,
+  );
   assert.doesNotMatch(shellCss, /74%/);
   const lightTokens = tokenCss.slice(0, tokenCss.indexOf("@media screen {"));
   const lightAlpha = Number(lightTokens.match(/--snicol-bar-alpha:\s*(\d+)%;/)?.[1]);
@@ -556,17 +563,16 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(lightTokens, /--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.7\);/);
   assert.equal(tokenCss.match(/--snicol-bar-sheen:\s*rgb\(255 255 255 \/ 0\.34\);/g)?.length, 2);
   assert.equal(tokenCss.match(/--snicol-bar-blur:/g)?.length, 1);
-  assert.match(motionCss, /\.site-shell-bar::before\s*\{[^}]*transition:\s*opacity 180ms/);
   const fade = motionCss.slice(motionCss.indexOf('.site-shell-bar[data-frost-ready="true"]'), motionCss.indexOf("html:active-view-transition"));
-  assert.match(fade, /transition-property:\s*background-color, backdrop-filter, -webkit-backdrop-filter;/);
-  assert.match(fade, /transition-property:\s*opacity;/);
+  assert.match(fade, /\.site-shell-bar\[data-frost-ready="true"\] \+ \.site-shell-frost\s*\{[^}]*transition-property:\s*opacity;/);
   assert.match(fade, /transition-duration:\s*var\(--snicol-duration-enter\);/);
   assert.match(fade, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
-  assert.doesNotMatch(fade, /border|box-shadow|outline/);
+  assert.doesNotMatch(fade, /backdrop-filter|background-color|border|box-shadow|outline/);
+  assert.match(motionCss, /html:active-view-transition \.site-shell-frost,/);
   assert.match(motionCss, /html:active-view-transition \.site-shell-bar\s*\{[^}]*transition:\s*none;/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(reduced, /\.site-shell-bar::before\s*\{[^}]*transition:\s*none;/);
-  assert.match(reduced, /\.site-shell-bar\[data-frost-ready="true"\]\s*\{[^}]*transition:\s*none;/);
+  assert.match(reduced, /\.site-shell-bar\[data-frost-ready="true"\] \+ \.site-shell-frost\s*\{[^}]*transition:\s*none;/);
+  assert.doesNotMatch(reduced, /\.site-shell-bar::before|\.site-backdrop/);
   assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
   const narrow = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
   assert.doesNotMatch(narrow, /\.site-shell-menu-button\s*\{[^}]*display:\s*none/);
@@ -577,18 +583,23 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
 test("the bar arms its fade on the second frame after the first scroll state", async () => {
   const shellSource = readFileSync(new URL("./site-shell.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(shellSource, /offsetWidth/);
+  assert.match(shellSource, /new IntersectionObserver/);
+  assert.match(shellSource, /if \(!observer\) window\.addEventListener\("scroll"/);
+  assert.equal(shellSource.match(/dataset\.scrolled\s*=/g)?.length, 2);
+  assert.doesNotMatch(shellSource, /disarmThemeFade|MutationObserver/);
   assert.match(
     shellSource,
     /armFrame = requestAnimationFrame\(\(\) => \{\s*bar\.dataset\.frostReady = "true";/,
-  );
-  assert.match(
-    shellSource,
-    /bar\.style\.transition = "none";\s*cancelAnimationFrame\(disarmFrame\);\s*disarmFrame = requestAnimationFrame\(\(\) => \{\s*disarmFrame = requestAnimationFrame\(\(\) => \{\s*bar\.style\.transition = "";/,
   );
 
   render(<SiteShell activeSection="home">{null}</SiteShell>);
   const bar = document.querySelector(".site-shell-bar");
   assert.ok(bar instanceof HTMLElement);
+  const frost = bar.nextElementSibling;
+  assert.ok(frost instanceof HTMLElement);
+  assert.equal(frost.className, "site-shell-frost");
+  assert.equal(frost.getAttribute("aria-hidden"), "true");
+  assert.equal(document.querySelector(".site-shell-bar + .site-shell-frost"), frost);
   assert.equal(bar.getAttribute("data-scrolled"), "false");
   assert.equal(bar.getAttribute("data-frost-ready"), null);
   await act(async () => {
@@ -876,8 +887,10 @@ test("the backdrop is decorative on the shell and the wordmark name stays put", 
   assert.match(backdropCss, /\.site-backdrop-edge\[data-edge="top"\]\s*\{[^}]*height:\s*var\(--snicol-scene-height\);/);
   assert.doesNotMatch(backdropCss, /height:\s*13\.75rem/);
   assert.match(tokenCss, /--snicol-scene-height:\s*13\.75rem;/);
-  assert.match(motionCss, /transition-duration:\s*750ms;/);
-  assert.match(reduced, /\.site-backdrop-edge\[data-edge="top"\][\s\S]*transition:\s*none;/);
+  assert.doesNotMatch(motionCss, /750ms/);
+  assert.doesNotMatch(motionCss, /--sky-top/);
+  assert.doesNotMatch(reduced, /\.site-backdrop-edge\[data-edge="top"\]/);
+  assert.doesNotMatch(backdropCss, /@property/);
   assert.doesNotMatch(motionCss, /site-backdrop-divider/);
   cleanup();
 });
@@ -1145,8 +1158,21 @@ test("page transitions opt in from the site shell and stay off for the CMS", () 
   assert.doesNotMatch(motionCss, /@view-transition/);
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /::view-transition-group\(\*\),\s*::view-transition-old\(\*\),\s*::view-transition-new\(\*\)\s*\{[^}]*animation:\s*none;/);
+  assert.doesNotMatch(shellCss, /view-transition-name:\s*site-shell-frost/);
+  assert.match(
+    shellCss,
+    /html\[data-theme-switch\] \.post-title\s*\{[^}]*view-transition-name:\s*none !important;/,
+  );
+  const printBlock = shellCss.slice(shellCss.indexOf("@media print"));
+  assert.match(printBlock, /\.site-shell-bar,\s*\.site-shell-frost\s*\{[^}]*display:\s*none;/);
   assert.match(shellCss, /::view-transition-old\(root\)\s*\{[^}]*var\(--snicol-duration-color-enter\)/);
   assert.match(shellCss, /::view-transition-new\(root\)\s*\{[^}]*var\(--snicol-duration-enter\)/);
+  assert.match(shellCss, /html\[data-theme-switch\]::view-transition-old\(root\)\s*\{[^}]*animation:\s*none;/);
+  assert.match(
+    shellCss,
+    /html\[data-theme-switch\]::view-transition-new\(root\)\s*\{[^}]*snicol-theme-in var\(--snicol-duration-color-exit\)/,
+  );
+  assert.match(shellCss, /@keyframes snicol-theme-in\s*\{[\s\S]*?opacity:\s*0;[\s\S]*?opacity:\s*1;/);
   assert.match(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*var\(--snicol-duration-spring\)/);
   assert.match(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*var\(--snicol-ease-out\)/);
   assert.doesNotMatch(shellCss, /::view-transition-group\(\*\.post-title\)\s*\{[^}]*snicol-ease-spring/);

@@ -728,8 +728,20 @@ async function readContrast(page) {
       const [lighter, darker] = [luminance(ink), luminance(paper)].sort((left, right) => right - left);
       return (lighter + 0.05) / (darker + 0.05);
     };
+    const resolveColor = (color) => {
+      if (!color || parsed(color)) return color;
+      const probe = document.createElement("span");
+      probe.style.color = color;
+      if (probe.style.color === "") return color;
+      document.body.appendChild(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      return resolved;
+    };
     const skyNode = document.querySelector(".site-backdrop-edge[data-edge='top']");
-    const sky = skyNode instanceof HTMLElement ? getComputedStyle(skyNode).getPropertyValue("--sky-bar").trim() : "";
+    const sky = resolveColor(
+      skyNode instanceof HTMLElement ? getComputedStyle(skyNode).getPropertyValue("--sky-bar").trim() : "",
+    );
     const paper = getComputedStyle(document.body).backgroundColor;
     const back = document.querySelector(".site-shell-back");
     const crumb = document.querySelector(".snicol-page-header__crumbs a");

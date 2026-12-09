@@ -653,10 +653,8 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   color: var(--snicol-brand-copper);
 }
 
-.site-shell-menu a[data-pending] {
+.site-shell-menu-button[data-pending] {
   color: var(--snicol-brand-copper);
-  text-decoration-line: underline;
-  text-decoration-color: var(--snicol-brand-copper);
 }
 
 @media (max-width: 50rem) {

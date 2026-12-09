@@ -100,6 +100,22 @@ test("pendingLabel prefers a known route, then the labelled name, then short tex
   assert.equal(pendingLabel(labelled), "How rhythm holds");
 
   assert.equal(pendingLabel(anchor('<a href="/blog/rhythm" aria-label="Field note">A longer visible string</a>')), "Field note");
+  assert.equal(
+    pendingLabel(
+      anchor(
+        '<a href="/portfolio/insights"><h2>Automated Insights</h2><p>A research summary long enough to pass forty characters in the link.</p></a>',
+      ),
+    ),
+    "Automated Insights",
+  );
+  assert.equal(
+    pendingLabel(
+      anchor(
+        '<a href="/design/catalog/button"><p class="catalog-row-title">Button</p><p>The primitive for a single committed action, longer than forty characters.</p></a>',
+      ),
+    ),
+    "Button",
+  );
   assert.equal(pendingLabel(anchor("<a href=\"/blog/rhythm\">Short title</a>")), "Short title");
   const long = "This title is deliberately longer than forty characters.";
   assert.equal(pendingLabel(anchor(`<a href="/blog/rhythm">${long}</a>`)), "page");

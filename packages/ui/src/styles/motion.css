@@ -165,8 +165,11 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   }
 
   .site-shell-route::before,
-  .site-shell-wordmark::before {
+  .site-shell-wordmark::before,
+  .site-shell-menu-button::before {
     transition-property: opacity;
+    transition-duration: var(--snicol-motion-duration-normal);
+    transition-timing-function: var(--snicol-ease-out);
   }
 
   .site-shell-route::after,
@@ -421,7 +424,8 @@ a[data-pending] {
 .site-shell-wordmark[data-pending],
 .post-row[data-pending],
 .work-card[data-pending],
-.catalog-row[data-pending] {
+.catalog-row[data-pending],
+.directory-card[data-pending] {
   text-decoration-line: none;
 }
 
@@ -442,8 +446,34 @@ a.snicol-link[data-pending] {
 }
 
 .work-card[data-pending] h2,
-.catalog-row[data-pending] .catalog-row-title {
+.catalog-row[data-pending] .catalog-row-title,
+.directory-card[data-pending] .directory-card-title {
   color: var(--snicol-brand-copper);
+}
+
+.directory-card[data-pending],
+.directory-card[data-pending] .directory-card-frame {
+  border-color: var(--snicol-brand-copper);
+}
+
+.site-shell-menu-button {
+  position: relative;
+  isolation: isolate;
+}
+
+.site-shell-menu-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--snicol-radius-sm);
+  background: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-shell-menu-button[data-pending]::before {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -524,6 +554,7 @@ a.snicol-link[data-pending] {
   .site-shell-route::after,
   .site-shell-wordmark::before,
   .site-shell-wordmark::after,
+  .site-shell-menu-button::before,
   .site-shell-route[data-pending] .site-shell-route-lamp {
     transition: none;
   }

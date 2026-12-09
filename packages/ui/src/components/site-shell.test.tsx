@@ -1581,3 +1581,55 @@ test("a fast pathname change, a second click, pageshow, and the safety timer cle
   assert.equal(blog.getAttribute("data-pending"), null);
   cleanup();
 });
+
+test("a pending menu link marks the menu button and clears with the link", (t) => {
+  installFakeTimers(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const button = screen.getByRole("button", { name: "Open menu" });
+  act(() => {
+    button.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+  });
+  const menu = document.querySelector(".site-shell-menu");
+  assert.ok(menu instanceof HTMLElement);
+  const about = menu.querySelector('a[href="/about"]');
+  assert.ok(about instanceof HTMLAnchorElement);
+  assert.ok(about.closest(".site-shell-menu"));
+  about.addEventListener("click", (event) => event.preventDefault());
+  act(() => {
+    clickLink(about);
+  });
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(about.getAttribute("data-pending"), "true");
+  assert.equal(about.getAttribute("aria-busy"), "true");
+  assert.equal(button.getAttribute("data-pending"), "true");
+  assert.equal(button.getAttribute("aria-busy"), "true");
+  const status = document.querySelector(".site-shell-status");
+  assert.equal(status?.textContent, "Loading About");
+  t.mock.timers.tick(7750);
+  assert.equal(about.getAttribute("data-pending"), null);
+  assert.equal(about.getAttribute("aria-busy"), null);
+  assert.equal(button.getAttribute("data-pending"), null);
+  assert.equal(button.getAttribute("aria-busy"), null);
+  assert.equal(status?.textContent, "");
+  cleanup();
+});
+
+test("the menu button carries the pending pill and the menu link rule is gone", () => {
+  assert.doesNotMatch(shellCss, /\.site-shell-menu a\[data-pending\]/);
+  assert.match(shellCss, /\.site-shell-menu-button\[data-pending\]\s*\{[^}]*color:\s*var\(--snicol-brand-copper\);/);
+  assert.match(motionCss, /\.site-shell-menu-button::before\s*\{[^}]*background:\s*var\(--muted\);/);
+  assert.match(motionCss, /\.site-shell-menu-button::before\s*\{[^}]*border-radius:\s*var\(--snicol-radius-sm\);/);
+  assert.match(motionCss, /\.site-shell-menu-button\[data-pending\]::before\s*\{[^}]*opacity:\s*1;/);
+  assert.match(
+    motionCss,
+    /\.site-shell-menu-button::before\s*\{[^}]*transition-duration:\s*var\(--snicol-motion-duration-normal\);/,
+  );
+  assert.match(
+    motionCss,
+    /\.site-shell-menu-button::before\s*\{[^}]*transition-timing-function:\s*var\(--snicol-ease-out\);/,
+  );
+  assert.doesNotMatch(motionCss, /\.site-shell-menu-button\[data-pending\][^{]*underline/);
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-menu-button::before[\s\S]*?\{[^}]*transition:\s*none;/);
+});

@@ -98,6 +98,13 @@ export function pendingActivation(
   return "ignore";
 }
 
+function headingText(anchor: HTMLAnchorElement): string | undefined {
+  const heading = anchor.querySelector("h2, h3, .catalog-row-title");
+  if (!heading) return undefined;
+  const text = compactText(heading.textContent);
+  return text.length > 0 ? text : undefined;
+}
+
 function labelledText(anchor: HTMLAnchorElement): string | undefined {
   const labelledBy = anchor.getAttribute("aria-labelledby");
   if (labelledBy === null) return undefined;
@@ -118,6 +125,8 @@ export function pendingLabel(anchor: HTMLAnchorElement): string {
   if (labelled !== undefined) return labelled;
   const aria = compactText(anchor.getAttribute("aria-label"));
   if (aria.length > 0) return aria;
+  const heading = headingText(anchor);
+  if (heading !== undefined) return heading;
   const text = compactText(anchor.textContent);
   if (text.length > 0 && text.length < pendingLabelLimit) return text;
   return "page";

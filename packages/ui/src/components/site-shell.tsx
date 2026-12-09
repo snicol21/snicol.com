@@ -103,9 +103,28 @@ function SiteWordmark() {
 
 type PendingSession = {
   readonly anchor: HTMLAnchorElement;
+  readonly menuButton: HTMLElement | null;
   shownAt: number | null;
   timers: number[];
 };
+
+function menuButtonFor(anchor: HTMLAnchorElement): HTMLElement | null {
+  const menu = anchor.closest(".site-shell-menu");
+  if (!menu) return null;
+  const shell = menu.closest(".site-shell") ?? menu.ownerDocument;
+  const button = shell.querySelector(".site-shell-menu-button");
+  return button instanceof HTMLElement ? button : null;
+}
+
+function markPending(node: HTMLElement) {
+  node.setAttribute("data-pending", "true");
+  node.setAttribute("aria-busy", "true");
+}
+
+function clearPending(node: HTMLElement) {
+  node.removeAttribute("data-pending");
+  node.removeAttribute("aria-busy");
+}
 
 function pendingLocation(location: Location): PendingLocation {
   return { origin: location.origin, pathname: location.pathname, search: location.search };
@@ -121,8 +140,8 @@ function viewTransitionFinished(doc: Document): Promise<unknown> | undefined {
 function stopPending(session: PendingSession) {
   for (const timer of session.timers) window.clearTimeout(timer);
   session.timers.length = 0;
-  session.anchor.removeAttribute("data-pending");
-  session.anchor.removeAttribute("aria-busy");
+  clearPending(session.anchor);
+  if (session.menuButton) clearPending(session.menuButton);
 }
 
 function useNavigationPending(pathname: string | undefined) {
@@ -167,14 +186,14 @@ function useNavigationPending(pathname: string | undefined) {
         startTimerRef.current = null;
         if (!mountedRef.current || !anchor.isConnected) return;
         if (pendingActivation(event.defaultPrevented, anchor, pendingLocation(window.location)) === "ignore") return;
-        const session: PendingSession = { anchor, shownAt: null, timers: [] };
+        const session: PendingSession = { anchor, menuButton: menuButtonFor(anchor), shownAt: null, timers: [] };
         sessionRef.current = session;
         session.timers.push(
           window.setTimeout(() => {
             if (sessionRef.current !== session || !anchor.isConnected) return;
             session.shownAt = Date.now();
-            anchor.setAttribute("data-pending", "true");
-            anchor.setAttribute("aria-busy", "true");
+            markPending(anchor);
+            if (session.menuButton) markPending(session.menuButton);
             writeStatus(`Loading ${pendingLabel(anchor)}`);
           }, pendingDelayMs),
           window.setTimeout(() => end(session), pendingSafetyMs),

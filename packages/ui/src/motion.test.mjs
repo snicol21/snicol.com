@@ -120,6 +120,21 @@ function specificity(selector) {
   return [ids, mid, elements];
 }
 
+test("a pending work card keeps a copper border while hovered", () => {
+  const hover = 'a.snicol-lift:not([data-slot="button"]):hover';
+  const pending = "a.work-card.snicol-lift[data-pending]:hover";
+  assert.match(motionCss, /a\.snicol-lift:not\(\[data-slot="button"\]\):hover/);
+  assert.match(motionCss, /a\.work-card\.snicol-lift\[data-pending\]:hover/);
+  const [hoverA, hoverB, hoverC] = specificity(hover);
+  const [pendA, pendB, pendC] = specificity(pending);
+  const wins =
+    pendA > hoverA || (pendA === hoverA && pendB > hoverB) || (pendA === hoverA && pendB === hoverB && pendC >= hoverC);
+  assert.equal(wins, true, `${pending} ${pendA},${pendB},${pendC} vs ${hover} ${hoverA},${hoverB},${hoverC}`);
+  const ruleStart = motionCss.indexOf("a.work-card.snicol-lift[data-pending]:hover");
+  const rule = motionCss.slice(ruleStart, motionCss.indexOf("}", ruleStart));
+  assert.match(rule, /border-color:\s*var\(--snicol-brand-copper\)/);
+});
+
 test("a pending directory card keeps a copper border while hovered", async () => {
   const homeCss = await readFile(new URL("../../../apps/home/src/app/globals.css", import.meta.url), "utf8");
   const hover = ".directory-card:hover .directory-card-frame";

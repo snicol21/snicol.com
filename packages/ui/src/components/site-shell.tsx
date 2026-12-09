@@ -116,14 +116,14 @@ function menuButtonFor(anchor: HTMLAnchorElement): HTMLElement | null {
   return button instanceof HTMLElement ? button : null;
 }
 
-function markPending(node: HTMLElement) {
-  node.setAttribute("data-pending", "true");
-  node.setAttribute("aria-busy", "true");
+function markPending(node: HTMLElement, name: string) {
+  node.setAttribute(name, "true");
+  if (name === "data-pending") node.setAttribute("aria-busy", "true");
 }
 
-function clearPending(node: HTMLElement) {
-  node.removeAttribute("data-pending");
-  node.removeAttribute("aria-busy");
+function clearPending(node: HTMLElement, name: string) {
+  node.removeAttribute(name);
+  if (name === "data-pending") node.removeAttribute("aria-busy");
 }
 
 function pendingLocation(location: Location): PendingLocation {
@@ -140,8 +140,13 @@ function viewTransitionFinished(doc: Document): Promise<unknown> | undefined {
 function stopPending(session: PendingSession) {
   for (const timer of session.timers) window.clearTimeout(timer);
   session.timers.length = 0;
-  clearPending(session.anchor);
-  if (session.menuButton) clearPending(session.menuButton);
+  clearPending(session.anchor, "data-pending");
+  clearPending(session.anchor, "data-ack");
+  if (session.menuButton) {
+    clearPending(session.menuButton, "data-pending");
+    clearPending(session.menuButton, "data-ack");
+  }
+  document.documentElement.removeAttribute("data-navigating");
 }
 
 function useNavigationPending(pathname: string | undefined) {
@@ -182,18 +187,27 @@ function useNavigationPending(pathname: string | undefined) {
       const previous = sessionRef.current;
       if (previous) end(previous);
       dropStart();
+      const session: PendingSession = { anchor, menuButton: menuButtonFor(anchor), shownAt: null, timers: [] };
+      sessionRef.current = session;
+      markPending(anchor, "data-ack");
+      if (session.menuButton) markPending(session.menuButton, "data-ack");
       startTimerRef.current = window.setTimeout(() => {
         startTimerRef.current = null;
-        if (!mountedRef.current || !anchor.isConnected) return;
-        if (pendingActivation(event.defaultPrevented, anchor, pendingLocation(window.location)) === "ignore") return;
-        const session: PendingSession = { anchor, menuButton: menuButtonFor(anchor), shownAt: null, timers: [] };
-        sessionRef.current = session;
+        if (sessionRef.current !== session || !mountedRef.current || !anchor.isConnected) {
+          if (sessionRef.current === session) end(session);
+          return;
+        }
+        if (pendingActivation(event.defaultPrevented, anchor, pendingLocation(window.location)) === "ignore") {
+          end(session);
+          return;
+        }
         session.timers.push(
           window.setTimeout(() => {
             if (sessionRef.current !== session || !anchor.isConnected) return;
             session.shownAt = Date.now();
-            markPending(anchor);
-            if (session.menuButton) markPending(session.menuButton);
+            markPending(anchor, "data-pending");
+            if (session.menuButton) markPending(session.menuButton, "data-pending");
+            document.documentElement.setAttribute("data-navigating", "true");
             writeStatus(`Loading ${pendingLabel(anchor)}`);
           }, pendingDelayMs),
           window.setTimeout(() => end(session), pendingSafetyMs),
@@ -209,6 +223,7 @@ function useNavigationPending(pathname: string | undefined) {
     },
     onPathname() {
       dropStart();
+      document.documentElement.removeAttribute("data-navigating");
       const session = sessionRef.current;
       if (!session) return;
       if (session.shownAt === null) {

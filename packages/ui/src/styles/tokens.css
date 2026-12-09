@@ -108,6 +108,7 @@
   --snicol-motion-duration-normal: 180ms;
   --snicol-motion-duration-slow: 320ms;
   --snicol-motion-easing-standard: var(--snicol-ease-out);
+  --snicol-nav-dim: 0.85;
 }
 
 @media screen {

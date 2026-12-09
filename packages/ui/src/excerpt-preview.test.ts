@@ -58,6 +58,24 @@ test("whole sentences join until one more would pass the limit", () => {
   assert.equal(excerptPreview(`${joined} ${third}`), joined);
 });
 
+test("decimals and U.S. stay intact, and Mr. Smith is not a sentence end", () => {
+  const decimal = `Use version 3.5 ${"of the tool ".repeat(16)}before stopping.`;
+  const states = `In the U.S. Army ${"camp near town ".repeat(12)}before stopping.`;
+  const mister = `She said Mr. Smith ${"to the group ".repeat(12)}before stopping.`;
+  for (const text of [decimal, states, mister]) {
+    assert.ok(text.length > excerptPreviewLimit, String(text.length));
+    const preview = excerptPreview(text);
+    const body = preview.endsWith("…") ? preview.slice(0, -1) : preview;
+    assert.equal(text.startsWith(body), true, preview);
+  }
+  assert.equal(excerptPreview(decimal).includes("3.5"), true);
+  assert.equal(excerptPreview(decimal).includes("3. 5"), false);
+  assert.equal(excerptPreview(states).includes("U.S. Army"), true);
+  assert.equal(excerptPreview(states).includes("U. S."), false);
+  assert.equal(excerptPreview(mister).includes("Mr. Smith"), true);
+  assert.equal(excerptPreview(mister).endsWith("Mr."), false);
+});
+
 test("a cut before the limit strips a trailing comma", () => {
   const preview = excerptPreview(`${"hello, ".repeat(40)}tail`);
   assert.equal(preview.endsWith("…"), true);

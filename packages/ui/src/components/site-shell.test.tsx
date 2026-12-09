@@ -228,7 +228,17 @@ test("Skip to content is the first tab stop and points at the main target", asyn
   assert.match(skipCss, /position:\s*fixed/);
   assert.match(skipCss, /transform:\s*translateY\(-200%\)/);
   assert.doesNotMatch(skipCss, /transition/);
+  assert.match(
+    shellCss,
+    /\.site-shell-skip:focus-visible\s*\{[^}]*inset-block-start:\s*calc\(var\(--snicol-bar-height\) \+ var\(--snicol-space-2\)\)/,
+  );
   assert.match(shellCss, /\.site-shell-skip:focus-visible\s*\{[^}]*transform:\s*translateY\(0\)/);
+  assert.match(shellCss, /\.site-shell-skip:focus-visible\s*\{[^}]*box-shadow:\s*0 0 0 7px var\(--background\)/);
+  const focusedSkip = shellCss.slice(
+    shellCss.indexOf(".site-shell-skip:focus-visible"),
+    shellCss.indexOf(".site-shell-main:focus"),
+  );
+  assert.doesNotMatch(focusedSkip, /transition/);
   assert.match(shellCss, /\.site-shell-main:focus\s*\{[^}]*outline:\s*none/);
   const printCss = shellCss.slice(shellCss.indexOf("@media print"));
   assert.match(printCss, /\.site-shell-skip\s*\{[^}]*display:\s*none/);

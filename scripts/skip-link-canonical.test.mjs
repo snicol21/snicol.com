@@ -208,10 +208,30 @@ for (const [name, browserType] of [
           }, theme);
           await page.keyboard.press("Tab");
           const box = await page.locator(".site-shell-skip").boundingBox();
+          const bar = await page.locator(".site-shell-bar").boundingBox();
           assert.ok(box, `${name} ${theme} ${width}`);
+          assert.ok(bar, `${name} ${theme} ${width} bar`);
+          assert.ok(box.y >= bar.y + bar.height - 1, `${name} ${theme} ${width} y ${box.y} covers the bar`);
           assert.ok(box.x >= 0 && box.y >= 2, `${name} ${theme} ${width} y ${box.y}`);
           assert.ok(box.x + box.width <= width, `${name} ${theme} ${width} right ${box.x + box.width}`);
           assert.ok(box.y + box.height <= (width === 375 ? 812 : 800));
+          const overlap = await page.evaluate(() => {
+            const skip = document.querySelector(".site-shell-skip");
+            const skipBox = skip.getBoundingClientRect();
+            return [...document.querySelectorAll("a, button")]
+              .filter((node) => node !== skip)
+              .filter((node) => {
+                const rect = node.getBoundingClientRect();
+                if (rect.width < 1 || rect.height < 1) return false;
+                const left = Math.max(skipBox.left, rect.left);
+                const top = Math.max(skipBox.top, rect.top);
+                const right = Math.min(skipBox.right, rect.right);
+                const bottom = Math.min(skipBox.bottom, rect.bottom);
+                return right - left > 0.5 && bottom - top > 0.5;
+              })
+              .map((node) => (node.getAttribute("aria-label") || node.textContent || "").trim().slice(0, 40));
+          });
+          assert.deepEqual(overlap, [], `${name} ${theme} ${width} overlaps ${overlap.join(", ")}`);
           const colors = await page.evaluate(() => {
             const link = document.querySelector(".site-shell-skip");
             const style = getComputedStyle(link);

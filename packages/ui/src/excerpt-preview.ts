@@ -1,6 +1,6 @@
 export const excerptPreviewLimit = 160;
 
-const abbreviations = new Set(["dr", "e.g"]);
+const abbreviations = new Set(["dr", "e.g", "i.e", "jr", "mr", "mrs", "ms", "sr", "st", "u.s", "vs"]);
 
 function collapsed(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -36,7 +36,7 @@ function sentencesOf(text: string): readonly string[] {
     while (end < text.length && isClosing(text.charAt(end))) end += 1;
     let next = end;
     while (next < text.length && /\s/u.test(text.charAt(next))) next += 1;
-    if (next >= text.length || !isSentenceStart(text.charAt(next))) continue;
+    if (next === end || next >= text.length || !isSentenceStart(text.charAt(next))) continue;
     sentences.push(text.slice(start, end));
     start = next;
     index = next - 1;

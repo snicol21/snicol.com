@@ -53,7 +53,10 @@
 }
 
 .site-shell-skip:focus-visible {
+  inset-block-start: calc(var(--snicol-bar-height) + var(--snicol-space-2));
   transform: translateY(0);
+  /* The global ring sits 3px out and is 2px thick. 7px of background reaches 2px past that ring and stays 1px clear of the bar. */
+  box-shadow: 0 0 0 7px var(--background);
 }
 
 .site-shell-main:focus {

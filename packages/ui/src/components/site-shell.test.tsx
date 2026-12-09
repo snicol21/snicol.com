@@ -10,6 +10,7 @@ const globals: Record<string, unknown> = {
   document: dom.window.document,
   navigator: dom.window.navigator,
   HTMLElement: dom.window.HTMLElement,
+  HTMLAnchorElement: dom.window.HTMLAnchorElement,
   Element: dom.window.Element,
   DocumentFragment: dom.window.DocumentFragment,
   Node: dom.window.Node,
@@ -1441,4 +1442,194 @@ test("the wordmark clears 4.5:1 on the header sky in light and dark", (t) => {
   assert.ok(darkSTopRatio >= 4.5, `dark s on sky-top ${darkSTopRatio.toFixed(2)}`);
   assert.ok(darkNicolRatio >= 4.5, `dark nicol on sky-bar ${darkNicolRatio.toFixed(2)}`);
   assert.ok(darkNicolTopRatio >= 4.5, `dark nicol on sky-top ${darkNicolTopRatio.toFixed(2)}`);
+});
+
+function installFakeTimers(t: import("node:test").TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const set = window.setTimeout.bind(window);
+  const clear = window.clearTimeout.bind(window);
+  window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+    setTimeout(handler as () => void, timeout, ...args)) as typeof window.setTimeout;
+  window.clearTimeout = ((id?: number) => {
+    clearTimeout(id);
+  }) as typeof window.clearTimeout;
+  t.after(() => {
+    window.setTimeout = set;
+    window.clearTimeout = clear;
+    t.mock.timers.reset();
+  });
+}
+
+function clickLink(link: Element, init: MouseEventInit = {}) {
+  const event = new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init });
+  link.dispatchEvent(event);
+  return event;
+}
+
+test("a slow client navigation shows the cue after 250 ms and keeps it for 400 ms", (t) => {
+  installFakeTimers(t);
+  const view = render(<SiteShell pathname="/">{null}</SiteShell>);
+  const status = document.querySelector(".site-shell-status");
+  assert.ok(status instanceof HTMLElement);
+  assert.equal(status.getAttribute("role"), "status");
+  assert.equal(status.getAttribute("aria-live"), "polite");
+  assert.equal(status.textContent, "");
+  const portfolio = [...screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a")].find(
+    (link) => link.textContent === "Portfolio",
+  );
+  assert.ok(portfolio instanceof HTMLAnchorElement);
+  portfolio.addEventListener("click", (event) => event.preventDefault());
+  clickLink(portfolio);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(249);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  assert.equal(portfolio.getAttribute("aria-busy"), null);
+  assert.equal(status.textContent, "");
+  t.mock.timers.tick(1);
+  assert.equal(portfolio.getAttribute("data-pending"), "true");
+  assert.equal(portfolio.getAttribute("aria-busy"), "true");
+  assert.equal(status.textContent, "Loading Portfolio");
+  assert.equal(document.activeElement === portfolio, false);
+
+  view.rerender(<SiteShell pathname="/portfolio">{null}</SiteShell>);
+  t.mock.timers.tick(399);
+  assert.equal(portfolio.getAttribute("data-pending"), "true");
+  t.mock.timers.tick(1);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  assert.equal(portfolio.getAttribute("aria-busy"), null);
+  assert.equal(status.textContent, "");
+  cleanup();
+});
+
+function routeLink(label: string): HTMLAnchorElement {
+  const link = [...screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a")].find(
+    (node) => node.textContent === label,
+  );
+  assert.ok(link instanceof HTMLAnchorElement, label);
+  return link;
+}
+
+test("a fast pathname change, a second click, pageshow, and the safety timer clear the cue", async (t) => {
+  installFakeTimers(t);
+  const view = render(<SiteShell pathname="/">{null}</SiteShell>);
+  const status = document.querySelector(".site-shell-status");
+  assert.ok(status instanceof HTMLElement);
+  const hold = (link: HTMLAnchorElement) => {
+    link.addEventListener("click", (event) => event.preventDefault());
+  };
+  hold(routeLink("Blog"));
+  hold(routeLink("Design"));
+
+  clickLink(routeLink("Blog"));
+  t.mock.timers.tick(0);
+  view.rerender(<SiteShell pathname="/blog">{null}</SiteShell>);
+  t.mock.timers.tick(8000);
+  assert.equal(routeLink("Blog").getAttribute("data-pending"), null);
+  assert.equal(status.textContent, "");
+
+  view.rerender(<SiteShell pathname="/">{null}</SiteShell>);
+  hold(routeLink("Blog"));
+  hold(routeLink("Design"));
+  clickLink(routeLink("Blog"));
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(routeLink("Blog").getAttribute("data-pending"), "true");
+  clickLink(routeLink("Design"));
+  assert.equal(routeLink("Blog").getAttribute("data-pending"), null);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), "true");
+  assert.equal(status.textContent, "Loading Design");
+  t.mock.timers.tick(7750);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), null);
+  assert.equal(status.textContent, "");
+
+  clickLink(routeLink("Blog"));
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(routeLink("Blog").getAttribute("aria-busy"), "true");
+  const pageShow = new window.Event("pageshow");
+  Object.defineProperty(pageShow, "persisted", { value: true });
+  window.dispatchEvent(pageShow);
+  assert.equal(routeLink("Blog").getAttribute("data-pending"), null);
+  assert.equal(routeLink("Blog").getAttribute("aria-busy"), null);
+  assert.equal(status.textContent, "");
+
+  let rejectFinished: (reason: unknown) => void = () => {};
+  const finished = new Promise<void>((_resolve, reject) => {
+    rejectFinished = reject;
+  });
+  Object.defineProperty(document, "activeViewTransition", { configurable: true, value: { finished } });
+  clickLink(routeLink("Design"));
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), "true");
+  view.rerender(<SiteShell pathname="/design">{null}</SiteShell>);
+  t.mock.timers.tick(400);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), "true");
+  rejectFinished(new Error("transition failed"));
+  await finished.catch(() => undefined);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), null);
+  assert.equal(status.textContent, "");
+  Reflect.deleteProperty(document, "activeViewTransition");
+
+  const blog = routeLink("Blog");
+  clickLink(blog, { metaKey: true });
+  blog.setAttribute("target", "_blank");
+  clickLink(blog, { button: 1 });
+  t.mock.timers.tick(8000);
+  assert.equal(blog.getAttribute("data-pending"), null);
+  cleanup();
+});
+
+test("a pending menu link marks the menu button and clears with the link", (t) => {
+  installFakeTimers(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const button = screen.getByRole("button", { name: "Open menu" });
+  act(() => {
+    button.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+  });
+  const menu = document.querySelector(".site-shell-menu");
+  assert.ok(menu instanceof HTMLElement);
+  const about = menu.querySelector('a[href="/about"]');
+  assert.ok(about instanceof HTMLAnchorElement);
+  assert.ok(about.closest(".site-shell-menu"));
+  about.addEventListener("click", (event) => event.preventDefault());
+  act(() => {
+    clickLink(about);
+  });
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(about.getAttribute("data-pending"), "true");
+  assert.equal(about.getAttribute("aria-busy"), "true");
+  assert.equal(button.getAttribute("data-pending"), "true");
+  assert.equal(button.getAttribute("aria-busy"), "true");
+  const status = document.querySelector(".site-shell-status");
+  assert.equal(status?.textContent, "Loading About");
+  t.mock.timers.tick(7750);
+  assert.equal(about.getAttribute("data-pending"), null);
+  assert.equal(about.getAttribute("aria-busy"), null);
+  assert.equal(button.getAttribute("data-pending"), null);
+  assert.equal(button.getAttribute("aria-busy"), null);
+  assert.equal(status?.textContent, "");
+  cleanup();
+});
+
+test("the menu button carries the pending pill and the menu link rule is gone", () => {
+  assert.doesNotMatch(shellCss, /\.site-shell-menu a\[data-pending\]/);
+  assert.match(shellCss, /\.site-shell-menu-button\[data-pending\]\s*\{[^}]*color:\s*var\(--snicol-brand-copper\);/);
+  assert.match(motionCss, /\.site-shell-menu-button::before\s*\{[^}]*background:\s*var\(--muted\);/);
+  assert.match(motionCss, /\.site-shell-menu-button::before\s*\{[^}]*border-radius:\s*var\(--snicol-radius-sm\);/);
+  assert.match(motionCss, /\.site-shell-menu-button\[data-pending\]::before\s*\{[^}]*opacity:\s*1;/);
+  assert.match(
+    motionCss,
+    /\.site-shell-menu-button::before\s*\{[^}]*transition-duration:\s*var\(--snicol-motion-duration-normal\);/,
+  );
+  assert.match(
+    motionCss,
+    /\.site-shell-menu-button::before\s*\{[^}]*transition-timing-function:\s*var\(--snicol-ease-out\);/,
+  );
+  assert.doesNotMatch(motionCss, /\.site-shell-menu-button\[data-pending\][^{]*underline/);
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-menu-button::before[\s\S]*?\{[^}]*transition:\s*none;/);
 });

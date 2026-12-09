@@ -89,6 +89,54 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   assert.doesNotMatch(rowBase, /transform|box-shadow/);
 });
 
+test("the pending cue uses tokens and no raw duration or color", () => {
+  const pendingCss = [motionCss, styleSources.find(([name]) => name === "post-row.css")?.[1] ?? "", styleSources.find(([name]) => name === "site-shell.css")?.[1] ?? ""].join("\n");
+  assert.match(motionCss, /\.site-shell-route\[data-pending\]::before[\s\S]*?\{[^}]*opacity:\s*1;/);
+  assert.match(motionCss, /\.site-shell-route\[data-pending\]::after[\s\S]*?\{[^}]*transform:\s*scaleX\(1\);/);
+  assert.match(motionCss, /background:\s*var\(--muted\);/);
+  assert.match(motionCss, /background:\s*var\(--snicol-brand-copper\);/);
+  assert.match(motionCss, /transition-duration:\s*var\(--snicol-motion-duration-normal\);/);
+  assert.match(motionCss, /transition-timing-function:\s*var\(--snicol-ease-out\);/);
+  assert.match(pendingCss, /\.post-row\[data-pending\] \.post-title/);
+  assert.match(pendingCss, /\.work-card\[data-pending\]/);
+  assert.match(pendingCss, /\.catalog-row\[data-pending\] \.catalog-row-title/);
+  const pendingRules = pendingCss
+    .split("}")
+    .filter((block) => block.includes("data-pending") || block.includes("site-shell-route::") || block.includes("site-shell-wordmark::"));
+  for (const block of pendingRules) {
+    assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}/, block);
+    assert.doesNotMatch(block, /\d+ms/, block);
+  }
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.site-shell-route::before,\s*\.site-shell-route::after[\s\S]*transition:\s*none;/);
+  assert.match(reduced, /\.post-row\[data-pending\] \.post-row-arrow\s*\{[^}]*transform:\s*none;/);
+});
+
+function specificity(selector) {
+  const ids = selector.match(/#[\w-]+/g)?.length ?? 0;
+  const mid = selector.match(/\.[\w-]+|\[[^\]]+\]|:(?![:\w-]*\()[\w-]+/g)?.length ?? 0;
+  const stripped = selector.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|::[\w-]+|:[\w-]+/g, " ");
+  const elements = stripped.split(/[\s>+~]+/).filter((part) => /^[a-z]/i.test(part)).length;
+  return [ids, mid, elements];
+}
+
+test("a pending directory card keeps a copper border while hovered", async () => {
+  const homeCss = await readFile(new URL("../../../apps/home/src/app/globals.css", import.meta.url), "utf8");
+  const hover = ".directory-card:hover .directory-card-frame";
+  const pending = ".directory-card[data-pending]:hover .directory-card-frame";
+  assert.match(homeCss, /\.directory-card:hover \.directory-card-frame/);
+  assert.match(motionCss, /\.directory-card\[data-pending\]:hover \.directory-card-frame/);
+  const [hoverA, hoverB, hoverC] = specificity(hover);
+  const [pendA, pendB, pendC] = specificity(pending);
+  const wins =
+    pendA > hoverA || (pendA === hoverA && pendB > hoverB) || (pendA === hoverA && pendB === hoverB && pendC >= hoverC);
+  assert.equal(wins, true, `${pending} ${pendA},${pendB},${pendC} vs ${hover} ${hoverA},${hoverB},${hoverC}`);
+  const ruleStart = motionCss.indexOf(".directory-card[data-pending],");
+  const rule = motionCss.slice(ruleStart, motionCss.indexOf("}", ruleStart));
+  assert.match(rule, /border-color:\s*var\(--snicol-brand-copper\)/);
+  assert.match(rule, /\.directory-card\[data-pending\]:hover \.directory-card-frame/);
+});
+
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(

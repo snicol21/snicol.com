@@ -111,3 +111,26 @@ test("the trail keeps its line, gives links a 44px hit area, and collapses the m
   assert.match(headerCss, /\.snicol-page-header__line\s*\{[^}]*flex-wrap:\s*nowrap/);
   assert.doesNotMatch(headerCss, /snicol-page-header__chevron/);
 });
+
+function specificity(selector: string): readonly [number, number, number] {
+  const ids = selector.match(/#[\w-]+/g)?.length ?? 0;
+  const mid = selector.match(/\.[\w-]+|\[[^\]]+\]|:(?![:\w-]*\()[\w-]+/g)?.length ?? 0;
+  const stripped = selector.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|::[\w-]+|:[\w-]+/g, " ");
+  const elements = stripped.split(/[\s>+~]+/).filter((part) => /^[a-z]/i.test(part)).length;
+  return [ids, mid, elements];
+}
+
+test("a pending crumb beats the resting crumb link", () => {
+  const resting = ".snicol-page-header__crumbs a";
+  const pending = ".snicol-page-header__crumbs a[data-pending]";
+  assert.match(headerCss, new RegExp(pending.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  const [restA, restB, restC] = specificity(resting);
+  const [pendA, pendB, pendC] = specificity(pending);
+  const wins = pendA > restA || (pendA === restA && pendB > restB) || (pendA === restA && pendB === restB && pendC >= restC);
+  assert.equal(wins, true, `${pending} ${pendA},${pendB},${pendC} vs ${resting} ${restA},${restB},${restC}`);
+  const rule = headerCss.slice(headerCss.indexOf(`${pending} {`), headerCss.indexOf("}", headerCss.indexOf(`${pending} {`)));
+  assert.match(rule, /color:\s*var\(--snicol-brand-copper\)/);
+  assert.match(rule, /text-decoration-thickness:\s*2px/);
+  assert.match(headerCss, /\.snicol-page-header__crumbs a::after\s*\{[^}]*height:\s*2\.75rem/);
+  assert.match(headerCss, /\.snicol-page-header__crumbs a::after\s*\{[^}]*width:\s*max\(100%,\s*2\.75rem\)/);
+});

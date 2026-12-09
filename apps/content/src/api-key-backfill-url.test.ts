@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { localBackfillUrls } from "./api-key-backfill-url";
+import { testDatabaseHost, testDatabaseUrl } from "./test-database";
 
-const plain = "postgresql://payload:x@127.0.0.1:5432/payload_key_backfill";
+const plain = testDatabaseUrl("payload_key_backfill", "payload:x");
 
 function refused(value: string): void {
   assert.throws(() => localBackfillUrls(value), /refusing to run the backfill check against this database/);
@@ -12,11 +13,11 @@ test("the backfill guard accepts a plain local URL", () => {
   const urls = localBackfillUrls(plain);
   const admin = new URL(urls.admin);
   const app = new URL(urls.app);
-  assert.equal(admin.hostname, "127.0.0.1");
+  assert.equal(admin.hostname, testDatabaseHost());
   assert.equal(admin.pathname, "/payload_test");
   assert.equal(admin.search, "");
   assert.equal(admin.hash, "");
-  assert.equal(app.hostname, "127.0.0.1");
+  assert.equal(app.hostname, testDatabaseHost());
   assert.equal(app.pathname, "/payload_key_backfill");
   assert.equal(app.search, "");
   assert.equal(app.hash, "");

@@ -232,3 +232,19 @@
   }
 }
 
+.post-row[data-pending] .post-title,
+.post-row[data-pending] .post-row-cue {
+  color: var(--snicol-brand-copper);
+  transition-duration: var(--snicol-motion-duration-normal);
+}
+
+.post-row[data-pending] .post-title {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+
+.post-row[data-pending] .post-row-arrow {
+  transform: translateX(var(--snicol-space-1));
+  transition-duration: var(--snicol-motion-duration-normal);
+}
+

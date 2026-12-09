@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-process.env.DATABASE_URL ??= "postgresql://payload@127.0.0.1:5432/payload_test";
+import { testDatabaseUrl } from "./test-database";
+
+process.env.DATABASE_URL ??= testDatabaseUrl("payload_test");
 process.env.PAYLOAD_SECRET ??= "test-only-payload-secret-not-for-production";
 process.env.SNICOL_AUTH_SECRET ??= "ab".repeat(32);
 delete process.env.BLOB_READ_WRITE_TOKEN;

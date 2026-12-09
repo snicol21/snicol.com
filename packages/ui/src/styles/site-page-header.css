@@ -149,6 +149,13 @@ h1 .snicol-page-header__leading {
   transform: translate(-50%, -50%);
 }
 
+.snicol-page-header__crumbs a[data-pending] {
+  color: var(--snicol-brand-copper);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--snicol-brand-copper);
+}
+
 .snicol-page-header__crumbs > li.snicol-page-header__ellipsis {
   display: none;
 }

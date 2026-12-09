@@ -4,10 +4,11 @@ import { test } from "node:test";
 import sharp from "sharp";
 import type { Payload } from "payload";
 import type { Post } from "./payload-types";
+import { testDatabaseHost, testDatabaseUrl } from "./test-database";
 
-const databaseUrl = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_blog_hooks";
+const databaseUrl = testDatabaseUrl("payload_blog_hooks", "payload:payload_local_test");
 const database = new URL(databaseUrl);
-if (database.hostname !== "127.0.0.1" || database.port === "") {
+if (database.hostname !== testDatabaseHost() || database.port === "") {
   throw new Error("refusing non-local database");
 }
 

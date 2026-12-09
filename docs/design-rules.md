@@ -61,6 +61,10 @@ The home directory draws one illustration per linked page. The files live in `ap
 
 `.directory-card-mark` is a 96px circle. The image uses `object-fit: contain`. The circle uses `background: var(--muted)` and `box-shadow: 0 0 0 2px var(--border)`. The title and kicker sit in the vertical center of the card. `.directory-card-description` uses `color: var(--muted-foreground)`, `font-size: var(--snicol-text-sm)`, and `line-clamp: 2`.
 
+## Pending link
+
+A link that is still loading after 250 ms shows a copper cue on the muted pill, sets `aria-busy="true"`, and a polite status of `Loading` plus the link name. The shared shell clears that cue when the next page commits, when the page returns from the back-forward cache, and 8 seconds after the click.
+
 ## Theme
 
 Theme tokens live only in `@snicol/ui`. The values are in `packages/ui/src/styles/tokens.css`. Apps import them through `@snicol/ui/styles.css`. No app redeclares a token.

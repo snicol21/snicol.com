@@ -3,11 +3,12 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { signSession } from "../../../packages/auth/src/session";
+import { testDatabaseUrl } from "./test-database";
 
 const database = "payload_preview_user";
 const secretHex = "cd".repeat(32);
 
-process.env.DATABASE_URL = `postgresql://payload@127.0.0.1:5432/${database}`;
+process.env.DATABASE_URL = testDatabaseUrl(database);
 process.env.PAYLOAD_SECRET = "preview-user-test-secret-not-production";
 process.env.SNICOL_AUTH_SECRET = secretHex;
 process.env.VERCEL_ENV = "preview";
@@ -25,7 +26,7 @@ function run(command: string, args: readonly string[]) {
 
 function ensureDatabase() {
   run("psql", [
-    "postgresql://payload@127.0.0.1:5432/payload_test",
+    testDatabaseUrl("payload_test"),
     "-v",
     "ON_ERROR_STOP=1",
     "-c",

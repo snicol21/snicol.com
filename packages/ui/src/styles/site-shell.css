@@ -63,6 +63,18 @@
   outline: none;
 }
 
+.site-shell-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .site-shell-sentinel {
   position: absolute;
   top: 0;
@@ -626,6 +638,23 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
     transition-duration: var(--snicol-duration-color-enter);
     transition-timing-function: var(--snicol-ease-out);
   }
+}
+
+.site-shell-route[data-pending] {
+  color: var(--snicol-brand-copper);
+}
+
+.site-shell-route[data-pending] .site-shell-route-lamp {
+  background: var(--snicol-brand-copper);
+  opacity: 1;
+}
+
+.site-shell-wordmark[data-pending] .site-shell-wordmark-com {
+  color: var(--snicol-brand-copper);
+}
+
+.site-shell-menu-button[data-pending] {
+  color: var(--snicol-brand-copper);
 }
 
 @media (max-width: 50rem) {

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize, sep } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, extname, join, normalize, sep } from "node:path";
 import { test } from "node:test";
 import { chromium, webkit } from "playwright";
 
@@ -13,6 +14,8 @@ const shellCss = readFileSync(new URL("packages/ui/src/styles/site-shell.css", r
 const homePage = readFileSync(new URL("apps/home/src/app/page.tsx", root), "utf8");
 const homeLayout = readFileSync(new URL("apps/home/src/app/layout.tsx", root), "utf8");
 
+const require = createRequire(new URL("../packages/ui/package.json", import.meta.url));
+const fontDir = dirname(require.resolve("@fontsource-variable/ibm-plex-sans/wght.css"));
 const bigOFirst =
   "For those who are new to programming, learning Big O notation can be challenging, but it's a crucial skill that is often tested in interviews at big companies.";
 
@@ -32,7 +35,7 @@ test("Home canonical stays on the page, and child routes do not inherit one", ()
 const pageHtml = `<!doctype html>
 <html lang="en" data-theme="light">
   <head>
-    <link rel="stylesheet" href="/node_modules/@fontsource-variable/ibm-plex-sans/wght.css" />
+    <link rel="stylesheet" href="/font/wght.css" />
     <link rel="stylesheet" href="/packages/ui/src/styles/tokens.css" />
     <link rel="stylesheet" href="/packages/ui/src/styles/site-shell.css" />
     <link rel="stylesheet" href="/packages/ui/src/styles/post-row.css" />
@@ -85,6 +88,30 @@ function serve() {
     if (url.pathname === "/") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(pageHtml);
+      return;
+    }
+    if (url.pathname.startsWith("/font/")) {
+      const fontRelative = normalize(decodeURIComponent(url.pathname.slice("/font/".length)));
+      if (fontRelative.startsWith("..") || fontRelative.includes(`..${sep}`)) {
+        response.writeHead(403);
+        response.end();
+        return;
+      }
+      const fontPath = join(fontDir, fontRelative);
+      const fontPrefix = fontDir.endsWith(sep) ? fontDir : fontDir + sep;
+      if (fontPath !== fontDir && !fontPath.startsWith(fontPrefix)) {
+        response.writeHead(403);
+        response.end();
+        return;
+      }
+      try {
+        const body = await readFile(fontPath);
+        response.writeHead(200, { "content-type": types.get(extname(fontPath)) ?? "application/octet-stream" });
+        response.end(body);
+      } catch {
+        response.writeHead(404);
+        response.end();
+      }
       return;
     }
     const relative = normalize(decodeURIComponent(url.pathname)).replace(/^[/\\]+/, "");
@@ -203,16 +230,24 @@ for (const [name, browserType] of [
         }
       }
 
+      await page.evaluate(() => document.fonts.ready);
+      const plexLoaded = await page.evaluate(() => document.fonts.check('1rem "IBM Plex Sans Variable"'));
+      assert.equal(plexLoaded, true, `${name} IBM Plex Sans Variable did not load`);
       for (const width of [1280, 768, 375, 320]) {
         await page.setViewportSize({ width, height: 900 });
         const fit = await page.locator(".post-row-excerpt").evaluate((node) => ({
           text: node.textContent,
+          width: Math.round(node.getBoundingClientRect().width),
           clientHeight: node.clientHeight,
           scrollHeight: node.scrollHeight,
         }));
         assert.equal(fit.text, bigOFirst);
         assert.equal(fit.text?.endsWith("."), true);
-        assert.equal(fit.scrollHeight, fit.clientHeight, `${name} ${width} clamps ${fit.scrollHeight} > ${fit.clientHeight}`);
+        assert.equal(
+          fit.scrollHeight,
+          fit.clientHeight,
+          `${name} ${width} clamps ${fit.scrollHeight} > ${fit.clientHeight} at ${fit.width}px`,
+        );
       }
     } finally {
       await browser.close();

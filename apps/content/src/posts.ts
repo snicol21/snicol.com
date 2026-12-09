@@ -36,25 +36,50 @@ export async function queryPublishedPosts(slug?: string): Promise<PublishedPost[
   });
 }
 
-const cachedPosts = unstable_cache(
-  async () => {
-    logMiss(blogPostsKey);
-    return queryPublishedPosts();
-  },
-  [...blogPostsKey],
-  { revalidate: 3600, tags: ["blog-posts"] },
-);
+type CachedLoad = <T>(
+  load: () => Promise<T>,
+  key: readonly string[],
+  options: { readonly revalidate: number; readonly tags: readonly string[] },
+) => Promise<T>;
+
+function cachePublished<T>(
+  load: () => Promise<T>,
+  key: readonly string[],
+  options: { readonly revalidate: number; readonly tags: readonly string[] },
+): Promise<T> {
+  return unstable_cache(load, [...key], { revalidate: options.revalidate, tags: [...options.tags] })();
+}
+
+let readCached: CachedLoad = cachePublished;
+
+export function usePublishedPostCache(next: CachedLoad): () => void {
+  const previous = readCached;
+  readCached = next;
+  return () => {
+    readCached = previous;
+  };
+}
+
+const cachedPosts = () =>
+  readCached(
+    async () => {
+      logMiss(blogPostsKey);
+      return queryPublishedPosts();
+    },
+    blogPostsKey,
+    { revalidate: 3600, tags: ["blog-posts"] },
+  );
 
 function cachedPost(slug: string): Promise<PublishedPost[]> {
   const key = postKey(slug);
-  return unstable_cache(
+  return readCached(
     async () => {
       logMiss(key);
       return queryPublishedPosts(slug);
     },
     key,
     { revalidate: 3600, tags: ["blog-posts", `blog-post:${slug}`] },
-  )();
+  );
 }
 
 export const publishedPosts = cache(async (): Promise<PublishedPost[]> => cachedPosts());

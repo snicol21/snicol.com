@@ -744,6 +744,10 @@ html[data-theme-switch] .post-title {
   view-transition-name: none !important;
 }
 
+html[data-navigating="true"] .post-row:not([data-pending]) .post-title {
+  view-transition-name: none !important;
+}
+
 html[data-theme-switch]::view-transition-old(root) {
   animation: none;
 }

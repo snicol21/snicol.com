@@ -69,7 +69,7 @@ A link that is still loading shows its cue after 250 ms. `pendingDelayMs` in `pa
 
 The muted pill is only for the top bar routes, the wordmark, and the hamburger. `.site-shell-route` and `.site-shell-wordmark` fill `::before` with `var(--muted)` and draw a 2px copper bar in `::after`. The route text and its lamp turn copper. The wordmark `.com` turns copper. A menu link marks the hamburger as well, and the hamburger clears with that link. `.site-shell-menu-button` uses the same muted pill and turns copper. It has no underline. An open menu link uses the text-link underline.
 
-Cards use a copper border and a copper title. `.work-card`, `.catalog-row`, and `.directory-card` set `border-color` to `var(--snicol-brand-copper)`. The titles are `.work-card h2`, `.catalog-row-title`, and `.directory-card-title`. That copper holds while hovered on a directory card and on a catalog row. `.directory-card[data-pending]:hover .directory-card-frame` keeps the copper border, and it beats `.directory-card:hover .directory-card-frame`. A catalog row keeps the copper border and title on hover, because `.snicol-row:hover` only changes the background. A work card title stays copper on hover. While the pointer is over a work card, `a.snicol-lift:not([data-slot="button"]):hover` sets the border color, because that selector is more specific than `.work-card[data-pending]`.
+Cards use a copper border and a copper title. `.work-card`, `.catalog-row`, and `.directory-card` set `border-color` to `var(--snicol-brand-copper)`. The titles are `.work-card h2`, `.catalog-row-title`, and `.directory-card-title`. That copper holds while hovered on a directory card, a catalog row, and a work card. `.directory-card[data-pending]:hover .directory-card-frame` keeps the copper border, and it beats `.directory-card:hover .directory-card-frame`. A catalog row keeps the copper border and title on hover, because `.snicol-row:hover` only changes the background. `a.work-card.snicol-lift[data-pending]:hover` keeps the copper border, and it beats `a.snicol-lift:not([data-slot="button"]):hover`. A work card title stays copper on hover.
 
 Text links and breadcrumbs use the 2px copper underline. `a[data-pending]` and `a.snicol-link[data-pending]` in `packages/ui/src/styles/motion.css`, and `.snicol-page-header__crumbs a[data-pending]` in `packages/ui/src/styles/site-page-header.css`, set the color and the underline color to `var(--snicol-brand-copper)` with `text-decoration-thickness: 2px`. The route, the wordmark, a post row, a work card, a catalog row, and a directory card set `text-decoration-line: none` on the anchor, so that underline stays off those surfaces. A post row in `packages/ui/src/styles/post-row.css` turns `.post-title` and `.post-row-cue` copper, underlines the title, and shifts `.post-row-arrow` by `var(--snicol-space-1)`.
 
@@ -82,6 +82,53 @@ A `pageshow` from the back-forward cache (`persisted` true), another click that 
 Reduced motion shows the final cue with no transition. `@media (prefers-reduced-motion: reduce)` sets `transition: none` on the route pill and bar, the wordmark pill and bar, the hamburger pill, the route lamp, and the post-row arrow.
 
 Copper on the muted pill is 4.93:1 in light and 6.70:1 in dark. Light is `#b4461f` on `#f4f3f0`. Dark is `#ff9a6b` on `#2a2c33`. Those values are `--snicol-brand-copper` and `--muted`.
+
+## Click acknowledgement
+
+`data-ack="true"` is set in the capture-phase click listener as soon as `pendingTarget` returns an anchor. That is the same gate as the cue. The first visible change is the next frame. There is no pointerdown script. Layer 1 stays CSS `:active` (`--snicol-duration-press`, 34 ms). Layer 2 is the held acknowledgement (`--snicol-motion-duration-fast`, 120 ms, `--snicol-ease-out`).
+
+| Target | Press (`:active`) | Held (`data-ack`) |
+| --- | --- | --- |
+| `.post-row`, `.catalog-row`, `.directory-card` | `scale(0.985)` | same scale |
+| `.work-card` | existing `translateY(0) scale(0.96)` | same transform |
+| `.site-shell-wordmark` | existing `scale(0.96)` | same scale, no colour |
+| `.site-shell-route` | none | label copper, lamp opacity 1, copper lamp |
+| `.site-shell-menu-button` | existing | icon copper, no pill |
+| `a.snicol-link`, breadcrumbs, footer, any other anchor | none | copper, no underline |
+
+The `data-ack` rules in `packages/ui/src/styles/motion.css` sit above the `data-pending` cue, so the cue wins colour when both are set. The cue only adds the pill, the underline, the border, or the title colour. Clearing uses the element's own transition (300 ms colour, 600 ms transform). No new exit is added.
+
+The acknowledgement is removed in every path that removes the cue: the pathname commit (immediately if the cue never showed, otherwise with the 400 ms minimum and any view transition), `pageshow` when `persisted` is true, another click, the 8 second safety timer, and unmount. `pendingActivation` returning `ignore` removes it in the existing `setTimeout(0)` turn, before paint. Modified clicks, a new tab, `download`, `mailto:`, `tel:`, a hash, and the same URL never set it.
+
+Under `prefers-reduced-motion: reduce` there is no scale and no transform transition. Colour and the lamp switch with `transition: none`.
+
+## Main-content breathing
+
+`--snicol-nav-dim` is `0.85` in `packages/ui/src/styles/tokens.css`, next to the other motion tokens. `html[data-navigating="true"]` is set in the same 250 ms callback that sets `data-pending`. The breath is CSS only:
+
+```css
+@media (prefers-reduced-motion: no-preference) and (not (forced-colors: active)) {
+  .site-shell-main {
+    transition: opacity var(--snicol-motion-duration-normal) var(--snicol-ease-out);
+  }
+  html:not(.snicol-cms-portal)[data-navigating="true"] .site-shell-main {
+    opacity: var(--snicol-nav-dim);
+    transition: opacity var(--snicol-motion-duration-slow) ease-in-out 150ms;
+  }
+}
+```
+
+The 150 ms delay is why the ramp starts 400 ms after the click. The ramp is 320 ms (`--snicol-motion-duration-slow`, CSS `ease-in-out`) and rests at 0.85. The release is 180 ms (`--snicol-motion-duration-normal`, `--snicol-ease-out`) with no delay. There is no loop and no `will-change`.
+
+`.site-shell-main` is the stable `div#main-content` in `SiteShell`. The page `<main>` inside it is not dimmed on its own. The bar, the frost, the footer, the backdrops, the skip link, and the status region are siblings and stay at full opacity. `html.snicol-cms-portal` (the Payload admin shell) does not match.
+
+A pathname commit removes `data-navigating` immediately, including when the cue is still inside its 400 ms minimum. The acknowledgement and the cue stay until that minimum, then until `document.activeViewTransition.finished` settles. A commit before 250 ms never arms the breath. Back-forward cache, another click, unmount, and the 8 second timer clear the breath together with the acknowledgement and the cue. The shell does not clear the dim in `pageswap`, and it adds no view-transition pseudo rule for the opacity.
+
+`html[data-navigating="true"] .post-row:not([data-pending]) .post-title` sets `view-transition-name: none !important`, same precedent as `html[data-theme-switch] .post-title`. The clicked row keeps its name.
+
+Loads that finish by 400 ms never leave opacity 1. At 450 ms the dip is about 0.7 point (opacity 0.993). At 500 ms it is about 3.1 points. From 720 ms the rest value is 0.85 and no lower. Muted text at 0.85 stays at least 4.5:1 in both themes. Copper link text at the bottom of the dip is 4.0:1 in light. That link is the one just chosen, and it also carries the 2 px copper underline.
+
+Reduced motion and forced colours do not change opacity. The status text is unchanged. The dimmed main stays interactive: no `pointer-events: none`, no `inert`, and no `aria-busy` on main.
 
 ## Theme
 

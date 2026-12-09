@@ -1633,3 +1633,212 @@ test("the menu button carries the pending pill and the menu link rule is gone", 
   const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.site-shell-menu-button::before[\s\S]*?\{[^}]*transition:\s*none;/);
 });
+
+test("the acknowledgement, the breath, and the cue share one clear path", (t) => {
+  installFakeTimers(t);
+  const view = render(<SiteShell pathname="/">{null}</SiteShell>);
+  const status = document.querySelector(".site-shell-status");
+  assert.ok(status instanceof HTMLElement);
+  const hold = (link: HTMLAnchorElement) => {
+    link.addEventListener("click", (event) => event.preventDefault());
+  };
+  hold(routeLink("Portfolio"));
+  hold(routeLink("Blog"));
+  hold(routeLink("Design"));
+
+  clickLink(routeLink("Portfolio"), { detail: 0 });
+  assert.equal(routeLink("Portfolio").getAttribute("data-ack"), "true");
+  assert.equal(routeLink("Portfolio").getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(status.textContent, "");
+  t.mock.timers.tick(0);
+  view.rerender(<SiteShell pathname="/portfolio">{null}</SiteShell>);
+  assert.equal(routeLink("Portfolio").getAttribute("data-ack"), null);
+  assert.equal(routeLink("Portfolio").getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+
+  view.rerender(<SiteShell pathname="/">{null}</SiteShell>);
+  hold(routeLink("Portfolio"));
+  hold(routeLink("Blog"));
+  hold(routeLink("Design"));
+  clickLink(routeLink("Portfolio"));
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(249);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  t.mock.timers.tick(1);
+  assert.equal(routeLink("Portfolio").getAttribute("data-ack"), "true");
+  assert.equal(routeLink("Portfolio").getAttribute("data-pending"), "true");
+  assert.equal(routeLink("Portfolio").getAttribute("aria-busy"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  assert.equal(status.textContent, "Loading Portfolio");
+  view.rerender(<SiteShell pathname="/portfolio">{null}</SiteShell>);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(routeLink("Portfolio").getAttribute("data-ack"), "true");
+  assert.equal(routeLink("Portfolio").getAttribute("data-pending"), "true");
+  t.mock.timers.tick(399);
+  assert.equal(routeLink("Portfolio").getAttribute("data-ack"), "true");
+  t.mock.timers.tick(1);
+  assert.equal(routeLink("Portfolio").getAttribute("data-ack"), null);
+  assert.equal(routeLink("Portfolio").getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(status.textContent, "");
+
+  view.rerender(<SiteShell pathname="/">{null}</SiteShell>);
+  hold(routeLink("Blog"));
+  hold(routeLink("Design"));
+  clickLink(routeLink("Blog"));
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(routeLink("Blog").getAttribute("data-ack"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  clickLink(routeLink("Design"));
+  assert.equal(routeLink("Blog").getAttribute("data-ack"), null);
+  assert.equal(routeLink("Blog").getAttribute("data-pending"), null);
+  assert.equal(routeLink("Design").getAttribute("data-ack"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  const pageShow = new window.Event("pageshow");
+  Object.defineProperty(pageShow, "persisted", { value: true });
+  window.dispatchEvent(pageShow);
+  assert.equal(routeLink("Design").getAttribute("data-ack"), null);
+  assert.equal(routeLink("Design").getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+
+  clickLink(routeLink("Blog"));
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  t.mock.timers.tick(7750);
+  assert.equal(routeLink("Blog").getAttribute("data-ack"), null);
+  assert.equal(routeLink("Blog").getAttribute("data-pending"), null);
+  assert.equal(routeLink("Blog").getAttribute("aria-busy"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(status.textContent, "");
+  cleanup();
+});
+
+test("ignored clicks never hold an acknowledgement or arm the breath", (t) => {
+  installFakeTimers(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const portfolio = routeLink("Portfolio");
+  portfolio.addEventListener("click", (event) => event.preventDefault());
+  for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    clickLink(portfolio, init);
+    assert.equal(portfolio.getAttribute("data-ack"), null, JSON.stringify(init));
+  }
+
+  const blog = routeLink("Blog");
+  blog.addEventListener("click", (event) => event.preventDefault());
+  blog.setAttribute("target", "_blank");
+  clickLink(blog);
+  blog.removeAttribute("target");
+  blog.setAttribute("download", "");
+  clickLink(blog);
+  blog.removeAttribute("download");
+  assert.equal(blog.getAttribute("data-ack"), null);
+
+  const outside = document.createElement("a");
+  outside.href = "mailto:spencer.nicol@gmail.com";
+  outside.textContent = "Mail";
+  outside.addEventListener("click", (event) => event.preventDefault());
+  document.body.appendChild(outside);
+  clickLink(outside);
+  assert.equal(outside.getAttribute("data-ack"), null);
+
+  const hash = document.createElement("a");
+  hash.href = `${window.location.pathname}${window.location.search}#main-content`;
+  hash.textContent = "Skip";
+  hash.addEventListener("click", (event) => event.preventDefault());
+  document.body.appendChild(hash);
+  clickLink(hash);
+  assert.equal(hash.getAttribute("data-ack"), null);
+
+  const same = document.createElement("a");
+  same.href = `${window.location.pathname}${window.location.search}`;
+  same.textContent = "Here";
+  same.addEventListener("click", (event) => event.preventDefault());
+  document.body.appendChild(same);
+  clickLink(same);
+  assert.equal(same.getAttribute("data-ack"), null);
+
+  const blocked = document.createElement("a");
+  blocked.href = "https://example.com/away";
+  blocked.textContent = "Away";
+  document.body.appendChild(blocked);
+  blocked.addEventListener("click", (event) => event.preventDefault());
+  clickLink(blocked);
+  assert.equal(blocked.getAttribute("data-ack"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  t.mock.timers.tick(0);
+  assert.equal(blocked.getAttribute("data-ack"), null);
+  t.mock.timers.tick(8000);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(blocked.getAttribute("data-pending"), null);
+  cleanup();
+});
+
+test("a menu link acknowledges the hamburger before the cue", (t) => {
+  installFakeTimers(t);
+  const view = render(<SiteShell pathname="/">{null}</SiteShell>);
+  const button = screen.getByRole("button", { name: "Open menu" });
+  act(() => {
+    button.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+  });
+  const about = document.querySelector('.site-shell-menu a[href="/about"]');
+  assert.ok(about instanceof HTMLAnchorElement);
+  about.addEventListener("click", (event) => event.preventDefault());
+  act(() => {
+    clickLink(about);
+  });
+  assert.equal(about.getAttribute("data-ack"), "true");
+  assert.equal(button.getAttribute("data-ack"), "true");
+  assert.equal(button.getAttribute("data-pending"), null);
+  assert.equal(button.getAttribute("aria-busy"), null);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(button.getAttribute("data-pending"), "true");
+  assert.equal(button.getAttribute("aria-busy"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  view.unmount();
+  assert.equal(about.getAttribute("data-ack"), null);
+  assert.equal(button.getAttribute("data-ack"), null);
+  assert.equal(button.getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  cleanup();
+});
+
+test("ack and breath rules use the nav dim token and leave the admin shell alone", () => {
+  assert.match(tokenCss, /--snicol-nav-dim:\s*0\.85;/);
+  const ackAt = motionCss.indexOf('a[data-ack="true"]');
+  const cueAt = motionCss.indexOf("a[data-pending]");
+  assert.ok(ackAt > 0 && ackAt < cueAt);
+  assert.match(motionCss, /\.post-row:active[\s\S]*scale\(0\.985\)/);
+  assert.match(motionCss, /\.work-card\[data-ack="true"\][\s\S]*translateY\(0\) scale\(0\.96\)/);
+  assert.match(motionCss, /\.site-shell-wordmark\[data-ack="true"\]\s*\{[^}]*scale\(0\.96\)/);
+  assert.match(motionCss, /\.site-shell-route\[data-ack="true"\] \.site-shell-route-lamp\s*\{[^}]*opacity:\s*1;/);
+  assert.doesNotMatch(motionCss, /\.site-shell-route\[data-ack="true"\]::before/);
+  assert.doesNotMatch(motionCss, /\.site-shell-menu-button\[data-ack="true"\]::before/);
+  assert.doesNotMatch(motionCss, /\[data-ack="true"\][^{]*text-decoration-line:\s*underline/);
+
+  const breathStart = motionCss.indexOf("@media (prefers-reduced-motion: no-preference) and (not (forced-colors: active))");
+  assert.ok(breathStart > 0);
+  const breath = motionCss.slice(breathStart, motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(breath, /\.site-shell-main\s*\{[^}]*opacity var\(--snicol-motion-duration-normal\) var\(--snicol-ease-out\)/);
+  assert.match(
+    breath,
+    /html:not\(\.snicol-cms-portal\)\[data-navigating="true"\] \.site-shell-main\s*\{[^}]*opacity:\s*var\(--snicol-nav-dim\);/,
+  );
+  assert.match(breath, /ease-in-out 150ms/);
+  assert.doesNotMatch(breath, /will-change|pointer-events:\s*none|inert/);
+
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.doesNotMatch(reduced, /data-navigating|scale\(0\.985\)/);
+  assert.match(reduced, /a\[data-ack="true"\][\s\S]*transition:\s*none;/);
+  assert.match(
+    shellCss,
+    /html\[data-navigating="true"\] \.post-row:not\(\[data-pending\]\) \.post-title\s*\{[^}]*view-transition-name:\s*none !important;/,
+  );
+});

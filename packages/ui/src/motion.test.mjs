@@ -112,6 +112,31 @@ test("the pending cue uses tokens and no raw duration or color", () => {
   assert.match(reduced, /\.post-row\[data-pending\] \.post-row-arrow\s*\{[^}]*transform:\s*none;/);
 });
 
+function specificity(selector) {
+  const ids = selector.match(/#[\w-]+/g)?.length ?? 0;
+  const mid = selector.match(/\.[\w-]+|\[[^\]]+\]|:(?![:\w-]*\()[\w-]+/g)?.length ?? 0;
+  const stripped = selector.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|::[\w-]+|:[\w-]+/g, " ");
+  const elements = stripped.split(/[\s>+~]+/).filter((part) => /^[a-z]/i.test(part)).length;
+  return [ids, mid, elements];
+}
+
+test("a pending directory card keeps a copper border while hovered", async () => {
+  const homeCss = await readFile(new URL("../../../apps/home/src/app/globals.css", import.meta.url), "utf8");
+  const hover = ".directory-card:hover .directory-card-frame";
+  const pending = ".directory-card[data-pending]:hover .directory-card-frame";
+  assert.match(homeCss, /\.directory-card:hover \.directory-card-frame/);
+  assert.match(motionCss, /\.directory-card\[data-pending\]:hover \.directory-card-frame/);
+  const [hoverA, hoverB, hoverC] = specificity(hover);
+  const [pendA, pendB, pendC] = specificity(pending);
+  const wins =
+    pendA > hoverA || (pendA === hoverA && pendB > hoverB) || (pendA === hoverA && pendB === hoverB && pendC >= hoverC);
+  assert.equal(wins, true, `${pending} ${pendA},${pendB},${pendC} vs ${hover} ${hoverA},${hoverB},${hoverC}`);
+  const ruleStart = motionCss.indexOf(".directory-card[data-pending],");
+  const rule = motionCss.slice(ruleStart, motionCss.indexOf("}", ruleStart));
+  assert.match(rule, /border-color:\s*var\(--snicol-brand-copper\)/);
+  assert.match(rule, /\.directory-card\[data-pending\]:hover \.directory-card-frame/);
+});
+
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(

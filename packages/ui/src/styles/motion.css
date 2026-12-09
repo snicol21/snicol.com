@@ -452,7 +452,8 @@ a.snicol-link[data-pending] {
 }
 
 .directory-card[data-pending],
-.directory-card[data-pending] .directory-card-frame {
+.directory-card[data-pending] .directory-card-frame,
+.directory-card[data-pending]:hover .directory-card-frame {
   border-color: var(--snicol-brand-copper);
 }
 

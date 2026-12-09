@@ -8,6 +8,6 @@ The pill is only for the top bar routes, the wordmark, and the hamburger. Cards 
 
 The name is a known route, then the labelled name, then `aria-label`, then the first heading in the link (`h2`, `h3`, or the catalog title), then the link text when it is under 40 characters, otherwise `page`. A menu link also marks the hamburger. The status text stays `Loading` plus that name.
 
-The cue stays at least 400 ms once it is visible. It clears when the next page commits, when the page returns from the back-forward cache, when another link is clicked, and 8 seconds after the click. A modified click, a new tab, a download, and a same-page link do not start it. Reduced motion shows the final cue with no transition. Copper on the muted pill is 4.93:1 in light and 6.70:1 in dark.
+Once the cue is visible, a pathname commit keeps it for 400 ms and then clears it. If a view transition is running, that clear waits until the transition finishes or rejects. The cue also clears when the page returns from the back-forward cache, when another link is clicked, and 8 seconds after the click. A modified click, a new tab, a download, and a same-page link do not start it. Reduced motion shows the final cue with no transition. Copper on the muted pill is 4.93:1 in light and 6.70:1 in dark.
 
 The rest of the design reference is in `docs/design-rules.md`.

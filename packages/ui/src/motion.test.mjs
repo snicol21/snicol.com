@@ -120,6 +120,10 @@ test("home and work cards have no copper ack, and the top progress line uses the
   assert.doesNotMatch(motionCss, /a\.work-card\.snicol-lift\[data-(?:ack="true"|pending)\]:hover/);
   assert.match(
     motionCss,
+    /\.work-card\[data-pending\],\s*\.directory-card\[data-pending\]\s*\{\s*color:\s*var\(--card-foreground\);/,
+  );
+  assert.match(
+    motionCss,
     /\.catalog-row\[data-ack="true"\],\s*\.catalog-row\[data-pending\]\s*\{[^}]*border-color:\s*var\(--snicol-brand-copper\)/,
   );
   assert.match(motionCss, /\.catalog-row\[data-ack="true"\] \.catalog-row-title[\s\S]*color:\s*var\(--snicol-brand-copper\)/);

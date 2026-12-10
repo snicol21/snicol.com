@@ -439,6 +439,11 @@ a[data-pending] {
   text-decoration-line: none;
 }
 
+.work-card[data-pending],
+.directory-card[data-pending] {
+  color: var(--card-foreground);
+}
+
 a.snicol-link[data-pending] {
   color: var(--snicol-brand-copper);
   text-decoration-line: underline;

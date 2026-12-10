@@ -439,14 +439,17 @@ a[data-pending] {
   text-decoration-line: none;
 }
 
+.work-card[data-pending],
+.directory-card[data-pending] {
+  color: var(--card-foreground);
+}
+
 a.snicol-link[data-pending] {
   color: var(--snicol-brand-copper);
   text-decoration-line: underline;
   text-decoration-color: var(--snicol-brand-copper);
 }
 
-.work-card[data-ack="true"],
-.work-card[data-pending],
 .catalog-row[data-ack="true"],
 .catalog-row[data-pending] {
   border-color: var(--snicol-brand-copper);
@@ -458,38 +461,14 @@ a.snicol-link[data-pending] {
   color: inherit;
 }
 
-.work-card[data-ack="true"] h2,
-.work-card[data-pending] h2,
 .catalog-row[data-ack="true"] .catalog-row-title,
 .catalog-row[data-pending] .catalog-row-title,
-.directory-card[data-ack="true"] .directory-card-title,
-.directory-card[data-pending] .directory-card-title,
 .post-row[data-ack="true"] .post-title {
   color: var(--snicol-brand-copper);
 }
 
-.directory-card[data-ack="true"],
-.directory-card[data-pending],
-.directory-card[data-ack="true"] .directory-card-frame,
-.directory-card[data-pending] .directory-card-frame,
-.directory-card[data-ack="true"]:hover .directory-card-frame,
-.directory-card[data-pending]:hover .directory-card-frame {
-  border-color: var(--snicol-brand-copper);
-}
-
-a.work-card.snicol-lift[data-ack="true"]:hover,
-a.work-card.snicol-lift[data-pending]:hover {
-  border-color: var(--snicol-brand-copper);
-}
-
-.work-card[data-ack="true"],
 .catalog-row[data-ack="true"],
-.directory-card[data-ack="true"],
-.directory-card[data-ack="true"] .directory-card-frame,
-.directory-card[data-ack="true"]:hover .directory-card-frame,
-.work-card[data-ack="true"] h2,
 .catalog-row[data-ack="true"] .catalog-row-title,
-.directory-card[data-ack="true"] .directory-card-title,
 .post-row[data-ack="true"] .post-title {
   transition-duration: 0s;
 }
@@ -687,12 +666,57 @@ a.work-card.snicol-lift[data-pending]:hover {
 
 @media (forced-colors: active) {
   .post-row[data-ack="true"],
-  .work-card[data-ack="true"],
-  .catalog-row[data-ack="true"],
-  .directory-card[data-ack="true"],
-  .directory-card[data-ack="true"] .directory-card-frame,
-  .directory-card[data-ack="true"]:hover .directory-card-frame,
-  a.work-card.snicol-lift[data-ack="true"]:hover {
+  .catalog-row[data-ack="true"] {
     border-color: Highlight;
+  }
+}
+
+/* Top progress line for a pending navigation. Driven by the existing ack. */
+html:has([data-ack="true"])::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--snicol-brand-copper);
+  transform-origin: 0 50%;
+  transform: scaleX(0.3);
+}
+
+/* Light theme, bar not scrolled: the sky is behind the top edge. Use the darker copper mix. */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]):has(.site-shell-bar:not([data-scrolled="true"]))::before {
+    background: color-mix(in srgb, var(--snicol-brand-copper) 62%, black);
+  }
+}
+html[data-theme="light"]:has(.site-shell-bar:not([data-scrolled="true"]))::before {
+  background: color-mix(in srgb, var(--snicol-brand-copper) 62%, black);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-ack="true"])::before {
+    animation: snicol-nav-line 6s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+  }
+}
+@keyframes snicol-nav-line {
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has([data-ack="true"])::before {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}
+
+@media (forced-colors: active) {
+  html:has([data-ack="true"])::before {
+    background: Highlight !important;
+    forced-color-adjust: none;
   }
 }

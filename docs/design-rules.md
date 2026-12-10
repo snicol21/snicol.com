@@ -75,7 +75,7 @@ Text links and breadcrumbs use the 2px copper underline. `a[data-pending]` and `
 
 A pathname commit keeps a visible cue for a 400 ms minimum. `pendingMinVisibleMs` is `400`. After that wait, the shell reads `document.activeViewTransition.finished`. When that value is a promise, the cue clears when the view transition finishes or rejects. With no view transition, the cue clears as soon as the 400 ms is up. A pathname commit before the cue is visible clears the session at once, so a fast navigation shows nothing.
 
-A `pageshow` from the back-forward cache (`persisted` true), another click that would start a cue, and the 8 second safety timer also clear it. Those three clear on their own, without the 400 ms wait. `pendingSafetyMs` is `8000`, and that timer starts with the click.
+A `pageshow` from the back-forward cache (`persisted` true), another click that would start a cue, a tab that becomes visible again only when a hop is pending, and the 8 second safety timer also clear it. Those four clear on their own, without the 400 ms wait. A hidden tab leaves it alone. `pendingSafetyMs` is `8000`, and that timer starts with the click.
 
 `pendingTarget` leaves a click quiet when the button is not the primary button, when meta, ctrl, shift, or alt is held, when `target` is set to something other than `_self`, when the link has `download` or `data-no-pending`, when the protocol is not `http` or `https`, and when the link is the same document (same origin, pathname, and search). After the other handlers run, `pendingActivation` also leaves a prevented click quiet unless it is a same-origin path change. A click that is not prevented counts as a load, including an external link.
 
@@ -98,7 +98,7 @@ Copper on the muted pill is 4.93:1 in light and 6.70:1 in dark. Light is `#b4461
 
 The `data-ack` rules in `packages/ui/src/styles/motion.css` sit above the `data-pending` cue, so the cue wins colour when both are set. The cue only adds the pill, the underline, the border, or the title colour. Clearing uses the element's own transition (300 ms colour, 600 ms transform). No new exit is added.
 
-The acknowledgement is removed in every path that removes the cue: the pathname commit (immediately if the cue never showed, otherwise with the 400 ms minimum and any view transition), `pageshow` when `persisted` is true, another click, the 8 second safety timer, and unmount. `pendingActivation` returning `ignore` removes it in the existing `setTimeout(0)` turn, before paint. Modified clicks, a new tab, `download`, `mailto:`, `tel:`, a hash, and the same URL never set it.
+The acknowledgement is removed in every path that removes the cue: the pathname commit (immediately if the cue never showed, otherwise with the 400 ms minimum and any view transition), `pageshow` when `persisted` is true, another click, a tab that becomes visible again only when a hop is pending, the 8 second safety timer, and unmount. A hidden tab leaves it alone. `pendingActivation` returning `ignore` removes it in the existing `setTimeout(0)` turn, before paint. Modified clicks, a new tab, `download`, `mailto:`, `tel:`, a hash, and the same URL never set it.
 
 Under `prefers-reduced-motion: reduce` there is no scale and no transform transition. Colour and the lamp switch with `transition: none`.
 
@@ -122,7 +122,7 @@ The 150 ms delay is why the ramp starts 400 ms after the click. The ramp is 320 
 
 `.site-shell-main` is the stable `div#main-content` in `SiteShell`. The page `<main>` inside it is not dimmed on its own. The bar, the frost, the footer, the backdrops, the skip link, and the status region are siblings and stay at full opacity. `html.snicol-cms-portal` (the Payload admin shell) does not match.
 
-A pathname commit removes `data-navigating` immediately, including when the cue is still inside its 400 ms minimum. The acknowledgement and the cue stay until that minimum, then until `document.activeViewTransition.finished` settles. A commit before 250 ms never arms the breath. Back-forward cache, another click, unmount, and the 8 second timer clear the breath together with the acknowledgement and the cue. The shell does not clear the dim in `pageswap`, and it adds no view-transition pseudo rule for the opacity.
+A pathname commit removes `data-navigating` immediately, including when the cue is still inside its 400 ms minimum. The acknowledgement and the cue stay until that minimum, then until `document.activeViewTransition.finished` settles. A commit before 250 ms never arms the breath. Back-forward cache, another click, unmount, a tab that becomes visible again only when a hop is pending, and the 8 second timer clear the breath together with the acknowledgement and the cue. A hidden tab leaves them alone. The shell does not clear the dim in `pageswap`, and it adds no view-transition pseudo rule for the opacity.
 
 `html[data-navigating="true"] .post-row:not([data-pending]) .post-title` sets `view-transition-name: none !important`, same precedent as `html[data-theme-switch] .post-title`. The clicked row keeps its name.
 

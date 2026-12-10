@@ -74,3 +74,6 @@ jobs:
 
       - name: Check page headers
         run: pnpm check:headers
+
+      - name: Check content client hints
+        run: pnpm check:content-hints

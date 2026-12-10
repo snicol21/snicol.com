@@ -8,6 +8,7 @@ import {
   pendingMinVisibleMs,
   pendingSafetyMs,
   pendingTarget,
+  prerenderBlocksCue,
   type PendingLocation,
 } from "../navigation-pending";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
@@ -190,6 +191,7 @@ function useNavigationPending(pathname: string | undefined) {
 
   apiRef.current = {
     onClick(event: Event) {
+      if (prerenderBlocksCue(document)) return;
       const anchor = pendingTarget(event, pendingLocation(window.location));
       if (!anchor) return;
       const previous = sessionRef.current;

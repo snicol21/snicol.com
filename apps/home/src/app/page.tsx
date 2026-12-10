@@ -6,6 +6,7 @@ import { Image } from "@/components/site-image";
 import { loadLatestPosts, type LatestPost } from "@/content/latest-posts";
 import { homePortraits } from "@/content/portraits";
 import { feedTypes } from "@/site-metadata";
+import { homeCardSpeculationRules } from "./home-card-rules";
 import { HomeDirectory } from "./home-directory";
 
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ export function HomeContent({
 }) {
   return (
     <main className="home-content">
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: homeCardSpeculationRules }} />
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
           <SitePageHeader

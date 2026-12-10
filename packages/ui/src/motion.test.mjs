@@ -21,7 +21,7 @@ function mediaBefore(source, index) {
 
 test("motion tokens, hover queries, and reduced motion keep transforms out", () => {
   const blocks = combined.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/g) ?? [];
-  assert.equal(blocks.length, 1, "packages/ui styles should contain one prefers-reduced-motion block");
+  assert.equal(blocks.length, 2, "shell reduce rules, plus the nav line reduce rule");
   assert.match(themeCss, /@import\s+"\.\/motion\.css";/);
   assert.doesNotMatch(motionCss, /transition-property:[^;]*(?:width|height|margin|padding|box-shadow)/);
 
@@ -112,44 +112,44 @@ test("the pending cue uses tokens and no raw duration or color", () => {
   assert.match(reduced, /\.post-row\[data-pending\] \.post-row-arrow\s*\{[^}]*transform:\s*none;/);
 });
 
-function specificity(selector) {
-  const ids = selector.match(/#[\w-]+/g)?.length ?? 0;
-  const mid = selector.match(/\.[\w-]+|\[[^\]]+\]|:(?![:\w-]*\()[\w-]+/g)?.length ?? 0;
-  const stripped = selector.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|::[\w-]+|:[\w-]+/g, " ");
-  const elements = stripped.split(/[\s>+~]+/).filter((part) => /^[a-z]/i.test(part)).length;
-  return [ids, mid, elements];
-}
+test("home and work cards have no copper ack, and the top progress line uses the spec values", () => {
+  assert.doesNotMatch(motionCss, /\.work-card\[data-(?:ack="true"|pending)\][^{]*\{[^}]*border-color:\s*var\(--snicol-brand-copper\)/);
+  assert.doesNotMatch(motionCss, /\.work-card\[data-ack="true"\] h2|\.work-card\[data-pending\] h2/);
+  assert.doesNotMatch(motionCss, /\.directory-card\[data-(?:ack="true"|pending)\][^{]*\{[^}]*border-color:\s*var\(--snicol-brand-copper\)/);
+  assert.doesNotMatch(motionCss, /\.directory-card-title/);
+  assert.doesNotMatch(motionCss, /a\.work-card\.snicol-lift\[data-(?:ack="true"|pending)\]:hover/);
+  assert.match(
+    motionCss,
+    /\.catalog-row\[data-ack="true"\],\s*\.catalog-row\[data-pending\]\s*\{[^}]*border-color:\s*var\(--snicol-brand-copper\)/,
+  );
+  assert.match(motionCss, /\.catalog-row\[data-ack="true"\] \.catalog-row-title[\s\S]*color:\s*var\(--snicol-brand-copper\)/);
+  assert.match(motionCss, /\.post-row\[data-ack="true"\] \.post-title\s*\{[^}]*color:\s*var\(--snicol-brand-copper\)/);
+  assert.match(motionCss, /\.directory-card\[data-ack="true"\][\s\S]*scale\(0\.985\)/);
+  assert.match(motionCss, /\.work-card\[data-ack="true"\][\s\S]*translateY\(0\) scale\(0\.96\)/);
 
-test("a pending work card keeps a copper border while hovered", () => {
-  const hover = 'a.snicol-lift:not([data-slot="button"]):hover';
-  const pending = "a.work-card.snicol-lift[data-pending]:hover";
-  assert.match(motionCss, /a\.snicol-lift:not\(\[data-slot="button"\]\):hover/);
-  assert.match(motionCss, /a\.work-card\.snicol-lift\[data-pending\]:hover/);
-  const [hoverA, hoverB, hoverC] = specificity(hover);
-  const [pendA, pendB, pendC] = specificity(pending);
-  const wins =
-    pendA > hoverA || (pendA === hoverA && pendB > hoverB) || (pendA === hoverA && pendB === hoverB && pendC >= hoverC);
-  assert.equal(wins, true, `${pending} ${pendA},${pendB},${pendC} vs ${hover} ${hoverA},${hoverB},${hoverC}`);
-  const ruleStart = motionCss.indexOf("a.work-card.snicol-lift[data-pending]:hover");
-  const rule = motionCss.slice(ruleStart, motionCss.indexOf("}", ruleStart));
-  assert.match(rule, /border-color:\s*var\(--snicol-brand-copper\)/);
-});
-
-test("a pending directory card keeps a copper border while hovered", async () => {
-  const homeCss = await readFile(new URL("../../../apps/home/src/app/globals.css", import.meta.url), "utf8");
-  const hover = ".directory-card:hover .directory-card-frame";
-  const pending = ".directory-card[data-pending]:hover .directory-card-frame";
-  assert.match(homeCss, /\.directory-card:hover \.directory-card-frame/);
-  assert.match(motionCss, /\.directory-card\[data-pending\]:hover \.directory-card-frame/);
-  const [hoverA, hoverB, hoverC] = specificity(hover);
-  const [pendA, pendB, pendC] = specificity(pending);
-  const wins =
-    pendA > hoverA || (pendA === hoverA && pendB > hoverB) || (pendA === hoverA && pendB === hoverB && pendC >= hoverC);
-  assert.equal(wins, true, `${pending} ${pendA},${pendB},${pendC} vs ${hover} ${hoverA},${hoverB},${hoverC}`);
-  const ruleStart = motionCss.indexOf(".directory-card[data-pending],");
-  const rule = motionCss.slice(ruleStart, motionCss.indexOf("}", ruleStart));
-  assert.match(rule, /border-color:\s*var\(--snicol-brand-copper\)/);
-  assert.match(rule, /\.directory-card\[data-pending\]:hover \.directory-card-frame/);
+  const line = motionCss.slice(motionCss.indexOf('html:has([data-ack="true"])::before'));
+  assert.ok(line.length > 0);
+  assert.match(line, /position:\s*fixed;/);
+  assert.match(line, /top:\s*0;/);
+  assert.match(line, /height:\s*3px;/);
+  assert.match(line, /z-index:\s*40;/);
+  assert.match(line, /pointer-events:\s*none;/);
+  assert.match(line, /background:\s*var\(--snicol-brand-copper\);/);
+  assert.match(line, /transform-origin:\s*0 50%;/);
+  assert.match(line, /transform:\s*scaleX\(0\.3\);/);
+  assert.match(line, /color-mix\(in srgb, var\(--snicol-brand-copper\) 62%, black\)/);
+  assert.match(line, /animation:\s*snicol-nav-line 6s cubic-bezier\(0\.1, 0\.6, 0\.3, 1\) forwards;/);
+  assert.match(line, /@keyframes snicol-nav-line\s*\{\s*to\s*\{\s*transform:\s*scaleX\(0\.9\);\s*\}\s*\}/);
+  const reducedLine = line.slice(line.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reducedLine, /animation:\s*none;/);
+  assert.match(reducedLine, /transform:\s*scaleX\(0\.6\);/);
+  const forcedLine = line.slice(line.lastIndexOf("@media (forced-colors: active)"));
+  assert.match(forcedLine, /background:\s*Highlight !important;/);
+  assert.match(forcedLine, /forced-color-adjust:\s*none;/);
+  const forcedCards = motionCss.slice(motionCss.indexOf("@media (forced-colors: active)"), line.indexOf("@media (forced-colors: active)") + motionCss.indexOf('html:has([data-ack="true"])::before'));
+  assert.match(forcedCards, /\.post-row\[data-ack="true"\]/);
+  assert.match(forcedCards, /\.catalog-row\[data-ack="true"\]/);
+  assert.doesNotMatch(forcedCards, /work-card|directory-card/);
 });
 
 async function sourceFiles(directory) {

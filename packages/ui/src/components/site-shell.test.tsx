@@ -2047,17 +2047,20 @@ test("ack and breath rules use the nav dim token and leave the admin shell alone
   assert.doesNotMatch(motionCss, /\.site-shell-route\[data-ack="true"\]::before/);
   assert.doesNotMatch(motionCss, /\.site-shell-menu-button\[data-ack="true"\]::before/);
   assert.doesNotMatch(motionCss, /\[data-ack="true"\][^{]*text-decoration-line:\s*underline/);
-  assert.match(motionCss, /\.work-card\[data-ack="true"\],\s*\.work-card\[data-pending\]/);
-  assert.match(motionCss, /\.work-card\[data-ack="true"\] h2/);
+  assert.doesNotMatch(motionCss, /\.work-card\[data-ack="true"\],\s*\.work-card\[data-pending\]/);
+  assert.doesNotMatch(motionCss, /\.work-card\[data-ack="true"\] h2/);
   assert.match(motionCss, /\.catalog-row\[data-ack="true"\] \.catalog-row-title/);
-  assert.match(motionCss, /\.directory-card\[data-ack="true"\] \.directory-card-title/);
-  assert.match(motionCss, /\.directory-card\[data-ack="true"\] \.directory-card-frame/);
+  assert.doesNotMatch(motionCss, /\.directory-card\[data-ack="true"\] \.directory-card-title/);
+  assert.doesNotMatch(motionCss, /\.directory-card\[data-ack="true"\] \.directory-card-frame/);
   assert.match(motionCss, /\.post-row\[data-ack="true"\] \.post-title/);
   assert.match(motionCss, /\.post-row\[data-ack="true"\] \.post-title \{\s*color:\s*var\(--snicol-brand-copper\);/);
   assert.match(
     motionCss,
-    /\.work-card\[data-ack="true"\],\s*\.catalog-row\[data-ack="true"\],\s*\.directory-card\[data-ack="true"\][\s\S]*?transition-duration:\s*0s;/,
+    /\.catalog-row\[data-ack="true"\],\s*\.catalog-row\[data-ack="true"\] \.catalog-row-title,\s*\.post-row\[data-ack="true"\] \.post-title \{\s*transition-duration:\s*0s;/,
   );
+  assert.match(motionCss, /html:has\(\[data-ack="true"\]\)::before\s*\{[^}]*height:\s*3px;/);
+  assert.match(motionCss, /transform:\s*scaleX\(0\.3\);/);
+  assert.match(motionCss, /@keyframes snicol-nav-line\s*\{[^}]*scaleX\(0\.9\)/);
   assert.match(
     motionCss,
     /\.site-shell-wordmark\[data-ack="true"\] \{\s*transition-property:\s*transform;\s*transition-duration:\s*var\(--snicol-duration-press\);/,
@@ -2067,9 +2070,11 @@ test("ack and breath rules use the nav dim token and leave the admin shell alone
     /\.site-shell-route\[data-ack="true"\] \.site-shell-route-lamp,\s*\.site-shell-route\[data-ack="true"\]:hover \.site-shell-route-lamp \{\s*transition-duration:\s*var\(--snicol-motion-duration-fast\);/,
   );
   const forced = motionCss.slice(motionCss.indexOf("@media (forced-colors: active)"));
-  assert.match(forced, /\.work-card\[data-ack="true"\][\s\S]*border-color:\s*Highlight;/);
+  assert.doesNotMatch(forced, /\.work-card\[data-ack="true"\]/);
+  assert.doesNotMatch(forced, /\.directory-card\[data-ack="true"\]/);
   assert.match(forced, /\.post-row\[data-ack="true"\]/);
-  assert.match(forced, /\.directory-card\[data-ack="true"\]:hover \.directory-card-frame/);
+  assert.match(forced, /\.catalog-row\[data-ack="true"\][\s\S]*border-color:\s*Highlight;/);
+  assert.match(forced, /html:has\(\[data-ack="true"\]\)::before\s*\{[^}]*background:\s*Highlight !important;/);
 
   const breathStart = motionCss.indexOf("@media (prefers-reduced-motion: no-preference) and (not (forced-colors: active))");
   assert.ok(breathStart > 0);

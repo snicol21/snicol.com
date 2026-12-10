@@ -234,7 +234,8 @@ test("reduced motion swaps the theme without a view transition", async () => {
 test("reduced motion keeps the theme icons free of transform and animation", () => {
   const css = readFileSync(new URL("../styles/motion.css", import.meta.url), "utf8");
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-  const iconRule = reduced.slice(reduced.lastIndexOf(".site-shell-theme-icon"));
+  const iconStart = reduced.lastIndexOf(".site-shell-theme-icon");
+  const iconRule = reduced.slice(iconStart, reduced.indexOf("}", iconStart));
   assert.match(iconRule, /transform:\s*none;/);
   assert.match(iconRule, /transition:\s*none;/);
   assert.match(iconRule, /animation:\s*none;/);

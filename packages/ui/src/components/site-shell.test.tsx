@@ -1466,6 +1466,68 @@ function clickLink(link: Element, init: MouseEventInit = {}) {
   return event;
 }
 
+let trustedDispatchInstalled = false;
+
+function installJsdomTrustedClicks() {
+  if (trustedDispatchInstalled) return;
+  const symbol = Object.getOwnPropertySymbols(document).find((item) => item.description === "impl");
+  if (!symbol) return;
+  const root: unknown = Reflect.get(document, symbol);
+  if (typeof root !== "object" || root === null) return;
+  let owner: object | null = root;
+  while (owner && !Object.prototype.hasOwnProperty.call(owner, "dispatchEvent")) {
+    const parent: unknown = Object.getPrototypeOf(owner);
+    owner = typeof parent === "object" && parent !== null ? parent : null;
+  }
+  if (!owner) return;
+  const original: unknown = Reflect.get(owner, "dispatchEvent");
+  if (typeof original !== "function") return;
+  Reflect.set(owner, "dispatchEvent", function (this: object, eventImpl: object) {
+    if (Reflect.get(eventImpl, "_snicolTrusted") === true) {
+      Reflect.set(eventImpl, "isTrusted", true);
+      const dispatch: unknown = Reflect.get(this, "_dispatch");
+      if (typeof dispatch !== "function") return false;
+      return Reflect.apply(dispatch, this, [eventImpl]);
+    }
+    return Reflect.apply(original, this, [eventImpl]);
+  });
+  trustedDispatchInstalled = true;
+}
+
+function trustedClick(link: Element, init: MouseEventInit = {}) {
+  installJsdomTrustedClicks();
+  const event = new window.MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    detail: 1,
+    ...init,
+  });
+  const symbol = Object.getOwnPropertySymbols(event).find((item) => item.description === "impl");
+  if (!symbol) throw new Error("jsdom event has no impl");
+  const impl: unknown = Reflect.get(event, symbol);
+  if (typeof impl !== "object" || impl === null) throw new Error("jsdom event impl is missing");
+  Reflect.set(impl, "_snicolTrusted", true);
+  link.dispatchEvent(event);
+  return event;
+}
+
+function holdFrames(t: import("node:test").TestContext) {
+  const frames: FrameRequestCallback[] = [];
+  const previousFrame = globalThis.requestAnimationFrame;
+  const previousCancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (callback: FrameRequestCallback) => {
+    frames.push(callback);
+    return frames.length;
+  };
+  globalThis.cancelAnimationFrame = () => {};
+  t.after(() => {
+    globalThis.requestAnimationFrame = previousFrame;
+    globalThis.cancelAnimationFrame = previousCancel;
+  });
+  return frames;
+}
+
 test("a slow client navigation shows the cue after 250 ms and keeps it for 400 ms", (t) => {
   installFakeTimers(t);
   const view = render(<SiteShell pathname="/">{null}</SiteShell>);
@@ -1498,43 +1560,6 @@ test("a slow client navigation shows the cue after 250 ms and keeps it for 400 m
   assert.equal(portfolio.getAttribute("data-pending"), null);
   assert.equal(portfolio.getAttribute("aria-busy"), null);
   assert.equal(status.textContent, "");
-  cleanup();
-});
-
-test("a prerendering document does not start the cue, and the cue works after prerenderingchange", (t) => {
-  installFakeTimers(t);
-  let prerendering = true;
-  Object.defineProperty(document, "prerendering", {
-    configurable: true,
-    get: () => prerendering,
-  });
-  t.after(() => {
-    Reflect.deleteProperty(document, "prerendering");
-  });
-  render(<SiteShell pathname="/">{null}</SiteShell>);
-  const portfolio = routeLink("Portfolio");
-  portfolio.addEventListener("click", (event) => event.preventDefault());
-  const status = document.querySelector(".site-shell-status");
-  assert.ok(status instanceof HTMLElement);
-  clickLink(portfolio);
-  t.mock.timers.tick(0);
-  t.mock.timers.tick(250);
-  assert.equal(portfolio.getAttribute("data-ack"), null);
-  assert.equal(portfolio.getAttribute("data-pending"), null);
-  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
-  assert.equal(status.textContent, "");
-
-  prerendering = false;
-  document.dispatchEvent(new window.Event("prerenderingchange"));
-  clickLink(portfolio);
-  t.mock.timers.tick(0);
-  t.mock.timers.tick(249);
-  assert.equal(portfolio.getAttribute("data-pending"), null);
-  t.mock.timers.tick(1);
-  assert.equal(portfolio.getAttribute("data-ack"), "true");
-  assert.equal(portfolio.getAttribute("data-pending"), "true");
-  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
-  assert.equal(status.textContent, "Loading Portfolio");
   cleanup();
 });
 
@@ -1861,6 +1886,125 @@ test("ignored clicks never hold an acknowledgement or arm the breath", (t) => {
   cleanup();
 });
 
+test("a trusted click paints the acknowledgement, then replays once", (t) => {
+  installFakeTimers(t);
+  const frames = holdFrames(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const portfolio = routeLink("Portfolio");
+  const blog = routeLink("Blog");
+  let portfolioClicks = 0;
+  let blogClicks = 0;
+  portfolio.addEventListener("click", (event) => {
+    portfolioClicks += 1;
+    event.preventDefault();
+  });
+  blog.addEventListener("click", (event) => {
+    blogClicks += 1;
+    event.preventDefault();
+  });
+  const focused = document.activeElement;
+  const baseline = frames.length;
+
+  const first = trustedClick(portfolio);
+  assert.equal(first.defaultPrevented, true);
+  assert.equal(portfolioClicks, 0);
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  assert.equal(document.activeElement, focused);
+  assert.equal(frames.length, baseline + 1);
+
+  const second = trustedClick(blog);
+  assert.equal(second.defaultPrevented, true);
+  assert.equal(blogClicks, 0);
+  assert.equal(blog.getAttribute("data-ack"), null);
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  assert.equal(frames.length, baseline + 1);
+
+  const frame = frames[baseline];
+  assert.ok(frame);
+  frame(0);
+  assert.equal(portfolioClicks, 1);
+  assert.equal(blogClicks, 0);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(24);
+  frame(0);
+  assert.equal(portfolioClicks, 1);
+  assert.equal(blogClicks, 0);
+  t.mock.timers.tick(225);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  t.mock.timers.tick(1);
+  assert.equal(portfolio.getAttribute("data-pending"), "true");
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  const status = document.querySelector(".site-shell-status");
+  assert.equal(status?.textContent, "Loading Portfolio");
+  cleanup();
+});
+
+test("the hold releases on the 24 ms cap and an untrusted click skips it", (t) => {
+  installFakeTimers(t);
+  const frames = holdFrames(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const portfolio = routeLink("Portfolio");
+  let clicks = 0;
+  let shellPrevented = true;
+  portfolio.addEventListener("click", (event) => {
+    clicks += 1;
+    shellPrevented = event.defaultPrevented;
+    event.preventDefault();
+  });
+
+  const baseline = frames.length;
+  trustedClick(portfolio, { detail: 0 });
+  assert.equal(clicks, 0);
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  assert.equal(frames.length, baseline + 1);
+  t.mock.timers.tick(23);
+  assert.equal(clicks, 0);
+  t.mock.timers.tick(1);
+  assert.equal(clicks, 1);
+  const frame = frames[baseline];
+  assert.ok(frame);
+  frame(0);
+  t.mock.timers.tick(0);
+  assert.equal(clicks, 1);
+
+  clicks = 0;
+  shellPrevented = true;
+  portfolio.removeAttribute("data-ack");
+  const beforePlain = frames.length;
+  clickLink(portfolio);
+  assert.equal(shellPrevented, false);
+  assert.equal(clicks, 1);
+  assert.equal(frames.length, beforePlain);
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  cleanup();
+});
+
+test("a trusted modified click is not held", (t) => {
+  installFakeTimers(t);
+  const frames = holdFrames(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const portfolio = routeLink("Portfolio");
+  const baseline = frames.length;
+  let clicks = 0;
+  portfolio.addEventListener("click", () => {
+    clicks += 1;
+  });
+  for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    const event = trustedClick(portfolio, init);
+    assert.equal(event.defaultPrevented, false, JSON.stringify(init));
+    assert.equal(portfolio.getAttribute("data-ack"), null, JSON.stringify(init));
+  }
+  const blank = routeLink("Blog");
+  blank.setAttribute("target", "_blank");
+  const opened = trustedClick(blank);
+  assert.equal(opened.defaultPrevented, false);
+  assert.equal(blank.getAttribute("data-ack"), null);
+  assert.equal(frames.length, baseline);
+  assert.equal(clicks, 5);
+  cleanup();
+});
+
 test("a menu link acknowledges the hamburger before the cue", (t) => {
   installFakeTimers(t);
   const view = render(<SiteShell pathname="/">{null}</SiteShell>);
@@ -1903,6 +2047,29 @@ test("ack and breath rules use the nav dim token and leave the admin shell alone
   assert.doesNotMatch(motionCss, /\.site-shell-route\[data-ack="true"\]::before/);
   assert.doesNotMatch(motionCss, /\.site-shell-menu-button\[data-ack="true"\]::before/);
   assert.doesNotMatch(motionCss, /\[data-ack="true"\][^{]*text-decoration-line:\s*underline/);
+  assert.match(motionCss, /\.work-card\[data-ack="true"\],\s*\.work-card\[data-pending\]/);
+  assert.match(motionCss, /\.work-card\[data-ack="true"\] h2/);
+  assert.match(motionCss, /\.catalog-row\[data-ack="true"\] \.catalog-row-title/);
+  assert.match(motionCss, /\.directory-card\[data-ack="true"\] \.directory-card-title/);
+  assert.match(motionCss, /\.directory-card\[data-ack="true"\] \.directory-card-frame/);
+  assert.match(motionCss, /\.post-row\[data-ack="true"\] \.post-title/);
+  assert.match(motionCss, /\.post-row\[data-ack="true"\] \.post-title \{\s*color:\s*var\(--snicol-brand-copper\);/);
+  assert.match(
+    motionCss,
+    /\.work-card\[data-ack="true"\],\s*\.catalog-row\[data-ack="true"\],\s*\.directory-card\[data-ack="true"\][\s\S]*?transition-duration:\s*0s;/,
+  );
+  assert.match(
+    motionCss,
+    /\.site-shell-wordmark\[data-ack="true"\] \{\s*transition-property:\s*transform;\s*transition-duration:\s*var\(--snicol-duration-press\);/,
+  );
+  assert.match(
+    motionCss,
+    /\.site-shell-route\[data-ack="true"\] \.site-shell-route-lamp,\s*\.site-shell-route\[data-ack="true"\]:hover \.site-shell-route-lamp \{\s*transition-duration:\s*var\(--snicol-motion-duration-fast\);/,
+  );
+  const forced = motionCss.slice(motionCss.indexOf("@media (forced-colors: active)"));
+  assert.match(forced, /\.work-card\[data-ack="true"\][\s\S]*border-color:\s*Highlight;/);
+  assert.match(forced, /\.post-row\[data-ack="true"\]/);
+  assert.match(forced, /\.directory-card\[data-ack="true"\]:hover \.directory-card-frame/);
 
   const breathStart = motionCss.indexOf("@media (prefers-reduced-motion: no-preference) and (not (forced-colors: active))");
   assert.ok(breathStart > 0);

@@ -1501,6 +1501,43 @@ test("a slow client navigation shows the cue after 250 ms and keeps it for 400 m
   cleanup();
 });
 
+test("a prerendering document does not start the cue, and the cue works after prerenderingchange", (t) => {
+  installFakeTimers(t);
+  let prerendering = true;
+  Object.defineProperty(document, "prerendering", {
+    configurable: true,
+    get: () => prerendering,
+  });
+  t.after(() => {
+    Reflect.deleteProperty(document, "prerendering");
+  });
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const portfolio = routeLink("Portfolio");
+  portfolio.addEventListener("click", (event) => event.preventDefault());
+  const status = document.querySelector(".site-shell-status");
+  assert.ok(status instanceof HTMLElement);
+  clickLink(portfolio);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(portfolio.getAttribute("data-ack"), null);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(status.textContent, "");
+
+  prerendering = false;
+  document.dispatchEvent(new window.Event("prerenderingchange"));
+  clickLink(portfolio);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(249);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  t.mock.timers.tick(1);
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  assert.equal(portfolio.getAttribute("data-pending"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  assert.equal(status.textContent, "Loading Portfolio");
+  cleanup();
+});
+
 function routeLink(label: string): HTMLAnchorElement {
   const link = [...screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a")].find(
     (node) => node.textContent === label,

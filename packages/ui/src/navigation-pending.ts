@@ -6,6 +6,15 @@ export const pendingSafetyMs = 8000;
 
 const pendingLabelLimit = 40;
 
+/**
+ * Speculation Rules set this flag on a prerendered document and clear it
+ * before dispatching prerenderingchange. The cue reads the flag, so it stays
+ * off until the page is activated.
+ */
+export function prerenderBlocksCue(doc: object): boolean {
+  return Reflect.get(doc, "prerendering") === true;
+}
+
 export type PendingLocation = {
   readonly origin: string;
   readonly pathname: string;

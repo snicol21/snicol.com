@@ -29,6 +29,7 @@ for (const [key, value] of Object.entries(globals)) {
 
 const { cleanup, render, screen } = await import("@testing-library/react");
 const { HomeContent } = await import("./page");
+const { homeCardSpeculationRules } = await import("./home-card-rules");
 const { loadLatestPosts } = await import("../content/latest-posts");
 const { pageListing, visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
 
@@ -158,6 +159,17 @@ after(() => {
     else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   dom.window.close();
+});
+
+test("home renders one speculationrules script for the directory cards", async () => {
+  await renderHome(jsonFetch({ docs: [] }));
+  const scripts = [...document.querySelectorAll('script[type="speculationrules"]')];
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0]?.textContent, homeCardSpeculationRules);
+  await renderHome(jsonFetch({ docs: [] }), true);
+  const signedInScripts = [...document.querySelectorAll('script[type="speculationrules"]')];
+  assert.equal(signedInScripts.length, 1);
+  assert.equal(signedInScripts[0]?.textContent, homeCardSpeculationRules);
 });
 
 test("the home layout reads the session on each request", () => {

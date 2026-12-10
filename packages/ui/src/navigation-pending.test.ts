@@ -19,7 +19,7 @@ for (const [key, value] of [
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
-const { pendingActivation, pendingLabel, pendingTarget } = await import("./navigation-pending");
+const { pendingActivation, pendingLabel, pendingTarget, prerenderBlocksCue } = await import("./navigation-pending");
 
 after(() => {
   for (const [key, value] of restore) {
@@ -75,6 +75,12 @@ test("pendingTarget keeps an ordinary same-origin link and drops every ignored c
   const external = anchor('<a href="https://github.com/snicol21">GitHub</a>');
   assert.equal(pendingTarget(click(external), here), external);
   assert.equal(pendingTarget(click(document.body), here), undefined);
+});
+
+test("prerenderBlocksCue follows document.prerendering", () => {
+  assert.equal(prerenderBlocksCue({ prerendering: true }), true);
+  assert.equal(prerenderBlocksCue({ prerendering: false }), false);
+  assert.equal(prerenderBlocksCue({}), false);
 });
 
 test("pendingActivation treats a prevented different path as a client navigation", () => {

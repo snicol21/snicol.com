@@ -4,11 +4,11 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
   pendingActivation,
   pendingDelayMs,
+  pendingFrameCapMs,
   pendingLabel,
   pendingMinVisibleMs,
   pendingSafetyMs,
   pendingTarget,
-  prerenderBlocksCue,
   type PendingLocation,
 } from "../navigation-pending";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
@@ -109,6 +109,12 @@ type PendingSession = {
   timers: number[];
 };
 
+type PendingHold = {
+  readonly anchor: HTMLAnchorElement;
+  frame: number;
+  timer: number;
+};
+
 function menuButtonFor(anchor: HTMLAnchorElement): HTMLElement | null {
   const menu = anchor.closest(".site-shell-menu");
   if (!menu) return null;
@@ -153,6 +159,7 @@ function stopPending(session: PendingSession) {
 function useNavigationPending(pathname: string | undefined) {
   const statusRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<PendingSession | null>(null);
+  const holdRef = useRef<PendingHold | null>(null);
   const startTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(false);
   const skipPathRef = useRef(true);
@@ -189,11 +196,36 @@ function useNavigationPending(pathname: string | undefined) {
     else writeStatus("");
   };
 
+  const finishHold = (replay: boolean) => {
+    const hold = holdRef.current;
+    if (!hold) return;
+    holdRef.current = null;
+    cancelAnimationFrame(hold.frame);
+    window.clearTimeout(hold.timer);
+    if (replay && hold.anchor.isConnected) hold.anchor.click();
+  };
+
   apiRef.current = {
     onClick(event: Event) {
-      if (prerenderBlocksCue(document)) return;
+      if (holdRef.current !== null) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       const anchor = pendingTarget(event, pendingLocation(window.location));
       if (!anchor) return;
+      if (event.isTrusted === true) {
+        const menuButton = menuButtonFor(anchor);
+        markPending(anchor, "data-ack");
+        if (menuButton) markPending(menuButton, "data-ack");
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const hold: PendingHold = { anchor, frame: 0, timer: 0 };
+        holdRef.current = hold;
+        hold.frame = requestAnimationFrame(() => finishHold(true));
+        hold.timer = window.setTimeout(() => finishHold(true), pendingFrameCapMs);
+        return;
+      }
       const previous = sessionRef.current;
       if (previous) end(previous);
       dropStart();
@@ -259,6 +291,7 @@ function useNavigationPending(pathname: string | undefined) {
       );
     },
     dispose() {
+      finishHold(false);
       dropStart();
       const session = sessionRef.current;
       if (session) end(session);

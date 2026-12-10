@@ -19,7 +19,7 @@ for (const [key, value] of [
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
-const { pendingActivation, pendingLabel, pendingTarget, prerenderBlocksCue } = await import("./navigation-pending");
+const { pendingActivation, pendingFrameCapMs, pendingLabel, pendingTarget } = await import("./navigation-pending");
 
 after(() => {
   for (const [key, value] of restore) {
@@ -77,10 +77,8 @@ test("pendingTarget keeps an ordinary same-origin link and drops every ignored c
   assert.equal(pendingTarget(click(document.body), here), undefined);
 });
 
-test("prerenderBlocksCue follows document.prerendering", () => {
-  assert.equal(prerenderBlocksCue({ prerendering: true }), true);
-  assert.equal(prerenderBlocksCue({ prerendering: false }), false);
-  assert.equal(prerenderBlocksCue({}), false);
+test("pendingFrameCapMs is the one-frame hold", () => {
+  assert.equal(pendingFrameCapMs, 24);
 });
 
 test("pendingActivation treats a prevented different path as a client navigation", () => {

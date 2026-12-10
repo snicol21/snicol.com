@@ -1720,6 +1720,50 @@ test("the acknowledgement, the breath, and the cue share one clear path", (t) =>
   cleanup();
 });
 
+test("a visible document clears a pending hop and a hidden document does not", (t) => {
+  installFakeTimers(t);
+  render(<SiteShell pathname="/">{null}</SiteShell>);
+  const status = document.querySelector(".site-shell-status");
+  assert.ok(status instanceof HTMLElement);
+  const portfolio = routeLink("Portfolio");
+  portfolio.addEventListener("click", (event) => event.preventDefault());
+  const setVisibility = (state: "visible" | "hidden") => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+    document.dispatchEvent(new window.Event("visibilitychange"));
+  };
+  t.after(() => {
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(portfolio.getAttribute("data-ack"), null);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(status.textContent, "");
+
+  clickLink(portfolio);
+  t.mock.timers.tick(0);
+  t.mock.timers.tick(250);
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  assert.equal(portfolio.getAttribute("data-pending"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  assert.equal(status.textContent, "Loading Portfolio");
+  setVisibility("hidden");
+  assert.equal(portfolio.getAttribute("data-ack"), "true");
+  assert.equal(portfolio.getAttribute("data-pending"), "true");
+  assert.equal(document.documentElement.getAttribute("data-navigating"), "true");
+  assert.equal(status.textContent, "Loading Portfolio");
+  setVisibility("visible");
+  assert.equal(portfolio.getAttribute("data-ack"), null);
+  assert.equal(portfolio.getAttribute("data-pending"), null);
+  assert.equal(portfolio.getAttribute("aria-busy"), null);
+  assert.equal(document.documentElement.getAttribute("data-navigating"), null);
+  assert.equal(status.textContent, "");
+  t.mock.timers.tick(8000);
+  assert.equal(status.textContent, "");
+  cleanup();
+});
+
 test("ignored clicks never hold an acknowledgement or arm the breath", (t) => {
   installFakeTimers(t);
   render(<SiteShell pathname="/">{null}</SiteShell>);

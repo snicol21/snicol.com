@@ -159,6 +159,7 @@ function useNavigationPending(pathname: string | undefined) {
   const apiRef = useRef({
     onClick(_event: Event) {},
     onPageShow(_event: Event) {},
+    onVisible() {},
     onPathname() {},
     dispose() {},
   });
@@ -178,6 +179,13 @@ function useNavigationPending(pathname: string | undefined) {
     stopPending(session);
     sessionRef.current = null;
     writeStatus("");
+  };
+
+  const release = () => {
+    dropStart();
+    const session = sessionRef.current;
+    if (session) end(session);
+    else writeStatus("");
   };
 
   apiRef.current = {
@@ -216,10 +224,12 @@ function useNavigationPending(pathname: string | undefined) {
     },
     onPageShow(event: Event) {
       if (Reflect.get(event, "persisted") !== true) return;
-      dropStart();
-      const session = sessionRef.current;
-      if (session) end(session);
-      else writeStatus("");
+      release();
+    },
+    onVisible() {
+      if (document.visibilityState !== "visible") return;
+      if (sessionRef.current === null && startTimerRef.current === null) return;
+      release();
     },
     onPathname() {
       dropStart();
@@ -261,12 +271,17 @@ function useNavigationPending(pathname: string | undefined) {
     const onPageShow = (event: Event) => {
       apiRef.current.onPageShow(event);
     };
+    const onVisible = () => {
+      apiRef.current.onVisible();
+    };
     document.addEventListener("click", onClick, true);
     window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       mountedRef.current = false;
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisible);
       apiRef.current.dispose();
     };
   }, []);

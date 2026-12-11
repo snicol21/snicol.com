@@ -406,6 +406,7 @@ async function measure(page, path, width) {
     }
     console.log(`${path} ${width} image tops ${tops.map((top) => top.toFixed(1)).join(", ")}`);
   }
+  await assertToTop(page, path, width);
 }
 
 let launched = false;
@@ -686,6 +687,83 @@ async function measurePost(page, width, indexPath = "/blog") {
     labelY: box.trail.y,
     overflow: box.scrollWidth - box.clientWidth,
   });
+  await assertToTop(page, new URL(href, origin).pathname, width);
+}
+
+const toTopGatedRoots = ["/notes", "/journal", "/admin", "/cms"];
+
+function toTopGatedPath(path) {
+  return toTopGatedRoots.some((root) => path === root || path.startsWith(`${root}/`));
+}
+
+async function assertToTop(page, path, width) {
+  const box = await page.evaluate(async () => {
+    const button = document.querySelector(".to-top");
+    const menu = document.querySelector(".site-shell-menu-button");
+    const shell = document.querySelector(".site-shell");
+    const read = () => {
+      if (!(button instanceof HTMLElement) || !(menu instanceof HTMLElement)) return null;
+      const style = getComputedStyle(button);
+      const rect = button.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      return {
+        opacity: Number.parseFloat(style.opacity),
+        visibility: style.visibility,
+        width: rect.width,
+        height: rect.height,
+        delta: rect.right - menuRect.right,
+      };
+    };
+    const atTop = read();
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, root.scrollHeight);
+    root.style.scrollBehavior = previous;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const atEnd = read();
+    const scrollY = window.scrollY;
+    const innerHeight = window.innerHeight;
+    window.scrollTo(0, 0);
+    return {
+      present: button instanceof HTMLElement,
+      last: shell?.lastElementChild?.className ?? "",
+      atTop,
+      atEnd,
+      scrollY,
+      innerHeight,
+      scrollWidth: root.scrollWidth,
+      clientWidth: root.clientWidth,
+    };
+  });
+  if (toTopGatedPath(path)) {
+    assert.equal(box.present, false, `${path} renders back to top at ${width}`);
+    return;
+  }
+  assert.equal(box.present, true, `${path} is missing back to top at ${width}`);
+  assert.equal(box.last, "to-top-rail", `${path} rail is not last at ${width}`);
+  assert.ok(box.atTop, `${path} is missing the menu button at ${width}`);
+  near(box.atTop.delta, 0, 0.5, `${path} to-top alignment ${width}`);
+  near(box.atTop.width, 44, 0.5, `${path} to-top width ${width}`);
+  near(box.atTop.height, 44, 0.5, `${path} to-top height ${width}`);
+  assert.ok(
+    box.atTop.visibility === "hidden" || box.atTop.opacity < 0.05,
+    `${path} shows at the top at ${width} (${box.atTop.visibility} ${box.atTop.opacity})`,
+  );
+  assert.ok(box.scrollWidth <= box.clientWidth + 1, `${path} to-top scrolls sideways at ${width}`);
+  const threshold = 2 * box.innerHeight;
+  if (box.scrollY >= threshold + 48) {
+    assert.equal(box.atEnd.visibility, "visible", `${path} stays hidden after two screens at ${width}`);
+    assert.ok(box.atEnd.opacity >= 0.99, `${path} opacity ${box.atEnd.opacity} after two screens at ${width}`);
+  } else if (box.scrollY + 1 < threshold) {
+    assert.ok(
+      box.atEnd.visibility === "hidden" || box.atEnd.opacity < 0.05,
+      `${path} shows on a short page at ${width} (scroll ${box.scrollY} threshold ${threshold})`,
+    );
+  }
+  console.log(
+    `${path} ${width} to-top delta=${box.atTop.delta.toFixed(2)} scroll=${box.scrollY.toFixed(0)}/${threshold} end=${box.atEnd.visibility} ${box.atEnd.opacity.toFixed(2)}`,
+  );
 }
 
 function remember(path, width, theme, box) {

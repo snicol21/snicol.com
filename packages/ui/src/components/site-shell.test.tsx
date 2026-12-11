@@ -406,7 +406,8 @@ test("the footer can stay off without dropping the bar", () => {
 
 test("the footer lists the site routes, published contacts, and copyright inside the shared frame", () => {
   render(<SiteShell activeSection="home" pathname="/">{null}</SiteShell>);
-  assert.equal(document.querySelectorAll(".site-frame").length, 3);
+  assert.equal(document.querySelectorAll(".site-frame").length, 4);
+  assert.ok(document.querySelector(".to-top-rail > .site-frame") instanceof HTMLElement);
   assert.match(shellCss, /\.site-frame\s*\{[^}]*width:\s*min\(100%,\s*70rem\);/);
   assert.match(shellCss, /\.site-frame\s*\{[^}]*margin-inline:\s*auto;/);
   const footer = screen.getByRole("contentinfo");
@@ -2094,4 +2095,157 @@ test("ack and breath rules use the nav dim token and leave the admin shell alone
     shellCss,
     /html\[data-navigating="true"\] \.post-row:not\(\[data-pending\]\) \.post-title\s*\{[^}]*view-transition-name:\s*none !important;/,
   );
+});
+
+const toTopCss = readFileSync(new URL("../styles/to-top.css", import.meta.url), "utf8");
+
+function readRepo(relative: string) {
+  return readFileSync(new URL(`../../../../${relative}`, import.meta.url), "utf8");
+}
+
+function setViewportScroll(y: number, height: number) {
+  Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+}
+
+test("back to top is the last shell child on public pages and stays off gated ones", () => {
+  render(<SiteShell pathname="/about">{null}</SiteShell>);
+  const shell = document.querySelector(".site-shell");
+  assert.ok(shell instanceof HTMLElement);
+  assert.equal(shell.id, "top");
+  assert.equal(shell.getAttribute("tabindex"), "-1");
+  assert.equal(shell.lastElementChild?.className, "to-top-rail");
+  const link = screen.getByRole("link", { name: "Back to top" });
+  assert.equal(link.getAttribute("href"), "#top");
+  assert.equal(link.className, "to-top");
+  const icon = link.querySelector("svg");
+  assert.equal(icon?.localName, "svg");
+  assert.equal(icon.getAttribute("aria-hidden"), "true");
+  assert.equal(icon.getAttribute("focusable"), "false");
+  assert.equal(icon.getAttribute("viewBox"), "0 0 24 24");
+  assert.equal(link.getAttribute("role"), null);
+  assert.equal(document.querySelector(".to-top-rail")?.getAttribute("role"), null);
+  cleanup();
+
+  for (const pathname of ["/", "/blog", "/blog/big-o-notation", "/login", "/portfolio/clabsi", "/design/motion", "/cli", "/administrator", undefined]) {
+    render(<SiteShell pathname={pathname}>{null}</SiteShell>);
+    assert.ok(document.querySelector(".to-top"), String(pathname));
+    cleanup();
+  }
+
+  for (const pathname of ["/notes", "/notes/pins", "/journal", "/journal/today", "/admin", "/admin/notes", "/cms", "/cms/collections/posts", "/cms/login"]) {
+    render(
+      <SiteShell footer={!pathname.startsWith("/cms/collections/")} pathname={pathname}>
+        {null}
+      </SiteShell>,
+    );
+    assert.equal(document.querySelector(".to-top"), null, pathname);
+    cleanup();
+  }
+});
+
+test("back to top css follows the frame, the scroll range, and the caps", () => {
+  assert.doesNotMatch(toTopCss, /100vw/);
+  assert.doesNotMatch(shellCss, /\.to-top/);
+  assert.doesNotMatch(readRepo("packages/ui/src/styles/payload-admin.css"), /to-top\.css/);
+  assert.match(toTopCss, /\.to-top-rail > \.site-frame/);
+  assert.match(toTopCss, /z-index:\s*15;/);
+  assert.match(toTopCss, /inline-size:\s*44px;/);
+  assert.match(toTopCss, /block-size:\s*44px;/);
+  assert.match(toTopCss, /inset-inline-end:\s*var\(--snicol-space-6\)/);
+  assert.match(toTopCss, /@media \(max-width:\s*50rem\)/);
+  assert.match(toTopCss, /inset-block-end:\s*max\(var\(--snicol-space-4\), env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(toTopCss, /animation-timeline:\s*scroll\(root\)/);
+  assert.match(toTopCss, /animation-range:\s*200svh calc\(200svh \+ 48px\)/);
+  assert.match(toTopCss, /@supports not \(animation-timeline: scroll\(\)\)/);
+  assert.match(toTopCss, /\.to-top\[data-shown="true"\]/);
+  assert.match(toTopCss, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.to-top \{\s*translate:\s*0 8px;/);
+  assert.match(toTopCss, /transform:\s*scale\(0\.97\)/);
+  assert.match(toTopCss, /outline:\s*2px solid var\(--ring\)/);
+  assert.match(toTopCss, /outline-offset:\s*3px/);
+  assert.match(toTopCss, /@media print \{\s*\.to-top-rail \{\s*display:\s*none;/);
+  assert.match(toTopCss, /background:\s*ButtonFace;/);
+  assert.match(toTopCss, /border-color:\s*ButtonText;/);
+  const reduced = toTopCss.slice(toTopCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.doesNotMatch(reduced, /translate:\s*0 8px/);
+  assert.match(reduced, /animation-range:\s*200svh calc\(200svh \+ 1px\)/);
+  assert.match(reduced, /\.to-top:active \{\s*transform:\s*none;/);
+  for (const file of [
+    "apps/home/src/app/globals.css",
+    "apps/portfolio/src/app/globals.css",
+    "apps/design/src/app/globals.css",
+    "apps/content/src/app/(site)/globals.css",
+  ]) {
+    assert.match(readRepo(file), /@import "@snicol\/ui\/to-top\.css";/, file);
+  }
+});
+
+test("back to top returns focus to the shell and the fallback follows two screens", async () => {
+  const user = userEvent.setup();
+  const previousCss = (globalThis as { CSS?: unknown }).CSS;
+  const originalScroll = window.scrollTo.bind(window);
+  const calls: unknown[][] = [];
+  const restoreCss = () => {
+    if (previousCss === undefined) delete (globalThis as { CSS?: unknown }).CSS;
+    else Object.defineProperty(globalThis, "CSS", { configurable: true, value: previousCss });
+  };
+  window.scrollTo = ((...args: unknown[]) => {
+    calls.push(args);
+  }) as typeof window.scrollTo;
+  try {
+    Object.defineProperty(globalThis, "CSS", {
+      configurable: true,
+      value: { supports: () => false },
+    });
+    setViewportScroll(0, 660);
+    render(<SiteShell pathname="/about">{null}</SiteShell>);
+    const link = screen.getByRole("link", { name: "Back to top" });
+    assert.equal(link.getAttribute("data-shown"), null);
+
+    const event = clickLink(link);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(window.location.hash, "");
+    assert.deepEqual(calls[0], [{ top: 0, behavior: "smooth" }]);
+    assert.equal(document.activeElement, document.querySelector(".site-shell"));
+    await user.tab();
+    assert.equal(document.activeElement, screen.getByRole("link", { name: "Skip to content" }));
+
+    setReducedMotion(true);
+    calls.length = 0;
+    clickLink(link);
+    assert.deepEqual(calls[0], [{ top: 0, behavior: "auto" }]);
+    setReducedMotion(false);
+
+    for (const y of [0, 1319]) {
+      setViewportScroll(y, 660);
+      window.dispatchEvent(new window.Event("resize"));
+      assert.equal(link.getAttribute("data-shown"), null, String(y));
+    }
+    setViewportScroll(1320, 660);
+    window.dispatchEvent(new window.Event("resize"));
+    assert.equal(link.getAttribute("data-shown"), "true");
+    setViewportScroll(0, 660);
+    await act(async () => {
+      window.dispatchEvent(new window.Event("scroll"));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    assert.equal(link.getAttribute("data-shown"), "false");
+    cleanup();
+
+    Object.defineProperty(globalThis, "CSS", {
+      configurable: true,
+      value: { supports: (query: string) => query === "animation-timeline: scroll()" },
+    });
+    setViewportScroll(2000, 660);
+    render(<SiteShell pathname="/about">{null}</SiteShell>);
+    const supported = screen.getByRole("link", { name: "Back to top" });
+    window.dispatchEvent(new window.Event("resize"));
+    assert.equal(supported.getAttribute("data-shown"), null);
+  } finally {
+    window.scrollTo = originalScroll;
+    setViewportScroll(0, 768);
+    setReducedMotion(false);
+    restoreCss();
+    cleanup();
+  }
 });

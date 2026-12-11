@@ -27,6 +27,8 @@ import { SiteFooter } from "./site-footer";
 import { SiteMenu } from "./site-menu";
 import { SiteNav } from "./site-nav";
 import { useSiteSession, type SiteSession } from "./site-session";
+import { showsToTop } from "../to-top";
+import { ToTop } from "./to-top";
 import { wordmarkLabel } from "./wordmark";
 import { WordmarkIntro } from "./wordmark-intro";
 
@@ -456,7 +458,7 @@ export function SiteShell({
   }, []);
 
   return (
-    <div className="site-shell">
+    <div className="site-shell" id="top" tabIndex={-1}>
       <a className="site-shell-skip" href="#main-content">
         Skip to content
       </a>
@@ -484,6 +486,7 @@ export function SiteShell({
       </div>
       {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={signedIn} /> : null}
       {footer ? <SiteBackdrop place="ground" /> : null}
+      {showsToTop(pathname) ? <ToTop /> : null}
     </div>
   );
 }

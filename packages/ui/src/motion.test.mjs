@@ -21,7 +21,7 @@ function mediaBefore(source, index) {
 
 test("motion tokens, hover queries, and reduced motion keep transforms out", () => {
   const blocks = combined.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/g) ?? [];
-  assert.equal(blocks.length, 2, "shell reduce rules, plus the nav line reduce rule");
+  assert.equal(blocks.length, 3, "shell reduce rules, the nav line, and the back to top reveal");
   assert.match(themeCss, /@import\s+"\.\/motion\.css";/);
   assert.doesNotMatch(motionCss, /transition-property:[^;]*(?:width|height|margin|padding|box-shadow)/);
 

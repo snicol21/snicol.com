@@ -11,17 +11,32 @@ function scrollTimelineSupported(): boolean {
   return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("animation-timeline: scroll()");
 }
 
+/** The anchor constructor is not required. A render without that global still mounts the control. */
+function isToTopLink(node: Element | null): node is HTMLAnchorElement {
+  return node !== null && node.tagName === "A";
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(reducedMotionQuery).matches;
+}
+
+function focusShell(button: HTMLAnchorElement) {
+  const shell = button.closest(".site-shell");
+  if (shell === null) return;
+  const focus: unknown = Reflect.get(shell, "focus");
+  if (typeof focus !== "function") return;
+  focus.call(shell, { preventScroll: true });
+}
+
 /** Click jumps home without a hash. Older browsers also toggle data-shown after two screens. */
 export function bindToTop(root: ParentNode): () => void {
-  const button = root.querySelector(".to-top");
-  if (!(button instanceof HTMLAnchorElement)) return () => {};
+  const button = root.querySelector("a.to-top");
+  if (!isToTopLink(button)) return () => {};
 
-  const reduce = window.matchMedia(reducedMotionQuery);
   const onClick = (event: Event) => {
     event.preventDefault();
-    window.scrollTo({ top: 0, behavior: reduce.matches ? "auto" : "smooth" });
-    const shell = button.closest(".site-shell");
-    if (shell instanceof HTMLElement) shell.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    focusShell(button);
   };
   button.addEventListener("click", onClick);
 

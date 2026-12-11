@@ -1,0 +1,72 @@
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+const gatedRoots = ["/notes", "/journal", "/admin", "/cms"] as const;
+
+/** Public pages only. Gated routes and the CMS editor never render the control. */
+export function showsToTop(pathname: string | undefined): boolean {
+  if (pathname === undefined || pathname.length === 0) return true;
+  return !gatedRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+}
+
+function scrollTimelineSupported(): boolean {
+  return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("animation-timeline: scroll()");
+}
+
+/** The anchor constructor is not required. A render without that global still mounts the control. */
+function isToTopLink(node: Element | null): node is HTMLAnchorElement {
+  return node !== null && node.tagName === "A";
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(reducedMotionQuery).matches;
+}
+
+function focusShell(button: HTMLAnchorElement) {
+  const shell = button.closest(".site-shell");
+  if (shell === null) return;
+  const focus: unknown = Reflect.get(shell, "focus");
+  if (typeof focus !== "function") return;
+  focus.call(shell, { preventScroll: true });
+}
+
+/** Click jumps home without a hash. Older browsers also toggle data-shown after two screens. */
+export function bindToTop(root: ParentNode): () => void {
+  const button = root.querySelector("a.to-top");
+  if (!isToTopLink(button)) return () => {};
+
+  const onClick = (event: Event) => {
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    focusShell(button);
+  };
+  button.addEventListener("click", onClick);
+
+  if (scrollTimelineSupported()) {
+    return () => {
+      button.removeEventListener("click", onClick);
+    };
+  }
+
+  let frame = 0;
+  let shown = false;
+  const update = () => {
+    frame = 0;
+    const next = window.scrollY >= 2 * window.innerHeight;
+    if (next === shown) return;
+    shown = next;
+    button.dataset.shown = String(next);
+  };
+  const onScroll = () => {
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+
+  return () => {
+    button.removeEventListener("click", onClick);
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", update);
+    if (frame !== 0) cancelAnimationFrame(frame);
+  };
+}

@@ -97,6 +97,7 @@
     "./fonts.css": "./src/styles/fonts.css",
     "./tokens.css": "./src/styles/tokens.css",
     "./site-shell.css": "./src/styles/site-shell.css",
+    "./to-top.css": "./src/styles/to-top.css",
     "./payload-admin.css": "./src/styles/payload-admin.css"
   },
   "scripts": {

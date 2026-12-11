@@ -1,0 +1,142 @@
+/* Back to top. The rail reuses .site-frame so its right edge matches the menu button.
+   Rise uses translate so the press scale on transform still applies during the scroll animation. */
+
+.to-top-rail {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.to-top-rail > .site-frame {
+  position: relative;
+  align-self: stretch;
+}
+
+.to-top {
+  position: absolute;
+  inset-inline-end: var(--snicol-space-6);
+  inset-block-end: max(var(--snicol-space-4), env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  color: var(--foreground);
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--snicol-radius-pill);
+  box-shadow: var(--snicol-shadow-subtle);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    color var(--snicol-duration-color-exit) var(--snicol-ease-out),
+    border-color var(--snicol-duration-color-exit) var(--snicol-ease-out);
+}
+
+@media (max-width: 50rem) {
+  .to-top {
+    inset-inline-end: var(--snicol-space-4);
+  }
+}
+
+.to-top svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.to-top:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .to-top:hover {
+    color: var(--snicol-brand-copper);
+    border-color: var(--snicol-brand-copper);
+    transition-duration: var(--snicol-duration-color-enter);
+  }
+}
+
+.to-top:active {
+  transform: scale(0.97);
+  transition: transform var(--snicol-duration-press) var(--snicol-ease-out);
+}
+
+@supports (animation-timeline: scroll()) {
+  .to-top {
+    animation: to-top-in 1s linear both;
+    animation-timeline: scroll(root);
+    animation-range: 200svh calc(200svh + 48px);
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .to-top[data-shown="true"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    translate: none;
+  }
+}
+
+@keyframes to-top-in {
+  to {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .to-top {
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-top {
+    transform: none;
+    transition: none;
+    animation-range: 200svh calc(200svh + 1px);
+  }
+
+  .to-top:active {
+    transform: none;
+  }
+}
+
+/* The menu panel paints above the rail. Hide the control while it is open so a sliver past the panel cannot be tapped. */
+.site-shell:has(.site-shell-menu:not([hidden])) .to-top {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .to-top {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+
+  .to-top:hover {
+    color: Highlight;
+    border-color: Highlight;
+  }
+}
+
+@media print {
+  .to-top-rail {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@snicol/ui/styles.css";
 @import "@snicol/ui/site-shell.css";
+@import "@snicol/ui/to-top.css";
 
 /* Tailwind's content scan skips node_modules, where the @snicol/ui workspace symlink lives. */
 @source "../../../../packages/ui/src/components";

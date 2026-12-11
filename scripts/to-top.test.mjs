@@ -318,8 +318,13 @@ test("back to top lines up with the menu button and follows two screens of scrol
       assert.ok(pressBox, `${engine.name} press target`);
       await page.mouse.move(pressBox.x + pressBox.width / 2, pressBox.y + pressBox.height / 2);
       await page.mouse.down();
-      const pressed = await page.evaluate(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+      // The press eases over 34ms and stays at identity until the first frame. Wait for the scale instead of a fixed sleep.
+      await page.waitForFunction(() => {
+        const button = document.querySelector(".to-top");
+        if (!(button instanceof HTMLElement) || !button.matches(":active")) return false;
+        return /matrix\(0\.97/.test(getComputedStyle(button).transform);
+      });
+      const pressed = await page.evaluate(() => {
         const button = document.querySelector(".to-top");
         if (!(button instanceof HTMLElement)) return { transform: "missing", active: false };
         return { transform: getComputedStyle(button).transform, active: button.matches(":active") };

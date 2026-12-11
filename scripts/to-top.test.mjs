@@ -396,6 +396,7 @@ test("back to top lines up with the menu button and follows two screens of scrol
       assert.ok(pinnedFrom, `${engine.name} svh start`);
       near(pinnedFrom.railHeight, pinnedFrom.viewport, 1, `${engine.name} rail tracks the viewport`);
       await page.setViewportSize({ width: 390, height: 754 });
+      await showButton();
       const moved = await readButton(page);
       assert.ok(moved, `${engine.name} svh shrink`);
       near(moved.railHeight, moved.viewport, 1, `${engine.name} shrunk rail`);

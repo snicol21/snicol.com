@@ -2152,9 +2152,25 @@ test("back to top css follows the frame, the scroll range, and the caps", () => 
   assert.match(toTopCss, /z-index:\s*15;/);
   assert.match(toTopCss, /inline-size:\s*44px;/);
   assert.match(toTopCss, /block-size:\s*44px;/);
-  assert.match(toTopCss, /inset-inline-end:\s*var\(--snicol-space-6\)/);
-  assert.match(toTopCss, /@media \(max-width:\s*50rem\)/);
-  assert.match(toTopCss, /inset-block-end:\s*max\(var\(--snicol-space-4\), env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(toTopCss, /inset:\s*0 0 auto;/);
+  assert.match(toTopCss, /block-size:\s*100vh;/);
+  assert.match(toTopCss, /block-size:\s*100svh;/);
+  assert.match(toTopCss, /--to-top-glyph-inset:\s*10\.75px;/);
+  assert.match(
+    toTopCss,
+    /inset-inline-end:\s*calc\(max\(var\(--site-frame-pad\), env\(safe-area-inset-right, 0px\)\) \+ var\(--to-top-glyph-inset\)\)/,
+  );
+  assert.match(toTopCss, /inset-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\)\)/);
+  assert.doesNotMatch(toTopCss, /safe-area-inset-bottom/);
+  assert.doesNotMatch(toTopCss, /@media \(max-width:\s*50rem\)/);
+  assert.match(shellCss, /\.site-frame\s*\{[^}]*--site-frame-pad:\s*var\(--snicol-space-6\);/);
+  assert.match(
+    shellCss,
+    /\.site-frame\s*\{[^}]*padding-inline:\s*max\(var\(--site-frame-pad\), env\(safe-area-inset-left, 0px\)\) max\(var\(--site-frame-pad\), env\(safe-area-inset-right, 0px\)\);/,
+  );
+  const narrowFrame = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
+  assert.match(narrowFrame, /\.site-frame\s*\{[^}]*--site-frame-pad:\s*var\(--snicol-space-4\);/);
+  assert.doesNotMatch(narrowFrame, /\.site-frame\s*\{[^}]*padding-inline:/);
   assert.match(toTopCss, /animation-timeline:\s*scroll\(root\)/);
   assert.match(toTopCss, /animation-range:\s*200svh calc\(200svh \+ 48px\)/);
   assert.match(toTopCss, /@supports not \(animation-timeline: scroll\(\)\)/);
@@ -2180,11 +2196,29 @@ test("back to top css follows the frame, the scroll range, and the caps", () => 
   }
 });
 
+function withRailClientHeight(height: () => number) {
+  const proto = Element.prototype;
+  const previous = Object.getOwnPropertyDescriptor(proto, "clientHeight");
+  Object.defineProperty(proto, "clientHeight", {
+    configurable: true,
+    get() {
+      if (this instanceof Element && this.classList.contains("to-top-rail")) return height();
+      if (previous?.get) return previous.get.call(this);
+      return 0;
+    },
+  });
+  return () => {
+    if (previous) Object.defineProperty(proto, "clientHeight", previous);
+  };
+}
+
 test("back to top returns focus to the shell and the fallback follows two screens", async () => {
   const user = userEvent.setup();
   const previousCss = (globalThis as { CSS?: unknown }).CSS;
   const originalScroll = window.scrollTo.bind(window);
   const calls: unknown[][] = [];
+  let railPx = 660;
+  const restoreRail = withRailClientHeight(() => railPx);
   const restoreCss = () => {
     if (previousCss === undefined) delete (globalThis as { CSS?: unknown }).CSS;
     else Object.defineProperty(globalThis, "CSS", { configurable: true, value: previousCss });
@@ -2230,6 +2264,14 @@ test("back to top returns focus to the shell and the fallback follows two screen
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     assert.equal(link.getAttribute("data-shown"), "false");
+
+    railPx = 480;
+    setViewportScroll(959, 900);
+    window.dispatchEvent(new window.Event("resize"));
+    assert.equal(link.getAttribute("data-shown"), "false");
+    setViewportScroll(960, 900);
+    window.dispatchEvent(new window.Event("resize"));
+    assert.equal(link.getAttribute("data-shown"), "true");
     cleanup();
 
     Object.defineProperty(globalThis, "CSS", {
@@ -2245,6 +2287,7 @@ test("back to top returns focus to the shell and the fallback follows two screen
     window.scrollTo = originalScroll;
     setViewportScroll(0, 768);
     setReducedMotion(false);
+    restoreRail();
     restoreCss();
     cleanup();
   }

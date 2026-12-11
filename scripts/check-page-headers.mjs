@@ -690,6 +690,7 @@ async function measurePost(page, width, indexPath = "/blog") {
   await assertToTop(page, new URL(href, origin).pathname, width);
 }
 
+const toTopPlacements = [];
 const toTopGatedRoots = ["/notes", "/journal", "/admin", "/cms"];
 
 function toTopGatedPath(path) {
@@ -706,12 +707,18 @@ async function assertToTop(page, path, width) {
       const style = getComputedStyle(button);
       const rect = button.getBoundingClientRect();
       const menuRect = menu.getBoundingClientRect();
+      const rail = button.closest(".to-top-rail");
+      const railRect = rail instanceof HTMLElement ? rail.getBoundingClientRect() : null;
       return {
         opacity: Number.parseFloat(style.opacity),
         visibility: style.visibility,
         width: rect.width,
         height: rect.height,
         delta: rect.right - menuRect.right,
+        insetBlockEnd: Number.parseFloat(style.insetBlockEnd),
+        insetInlineEnd: Number.parseFloat(style.insetInlineEnd),
+        railHeight: rail instanceof HTMLElement ? rail.clientHeight : 0,
+        rightGap: railRect === null ? 0 : railRect.right - rect.right,
       };
     };
     const atTop = read();
@@ -743,7 +750,11 @@ async function assertToTop(page, path, width) {
   assert.equal(box.present, true, `${path} is missing back to top at ${width}`);
   assert.equal(box.last, "to-top-rail", `${path} rail is not last at ${width}`);
   assert.ok(box.atTop, `${path} is missing the menu button at ${width}`);
-  near(box.atTop.delta, 0, 0.5, `${path} to-top alignment ${width}`);
+  near(box.atTop.delta, -10.75, 0.5, `${path} to-top glyph alignment ${width}`);
+  near(box.atTop.insetBlockEnd, width <= 800 ? 26.75 : 34.75, 0.5, `${path} to-top bottom ${width}`);
+  near(box.atTop.insetInlineEnd, width <= 800 ? 26.75 : 34.75, 0.5, `${path} to-top inline end ${width}`);
+  near(box.atTop.railHeight, box.innerHeight, 1, `${path} to-top rail height ${width}`);
+  if (width <= 800) near(box.atTop.rightGap, 26.75, 0.5, `${path} to-top right gap ${width}`);
   near(box.atTop.width, 44, 0.5, `${path} to-top width ${width}`);
   near(box.atTop.height, 44, 0.5, `${path} to-top height ${width}`);
   assert.ok(
@@ -762,8 +773,27 @@ async function assertToTop(page, path, width) {
     );
   }
   console.log(
-    `${path} ${width} to-top delta=${box.atTop.delta.toFixed(2)} scroll=${box.scrollY.toFixed(0)}/${threshold} end=${box.atEnd.visibility} ${box.atEnd.opacity.toFixed(2)}`,
+    `${path} ${width} to-top delta=${box.atTop.delta.toFixed(2)} right=${box.atTop.rightGap.toFixed(2)} bottom=${box.atTop.insetBlockEnd.toFixed(2)} rail=${box.atTop.railHeight.toFixed(0)} scroll=${box.scrollY.toFixed(0)}/${threshold} end=${box.atEnd.visibility} ${box.atEnd.opacity.toFixed(2)}`,
   );
+  toTopPlacements.push({ ...box.atTop, path, width });
+}
+
+function assertToTopAppsMatch() {
+  const paths = ["/", "/portfolio", "/design", "/blog"];
+  for (const width of widths) {
+    const rows = paths.map((entry) => {
+      const row = toTopPlacements.find((item) => item.path === entry && item.width === width);
+      assert.ok(row, `${entry} missing to-top placement at ${width}`);
+      return row;
+    });
+    const home = rows[0];
+    for (const row of rows.slice(1)) {
+      near(row.rightGap, home.rightGap, 0.5, `${row.path} right gap vs home at ${width}`);
+      near(row.insetBlockEnd, home.insetBlockEnd, 0.5, `${row.path} bottom vs home at ${width}`);
+      near(row.railHeight, home.railHeight, 1, `${row.path} rail vs home at ${width}`);
+      near(row.delta, home.delta, 0.5, `${row.path} glyph delta vs home at ${width}`);
+    }
+  }
 }
 
 function remember(path, width, theme, box) {
@@ -1033,6 +1063,7 @@ try {
       await measure(page, route.path, width);
     }
   }
+  assertToTopAppsMatch();
   for (const width of widths) {
     await measure(page, "/portfolio/clabsi", width);
   }

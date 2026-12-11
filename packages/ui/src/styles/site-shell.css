@@ -12,10 +12,11 @@
 }
 
 .site-frame {
+  --site-frame-pad: var(--snicol-space-6);
   box-sizing: border-box;
   width: min(100%, 70rem);
   margin-inline: auto;
-  padding-inline: var(--snicol-space-6);
+  padding-inline: max(var(--site-frame-pad), env(safe-area-inset-left, 0px)) max(var(--site-frame-pad), env(safe-area-inset-right, 0px));
 }
 
 .site-shell-main {
@@ -663,7 +664,7 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   }
 
   .site-frame {
-    padding-inline: var(--snicol-space-4);
+    --site-frame-pad: var(--snicol-space-4);
   }
 
   .site-shell-bar .site-frame {

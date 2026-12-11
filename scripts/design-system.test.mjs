@@ -100,9 +100,13 @@ test("the design palette and accessibility list stay inside the shared page gutt
   const designStyles = await readFile("apps/design/src/app/globals.css", "utf8");
   const shellCss = await readFile("packages/ui/src/styles/site-shell.css", "utf8");
   const designPage = await readFile("apps/design/src/app/page.tsx", "utf8");
-  assert.match(shellCss, /\.site-frame\s*\{[^}]*padding-inline:\s*var\(--snicol-space-6\)/);
+  assert.match(shellCss, /\.site-frame\s*\{[^}]*--site-frame-pad:\s*var\(--snicol-space-6\);/);
+  assert.match(
+    shellCss,
+    /\.site-frame\s*\{[^}]*padding-inline:\s*max\(var\(--site-frame-pad\), env\(safe-area-inset-left, 0px\)\) max\(var\(--site-frame-pad\), env\(safe-area-inset-right, 0px\)\);/,
+  );
   const narrow = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
-  assert.match(narrow, /\.site-frame\s*\{[^}]*padding-inline:\s*var\(--snicol-space-4\)/);
+  assert.match(narrow, /\.site-frame\s*\{[^}]*--site-frame-pad:\s*var\(--snicol-space-4\);/);
   assert.match(designPage, /<TokenPalette \/>/);
   assert.match(designPage, /className="a11y-list"/);
   assert.doesNotMatch(designStyles, /100vw/);

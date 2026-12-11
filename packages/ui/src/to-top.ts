@@ -46,11 +46,13 @@ export function bindToTop(root: ParentNode): () => void {
     };
   }
 
+  const rail = button.closest(".to-top-rail");
   let frame = 0;
   let shown = false;
   const update = () => {
     frame = 0;
-    const next = window.scrollY >= 2 * window.innerHeight;
+    const unit = rail === null ? window.innerHeight : rail.clientHeight;
+    const next = window.scrollY >= 2 * unit;
     if (next === shown) return;
     shown = next;
     button.dataset.shown = String(next);

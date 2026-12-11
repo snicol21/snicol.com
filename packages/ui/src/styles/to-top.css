@@ -3,7 +3,9 @@
 
 .to-top-rail {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  block-size: 100vh;
+  block-size: 100svh;
   z-index: 15;
   display: flex;
   justify-content: center;
@@ -11,14 +13,16 @@
 }
 
 .to-top-rail > .site-frame {
+  /* The menu icon is 20 px in a 36 px box with 1.5 px strokes. The visible ink ends 10.75 px inside the box, measured from pixels. Re-measure if the icon changes. */
+  --to-top-glyph-inset: 10.75px;
   position: relative;
   align-self: stretch;
 }
 
 .to-top {
   position: absolute;
-  inset-inline-end: var(--snicol-space-6);
-  inset-block-end: max(var(--snicol-space-4), env(safe-area-inset-bottom, 0px));
+  inset-inline-end: calc(max(var(--site-frame-pad), env(safe-area-inset-right, 0px)) + var(--to-top-glyph-inset));
+  inset-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset));
   box-sizing: border-box;
   display: inline-grid;
   place-items: center;
@@ -38,12 +42,6 @@
   transition:
     color var(--snicol-duration-color-exit) var(--snicol-ease-out),
     border-color var(--snicol-duration-color-exit) var(--snicol-ease-out);
-}
-
-@media (max-width: 50rem) {
-  .to-top {
-    inset-inline-end: var(--snicol-space-4);
-  }
 }
 
 .to-top svg {

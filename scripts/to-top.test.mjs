@@ -52,7 +52,7 @@ function pageHtml(fallback) {
         <div class="site-frame">
           <div class="site-shell-brand"><a class="site-shell-wordmark" href="/">snicol.com</a></div>
           <div class="site-shell-tools">
-            <button class="site-shell-icon-button site-shell-menu-button" type="button" aria-label="Open menu"></button>
+            <button class="site-shell-icon-button site-shell-menu-button" type="button" aria-label="Open menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
             <nav class="site-shell-menu" aria-label="Site menu" hidden>${menu}</nav>
           </div>
         </div>
@@ -74,7 +74,7 @@ const types = new Map([
 function serve() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/") {
+    if (url.pathname === "/" || url.pathname === "/portfolio" || url.pathname === "/design" || url.pathname === "/blog") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(pageHtml(url.searchParams.get("fallback") === "1"));
       return;
@@ -128,24 +128,114 @@ async function setPages(page, viewports) {
   }, viewports);
 }
 
+function near(actual, expected, tolerance, label) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected} ± ${tolerance}, got ${actual}`);
+}
+
+function expectedPlacement(viewportWidth, railWidth) {
+  const pad = viewportWidth <= 800 ? 16 : 24;
+  const frame = Math.min(railWidth, 1120);
+  const side = (railWidth - frame) / 2;
+  return { right: side + pad + 10.75, bottom: pad + 10.75, pad, menu: side + pad };
+}
+
+function clearance(radius, gap) {
+  return radius - (Math.SQRT2 * (radius - 22 - gap) + 22);
+}
+
 async function readButton(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const button = document.querySelector(".to-top");
     const menu = document.querySelector(".site-shell-menu-button");
-    if (!(button instanceof HTMLElement) || !(menu instanceof HTMLElement)) return null;
+    const rail = document.querySelector(".to-top-rail");
+    const barFrame = document.querySelector(".site-shell-bar .site-frame");
+    if (!(button instanceof HTMLElement) || !(menu instanceof HTMLElement) || !(rail instanceof HTMLElement)) return null;
     const style = getComputedStyle(button);
     const rect = button.getBoundingClientRect();
     const menuRect = menu.getBoundingClientRect();
+    const railRect = rail.getBoundingClientRect();
+    const frameStyle = barFrame instanceof HTMLElement ? getComputedStyle(barFrame) : null;
+    const svhProbe = document.createElement("div");
+    svhProbe.style.cssText = "position:absolute;visibility:hidden;block-size:100svh;inline-size:0";
+    document.body.append(svhProbe);
+    const svh = svhProbe.getBoundingClientRect().height;
+    svhProbe.remove();
     const probe = document.createElement("div");
     probe.style.color = "var(--ring)";
     document.body.append(probe);
     const ring = getComputedStyle(probe).color;
     probe.remove();
+    let specifiedBlock = "";
+    let specifiedInline = "";
+    let railInset = "";
+    let railBlock = "";
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of rules) {
+        if (!("selectorText" in rule) || !("style" in rule)) continue;
+        if (rule.selectorText === ".to-top" && rule.style.getPropertyValue("inset-block-end")) {
+          specifiedBlock = rule.style.getPropertyValue("inset-block-end");
+          specifiedInline = rule.style.getPropertyValue("inset-inline-end");
+        }
+        if (rule.selectorText === ".to-top-rail" && rule.style.getPropertyValue("block-size")) {
+          railInset = rule.style.getPropertyValue("inset");
+          railBlock = rule.style.getPropertyValue("block-size");
+        }
+      }
+    }
+    let inkRight = null;
+    const svg = menu.querySelector("svg");
+    if (svg instanceof SVGElement && svg.getBoundingClientRect().width > 0) {
+      const scale = 8;
+      const svgRect = svg.getBoundingClientRect();
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(svgRect.width * scale));
+      canvas.height = Math.max(1, Math.round(svgRect.height * scale));
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (context) {
+        const clone = svg.cloneNode(true);
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        clone.setAttribute("width", String(canvas.width));
+        clone.setAttribute("height", String(canvas.height));
+        for (const node of clone.querySelectorAll("[stroke]")) node.setAttribute("stroke", "#000");
+        const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        try {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+          let maxX = -1;
+          for (let y = 0; y < canvas.height; y += 1) {
+            const row = y * canvas.width;
+            for (let x = canvas.width - 1; x >= 0; x -= 1) {
+              if (pixels.data[(row + x) * 4 + 3] >= 128) {
+                if (x > maxX) maxX = x;
+                break;
+              }
+            }
+          }
+          if (maxX >= 0) inkRight = svgRect.left + (maxX + 1) / scale;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+    }
     return {
       delta: rect.right - menuRect.right,
+      inkDelta: inkRight === null ? null : rect.right - inkRight,
       width: rect.width,
       height: rect.height,
-      bottomGap: window.innerHeight - rect.bottom,
+      top: rect.top,
+      bottom: rect.bottom,
+      rightGap: railRect.right - rect.right,
+      bottomGap: railRect.bottom - rect.bottom,
       opacity: Number.parseFloat(style.opacity),
       visibility: style.visibility,
       pointerEvents: style.pointerEvents,
@@ -161,6 +251,17 @@ async function readButton(page) {
       scrollbar: window.innerWidth - document.documentElement.clientWidth,
       label: button.getAttribute("aria-label"),
       last: document.querySelector(".site-shell")?.lastElementChild?.className ?? "",
+      railHeight: rail.clientHeight,
+      railWidth: railRect.width,
+      svh,
+      viewport: window.innerHeight,
+      padLeft: frameStyle ? Number.parseFloat(frameStyle.paddingLeft) : null,
+      padRight: frameStyle ? Number.parseFloat(frameStyle.paddingRight) : null,
+      menuRightGap: railRect.right - menuRect.right,
+      specifiedBlock,
+      specifiedInline,
+      railInset,
+      railBlock,
     };
   });
 }
@@ -173,9 +274,17 @@ function shown(box) {
   return box.visibility === "visible" && box.opacity >= 0.99;
 }
 
-const widths = [375, 768, 800, 801, 1280, 1440];
+const widths = [375, 390, 393, 768, 800, 801, 1280, 1440];
 const themes = ["light", "dark"];
 const shots = process.env.SNICOL_TO_TOP_SHOTS;
+
+test("corner clearance stays at least 20 pt on a 62 pt radius", () => {
+  const at62 = clearance(62, 26.75);
+  const at55 = clearance(55, 26.75);
+  assert.ok(at62 >= 20, `R 62 clearance ${at62}`);
+  assert.ok(at55 >= 24, `R 55 clearance ${at55}`);
+  console.log(`clearance R62=${at62.toFixed(2)} R55=${at55.toFixed(2)}`);
+});
 
 test("back to top lines up with the menu button and follows two screens of scroll", async () => {
   if (shots) mkdirSync(shots, { recursive: true });
@@ -193,6 +302,9 @@ test("back to top lines up with the menu button and follows two screens of scrol
       page = await browser.newPage();
       page.on("pageerror", (error) => pageErrors.push(`${engine.name} ${error.message}`));
       await page.goto(origin, { waitUntil: "networkidle" });
+      const quietBar = await page.addStyleTag({
+        content: "html{scrollbar-width:none}::-webkit-scrollbar{width:0;height:0}",
+      });
       const supports = await page.evaluate(() => CSS.supports("animation-timeline: scroll()"));
       console.log(`${engine.name} scroll timeline ${supports}`);
       for (const theme of themes) {
@@ -211,14 +323,29 @@ test("back to top lines up with the menu button and follows two screens of scrol
           });
           const box = await readButton(page);
           assert.ok(box, `${engine.name} ${theme} ${width} missing button`);
-          assert.ok(Math.abs(box.delta) <= 0.5, `${engine.name} ${theme} ${width} delta ${box.delta}`);
+          const expect = expectedPlacement(width, box.railWidth);
+          near(box.rightGap, expect.right, 0.5, `${engine.name} ${theme} ${width} right gap`);
+          near(box.bottomGap, expect.bottom, 0.5, `${engine.name} ${theme} ${width} bottom gap`);
+          near(box.inkDelta, 0, 0.5, `${engine.name} ${theme} ${width} ink delta`);
+          near(box.delta, -10.75, 0.5, `${engine.name} ${theme} ${width} box delta`);
+          near(box.menuRightGap, expect.menu, 0.5, `${engine.name} ${theme} ${width} menu gap`);
+          near(box.padLeft, expect.pad, 0.5, `${engine.name} ${theme} ${width} pad left`);
+          near(box.padRight, expect.pad, 0.5, `${engine.name} ${theme} ${width} pad right`);
+          near(box.railHeight, box.viewport, 1, `${engine.name} ${theme} ${width} rail height`);
+          near(box.svh, box.viewport, 1, `${engine.name} ${theme} ${width} svh`);
           assert.ok(Math.abs(box.width - 44) <= 0.5, `${engine.name} ${theme} ${width} width ${box.width}`);
           assert.ok(Math.abs(box.height - 44) <= 0.5, `${engine.name} ${theme} ${width} height ${box.height}`);
-          assert.ok(box.bottomGap >= 15.5, `${engine.name} ${theme} ${width} bottom gap ${box.bottomGap}`);
           assert.ok(box.scrollWidth <= box.clientWidth + 1, `${engine.name} ${theme} ${width} horizontal scroll`);
+          assert.doesNotMatch(box.specifiedBlock, /env\(/, `${engine.name} bottom offset ${box.specifiedBlock}`);
+          assert.match(box.specifiedInline, /safe-area-inset-right/);
+          assert.doesNotMatch(box.specifiedInline, /safe-area-inset-(bottom|left)/);
+          assert.equal(box.railBlock, "100svh");
+          assert.match(box.railInset, /^0(px)? 0(px)? auto$/);
           assert.equal(box.label, "Back to top");
           assert.equal(box.last, "to-top-rail");
-          console.log(`${engine.name} ${theme} ${width} delta=${box.delta.toFixed(2)} gap=${box.bottomGap.toFixed(2)} bar=${box.scrollbar}`);
+          console.log(
+            `${engine.name} ${theme} ${width} right=${box.rightGap.toFixed(2)} bottom=${box.bottomGap.toFixed(2)} ink=${box.inkDelta?.toFixed(2)} rail=${box.railHeight.toFixed(0)} bar=${box.scrollbar}`,
+          );
           const keepShot = theme === "light" || width === 375 || width === 1280 || width === 1440;
           if (shots && engine.name === "chromium" && keepShot && width !== 800 && width !== 801) {
             await page.screenshot({ path: join(shots, `${width}-${theme}.png`) });
@@ -226,6 +353,92 @@ test("back to top lines up with the menu button and follows two screens of scrol
         }
       }
 
+      async function showButton() {
+        await setPages(page, 4);
+        await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 80));
+        await page.waitForFunction(() => {
+          const button = document.querySelector(".to-top");
+          if (!(button instanceof HTMLElement)) return false;
+          const style = getComputedStyle(button);
+          return style.visibility === "visible" && Number.parseFloat(style.opacity) >= 0.99;
+        });
+      }
+
+      for (const theme of themes) {
+        await page.evaluate((value) => {
+          document.documentElement.dataset.theme = value;
+        }, theme);
+        await page.setViewportSize({ width: 852, height: 393 });
+        const envStyle = await page.addStyleTag({
+          content:
+            ".site-frame{padding-inline:max(var(--site-frame-pad), 59px) max(var(--site-frame-pad), 59px)}.to-top{inset-inline-end:calc(max(var(--site-frame-pad), 59px) + var(--to-top-glyph-inset))}",
+        });
+        await showButton();
+        const landscape = await readButton(page);
+        assert.ok(landscape, `${engine.name} ${theme} landscape`);
+        near(landscape.rightGap, 69.75, 0.5, `${engine.name} ${theme} landscape right`);
+        near(landscape.bottomGap, 34.75, 0.5, `${engine.name} ${theme} landscape bottom`);
+        near(landscape.inkDelta, 0, 0.5, `${engine.name} ${theme} landscape ink`);
+        near(landscape.menuRightGap, 59, 0.5, `${engine.name} ${theme} landscape menu`);
+        assert.ok(landscape.scrollWidth <= landscape.clientWidth + 1, `${engine.name} ${theme} landscape scroll`);
+        await envStyle.evaluate((node) => node.remove());
+        console.log(
+          `${engine.name} ${theme} landscape right=${landscape.rightGap.toFixed(2)} bottom=${landscape.bottomGap.toFixed(2)} ink=${landscape.inkDelta?.toFixed(2)}`,
+        );
+      }
+
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, "light");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await showButton();
+      const pinnedFrom = await readButton(page);
+      assert.ok(pinnedFrom, `${engine.name} svh start`);
+      near(pinnedFrom.railHeight, pinnedFrom.viewport, 1, `${engine.name} rail tracks the viewport`);
+      await page.setViewportSize({ width: 390, height: 754 });
+      await showButton();
+      const moved = await readButton(page);
+      assert.ok(moved, `${engine.name} svh shrink`);
+      near(moved.railHeight, moved.viewport, 1, `${engine.name} shrunk rail`);
+      near(pinnedFrom.bottom - moved.bottom, 90, 1, `${engine.name} unpinned toolbar move`);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await showButton();
+      const heldFrom = await readButton(page);
+      const pin = await page.addStyleTag({
+        content: `.to-top-rail{block-size:${heldFrom.svh}px !important}`,
+      });
+      await page.setViewportSize({ width: 390, height: 754 });
+      const held = await readButton(page);
+      assert.ok(heldFrom && held, `${engine.name} pinned svh`);
+      near(held.top, heldFrom.top, 0.5, `${engine.name} pinned top`);
+      near(held.bottom, heldFrom.bottom, 0.5, `${engine.name} pinned bottom`);
+      await pin.evaluate((node) => node.remove());
+      console.log(
+        `${engine.name} svh pin top ${heldFrom.top.toFixed(2)} -> ${held.top.toFixed(2)} bottom ${heldFrom.bottom.toFixed(2)} -> ${held.bottom.toFixed(2)}`,
+      );
+
+      await quietBar.evaluate((node) => node.remove());
+      const appPaths = ["/", "/portfolio", "/design", "/blog"];
+      for (const width of [375, 390, 768, 1280, 1440]) {
+        const rows = [];
+        for (const path of appPaths) {
+          await page.goto(`${origin}${path}`, { waitUntil: "networkidle" });
+          await page.setViewportSize({ width, height: 800 });
+          await showButton();
+          const row = await readButton(page);
+          assert.ok(row, `${engine.name} ${path} ${width}`);
+          rows.push(row);
+        }
+        const home = rows[0];
+        for (const [index, row] of rows.entries()) {
+          near(row.rightGap, home.rightGap, 0.5, `${engine.name} ${appPaths[index]} right vs home ${width}`);
+          near(row.bottomGap, home.bottomGap, 0.5, `${engine.name} ${appPaths[index]} bottom vs home ${width}`);
+          near(row.railHeight, home.railHeight, 1, `${engine.name} ${appPaths[index]} rail vs home ${width}`);
+        }
+        console.log(`${engine.name} apps ${width} right=${home.rightGap.toFixed(2)} bottom=${home.bottomGap.toFixed(2)} rail=${home.railHeight.toFixed(0)}`);
+      }
+
+      await page.goto(origin, { waitUntil: "networkidle" });
       await page.evaluate(() => {
         document.documentElement.dataset.theme = "light";
       });
@@ -298,7 +511,8 @@ test("back to top lines up with the menu button and follows two screens of scrol
       await page.waitForFunction(() => getComputedStyle(document.querySelector(".to-top")).visibility === "visible");
       const reduced = await readButton(page);
       assert.equal(reduced?.transform, "none", `${engine.name} reduced rise ${reduced?.transform}`);
-      assert.ok(reduced && reduced.bottomGap >= 15.5, `${engine.name} reduced gap ${reduced?.bottomGap}`);
+      assert.ok(reduced, `${engine.name} reduced reading`);
+      near(reduced.bottomGap, 34.75, 0.5, `${engine.name} reduced gap`);
       const reducedBox = await page.locator(".to-top").boundingBox();
       assert.ok(reducedBox, `${engine.name} reduced press target`);
       await page.mouse.move(reducedBox.x + reducedBox.width / 2, reducedBox.y + reducedBox.height / 2);
@@ -398,11 +612,11 @@ test("back to top lines up with the menu button and follows two screens of scrol
           const scrolled = await readButton(page);
           assert.ok(scrolled, `${engine.name} scrollbar ${theme} ${width}`);
           if (scrolled.scrollbar >= 10) {
-            assert.ok(Math.abs(scrolled.delta) <= 0.5, `${engine.name} scrollbar ${theme} ${width} delta ${scrolled.delta} bar ${scrolled.scrollbar}`);
+            near(scrolled.delta, -10.75, 0.5, `${engine.name} scrollbar ${theme} ${width} delta bar ${scrolled.scrollbar}`);
             console.log(`${engine.name} scrollbar ${theme} ${width} delta=${scrolled.delta.toFixed(2)} bar=${scrolled.scrollbar}`);
           } else {
             console.log(`${engine.name} scrollbar ${theme} ${width} overlay bar=${scrolled.scrollbar} delta=${scrolled.delta.toFixed(2)}`);
-            assert.ok(Math.abs(scrolled.delta) <= 0.5, `${engine.name} overlay ${theme} ${width} delta ${scrolled.delta}`);
+            near(scrolled.delta, -10.75, 0.5, `${engine.name} overlay ${theme} ${width} delta`);
           }
         }
       }
@@ -441,6 +655,36 @@ test("back to top lines up with the menu button and follows two screens of scrol
       assert.ok(back && hidden(back), `${engine.name} fallback stayed visible after returning`);
       assert.equal(back.shown, "false", `${engine.name} fallback attribute ${back.shown}`);
       console.log(`${engine.name} fallback 0 and one pixel under hidden, two screens shown`);
+      const railPin = await page.addStyleTag({ content: ".to-top-rail{block-size:400px !important}" });
+      const railUnit = await page.evaluate(() => {
+        const rail = document.querySelector(".to-top-rail");
+        return rail instanceof HTMLElement ? rail.clientHeight : 0;
+      });
+      assert.ok(Math.abs(railUnit - 400) <= 1, `${engine.name} pinned rail ${railUnit}`);
+      assert.ok(Math.abs(screenHeight - railUnit) > 50, `${engine.name} rail matched innerHeight ${screenHeight}`);
+      const atRail = async (y) => {
+        await page.evaluate((top) => window.scrollTo(0, top), y);
+        await page.waitForFunction(
+          (top) => {
+            const button = document.querySelector(".to-top");
+            const rail = document.querySelector(".to-top-rail");
+            if (!(button instanceof HTMLElement) || !(rail instanceof HTMLElement)) return false;
+            const expectShown = top >= 2 * rail.clientHeight;
+            return (button.getAttribute("data-shown") === "true") === expectShown;
+          },
+          y,
+          { timeout: 2000 },
+        );
+        return readButton(page);
+      };
+      const underRail = await atRail(railUnit * 2 - 1);
+      const onRail = await atRail(railUnit * 2);
+      assert.ok(underRail && hidden(underRail), `${engine.name} fallback visible under 2 x rail`);
+      assert.notEqual(underRail.shown, "true");
+      assert.ok(onRail && shown(onRail), `${engine.name} fallback hidden at 2 x rail ${onRail?.visibility}`);
+      assert.equal(onRail.shown, "true");
+      await railPin.evaluate((node) => node.remove());
+      console.log(`${engine.name} fallback flips at 2 x rail ${railUnit}, not innerHeight ${screenHeight}`);
       } finally {
         await browser.close();
       }

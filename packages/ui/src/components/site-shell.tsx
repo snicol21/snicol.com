@@ -18,6 +18,7 @@ import {
   navigationBack,
   readInAppDepth,
   showsBackControl,
+  showsStandaloneBack,
   stateWithDepth,
   type SiteSection,
 } from "../site-routes";
@@ -356,28 +357,9 @@ function stampDepth(depth: number) {
   window.history.replaceState(stateWithDepth(window.history.state, depth), "");
 }
 
-function SiteBack({ pathname, depth }: { readonly pathname: string; readonly depth: RefObject<number> }) {
+function SiteBack({ onBack }: { readonly onBack: () => void }) {
   return (
-    <button
-      aria-label="Back"
-      className="site-shell-back snicol-bar"
-      type="button"
-      onClick={() => {
-        const target = backTarget({
-          pathname,
-          history: {
-            inAppDepth: depth.current,
-            navigation: navigationBack(Reflect.get(window, "navigation")),
-            origin: window.location.origin,
-          },
-        });
-        if (target.kind === "history") {
-          backNavigation.back();
-          return;
-        }
-        backNavigation.assign(target.href);
-      }}
-    >
+    <button aria-label="Back" className="site-shell-back snicol-bar" type="button" onClick={onBack}>
       <svg aria-hidden="true" viewBox="0 0 16 16">
         <path
           d="M10 3.5 5.5 8 10 12.5"
@@ -507,6 +489,23 @@ export function SiteShell({
     return bindSignOutCacheClear();
   }, []);
 
+  // One handler for the top bar and the standalone corner button, so they can never disagree.
+  const goBack = () => {
+    const target = backTarget({
+      pathname: pathname ?? "/",
+      history: {
+        inAppDepth: depthRef.current,
+        navigation: navigationBack(Reflect.get(window, "navigation")),
+        origin: window.location.origin,
+      },
+    });
+    if (target.kind === "history") {
+      backNavigation.back();
+      return;
+    }
+    backNavigation.assign(target.href);
+  };
+
   return (
     <SiteSignedInProvider signedIn={signedIn}>
     <div className="site-shell" id="top" tabIndex={-1}>
@@ -519,9 +518,7 @@ export function SiteShell({
       <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
           <div className="site-shell-brand">
-            {showsBackControl(pathname) ? (
-              <SiteBack pathname={pathname} depth={depthRef} />
-            ) : null}
+            {showsBackControl(pathname) ? <SiteBack onBack={goBack} /> : null}
             <SiteWordmark />
           </div>
           <SiteNav activeSection={activeSection} />
@@ -537,7 +534,9 @@ export function SiteShell({
       </div>
       {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={footerSignedIn} /> : null}
       {footer ? <SiteBackdrop place="ground" /> : null}
-      {showsToTop(pathname) ? <ToTop /> : null}
+      {showsToTop(pathname) || showsStandaloneBack(pathname) ? (
+        <ToTop onBack={showsStandaloneBack(pathname) ? goBack : undefined} showTop={showsToTop(pathname)} />
+      ) : null}
     </div>
     </SiteSignedInProvider>
   );

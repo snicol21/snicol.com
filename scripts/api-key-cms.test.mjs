@@ -23,11 +23,17 @@ function signSession(secretHex, nowMs) {
   return `${payload}.${mac}`;
 }
 
+function databasePort() {
+  const value = process.env.SNICOL_TEST_DB_PORT ?? "5432";
+  if (!/^\d+$/.test(value)) throw new Error(`SNICOL_TEST_DB_PORT ${value} is not a port`);
+  return value;
+}
+
 function ensureDatabase() {
   const result = spawnSync(
     "psql",
     [
-      "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test",
+      `postgresql://payload:payload_local_test@127.0.0.1:${databasePort()}/payload_test`,
       "-v",
       "ON_ERROR_STOP=1",
       "-c",
@@ -73,8 +79,8 @@ async function showApiKeyOnce() {
   ensureDatabase();
   const env = {
     ...process.env,
-    DATABASE_URL: `postgresql://payload:payload_local_test@127.0.0.1:5432/${database}`,
-    DATABASE_URL_UNPOOLED: `postgresql://payload:payload_local_test@127.0.0.1:5432/${database}`,
+    DATABASE_URL: `postgresql://payload:payload_local_test@127.0.0.1:${databasePort()}/${database}`,
+    DATABASE_URL_UNPOOLED: `postgresql://payload:payload_local_test@127.0.0.1:${databasePort()}/${database}`,
     PAYLOAD_SECRET: payloadSecret,
     SNICOL_AUTH_SECRET: authSecret,
     VERCEL_ENV: "development",
@@ -109,7 +115,7 @@ async function showApiKeyOnce() {
         }, theme);
         await context.addCookies([{ name: "snicol_session", value: cookie, url: origin, httpOnly: true, sameSite: "Lax" }]);
         const page = await context.newPage({ viewport: { width: 1280, height: 900 } });
-        await page.goto(new URL("/cms/collections/api-keys/create", origin).href, { waitUntil: "networkidle" });
+        await page.goto(new URL("/cms/collections/api-keys/create", origin).href, { waitUntil: "domcontentloaded" });
         await page.getByText("Save to create the key. The key is shown once, after you save.").waitFor();
         assert.equal(await page.getByText("Prefix", { exact: false }).count(), 0);
         await page.getByRole("region", { name: "Permissions" }).waitFor();
@@ -136,7 +142,7 @@ async function showApiKeyOnce() {
             const id = url.pathname.match(/^\/cms\/collections\/api-keys\/([^/]+)\/?$/)?.[1];
             return id !== undefined && id !== "create";
           },
-          { waitUntil: "networkidle" },
+          { waitUntil: "domcontentloaded" },
         );
         const key = page.locator("[data-snicol-api-key]");
         await key.waitFor();
@@ -215,11 +221,11 @@ async function showApiKeyOnce() {
           await maskKey(page);
           await page.screenshot({ fullPage: true, path: resolve(shots, `revoke-375-${theme}.png`) });
         }
-        await page.reload({ waitUntil: "networkidle" });
+        await page.reload({ waitUntil: "domcontentloaded" });
         await page.getByRole("region", { name: "Permissions" }).waitFor();
         assert.equal(await page.getByText("Save to create the key. The key is shown once, after you save.").count(), 0);
         assert.equal(await page.locator("[data-snicol-api-key]").count(), 0);
-        await page.goto(new URL("/cms/collections/api-keys", origin).href, { waitUntil: "networkidle" });
+        await page.goto(new URL("/cms/collections/api-keys", origin).href, { waitUntil: "domcontentloaded" });
         await page.getByText("Active", { exact: true }).first().waitFor();
         assert.equal(await page.getByText("false", { exact: true }).count(), 0);
         await context.close();

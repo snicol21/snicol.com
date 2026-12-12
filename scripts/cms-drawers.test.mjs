@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { createHmac, randomBytes, scryptSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -14,18 +15,54 @@ const png = Buffer.from(
   "base64",
 );
 
-function command(bin, args) {
-  return spawnSync(bin, args, { cwd: root, stdio: "inherit", env: process.env });
+function databasePort() {
+  const port = process.env.SNICOL_TEST_DB_PORT ?? "5432";
+  if (!/^\d+$/.test(port)) throw new Error(`SNICOL_TEST_DB_PORT ${port} is not a port`);
+  return port;
 }
 
-function usePostgresBin() {
-  const rootDir = "/usr/lib/postgresql";
-  if (!existsSync(rootDir)) return;
-  const versions = readdirSync(rootDir).sort();
-  const latest = versions.at(-1);
-  if (!latest) return;
-  const bin = `${rootDir}/${latest}/bin`;
-  if (!process.env.PATH?.split(":").includes(bin)) process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
+function ephemeralFloor() {
+  try {
+    const start = Number(readFileSync("/proc/sys/net/ipv4/ip_local_port_range", "utf8").trim().split(/\s+/)[0]);
+    if (Number.isInteger(start) && start > 1024) return start;
+  } catch {
+    /* the range file is Linux-only */
+  }
+  return 32768;
+}
+
+function holdPort(port) {
+  return new Promise((resolveHold, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen({ port, host: "127.0.0.1", exclusive: true }, () => resolveHold(server));
+  });
+}
+
+function closeServer(server) {
+  return new Promise((resolveClose, reject) => {
+    server.close((error) => (error ? reject(error) : resolveClose()));
+  });
+}
+
+async function reservePorts(count) {
+  const ceiling = ephemeralFloor() - count;
+  for (let base = 20000; base <= ceiling; base += 1) {
+    const servers = [];
+    try {
+      for (let offset = 0; offset < count; offset += 1) servers.push(await holdPort(base + offset));
+      const ports = servers.map((server) => {
+        const address = server.address();
+        if (!address || typeof address === "string") throw new Error("reserved port has no number");
+        return address.port;
+      });
+      await Promise.all(servers.map(closeServer));
+      return ports;
+    } catch {
+      await Promise.all(servers.map((server) => closeServer(server).catch(() => undefined)));
+    }
+  }
+  throw new Error("no free port block below the ephemeral range");
 }
 
 function readEnvFile(path) {
@@ -43,44 +80,24 @@ function readEnvFile(path) {
 
 function ensurePostgres() {
   if (process.env.DATABASE_URL) return;
-  usePostgresBin();
-  const port = "54329";
-  const ready = spawnSync("pg_isready", ["-h", "127.0.0.1", "-p", port], { encoding: "utf8" });
-  if (ready.status !== 0) {
-    if (spawnSync("initdb", ["--version"], { encoding: "utf8" }).status !== 0) {
-      assert.equal(command("sudo", ["apt-get", "update"]).status, 0, "apt-get update failed");
-      assert.equal(command("sudo", ["apt-get", "install", "-y", "postgresql"]).status, 0, "postgresql install failed");
-      usePostgresBin();
-    }
-    const data = "/tmp/snicol-headers-pg";
-    mkdirSync(data, { recursive: true });
-    if (!existsSync(`${data}/PG_VERSION`)) {
-      assert.equal(
-        command("initdb", ["-D", data, "-U", "payload", "--auth=trust", "--no-instructions"]).status,
-        0,
-        "initdb failed",
-      );
-    }
-    assert.equal(
-      command("pg_ctl", ["-D", data, "-l", `${data}/log`, "-o", `-p ${port} -k /tmp`, "start"]).status,
-      0,
-      "pg_ctl start failed",
+  const port = databasePort();
+  const admin = `postgresql://payload:payload_local_test@127.0.0.1:${port}/payload_test`;
+  const probe = spawnSync("psql", [admin, "-tAc", "SELECT 1"], { encoding: "utf8" });
+  if (probe.status !== 0) {
+    throw new Error(
+      `DATABASE_URL is unset and Postgres on 127.0.0.1:${port} is not accepting connections. Set DATABASE_URL to a local database. This test does not start Postgres.`,
     );
   }
-  process.env.DATABASE_URL = `postgresql://payload@127.0.0.1:${port}/snicol_headers`;
-  process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
   const listed = spawnSync(
     "psql",
-    ["-h", "127.0.0.1", "-p", port, "-U", "payload", "-d", "postgres", "-tAc", "SELECT 1 FROM pg_database WHERE datname = 'snicol_headers'"],
+    [admin, "-tAc", "SELECT 1 FROM pg_database WHERE datname = 'snicol_headers'"],
     { encoding: "utf8" },
   );
   if (!listed.stdout?.includes("1")) {
-    assert.equal(
-      command("createdb", ["-h", "127.0.0.1", "-p", port, "-U", "payload", "snicol_headers"]).status,
-      0,
-      "createdb failed",
-    );
+    assert.equal(spawnSync("psql", [admin, "-c", "CREATE DATABASE snicol_headers"], { encoding: "utf8" }).status, 0, "createdb failed");
   }
+  process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:${port}/snicol_headers`;
+  process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
 }
 
 function passwordHashOk(value) {
@@ -153,14 +170,12 @@ async function expectRowSelectNames(scope) {
     const title = (await row.locator("a").first().innerText()).replace(/\s+/g, " ").trim();
     assert.ok(title.length > 0, "row has no title link");
     const expected = `Select ${title}`;
-    const deadline = Date.now() + 5000;
-    let actual = "";
-    while (Date.now() < deadline) {
-      actual = (await input.getAttribute("aria-label")) ?? "";
-      if (actual === expected) break;
-      await scope.page().waitForTimeout(50);
-    }
-    assert.equal(actual, expected, `row checkbox name ${actual}`);
+    await scope.page().waitForFunction(
+      ([node, label]) => node instanceof HTMLInputElement && node.getAttribute("aria-label") === label,
+      [await input.elementHandle(), expected],
+      { timeout: 5000 },
+    );
+    assert.equal(await input.getAttribute("aria-label"), expected, `row checkbox name for ${title}`);
     named += 1;
   }
   assert.ok(named > 0, "list has no row checkboxes");
@@ -179,26 +194,48 @@ test("upload drawers omit the page header and a chosen file fills Cover", async 
   await withContentDevServer(checkDrawers);
 });
 
+function cleanupRun(runId) {
+  if (!runId) return;
+  spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, SNICOL_VERIFY_RUN_ID: runId },
+  });
+}
+
 async function checkDrawers() {
   const preferred = process.env.DRAWER_ORIGIN ?? "http://127.0.0.1:43102";
   let origin = preferred;
-  let launched = false;
+  let runId = "";
+  let onExit = () => {};
   if (!(await originUp(origin))) {
     ensurePostgres();
     ensureEnv();
     // Next expands $ inside an env value that is already set, which breaks the scrypt hash.
     // The file stores the hash with escaped dollars. Leave the variable unset so Next reads the file.
     delete process.env.SNICOL_AUTH_PASSWORD_HASH;
-    const runId = `drawers-${process.pid}`;
+    // 43100-43104 sit in the kernel ephemeral range, so an outbound socket can own one and next exits EADDRINUSE.
+    const [home, portfolio, proxy, design, content] = await reservePorts(5);
+    runId = `drawers-${process.pid}`;
+    onExit = () => cleanupRun(runId);
+    process.once("exit", onExit);
     const launch = spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "launch"], {
       cwd: root,
       stdio: "inherit",
-      env: { ...process.env, SNICOL_VERIFY_RUN_ID: runId },
+      env: {
+        ...process.env,
+        SNICOL_VERIFY_RUN_ID: runId,
+        SNICOL_HOME_PORT: String(home),
+        SNICOL_PORTFOLIO_PORT: String(portfolio),
+        SNICOL_PROXY_PORT: String(proxy),
+        SNICOL_DESIGN_PORT: String(design),
+        SNICOL_CONTENT_PORT: String(content),
+      },
     });
+    if (launch.status !== 0) cleanupRun(runId);
     assert.equal(launch.status, 0, "drawer test could not launch the local proxy");
-    launched = true;
     process.env.SNICOL_VERIFY_RUN_ID = runId;
-    origin = "http://127.0.0.1:43102";
+    origin = `http://127.0.0.1:${proxy}`;
   }
   const env = {
     ...readEnvFile(resolve(root, "apps/content/.env.local")),
@@ -495,16 +532,14 @@ async function checkDrawers() {
       await browser.close();
     }
   } finally {
-    if (mediaId !== undefined) {
-      const removed = await fetch(new URL(`/cms/api/media/${mediaId}`, origin), { method: "DELETE", headers: { cookie } });
-      assert.ok(removed.ok, `media delete returned ${removed.status}`);
-    }
-    if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
-      spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {
-        cwd: root,
-        stdio: "inherit",
-        env: process.env,
-      });
+    try {
+      if (mediaId !== undefined) {
+        const removed = await fetch(new URL(`/cms/api/media/${mediaId}`, origin), { method: "DELETE", headers: { cookie } });
+        assert.ok(removed.ok, `media delete returned ${removed.status}`);
+      }
+    } finally {
+      process.removeListener("exit", onExit);
+      cleanupRun(runId);
     }
   }
 }

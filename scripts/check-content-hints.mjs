@@ -1,7 +1,7 @@
 // The content production build must answer /blog with Accept-CH and without Critical-CH.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,16 +13,6 @@ const databaseName = "payload_content_hints";
 
 function command(bin, args, env = process.env) {
   return spawnSync(bin, args, { cwd: root, stdio: "inherit", env });
-}
-
-function usePostgresBin() {
-  const rootDir = "/usr/lib/postgresql";
-  if (!existsSync(rootDir)) return;
-  const versions = readdirSync(rootDir).sort();
-  const latest = versions.at(-1);
-  if (!latest) return;
-  const bin = `${rootDir}/${latest}/bin`;
-  if (!process.env.PATH?.split(":").includes(bin)) process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 }
 
 function assertLocalDatabase(url) {
@@ -44,61 +34,18 @@ function ensureDatabase() {
     return;
   }
 
-  const ciAdmin = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
-  const ciProbe = psql([ciAdmin, "-tAc", "SELECT 1"]);
-  if (ciProbe.status === 0) {
-    const listed = psql([
-      ciAdmin,
-      "-tAc",
-      `SELECT 1 FROM pg_database WHERE datname = '${databaseName}'`,
-    ]);
-    if (!listed.stdout?.includes("1")) {
-      assert.equal(psql([ciAdmin, "-c", `CREATE DATABASE ${databaseName}`]).status, 0, "createdb failed");
-    }
-    process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:5432/${databaseName}`;
-    process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
-    return;
-  }
-
-  usePostgresBin();
-  const trustPort = "54329";
-  const ready = spawnSync("pg_isready", ["-h", "127.0.0.1", "-p", trustPort], { encoding: "utf8" });
-  if (ready.status !== 0) {
-    const data = "/tmp/snicol-content-hints-pg";
-    mkdirSync(data, { recursive: true });
-    if (!existsSync(`${data}/PG_VERSION`)) {
-      assert.equal(
-        command("initdb", ["-D", data, "-U", "payload", "--auth=trust", "--no-instructions"]).status,
-        0,
-        "initdb failed",
-      );
-    }
-    assert.equal(
-      command("pg_ctl", ["-D", data, "-l", `${data}/log`, "-o", `-p ${trustPort} -k /tmp`, "start"]).status,
-      0,
-      "pg_ctl start failed",
+  const admin = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
+  const probe = psql([admin, "-tAc", "SELECT 1"]);
+  if (probe.status !== 0) {
+    throw new Error(
+      "DATABASE_URL is unset and Postgres on 127.0.0.1:5432 is not accepting connections. Set DATABASE_URL to a local database. This check does not start Postgres.",
     );
   }
-  const listed = psql([
-    "-h",
-    "127.0.0.1",
-    "-p",
-    trustPort,
-    "-U",
-    "payload",
-    "-d",
-    "postgres",
-    "-tAc",
-    `SELECT 1 FROM pg_database WHERE datname = '${databaseName}'`,
-  ]);
+  const listed = psql([admin, "-tAc", `SELECT 1 FROM pg_database WHERE datname = '${databaseName}'`]);
   if (!listed.stdout?.includes("1")) {
-    assert.equal(
-      command("createdb", ["-h", "127.0.0.1", "-p", trustPort, "-U", "payload", databaseName]).status,
-      0,
-      "createdb failed",
-    );
+    assert.equal(psql([admin, "-c", `CREATE DATABASE ${databaseName}`]).status, 0, "createdb failed");
   }
-  process.env.DATABASE_URL = `postgresql://payload@127.0.0.1:${trustPort}/${databaseName}`;
+  process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:5432/${databaseName}`;
   process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
 }
 

@@ -1,0 +1,395 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { chromium, webkit } from "playwright";
+
+const root = new URL("..", import.meta.url).pathname;
+const engines = [
+  ["chromium", chromium],
+  ["webkit", webkit],
+];
+const widths = [375, 1280];
+const themes = ["light", "dark"];
+const privateHrefs = ["/admin", "/notes", "/journal", "/cms"];
+
+function readEnvFile(file, name) {
+  if (!existsSync(file)) return undefined;
+  const line = readFileSync(file, "utf8")
+    .split("\n")
+    .find((row) => row.startsWith(`${name}=`));
+  if (!line) return undefined;
+  const value = line.slice(name.length + 1).trim().replaceAll("\\$", "$");
+  return value.length > 0 ? value : undefined;
+}
+
+function signSession(secretHex) {
+  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+  const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp }), "utf8").toString("base64url");
+  const mac = createHmac("sha256", Buffer.from(secretHex, "hex")).update(payload).digest("base64url");
+  return `${payload}.${mac}`;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForHttp(url) {
+  const deadline = Date.now() + 30000;
+  let last = "down";
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url, { redirect: "manual" });
+      if (response.status > 0) return;
+      last = String(response.status);
+    } catch (error) {
+      last = error instanceof Error ? error.name : "error";
+    }
+    await sleep(200);
+  }
+  throw new Error(`${url} did not answer (${last})`);
+}
+
+function startNext(app, port, production) {
+  const env = { ...process.env };
+  // Next expands $ in an inherited hash and ignores the escaped .env.local value.
+  delete env.SNICOL_AUTH_PASSWORD_HASH;
+  const child = spawn("pnpm", ["exec", "next", production ? "start" : "dev", "-p", String(port)], {
+    cwd: `${root}/apps/${app}`,
+    detached: true,
+    env,
+    stdio: "ignore",
+  });
+  child.unref();
+  return child;
+}
+
+function stopChild(child) {
+  if (!child?.pid) return;
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch {
+    try {
+      child.kill("SIGTERM");
+    } catch {
+      // The process already exited.
+    }
+  }
+}
+
+async function ensureOrigin() {
+  if (process.env.SESSION_SHELL_ORIGIN) {
+    return {
+      origin: process.env.SESSION_SHELL_ORIGIN.replace(/\/$/, ""),
+      contentOrigin: process.env.SESSION_SHELL_CONTENT_ORIGIN?.replace(/\/$/, "") ?? null,
+      stop() {},
+    };
+  }
+  const slot = 36000 + (process.pid % 1000);
+  const homePort = slot;
+  const contentPort = slot + 4;
+  const homeBuilt = existsSync(`${root}/apps/home/.next/BUILD_ID`);
+  const contentBuilt = existsSync(`${root}/apps/content/.next/BUILD_ID`);
+  const production = homeBuilt;
+  const home = startNext("home", homePort, production);
+  const content = contentBuilt && production ? startNext("content", contentPort, true) : null;
+  await waitForHttp(`http://127.0.0.1:${homePort}/`);
+  if (content) await waitForHttp(`http://127.0.0.1:${contentPort}/blog`);
+  return {
+    origin: `http://127.0.0.1:${homePort}`,
+    contentOrigin: content ? `http://127.0.0.1:${contentPort}` : null,
+    stop() {
+      stopChild(home);
+      stopChild(content);
+    },
+  };
+}
+
+function watchPage(page, errors) {
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    // WebKit logs this when the test fulfills /api/session. The menu still updates.
+    if (text.toLowerCase().includes("access control")) return;
+    errors.push(text);
+  });
+  page.on("requestfailed", (request) => {
+    const url = request.url();
+    if (url.includes("favicon") || url.includes("/api/session")) return;
+    const reason = request.failure()?.errorText ?? "failed";
+    if (reason === "net::ERR_ABORTED" || reason.toLowerCase().includes("access control")) return;
+    errors.push(`${reason} ${url}`);
+  });
+  page.on("response", (response) => {
+    if (response.status() < 400) return;
+    if (response.url().includes("favicon")) return;
+    errors.push(`${response.status()} ${response.url()}`);
+  });
+}
+
+async function readShift(page) {
+  return page.evaluate(() => window.__cls ?? 0);
+}
+
+async function armShift(page) {
+  await page.evaluate(() => {
+    window.__cls = 0;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (!entry.hadRecentInput) window.__cls += entry.value;
+      }
+    });
+    observer.observe({ type: "layout-shift", buffered: false });
+  });
+}
+
+test("the session shell fills in without layout shift", async () => {
+  const servers = await ensureOrigin();
+  const homeOrigin = servers.origin;
+  const contentOrigin = servers.contentOrigin ?? null;
+  const secret = readEnvFile(`${root}/apps/home/.env.local`, "SNICOL_AUTH_SECRET");
+  const token = secret && /^[0-9a-f]{64}$/i.test(secret) ? signSession(secret) : null;
+  const homeCache = (await fetch(homeOrigin, { redirect: "manual" })).headers.get("cache-control") ?? "";
+  const production = !/no-store/.test(homeCache);
+  const shellPages = contentOrigin
+    ? [
+        { path: "/", origin: homeOrigin, directory: true },
+        { path: "/about", origin: homeOrigin, directory: false },
+        { path: "/cli", origin: homeOrigin, directory: false },
+        { path: "/now", origin: homeOrigin, directory: false },
+        { path: "/resume", origin: homeOrigin, directory: false },
+        { path: "/blog", origin: contentOrigin, directory: false },
+        { path: "/blog/local-timing-cover", origin: contentOrigin, directory: false },
+      ]
+    : [
+        { path: "/", origin: homeOrigin, directory: true },
+        { path: "/about", origin: homeOrigin, directory: false },
+        { path: "/now", origin: homeOrigin, directory: false },
+      ];
+
+  try {
+    if (production) {
+      for (const page of shellPages) {
+        const response = await fetch(new URL(page.path, page.origin), { redirect: "manual" });
+        const cache = response.headers.get("cache-control") ?? "";
+        const html = await response.text();
+        assert.equal(response.status, 200, `${page.path} ${response.status}`);
+        assert.doesNotMatch(cache, /no-store/, `${page.path} ${cache}`);
+        assert.doesNotMatch(cache, /\bprivate\b/, `${page.path} ${cache}`);
+        assert.doesNotMatch(html, /href="\/admin"|href="\/notes"|href="\/journal"|href="\/cms"|Sign out/);
+        assert.match(html, /Sign in/);
+      }
+      const login = await fetch(new URL("/login", homeOrigin), { redirect: "manual" });
+      assert.equal(login.status, 200);
+      assert.match(login.headers.get("cache-control") ?? "", /no-store/);
+      const admin = await fetch(new URL("/admin", homeOrigin), { redirect: "manual" });
+      assert.equal(admin.status, 307);
+      assert.equal(admin.headers.get("location"), "/login?next=%2Fadmin");
+      assert.match(admin.headers.get("cache-control") ?? "", /no-store/);
+      const session = await fetch(new URL("/api/session", homeOrigin), { redirect: "manual" });
+      assert.equal(session.status, 200);
+      assert.equal(session.headers.get("cache-control"), "private, no-store");
+      assert.equal(await session.text(), '{"signedIn":false}');
+      if (contentOrigin) {
+        for (const path of ["/notes", "/journal", "/cms"]) {
+          const response = await fetch(new URL(path, contentOrigin), { redirect: "manual" });
+          assert.equal(response.status, 307, path);
+          assert.equal(response.headers.get("location"), `/login?next=${encodeURIComponent(path)}`, path);
+          assert.match(response.headers.get("cache-control") ?? "", /no-store/, path);
+        }
+      }
+      if (token) {
+        const authed = await fetch(new URL("/api/session", homeOrigin), {
+          headers: { cookie: `snicol_session=${token}` },
+          redirect: "manual",
+        });
+        assert.equal(authed.headers.get("cache-control"), "private, no-store");
+        assert.equal(await authed.text(), '{"signedIn":true}');
+      }
+    }
+
+    for (const [engineName, engine] of engines) {
+      const browser = await engine.launch();
+      try {
+        for (const theme of themes) {
+          for (const width of widths) {
+            for (const target of shellPages.filter((page) => page.path === "/" || page.path === "/now" || page.path === "/blog")) {
+              const errors = [];
+              const context = await browser.newContext({
+                colorScheme: theme,
+                reducedMotion: "reduce",
+                serviceWorkers: "block",
+                viewport: { width, height: width === 1280 ? 900 : 800 },
+              });
+              await context.addInitScript((name) => {
+                localStorage.setItem("snicol-design-theme", name);
+                sessionStorage.setItem("snicol-wordmark-seen", "1");
+              }, theme);
+              const page = await context.newPage();
+              watchPage(page, errors);
+              const signedOut = await page.goto(new URL(target.path, target.origin).href, { waitUntil: "load" });
+              assert.equal(signedOut?.status(), 200, `${engineName} ${theme} ${width} ${target.path}`);
+              await page.evaluate(() => document.fonts.ready);
+              await page.waitForFunction(() => document.querySelector('.site-footer a[href="/login"]')?.textContent === "Sign in");
+              if (target.directory) {
+                assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 1);
+              }
+              const overflow = await page.evaluate(() => ({
+                scroll: document.documentElement.scrollWidth,
+                client: document.documentElement.clientWidth,
+              }));
+              assert.ok(overflow.scroll <= overflow.client + 1, `${engineName} ${theme} ${width} ${target.path} overflow`);
+              const menuBox = await page.evaluate(() => {
+                const button = document.querySelector(".site-shell-menu-button");
+                if (!(button instanceof HTMLElement)) return null;
+                const rect = button.getBoundingClientRect();
+                const after = getComputedStyle(button, "::after");
+                const grow = (value) => {
+                  const parsed = Number.parseFloat(value);
+                  return Number.isFinite(parsed) && parsed < 0 ? -parsed : 0;
+                };
+                return {
+                  width: rect.width + grow(after.left) + grow(after.right),
+                  height: rect.height + grow(after.top) + grow(after.bottom),
+                };
+              });
+              assert.ok(menuBox && menuBox.width >= 44 && menuBox.height >= 44, `${engineName} menu hit ${menuBox?.width}x${menuBox?.height}`);
+              if (width === 375) {
+                const linkBox = await page.locator(".site-footer-links a").first().boundingBox();
+                assert.ok(linkBox && linkBox.height >= 44, `${engineName} footer hit ${linkBox?.height}`);
+              }
+              assert.equal(await page.locator(".to-top").count(), 1, `${target.path} to-top`);
+              assert.deepEqual(errors, [], `${engineName} ${theme} ${width} ${target.path} signed out ${errors.join(" | ")}`);
+
+              let release = () => {};
+              const held = new Promise((resolve) => {
+                release = resolve;
+              });
+              await page.route("**/api/session", async (route) => {
+                await held;
+                await route.fulfill({
+                  status: 200,
+                  contentType: "application/json",
+                  headers: { "cache-control": "private, no-store" },
+                  body: '{"signedIn":true}',
+                });
+              });
+              await page.goto(new URL(target.path, target.origin).href, { waitUntil: "load" });
+              await page.evaluate(() => document.fonts.ready);
+              await page.waitForFunction(() => document.querySelector('.site-footer a[href="/login"]')?.textContent === "Sign in");
+              const footerOutside = await page.evaluate(() => {
+                const footer = document.querySelector(".site-footer");
+                if (!(footer instanceof HTMLElement)) return true;
+                const rect = footer.getBoundingClientRect();
+                return rect.bottom <= 0 || rect.top >= window.innerHeight;
+              });
+              const barBefore = await page.locator(".site-shell-bar").boundingBox();
+              await armShift(page);
+              release();
+              try {
+                await page.waitForFunction(
+                  () => document.querySelector('.site-shell-menu a[href="/admin"]') !== null,
+                  undefined,
+                  { timeout: 8000 },
+                );
+              } catch (error) {
+                const detail = await page.evaluate(() => ({
+                  url: location.href,
+                  menu: document.querySelector(".site-shell-menu")?.textContent?.slice(0, 180) ?? "",
+                  footer: document.querySelector(".site-footer-links")?.textContent?.slice(0, 180) ?? "",
+                }));
+                throw new Error(`${engineName} ${theme} ${width} ${target.path} ${detail.url} menu=${detail.menu} footer=${detail.footer}`, {
+                  cause: error,
+                });
+              }
+              if (footerOutside) {
+                await page.waitForFunction(() => document.querySelector('.site-footer a[href="/admin"]') !== null);
+              }
+              await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+              const cls = await readShift(page);
+              assert.equal(cls, 0, `${engineName} ${theme} ${width} ${target.path} CLS ${cls}`);
+              const barAfter = await page.locator(".site-shell-bar").boundingBox();
+              assert.ok(barBefore && barAfter);
+              assert.ok(Math.abs(barBefore.height - barAfter.height) < 0.5, `${engineName} bar height`);
+              if (footerOutside) {
+                assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 0);
+                for (const href of privateHrefs) {
+                  assert.equal(await page.locator(`.site-footer a[href="${href}"]`).count(), 1, href);
+                }
+              } else {
+                assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 1);
+              }
+              if (target.directory) {
+                assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 1);
+                assert.equal(await page.locator('a.directory-card[href="/admin"]').count(), 0);
+              }
+              await page.getByRole("button", { name: "Open menu" }).click();
+              await page.waitForFunction(() => {
+                const menu = document.querySelector(".site-shell-menu");
+                return menu instanceof HTMLElement && !menu.hidden && menu.querySelector('a[href="/admin"]') !== null;
+              });
+              assert.equal(await page.getByRole("button", { name: "Sign out" }).count(), 1);
+              const signedInOverflow = await page.evaluate(() => ({
+                scroll: document.documentElement.scrollWidth,
+                client: document.documentElement.clientWidth,
+              }));
+              assert.ok(signedInOverflow.scroll <= signedInOverflow.client + 1, `${engineName} signed-in overflow`);
+              await page.evaluate(() => {
+                document.querySelector(".site-shell-menu-button")?.setAttribute("data-ack", "true");
+              });
+              const line = await page.evaluate(() => {
+                const style = getComputedStyle(document.documentElement, "::before");
+                return { height: style.height, position: style.position, content: style.content };
+              });
+              assert.equal(line.height, "3px", `${engineName} progress line`);
+              assert.equal(line.position, "fixed");
+              assert.notEqual(line.content, "none");
+              assert.deepEqual(errors, [], `${engineName} ${theme} ${width} ${target.path} signed in ${errors.join(" | ")}`);
+              await context.close();
+            }
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+
+    if (production && token && contentOrigin) {
+      const browser = await chromium.launch();
+      try {
+        const context = await browser.newContext({
+          reducedMotion: "reduce",
+          serviceWorkers: "block",
+          viewport: { width: 1280, height: 900 },
+        });
+        await context.addCookies([
+          { name: "snicol_session", value: token, url: homeOrigin, httpOnly: true, sameSite: "Lax" },
+          { name: "snicol_session", value: token, url: contentOrigin, httpOnly: true, sameSite: "Lax" },
+        ]);
+        await context.addInitScript(() => {
+          sessionStorage.setItem("snicol-wordmark-seen", "1");
+        });
+        const page = await context.newPage();
+        const errors = [];
+        watchPage(page, errors);
+        for (const target of [
+          { path: "/", origin: homeOrigin },
+          { path: "/blog/local-timing-cover", origin: contentOrigin },
+        ]) {
+          const response = await page.goto(new URL(target.path, target.origin).href, { waitUntil: "load" });
+          const html = await response?.text();
+          assert.doesNotMatch(html ?? "", /Sign out/);
+          assert.doesNotMatch(html ?? "", /href="\/admin"/);
+          await page.waitForFunction(() => document.querySelector('.site-shell-menu a[href="/admin"]') !== null);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    servers.stop();
+  }
+});

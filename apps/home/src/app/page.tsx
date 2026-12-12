@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { readCurrentSession } from "@snicol/auth/require-session";
 import { PostRow } from "@snicol/ui/components/post-row";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { Image } from "@/components/site-image";
@@ -8,6 +7,9 @@ import { homePortraits } from "@/content/portraits";
 import { feedTypes } from "@/site-metadata";
 import { homeCardSpeculationRules } from "./home-card-rules";
 import { HomeDirectory } from "./home-directory";
+
+// Same window as latest-posts.ts. A publish also calls revalidatePath("/").
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   alternates: {
@@ -89,6 +91,7 @@ export function HomeContent({
 }
 
 export default async function Home() {
-  const [posts, session] = await Promise.all([loadLatestPosts(), readCurrentSession()]);
-  return <HomeContent posts={posts} signedIn={session !== undefined} />;
+  const posts = await loadLatestPosts();
+  // Cached HTML is the public directory. Private links fill in on the shell, so these cards do not move.
+  return <HomeContent posts={posts} signedIn={false} />;
 }

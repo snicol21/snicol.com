@@ -18,5 +18,5 @@ export function sessionStatusResponse(request: Request, nowMs = Date.now()): Res
   const config = readAuthConfig();
   const token = cookieValue(request.headers.get("cookie"), sessionCookieName);
   const signedIn = config.ok && readSession(config.config.secret, token, nowMs) !== undefined;
-  return Response.json({ signedIn }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ signedIn }, { headers: { "Cache-Control": "private, no-store" } });
 }

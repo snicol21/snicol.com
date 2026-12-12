@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   pendingActivation,
   pendingDelayMs,
@@ -38,7 +38,7 @@ export type SiteShellProps = {
   activeSection?: SiteSection;
   children: ReactNode;
   /**
-   * "known" is Home's server check. "discover" asks same-origin GET /api/session.
+   * "known" is a server check on a private screen. "discover" asks same-origin GET /api/session.
    * Omitted means signed out, which is the public bar.
    */
   session?: SiteSession;
@@ -392,6 +392,48 @@ function SiteBack({ pathname, depth }: { readonly pathname: string; readonly dep
   );
 }
 
+function footerIsOutsideViewport(footer: HTMLElement): boolean {
+  const rect = footer.getBoundingClientRect();
+  return rect.bottom <= 0 || rect.top >= window.innerHeight;
+}
+
+/**
+ * Discover fills the menu immediately. The footer waits until it sits fully
+ * outside the viewport, so a link row that is already on screen does not jump.
+ */
+function useQuietFooterSession(active: boolean, enabled: boolean): boolean {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    if (!active) {
+      setShown(false);
+      return;
+    }
+    const footer = document.querySelector(".site-footer");
+    if (!(footer instanceof HTMLElement) || footerIsOutsideViewport(footer)) {
+      setShown(true);
+      return;
+    }
+    let frame = 0;
+    const onScroll = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        if (!footerIsOutsideViewport(footer)) return;
+        window.removeEventListener("scroll", onScroll);
+        setShown(true);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [active, enabled]);
+
+  return enabled ? shown : active;
+}
+
 export function SiteShell({
   activeSection,
   children,
@@ -400,6 +442,7 @@ export function SiteShell({
   pathname,
 }: SiteShellProps) {
   const signedIn = useSiteSession(session);
+  const footerSignedIn = useQuietFooterSession(signedIn, session.kind === "discover");
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const depthRef = useRef(0);
@@ -484,7 +527,7 @@ export function SiteShell({
       <div className="site-shell-main" id="main-content" tabIndex={-1}>
         <div className="site-frame">{children}</div>
       </div>
-      {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={signedIn} /> : null}
+      {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={footerSignedIn} /> : null}
       {footer ? <SiteBackdrop place="ground" /> : null}
       {showsToTop(pathname) ? <ToTop /> : null}
     </div>

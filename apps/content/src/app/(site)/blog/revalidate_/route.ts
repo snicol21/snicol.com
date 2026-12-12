@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
+import { refreshBlogPages } from "@/revalidate-blog";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,14 @@ export function blogRevalidateResponse(
 }
 
 export function POST(request: Request): Response {
+  const slugs = [...new URL(request.url).searchParams.getAll("slug")].filter((slug) => slugPattern.test(slug));
   return blogRevalidateResponse(request, process.env, (tag) => {
     revalidateTag(tag, { expire: 0 });
+    if (tag !== "blog-posts") return;
+    if (slugs.length === 0) {
+      refreshBlogPages();
+      return;
+    }
+    for (const slug of slugs) refreshBlogPages(slug);
   });
 }

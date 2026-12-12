@@ -39,6 +39,7 @@ test("the content proxy reads process.env and sends signed-out cms paths to the 
     const cms = proxy(new NextRequest(`${contentHost}/cms`));
     assert.equal(cms.status, 307);
     assert.equal(cms.headers.get("location"), `${proxyLogin}/login?next=%2Fcms`);
+    assert.equal(cms.headers.get("cache-control"), "private, no-store");
 
     const posts = proxy(new NextRequest(`${contentHost}/cms/collections/posts`));
     assert.equal(posts.status, 307);
@@ -60,6 +61,8 @@ test("the content proxy keeps a production redirect on the request host", () => 
     const response = proxy(new NextRequest("https://snicol.com/cms"));
     assert.equal(response.status, 307);
     assert.equal(response.headers.get("location"), "https://snicol.com/login?next=%2Fcms");
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
     const notes = proxy(new NextRequest("https://snicol.com/notes/field"));
     assert.equal(notes.status, 307);
     assert.equal(notes.headers.get("location"), "https://snicol.com/login?next=%2Fnotes%2Ffield");
@@ -71,6 +74,13 @@ test("the content proxy keeps a production redirect on the request host", () => 
   } finally {
     restore(saved);
   }
+});
+
+test("the content proxy leaves cms api responses unstamped", () => {
+  const media = proxy(new NextRequest("https://snicol.com/cms/api/media/file/cover.png"));
+  assert.equal(media.status, 200);
+  assert.equal(media.headers.get("cache-control"), null);
+  assert.equal(media.headers.get("x-robots-tag"), null);
 });
 
 test("blog routes stay out of the content proxy matcher", () => {

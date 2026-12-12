@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { CollectionBeforeChangeHook } from "payload";
 
 const slugBeforeKey = "snicolSlugBefore";
@@ -22,6 +22,19 @@ export function useBlogRevalidate(next: ExpireTag): () => void {
   };
 }
 
+export function refreshBlogPages(slug?: string): void {
+  try {
+    if (slug === undefined) {
+      revalidatePath("/blog", "layout");
+      return;
+    }
+    revalidatePath("/blog");
+    revalidatePath(`/blog/${slug}`);
+  } catch {
+    // Seed scripts and unit tests run outside a Next request.
+  }
+}
+
 export function revalidateBlogTags(slug?: string): void {
   try {
     expireTag("blog-posts", expireProfile);
@@ -29,6 +42,7 @@ export function revalidateBlogTags(slug?: string): void {
   } catch {
     // Seed scripts and unit tests run outside a Next request.
   }
+  refreshBlogPages(slug);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

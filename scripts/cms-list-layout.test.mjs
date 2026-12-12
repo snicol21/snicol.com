@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { extname, join, normalize, sep } from "node:path";
@@ -361,7 +362,7 @@ const loginFixture = `<!doctype html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <style>html { font-size: 16px; scrollbar-width: none; } body { margin: 0; }</style>
+    <style>html { font-size: 16px; scrollbar-width: none; } body { margin: 0; } #card { box-sizing: border-box; padding-block: 1.5rem; } .login-form { display: flex; flex-direction: column; } .login-form :is(p, label, input, button) { margin: 0; } .login-form :is(input, button) { box-sizing: border-box; }</style>
     <link rel="stylesheet" href="/packages/ui/src/styles/tokens.css" />
     <link rel="stylesheet" href="/packages/ui/src/styles/site-shell.css" />
   </head>
@@ -1237,11 +1238,16 @@ test("a list that cannot be cards scrolls inside the table", async () => {
 });
 
 test("the sign-in panel keeps 32px above the footer", async () => {
+  const loginSamples = [];
   const layout = await readFile(new URL("../apps/home/src/app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /viewportFit:\s*"cover"/);
   const shellCss = await readFile(new URL("../packages/ui/src/styles/site-shell.css", import.meta.url), "utf8");
   assert.match(shellCss, /\.login-panel\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)\s*;/);
   assert.doesNotMatch(shellCss, /\.login-form[\s\S]*safe-area-inset-bottom/);
+  assert.match(
+    shellCss,
+    /\.login-form\s+:is\(input:not\(\[type="hidden"\]\),\s*button\)\s*\{[^}]*min-block-size:\s*2\.75rem\s*;/,
+  );
   const { server, origin } = await serve();
   try {
     const browser = await chromium.launch();
@@ -1292,16 +1298,28 @@ test("the sign-in panel keeps 32px above the footer", async () => {
               lead.style.height = "2400px";
               const packedGap = readGap();
               lead.style.height = "0px";
+              const input = form.querySelector('input:not([type="hidden"])');
+              const button = form.querySelector("button");
+              const firstLine = form.querySelector("p");
+              const cardBox = card.getBoundingClientRect();
+              if (!(input instanceof HTMLElement) || !(button instanceof HTMLElement) || !(firstLine instanceof HTMLElement)) return null;
               return {
                 panelRule: texts.find((text) => text.includes(".login-panel") && text.includes("padding-bottom")) ?? "",
                 safeAreaRule: texts.find((text) => text.includes(".login-form") && text.includes("padding-bottom") && text.includes("safe-area-inset-bottom")) ?? "",
+                loginRule: texts.find((text) => text.includes(".login-form") && text.includes("min-block-size") && text.includes(':is(input:not([type="hidden"]), button)')) ?? "",
                 formPad: Number.parseFloat(getComputedStyle(form).paddingBottom),
                 panelPad: Number.parseFloat(getComputedStyle(panel).paddingBottom),
+                cardPadBottom: Number.parseFloat(getComputedStyle(card).paddingBottom),
                 restingGap,
                 packedGap,
                 overflows,
                 pageScroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
-                cardLeft: card.getBoundingClientRect().left,
+                cardLeft: cardBox.left,
+                cardHeight: cardBox.height,
+                inputHeight: input.getBoundingClientRect().height,
+                buttonHeight: button.getBoundingClientRect().height,
+                padBelowButton: cardBox.bottom - button.getBoundingClientRect().bottom,
+                padAboveLine: firstLine.getBoundingClientRect().top - cardBox.top,
                 viewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "",
               };
             });
@@ -1310,6 +1328,12 @@ test("the sign-in panel keeps 32px above the footer", async () => {
             assert.match(measured.viewport, /viewport-fit=cover/, `${label} viewport ${measured.viewport}`);
             assert.match(measured.panelRule, /padding-bottom:\s*var\(--snicol-space-8\)/, `${label} panel rule ${measured.panelRule}`);
             assert.equal(measured.safeAreaRule, "", `${label} safe-area rule ${measured.safeAreaRule}`);
+            assert.match(measured.loginRule, /min-block-size:\s*2\.75rem/, `${label} login rule ${measured.loginRule}`);
+            assert.ok(measured.inputHeight >= 44, `${label} input height ${measured.inputHeight}`);
+            assert.ok(measured.buttonHeight >= 44, `${label} button height ${measured.buttonHeight}`);
+            assert.ok(Math.abs(measured.padBelowButton - 24) <= 0.5, `${label} pad below button ${measured.padBelowButton}`);
+            assert.ok(Math.abs(measured.padBelowButton - measured.cardPadBottom) <= 0.5, `${label} pad below button vs card padding ${measured.padBelowButton} ${measured.cardPadBottom}`);
+            assert.ok(Math.abs(measured.padAboveLine - measured.padBelowButton) <= 0.5, `${label} pad above line ${measured.padAboveLine}`);
             assert.equal(measured.panelPad, 32, `${label} panel padding ${measured.panelPad}`);
             assert.equal(measured.formPad, 0, `${label} form padding ${measured.formPad}`);
             assert.equal(measured.pageScroll, true, `${label} horizontal scroll`);
@@ -1322,6 +1346,21 @@ test("the sign-in panel keeps 32px above the footer", async () => {
             const frame = Math.min(width, 1120);
             const expectedLeft = (width - frame) / 2 + framePad;
             assert.ok(Math.abs(measured.cardLeft - expectedLeft) <= 1, `${label} card left ${measured.cardLeft} vs ${expectedLeft}`);
+            if (process.env.SNICOL_TAP_MEASURE && (width === 375 || width === 1280) && height === 812) {
+              loginSamples.push({
+                theme,
+                width,
+                height,
+                cardHeight: measured.cardHeight,
+                cardToFooterGap: measured.packedGap,
+                restingGap: measured.restingGap,
+                paddingTop: measured.padAboveLine,
+                paddingBottom: measured.padBelowButton,
+                inputHeight: measured.inputHeight,
+                buttonHeight: measured.buttonHeight,
+                overflows: measured.overflows,
+              });
+            }
           }
         }
       }
@@ -1331,6 +1370,7 @@ test("the sign-in panel keeps 32px above the footer", async () => {
   } finally {
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
+  if (process.env.SNICOL_TAP_MEASURE) writeFileSync("/tmp/login-measure.json", JSON.stringify(loginSamples));
 });
 
 test("doc controls keep the more menu with the buttons at 375 and 1280", async () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, normalize, sep } from "node:path";
 import { test } from "node:test";
@@ -52,6 +52,7 @@ function pageHtml(fallback) {
         <div class="site-frame">
           <div class="site-shell-brand"><a class="site-shell-wordmark" href="/">snicol.com</a></div>
           <div class="site-shell-tools">
+            <button class="site-shell-icon-button site-shell-theme-toggle" type="button" aria-label="Switch to dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4" fill="currentColor"/></svg></button>
             <button class="site-shell-icon-button site-shell-menu-button" type="button" aria-label="Open menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
             <nav class="site-shell-menu" aria-label="Site menu" hidden>${menu}</nav>
           </div>
@@ -290,6 +291,7 @@ test("back to top lines up with the menu button and follows two screens of scrol
   if (shots) mkdirSync(shots, { recursive: true });
   const { server, origin } = await serve();
   const pageErrors = [];
+  const glyph = [];
   try {
     const engines = [
       { name: "chromium", launch: () => chromium.launch() },
@@ -328,6 +330,10 @@ test("back to top lines up with the menu button and follows two screens of scrol
           near(box.bottomGap, expect.bottom, 0.5, `${engine.name} ${theme} ${width} bottom gap`);
           near(box.inkDelta, 0, 0.5, `${engine.name} ${theme} ${width} ink delta`);
           near(box.delta, -10.75, 0.5, `${engine.name} ${theme} ${width} box delta`);
+          if (width === 375 || width === 1280) {
+            near(box.delta, -10.75, 0.05, `${engine.name} ${theme} ${width} glyph alignment`);
+            glyph.push({ engine: engine.name, theme, width, deltaPx: box.delta + 10.75 });
+          }
           near(box.menuRightGap, expect.menu, 0.5, `${engine.name} ${theme} ${width} menu gap`);
           near(box.padLeft, expect.pad, 0.5, `${engine.name} ${theme} ${width} pad left`);
           near(box.padRight, expect.pad, 0.5, `${engine.name} ${theme} ${width} pad right`);
@@ -692,5 +698,6 @@ test("back to top lines up with the menu button and follows two screens of scrol
   } finally {
     await close(server);
   }
+  if (process.env.SNICOL_TAP_MEASURE) writeFileSync("/tmp/glyph-measure.json", JSON.stringify(glyph));
   assert.deepEqual(pageErrors, []);
 });

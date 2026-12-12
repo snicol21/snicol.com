@@ -780,3 +780,62 @@ html[data-theme-switch]::view-transition-new(root) {
 .login-panel {
   padding-bottom: var(--snicol-space-8);
 }
+
+/* Tap targets. Each control below has a hit area of at least 44px. Pseudo-elements and padding on a pseudo-element
+   carry the extra area, so the visible box, the focus ring and the glyph stay where they were. */
+
+.site-shell-icon-button {
+  position: relative;
+}
+
+/* The theme toggle and the menu button sit 4px apart, so each takes 6px on the outer side and 2px on the inner side. Both stay 44px wide and the two areas meet without overlapping. */
+.site-shell-theme-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px -4px -6px;
+}
+
+.site-shell-menu-button::after {
+  content: "";
+  position: absolute;
+  inset: -4px -6px -4px -2px;
+}
+
+/* The wordmark and the nav links already draw their pending pill on ::before, so the pill box grows and background-clip keeps the paint inside the old box. 27px wordmark + 8 + 9, 37px link padding box + 3 + 4. */
+.site-shell-bar .site-shell-wordmark::before,
+.site-shell-bar .site-shell-route::before {
+  --hit-top: 3px;
+  --hit-bottom: 4px;
+  inset: calc(var(--hit-top) * -1) 0 calc(var(--hit-bottom) * -1);
+  padding-block: var(--hit-top) var(--hit-bottom);
+  border-radius: var(--snicol-radius-sm) / calc(var(--snicol-radius-sm) + var(--hit-top)) calc(var(--snicol-radius-sm) + var(--hit-top)) calc(var(--snicol-radius-sm) + var(--hit-bottom)) calc(var(--snicol-radius-sm) + var(--hit-bottom));
+  background-clip: content-box;
+  pointer-events: auto;
+}
+
+.site-shell-bar .site-shell-wordmark::before {
+  --hit-top: 8px;
+  --hit-bottom: 9px;
+}
+
+/* Standalone text links keep their size and position. The hit area is 44px tall and at least 44px wide, centred on the text. */
+.blog-back,
+.text-link {
+  position: relative;
+}
+
+.blog-back::after,
+.text-link::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 2.75rem);
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+}
+
+/* /login: the fields and the button are real 44px controls. The card padding and the 32px panel padding stay as they are. */
+.login-form :is(input:not([type="hidden"]), button) {
+  min-block-size: 2.75rem;
+}

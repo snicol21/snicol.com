@@ -135,3 +135,7 @@ Reduced motion and forced colours do not change opacity. The status text is unch
 ## Theme
 
 Theme tokens live only in `@snicol/ui`. The values are in `packages/ui/src/styles/tokens.css`. Apps import them through `@snicol/ui/styles.css`. No app redeclares a token.
+
+## Tap targets
+
+A control has a hit area of at least 44 by 44 px. A control smaller than that keeps its visible size and gets the rest from a pseudo-element or from its own padding. Two small controls next to each other share the gap so their hit areas do not overlap. Footer links follow their own rule.

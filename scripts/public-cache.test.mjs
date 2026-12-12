@@ -25,7 +25,9 @@ test("public home pages do not read the session or opt into dynamic rendering", 
     assert.doesNotMatch(source, /export const dynamic\s*=\s*"force-dynamic"/, path);
     assert.doesNotMatch(source, /readCurrentSession|readVerifiedSession|cookies\(/, path);
   }
-  assert.match(read("apps/home/src/app/page.tsx"), /signedIn=\{false\}/);
+  assert.doesNotMatch(read("apps/home/src/app/page.tsx"), /signedIn=\{false\}/);
+  assert.match(read("apps/home/src/app/home-directory.tsx"), /useDiscoveredSignedIn/);
+  assert.match(read("apps/home/src/app/page.tsx"), /<HomeContent posts=\{posts\} \/>/);
 });
 
 test("public blog pages are ISR and do not read the session", () => {
@@ -58,6 +60,7 @@ test("private routes stay dynamic and server-checked", () => {
   assert.match(read("apps/content/src/app/api/session/route.ts"), /export const dynamic = "force-dynamic"/);
   assert.match(read("apps/home/src/app/page.tsx"), /export const revalidate = 600;/);
   assert.match(read("packages/auth/src/session-status.ts"), /Cache-Control": "private, no-store"/);
+  assert.match(read("packages/auth/src/session-status.ts"), /Vary: "Cookie"/);
   for (const path of ["notes", "journal"]) {
     const index = read(`apps/content/src/app/(site)/${path}/page.tsx`);
     const detail = read(`apps/content/src/app/(site)/${path}/[slug]/page.tsx`);

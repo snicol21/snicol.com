@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes, scryptSync } from "node:crypto";
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { chromium, webkit } from "playwright";
 
@@ -13,6 +13,39 @@ const engines = [
 const widths = [375, 1280];
 const themes = ["light", "dark"];
 const privateHrefs = ["/admin", "/notes", "/journal", "/cms"];
+const knownPassword = "throwaway-local-only";
+
+function passwordHash(password) {
+  const salt = randomBytes(16);
+  const digest = scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  return ["snicol-scrypt-v1", 16384, 8, 1, 32, salt.toString("base64url"), digest.toString("base64url")].join("$");
+}
+
+function ensureAuthFiles() {
+  const created = [];
+  const home = `${root}/apps/home/.env.local`;
+  const content = `${root}/apps/content/.env.local`;
+  const secret = randomBytes(32).toString("hex");
+  const hash = passwordHash(knownPassword).replaceAll("$", "\\$");
+  if (!existsSync(home)) {
+    writeFileSync(home, `SNICOL_AUTH_SECRET=${secret}\nSNICOL_AUTH_PASSWORD_HASH=${hash}\n`, { mode: 0o600 });
+    created.push(home);
+  }
+  if (!existsSync(content)) {
+    const db = process.env.DATABASE_URL;
+    const lines = [
+      db ? `DATABASE_URL=${db}` : null,
+      db ? `DATABASE_URL_UNPOOLED=${db}` : null,
+      `PAYLOAD_SECRET=${randomBytes(24).toString("hex")}`,
+      `SNICOL_AUTH_SECRET=${readEnvFile(home, "SNICOL_AUTH_SECRET") ?? secret}`,
+      `SNICOL_AUTH_PASSWORD_HASH=${hash}`,
+    ].filter((line) => line !== null);
+    writeFileSync(content, `${lines.join("\n")}\n`, { mode: 0o600 });
+    created.push(content);
+  }
+  const password = created.includes(home) ? knownPassword : (process.env.SESSION_SHELL_PASSWORD ?? null);
+  return { created, password };
+}
 
 function readEnvFile(file, name) {
   if (!existsSync(file)) return undefined;
@@ -101,6 +134,7 @@ async function ensureOrigin() {
     return {
       origin: process.env.SESSION_SHELL_ORIGIN.replace(/\/$/, ""),
       contentOrigin: process.env.SESSION_SHELL_CONTENT_ORIGIN?.replace(/\/$/, "") ?? null,
+      password: process.env.SESSION_SHELL_PASSWORD ?? null,
       stop() {},
     };
   }
@@ -108,6 +142,7 @@ async function ensureOrigin() {
   const homePort = slot;
   const contentPort = slot + 4;
   const proxyPort = slot + 2;
+  const auth = ensureAuthFiles();
   const homeBuilt = existsSync(`${root}/apps/home/.next/BUILD_ID`);
   const contentBuilt = existsSync(`${root}/apps/content/.next/BUILD_ID`);
   const production = homeBuilt;
@@ -121,10 +156,12 @@ async function ensureOrigin() {
   return {
     origin: gateway,
     contentOrigin: content ? gateway : null,
+    password: auth.password,
     stop() {
       stopChild(proxy);
       stopChild(home);
       stopChild(content);
+      for (const file of auth.created) rmSync(file, { force: true });
     },
   };
 }
@@ -222,6 +259,7 @@ test("the session shell fills in without layout shift", async () => {
       const session = await fetch(new URL("/api/session", homeOrigin), { redirect: "manual" });
       assert.equal(session.status, 200);
       assert.equal(session.headers.get("cache-control"), "private, no-store");
+      assert.match(session.headers.get("vary") ?? "", /\bcookie\b/i);
       assert.equal(await session.text(), '{"signedIn":false}');
       if (contentOrigin) {
         for (const path of ["/notes", "/journal", "/cms"]) {
@@ -237,6 +275,7 @@ test("the session shell fills in without layout shift", async () => {
           redirect: "manual",
         });
         assert.equal(authed.headers.get("cache-control"), "private, no-store");
+        assert.match(authed.headers.get("vary") ?? "", /\bcookie\b/i);
         assert.equal(await authed.text(), '{"signedIn":true}');
       }
     }
@@ -338,25 +377,28 @@ test("the session shell fills in without layout shift", async () => {
               if (footerOutside) {
                 await page.waitForFunction(() => document.querySelector('.site-footer a[href="/admin"]') !== null);
               }
+              if (target.directory) {
+                await page.waitForFunction(() => document.querySelector('a.directory-card[href="/notes"]') !== null);
+                assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 0);
+                for (const href of ["/notes", "/journal", "/admin", "/cms"]) {
+                  assert.equal(await page.locator(`a.directory-card[href="${href}"]`).count(), 1, href);
+                }
+              }
               await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
               const cls = await readShift(page);
               assert.equal(cls, 0, `${engineName} ${theme} ${width} ${target.path} CLS ${cls}`);
               const barAfter = await page.locator(".site-shell-bar").boundingBox();
               assert.ok(barBefore && barAfter);
               assert.ok(Math.abs(barBefore.height - barAfter.height) < 0.5, `${engineName} bar height`);
-              if (footerOutside) {
-                assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 0);
-                for (const href of privateHrefs) {
-                  assert.equal(await page.locator(`.site-footer a[href="${href}"]`).count(), 1, href);
-                }
-              } else {
-                assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 1);
-              }
-              if (target.directory) {
-                assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 1);
-                assert.equal(await page.locator('a.directory-card[href="/admin"]').count(), 0);
-              }
               await page.getByRole("button", { name: "Open menu" }).click();
+              await page.waitForFunction(() => document.querySelector('.site-footer a[href="/admin"]') !== null);
+              await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+              const clsAfterInput = await readShift(page);
+              assert.equal(clsAfterInput, 0, `${engineName} ${theme} ${width} ${target.path} CLS after input ${clsAfterInput}`);
+              assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 0);
+              for (const href of privateHrefs) {
+                assert.equal(await page.locator(`.site-footer a[href="${href}"]`).count(), 1, href);
+              }
               await page.waitForFunction(() => {
                 const menu = document.querySelector(".site-shell-menu");
                 return menu instanceof HTMLElement && !menu.hidden && menu.querySelector('a[href="/admin"]') !== null;
@@ -415,6 +457,39 @@ test("the session shell fills in without layout shift", async () => {
           assert.doesNotMatch(html ?? "", /href="\/admin"/);
           await page.waitForFunction(() => document.querySelector('.site-shell-menu a[href="/admin"]') !== null);
         }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      } finally {
+        await browser.close();
+      }
+    }
+
+    if (servers.password) {
+      const browser = await chromium.launch();
+      try {
+        const context = await browser.newContext({
+          reducedMotion: "reduce",
+          serviceWorkers: "block",
+          viewport: { width: 1280, height: 900 },
+        });
+        await context.addInitScript(() => {
+          sessionStorage.setItem("snicol-wordmark-seen", "1");
+        });
+        const page = await context.newPage();
+        const errors = [];
+        watchPage(page, errors);
+        await page.goto(new URL("/login", homeOrigin).href, { waitUntil: "load" });
+        const navigations = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+        await page.getByLabel("Password").fill(servers.password);
+        await page.getByRole("button", { name: "Sign in" }).click();
+        await page.waitForFunction(() => location.pathname === "/admin");
+        await page.waitForFunction(() => {
+          const menu = document.querySelector(".site-shell-menu");
+          if (!(menu instanceof HTMLElement)) return false;
+          const signOut = [...menu.querySelectorAll("button")].some((button) => button.textContent === "Sign out");
+          return menu.querySelector('a[href="/admin"]') !== null && signOut;
+        });
+        const navigationsAfter = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+        assert.equal(navigationsAfter, navigations, "sign-in reloaded the document");
         assert.deepEqual(errors, [], errors.join(" | "));
       } finally {
         await browser.close();

@@ -49,7 +49,7 @@ export function HomeContent({
   signedIn,
 }: {
   readonly posts: readonly LatestPost[];
-  readonly signedIn: boolean;
+  readonly signedIn?: boolean;
 }) {
   return (
     <main className="home-content">
@@ -92,6 +92,5 @@ export function HomeContent({
 
 export default async function Home() {
   const posts = await loadLatestPosts();
-  // Cached HTML is the public directory. Private links fill in on the shell, so these cards do not move.
-  return <HomeContent posts={posts} signedIn={false} />;
+  return <HomeContent posts={posts} />;
 }

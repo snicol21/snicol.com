@@ -82,6 +82,16 @@ jobs:
           psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_columns'
           psql -h 127.0.0.1 -U payload -d payload_test -c 'CREATE DATABASE payload_blog_hooks'
 
+      - name: Build home and content
+        env:
+          DATABASE_URL: postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test
+          DATABASE_URL_UNPOOLED: postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test
+          PAYLOAD_SECRET: ci-payload-secret-for-tests-only
+          SNICOL_AUTH_SECRET: ababababababababababababababababababababababababababababababababab
+        run: |
+          pnpm --filter home build
+          pnpm --filter content build
+
       - name: Test
         run: pnpm test
 

@@ -232,6 +232,7 @@ const session = await fetch(new URL("/api/session", base), { cache: "no-store" }
 assert.equal(session.status, 200, `/api/session returned ${session.status}`);
 assert.match(session.headers.get("content-type") ?? "", /^application\/json\b/, "/api/session");
 assert.equal(session.headers.get("cache-control"), "private, no-store", "/api/session cache");
+assert.match(session.headers.get("vary") ?? "", /\bcookie\b/i, "/api/session vary");
 assert.equal(await session.text(), '{"signedIn":false}');
 console.log("200 /api/session");
 

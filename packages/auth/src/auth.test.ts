@@ -298,6 +298,7 @@ test("GET /api/session reports only signedIn and does not store the response", a
   const valid = await status(`${sessionCookieName}=${token}`);
   assert.equal(valid.response.status, 200);
   assert.equal(valid.response.headers.get("cache-control"), "private, no-store");
+  assert.equal(valid.response.headers.get("vary"), "Cookie");
   assert.equal(valid.response.headers.get("set-cookie"), null);
   assert.equal(valid.text, '{"signedIn":true}');
 

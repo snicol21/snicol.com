@@ -320,7 +320,9 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   const pageSource = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
   const directorySource = readFileSync(new URL("./home-directory.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(pageSource, /readCurrentSession|cookies\(/);
-  assert.match(pageSource, /signedIn=\{false\}/);
+  assert.doesNotMatch(pageSource, /signedIn=\{false\}/);
+  assert.match(pageSource, /<HomeContent posts=\{posts\} \/>/);
+  assert.match(directorySource, /useDiscoveredSignedIn/);
   assert.match(pageSource, /HomeDirectory/);
   assert.match(directorySource, /visibleSiteMenuGroups/);
   assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph|TODO:/);

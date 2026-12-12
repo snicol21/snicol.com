@@ -26,7 +26,7 @@ import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
 import { SiteMenu } from "./site-menu";
 import { SiteNav } from "./site-nav";
-import { useSiteSession, type SiteSession } from "./site-session";
+import { SiteSignedInProvider, useSiteSession, type SiteSession } from "./site-session";
 import { showsToTop } from "../to-top";
 import { ToTop } from "./to-top";
 import { wordmarkLabel } from "./wordmark";
@@ -398,8 +398,10 @@ function footerIsOutsideViewport(footer: HTMLElement): boolean {
 }
 
 /**
- * Discover fills the menu immediately. The footer waits until it sits fully
- * outside the viewport, so a link row that is already on screen does not jump.
+ * The menu fills as soon as the session is known. A footer that is already on
+ * screen waits for the first tap or key, so the link row can grow inside the
+ * input window and the signed-out footer does not jump on its own. A footer
+ * that is fully outside the viewport fills immediately.
  */
 function useQuietFooterSession(active: boolean, enabled: boolean): boolean {
   const [shown, setShown] = useState(false);
@@ -416,16 +418,21 @@ function useQuietFooterSession(active: boolean, enabled: boolean): boolean {
       return;
     }
     let frame = 0;
+    const reveal = () => setShown(true);
+    const onInput = () => reveal();
     const onScroll = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         if (!footerIsOutsideViewport(footer)) return;
-        window.removeEventListener("scroll", onScroll);
-        setShown(true);
+        reveal();
       });
     };
+    window.addEventListener("pointerdown", onInput);
+    window.addEventListener("keydown", onInput);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.removeEventListener("pointerdown", onInput);
+      window.removeEventListener("keydown", onInput);
       window.removeEventListener("scroll", onScroll);
       window.cancelAnimationFrame(frame);
     };
@@ -441,7 +448,7 @@ export function SiteShell({
   session = { kind: "known", signedIn: false },
   pathname,
 }: SiteShellProps) {
-  const signedIn = useSiteSession(session);
+  const signedIn = useSiteSession(session, pathname ?? "");
   const footerSignedIn = useQuietFooterSession(signedIn, session.kind === "discover");
   const barRef = useRef<HTMLElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -501,6 +508,7 @@ export function SiteShell({
   }, []);
 
   return (
+    <SiteSignedInProvider signedIn={signedIn}>
     <div className="site-shell" id="top" tabIndex={-1}>
       <a className="site-shell-skip" href="#main-content">
         Skip to content
@@ -531,5 +539,6 @@ export function SiteShell({
       {footer ? <SiteBackdrop place="ground" /> : null}
       {showsToTop(pathname) ? <ToTop /> : null}
     </div>
+    </SiteSignedInProvider>
   );
 }

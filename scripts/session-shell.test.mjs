@@ -65,6 +65,24 @@ function startNext(app, port, production) {
   return child;
 }
 
+function startProxy(homePort, contentPort, proxyPort) {
+  const env = {
+    ...process.env,
+    HOME_PORT: String(homePort),
+    CONTENT_PORT: String(contentPort),
+    PROXY_PORT: String(proxyPort),
+  };
+  delete env.SNICOL_AUTH_PASSWORD_HASH;
+  const child = spawn("node", ["scripts/proxy.mjs"], {
+    cwd: root,
+    detached: true,
+    env,
+    stdio: "ignore",
+  });
+  child.unref();
+  return child;
+}
+
 function stopChild(child) {
   if (!child?.pid) return;
   try {
@@ -89,30 +107,43 @@ async function ensureOrigin() {
   const slot = 36000 + (process.pid % 1000);
   const homePort = slot;
   const contentPort = slot + 4;
+  const proxyPort = slot + 2;
   const homeBuilt = existsSync(`${root}/apps/home/.next/BUILD_ID`);
   const contentBuilt = existsSync(`${root}/apps/content/.next/BUILD_ID`);
   const production = homeBuilt;
   const home = startNext("home", homePort, production);
   const content = contentBuilt && production ? startNext("content", contentPort, true) : null;
+  const proxy = content ? startProxy(homePort, contentPort, proxyPort) : null;
   await waitForHttp(`http://127.0.0.1:${homePort}/`);
   if (content) await waitForHttp(`http://127.0.0.1:${contentPort}/blog`);
+  if (proxy) await waitForHttp(`http://127.0.0.1:${proxyPort}/`);
+  const gateway = proxy ? `http://127.0.0.1:${proxyPort}` : `http://127.0.0.1:${homePort}`;
   return {
-    origin: `http://127.0.0.1:${homePort}`,
-    contentOrigin: content ? `http://127.0.0.1:${contentPort}` : null,
+    origin: gateway,
+    contentOrigin: content ? gateway : null,
     stop() {
+      stopChild(proxy);
       stopChild(home);
       stopChild(content);
     },
   };
 }
 
+function isSessionProbeNoise(text) {
+  const value = text.toLowerCase();
+  return value.includes("access control") && value.includes("/api/session");
+}
+
 function watchPage(page, errors) {
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) => {
+    // WebKit reports the fulfilled session probe as a page error. The menu still updates.
+    if (isSessionProbeNoise(error.message)) return;
+    errors.push(error.message);
+  });
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
-    // WebKit logs this when the test fulfills /api/session. The menu still updates.
-    if (text.toLowerCase().includes("access control")) return;
+    if (isSessionProbeNoise(text)) return;
     errors.push(text);
   });
   page.on("requestfailed", (request) => {

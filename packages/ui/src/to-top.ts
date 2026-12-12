@@ -30,6 +30,8 @@ function focusShell(button: HTMLAnchorElement) {
 
 /** Click jumps home without a hash. Older browsers also toggle data-shown after two screens. */
 export function bindToTop(root: ParentNode): () => void {
+  // Old iOS reports a Home Screen app only through navigator.standalone. The CSS media query covers the rest.
+  if (Reflect.get(window.navigator, "standalone") === true) document.documentElement.dataset.standalone = "true";
   const button = root.querySelector("a.to-top");
   if (!isToTopLink(button)) return () => {};
 

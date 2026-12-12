@@ -31,6 +31,7 @@ const {
   backTarget,
   appPathname,
   showsBackControl,
+  showsStandaloneBack,
   initialInAppDepth,
   navigationBack,
   readInAppDepth,
@@ -408,4 +409,13 @@ test("the footer keeps the published contacts and copyright", () => {
   assert.equal(siteCopyright, "© 2026 Spencer Nicol");
   assert.equal(JSON.stringify(siteContacts).includes("x.com"), false);
   assert.equal(JSON.stringify(siteContacts).includes("twitter"), false);
+});
+
+test("the standalone corner Back follows the top bar Back, except in the CMS", () => {
+  for (const pathname of ["/blog", "/blog/a", "/portfolio", "/design/motion", "/notes", "/journal", "/admin", "/login", "/cli"]) {
+    assert.equal(showsStandaloneBack(pathname), true, pathname);
+  }
+  for (const pathname of ["/", "", undefined, "/cms", "/cms/", "/cms/collections/posts", "/cms/login"]) {
+    assert.equal(showsStandaloneBack(pathname), false, String(pathname));
+  }
 });

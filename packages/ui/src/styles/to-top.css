@@ -67,6 +67,77 @@
   transition: transform var(--snicol-duration-press) var(--snicol-ease-out);
 }
 
+/* Back, standalone app only. It mirrors .to-top on the left: same rail, same 44 px circle, same offsets from the
+   corner. A sub page shows it on load, with no scroll reveal. Browser tabs never render it. */
+.to-back {
+  position: absolute;
+  inset-inline-start: calc(max(var(--site-frame-pad), env(safe-area-inset-left, 0px)) + var(--to-top-glyph-inset));
+  inset-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset));
+  box-sizing: border-box;
+  display: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  color: var(--foreground);
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--snicol-radius-pill);
+  box-shadow: var(--snicol-shadow-subtle);
+  pointer-events: auto;
+  transition:
+    color var(--snicol-duration-color-exit) var(--snicol-ease-out),
+    border-color var(--snicol-duration-color-exit) var(--snicol-ease-out);
+}
+
+@media (display-mode: standalone) and (pointer: coarse) {
+  .to-back {
+    display: inline-grid;
+  }
+}
+
+html[data-standalone="true"] .to-back {
+  display: inline-grid;
+}
+
+.to-back svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.to-back:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.to-back:active {
+  transform: scale(0.97);
+  transition: transform var(--snicol-duration-press) var(--snicol-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .to-back:hover {
+    color: var(--snicol-brand-copper);
+    border-color: var(--snicol-brand-copper);
+    transition-duration: var(--snicol-duration-color-enter);
+  }
+}
+
+@media (forced-colors: active) {
+  .to-back {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+
+  .to-back:hover {
+    color: Highlight;
+    border-color: Highlight;
+  }
+}
+
 @supports (animation-timeline: scroll()) {
   .to-top {
     animation: to-top-in 1s linear both;
@@ -109,10 +180,18 @@
   .to-top:active {
     transform: none;
   }
+
+  .to-back {
+    transition: none;
+  }
+
+  .to-back:active {
+    transform: none;
+  }
 }
 
 /* The menu panel paints above the rail. Hide the control while it is open so a sliver past the panel cannot be tapped. */
-.site-shell:has(.site-shell-menu:not([hidden])) .to-top {
+.site-shell:has(.site-shell-menu:not([hidden])) :is(.to-top, .to-back) {
   animation: none;
   opacity: 0;
   visibility: hidden;

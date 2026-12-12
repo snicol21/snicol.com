@@ -27,7 +27,7 @@ for (const [key, value] of Object.entries(globals)) {
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const { render, screen, cleanup, act } = await import("@testing-library/react");
+const { render, screen, cleanup, act, within } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const React = await import("react");
 const { siteRoutes, visibleFooterGroups, visibleSiteMenuGroups } = await import("../site-routes");
@@ -201,6 +201,18 @@ test("SiteShell renders the wordmark, every route, and the passed-in content", (
   cleanup();
 });
 
+// The standalone corner button is also named Back. It sits in the DOM and CSS hides it, so scope top bar queries to the bar.
+function topBack() {
+  const bar = document.querySelector(".site-shell-bar");
+  assert.ok(bar instanceof HTMLElement);
+  return within(bar).getByRole("button", { name: "Back" });
+}
+
+function queryTopBack() {
+  const bar = document.querySelector(".site-shell-bar");
+  return bar instanceof HTMLElement ? within(bar).queryByRole("button", { name: "Back" }) : null;
+}
+
 test("Skip to content is the first tab stop and points at the main target", async () => {
   const user = userEvent.setup();
   render(
@@ -220,7 +232,7 @@ test("Skip to content is the first tab stop and points at the main target", asyn
   assert.equal(main.getAttribute("tabindex"), "-1");
   assert.equal(main.contains(screen.getByRole("button", { name: "First control" })), true);
   const brand = document.querySelector(".site-shell-brand");
-  assert.equal(brand?.firstElementChild, screen.getByRole("button", { name: "Back" }));
+  assert.equal(brand?.firstElementChild, topBack());
 
   await user.tab();
   assert.equal(document.activeElement, skip);
@@ -1270,10 +1282,10 @@ test("nav and menu show a mark before each label and the footer stays text", () 
   assert.ok(wordmarkMark instanceof HTMLElement);
   assert.equal(wordmark.querySelector(".site-shell-glyph"), null);
   assert.match(shellCss, /\.site-shell-mark\s*\{\s*display:\s*inline;\s*\}/);
-  assert.equal(screen.getByRole("button", { name: "Back" }).classList.contains("site-shell-icon-button"), false);
+  assert.equal(topBack().classList.contains("site-shell-icon-button"), false);
   const brand = document.querySelector(".site-shell-brand");
   assert.ok(brand instanceof HTMLElement);
-  assert.equal(brand.firstElementChild, screen.getByRole("button", { name: "Back" }));
+  assert.equal(brand.firstElementChild, topBack());
   assert.equal(brand.lastElementChild, wordmark);
   assert.doesNotMatch(shellCss, /\.site-shell-mark\s*\{[^}]*(?:width|height):\s*16px/);
   assert.doesNotMatch(shellCss, /\.site-shell-glyph\s*\{[^}]*color:\s*var\(--foreground\)/);
@@ -1293,14 +1305,14 @@ test("nav and menu show a mark before each label and the footer stays text", () 
 test("Back is hidden on Home and walks to the parent path without in-app history", async () => {
   const user = userEvent.setup();
   render(<SiteShell pathname="/">{null}</SiteShell>);
-  assert.equal(screen.queryByRole("button", { name: "Back" }), null);
+  assert.equal(queryTopBack(), null);
   const homeWordmark = screen.getByRole("link", { name: "snicol.com, home" });
   assert.equal(homeWordmark.parentElement?.classList.contains("site-shell-brand"), true);
   assert.equal(homeWordmark.previousElementSibling, null);
   cleanup();
 
   render(<SiteShell pathname="/blog/how-rhythm-holds">{null}</SiteShell>);
-  const back = screen.getByRole("button", { name: "Back" });
+  const back = topBack();
   assert.equal(back.classList.contains("site-shell-back"), true);
   assert.equal(back.classList.contains("site-shell-icon-button"), false);
   assert.equal(back.getAttribute("type"), "button");
@@ -1339,6 +1351,77 @@ test("Back is hidden on Home and walks to the parent path without in-app history
   }
 });
 
+test("the standalone corner Back sits in the rail, walks to the same parent as the top bar, and is absent where it should be", async () => {
+  const user = userEvent.setup();
+  const visits: string[] = [];
+  const backs: string[] = [];
+  const originalAssign = backNavigation.assign;
+  const originalBack = backNavigation.back;
+  backNavigation.assign = (href) => {
+    visits.push(href);
+  };
+  backNavigation.back = () => {
+    backs.push("history");
+  };
+  try {
+    render(<SiteShell pathname="/blog/how-rhythm-holds">{null}</SiteShell>);
+    const corner = document.querySelector(".to-top-rail > .site-frame > .to-back");
+    assert.ok(corner instanceof HTMLElement);
+    assert.equal(corner.localName, "button");
+    assert.equal(corner.getAttribute("aria-label"), "Back");
+    assert.equal(corner.getAttribute("type"), "button");
+    assert.equal(corner.querySelector("svg")?.getAttribute("aria-hidden"), "true");
+    assert.equal(document.querySelector(".to-top-rail > .site-frame")?.firstElementChild, corner);
+    assert.equal(document.querySelector(".to-top-rail > .site-frame")?.lastElementChild?.className, "to-top");
+    await user.click(corner);
+    assert.deepEqual(visits, ["/blog"]);
+    assert.deepEqual(backs, []);
+    visits.length = 0;
+    await user.click(topBack());
+    assert.deepEqual(visits, ["/blog"]);
+    cleanup();
+
+    for (const pathname of ["/", undefined, "/cms", "/cms/collections/posts"]) {
+      render(<SiteShell pathname={pathname}>{null}</SiteShell>);
+      assert.equal(document.querySelector(".to-back"), null, String(pathname));
+      cleanup();
+    }
+    for (const pathname of ["/notes", "/journal", "/admin"]) {
+      render(<SiteShell pathname={pathname}>{null}</SiteShell>);
+      assert.ok(document.querySelector(".to-back"), pathname);
+      assert.equal(document.querySelector(".to-top"), null, pathname);
+      cleanup();
+    }
+
+    visits.length = 0;
+    const view = render(<SiteShell pathname="/design">{null}</SiteShell>);
+    window.history.pushState(window.history.state, "", "/design/motion");
+    view.rerender(<SiteShell pathname="/design/motion">{null}</SiteShell>);
+    const moved = document.querySelector(".to-back");
+    assert.ok(moved instanceof HTMLElement);
+    await user.click(moved);
+    await user.click(topBack());
+    assert.deepEqual(backs, ["history", "history"]);
+    assert.deepEqual(visits, []);
+  } finally {
+    backNavigation.assign = originalAssign;
+    backNavigation.back = originalBack;
+    cleanup();
+  }
+});
+
+test("navigator.standalone marks the root so the CSS fallback can show the corner Back", () => {
+  Object.defineProperty(window.navigator, "standalone", { configurable: true, value: true });
+  try {
+    render(<SiteShell pathname="/about">{null}</SiteShell>);
+    assert.equal(document.documentElement.dataset.standalone, "true");
+  } finally {
+    Reflect.deleteProperty(window.navigator, "standalone");
+    delete document.documentElement.dataset.standalone;
+    cleanup();
+  }
+});
+
 test("first entry, push, back, then Back again opens the parent path", async () => {
   const user = userEvent.setup();
   const visits: string[] = [];
@@ -1355,14 +1438,14 @@ test("first entry, push, back, then Back again opens the parent path", async () 
     const view = render(<SiteShell pathname="/cms/collections/posts">{null}</SiteShell>);
     window.history.pushState(window.history.state, "", "/cms/collections/posts/2");
     view.rerender(<SiteShell pathname="/cms/collections/posts/2">{null}</SiteShell>);
-    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(topBack());
     assert.deepEqual(backs, ["history"]);
     assert.deepEqual(visits, []);
 
     window.history.replaceState(stateWithDepth(window.history.state, 0), "");
     window.dispatchEvent(new window.Event("popstate"));
     view.rerender(<SiteShell pathname="/cms/collections/posts">{null}</SiteShell>);
-    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(topBack());
     assert.deepEqual(visits, ["/cms"]);
   } finally {
     backNavigation.assign = assign;

@@ -513,6 +513,11 @@ export function showsBackControl(pathname: string | undefined): pathname is stri
   return typeof pathname === "string" && pathname.length > 0 && pathname !== "/";
 }
 
+/** The standalone corner button follows the top bar Back control, except in the CMS, which has its own chrome. */
+export function showsStandaloneBack(pathname: string | undefined): pathname is string {
+  return showsBackControl(pathname) && pathname !== "/cms" && !pathname.startsWith("/cms/");
+}
+
 export function menuLinkIsCurrent(
   item: MenuSectionLink | MenuPageLink,
   input: { readonly activeSection?: SiteSection; readonly pathname?: string },

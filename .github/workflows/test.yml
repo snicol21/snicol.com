@@ -90,7 +90,20 @@ jobs:
           SNICOL_AUTH_SECRET: ababababababababababababababababababababababababababababababababab
         run: |
           pnpm --filter home build
-          pnpm --filter content build
+          pnpm --filter content exec payload migrate
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO posts (title, slug, excerpt, content, published_at, author, _status)
+          SELECT
+            'Local timing cover',
+            'local-timing-cover',
+            'A short post for the cache check.',
+            '{"root":{"type":"root","format":"","indent":0,"version":1,"children":[{"type":"paragraph","format":"","indent":0,"version":1,"children":[{"text":"A measured sentence about local timing.","type":"text","version":1}],"direction":"ltr"}],"direction":"ltr"}}'::jsonb,
+            now(),
+            'Spencer Nicol',
+            'published'
+          WHERE NOT EXISTS (SELECT 1 FROM posts WHERE slug = 'local-timing-cover');
+          SQL
+          pnpm --filter content exec next build
 
       - name: Test
         run: pnpm test

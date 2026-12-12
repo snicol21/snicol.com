@@ -776,10 +776,7 @@ html[data-theme-switch]::view-transition-new(root) {
   animation-timing-function: var(--snicol-ease-out);
 }
 
-/* The phone home indicator covers the bottom of the layout viewport. This inset stays under the Sign in button. */
-@media (max-width: 640px) {
-  .login-form {
-    box-sizing: border-box;
-    padding-bottom: calc(var(--snicol-space-6) + env(safe-area-inset-bottom, 0px));
-  }
+/* /login: the same bottom breathing room above the footer as the .resume pages. */
+.login-panel {
+  padding-bottom: var(--snicol-space-8);
 }

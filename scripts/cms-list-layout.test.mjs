@@ -366,15 +366,26 @@ const loginFixture = `<!doctype html>
     <link rel="stylesheet" href="/packages/ui/src/styles/site-shell.css" />
   </head>
   <body>
-    <div style="height: 1400px"></div>
-    <main class="login-panel">
-      <form class="login-form">
-        <p>Enter the password for Spencer.</p>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" />
-        <button type="submit">Sign in</button>
-      </form>
-    </main>
+    <div class="site-shell">
+      <div class="site-shell-main">
+        <div class="site-frame">
+          <div id="lead"></div>
+          <main class="login-panel">
+            <div id="card">
+              <form class="login-form">
+                <p>Enter the password for Spencer.</p>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" />
+                <button type="submit">Sign in</button>
+              </form>
+            </div>
+          </main>
+        </div>
+      </div>
+      <footer class="site-footer" id="footer">
+        <div class="site-frame"><p class="site-footer-copy">Spencer Nicol</p></div>
+      </footer>
+    </div>
   </body>
 </html>`;
 
@@ -1225,59 +1236,92 @@ test("a list that cannot be cards scrolls inside the table", async () => {
   }
 });
 
-test("the sign-in form pads for the phone home indicator", async () => {
+test("the sign-in panel keeps 32px above the footer", async () => {
   const layout = await readFile(new URL("../apps/home/src/app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /viewportFit:\s*"cover"/);
+  const shellCss = await readFile(new URL("../packages/ui/src/styles/site-shell.css", import.meta.url), "utf8");
+  assert.match(shellCss, /\.login-panel\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)\s*;/);
+  assert.doesNotMatch(shellCss, /\.login-form[\s\S]*safe-area-inset-bottom/);
   const { server, origin } = await serve();
   try {
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage();
+      const widths = [375, 393, 500, 768, 1280, 1440];
+      const heights = [500, 700, 812, 852, 1000, 1200];
       for (const theme of ["light", "dark"]) {
-        for (const width of [375, 500, 641, 1280]) {
-          await page.setViewportSize({ width, height: 700 });
-          await page.goto(`${origin}/login`, { waitUntil: "load" });
-          await page.evaluate((value) => {
-            document.documentElement.dataset.theme = value;
-          }, theme);
-          const measured = await page.evaluate(() => {
-            const form = document.querySelector(".login-form");
-            const button = document.querySelector("button[type='submit']");
-            if (!(form instanceof HTMLElement) || !(button instanceof HTMLElement)) return null;
-            const texts = [];
-            const visit = (rules) => {
-              for (const rule of rules) {
-                texts.push(rule.cssText);
-                if ("cssRules" in rule && rule.cssRules) visit(rule.cssRules);
+        await page.setViewportSize({ width: 375, height: 700 });
+        await page.goto(`${origin}/login`, { waitUntil: "load" });
+        await page.evaluate((value) => {
+          document.documentElement.dataset.theme = value;
+        }, theme);
+        await page.waitForFunction(() => {
+          const panel = document.querySelector(".login-panel");
+          return panel instanceof HTMLElement && getComputedStyle(panel).paddingBottom === "32px";
+        });
+        for (const width of widths) {
+          for (const height of heights) {
+            await page.setViewportSize({ width, height });
+            const measured = await page.evaluate(() => {
+              const panel = document.querySelector(".login-panel");
+              const form = document.querySelector(".login-form");
+              const card = document.querySelector("#card");
+              const footer = document.querySelector("#footer");
+              const lead = document.querySelector("#lead");
+              if (!(panel instanceof HTMLElement) || !(form instanceof HTMLElement) || !(card instanceof HTMLElement) || !(footer instanceof HTMLElement) || !(lead instanceof HTMLElement)) {
+                return null;
               }
-            };
-            for (const sheet of document.styleSheets) {
-              try {
-                visit(sheet.cssRules);
-              } catch {
-                /* a sheet that is still loading has no rules */
+              const texts = [];
+              const visit = (rules) => {
+                for (const rule of rules) {
+                  texts.push(rule.cssText);
+                  if ("cssRules" in rule && rule.cssRules) visit(rule.cssRules);
+                }
+              };
+              for (const sheet of document.styleSheets) {
+                try {
+                  visit(sheet.cssRules);
+                } catch {
+                  /* a sheet that is still loading has no rules */
+                }
               }
+              const readGap = () => footer.getBoundingClientRect().top - card.getBoundingClientRect().bottom;
+              lead.style.height = "0px";
+              const restingGap = readGap();
+              const overflows = document.documentElement.scrollHeight > document.documentElement.clientHeight + 1;
+              lead.style.height = "2400px";
+              const packedGap = readGap();
+              lead.style.height = "0px";
+              return {
+                panelRule: texts.find((text) => text.includes(".login-panel") && text.includes("padding-bottom")) ?? "",
+                safeAreaRule: texts.find((text) => text.includes(".login-form") && text.includes("padding-bottom") && text.includes("safe-area-inset-bottom")) ?? "",
+                formPad: Number.parseFloat(getComputedStyle(form).paddingBottom),
+                panelPad: Number.parseFloat(getComputedStyle(panel).paddingBottom),
+                restingGap,
+                packedGap,
+                overflows,
+                pageScroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+                cardLeft: card.getBoundingClientRect().left,
+                viewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "",
+              };
+            });
+            const label = `${theme} ${width}x${height}`;
+            assert.ok(measured, `${label} login fixture`);
+            assert.match(measured.viewport, /viewport-fit=cover/, `${label} viewport ${measured.viewport}`);
+            assert.match(measured.panelRule, /padding-bottom:\s*var\(--snicol-space-8\)/, `${label} panel rule ${measured.panelRule}`);
+            assert.equal(measured.safeAreaRule, "", `${label} safe-area rule ${measured.safeAreaRule}`);
+            assert.equal(measured.panelPad, 32, `${label} panel padding ${measured.panelPad}`);
+            assert.equal(measured.formPad, 0, `${label} form padding ${measured.formPad}`);
+            assert.equal(measured.pageScroll, true, `${label} horizontal scroll`);
+            assert.ok(measured.restingGap + 0.5 >= 32, `${label} resting gap ${measured.restingGap}`);
+            assert.ok(Math.abs(measured.packedGap - 32) <= 0.5, `${label} packed gap ${measured.packedGap}`);
+            if (measured.overflows) {
+              assert.ok(Math.abs(measured.restingGap - 32) <= 0.5, `${label} overflow gap ${measured.restingGap}`);
             }
-            const rule = texts.find((text) => text.includes(".login-form") && text.includes("safe-area-inset-bottom")) ?? "";
-            window.scrollTo(0, document.documentElement.scrollHeight);
-            const pad = Number.parseFloat(getComputedStyle(form).paddingBottom);
-            const gap = window.innerHeight - button.getBoundingClientRect().bottom;
-            return {
-              rule,
-              pad,
-              gap,
-              viewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "",
-            };
-          });
-          const label = `${theme} ${width}`;
-          assert.ok(measured, `${label} login fixture`);
-          assert.match(measured.viewport, /viewport-fit=cover/, `${label} viewport ${measured.viewport}`);
-          assert.match(measured.rule, /padding-bottom:\s*calc\(var\(--snicol-space-6\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
-          if (width <= 640) {
-            assert.ok(Math.abs(measured.pad - 24) <= 0.5, `${label} padding ${measured.pad}`);
-            assert.ok(Math.abs(measured.gap - measured.pad) <= 1, `${label} button gap ${measured.gap} vs ${measured.pad}`);
-          } else {
-            assert.equal(measured.pad, 0, `${label} desktop padding ${measured.pad}`);
+            const framePad = width <= 800 ? 16 : 24;
+            const frame = Math.min(width, 1120);
+            const expectedLeft = (width - frame) / 2 + framePad;
+            assert.ok(Math.abs(measured.cardLeft - expectedLeft) <= 1, `${label} card left ${measured.cardLeft} vs ${expectedLeft}`);
           }
         }
       }

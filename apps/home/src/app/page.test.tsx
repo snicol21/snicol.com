@@ -172,11 +172,13 @@ test("home renders one speculationrules script for the directory cards", async (
   assert.equal(signedInScripts[0]?.textContent, homeCardSpeculationRules);
 });
 
-test("the home layout reads the session on each request", () => {
+test("the home layout is cacheable and the shell discovers the session", () => {
   const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
-  assert.match(layout, /export const dynamic = "force-dynamic"/);
-  assert.match(layout, /readCurrentSession/);
-  assert.match(layout, /signedIn=\{signedIn\}/);
+  const shell = readFileSync(new URL("./home-shell.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(layout, /export const dynamic/);
+  assert.doesNotMatch(layout, /readCurrentSession|cookies\(/);
+  assert.match(shell, /session=\{\{ kind: "discover" \}\}/);
+  assert.doesNotMatch(shell, /signedIn/);
 });
 
 test("Home opens with Spencer's intro and a menu directory, without page-level shell controls", async () => {
@@ -317,7 +319,10 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.doesNotMatch(css, /\.directory-mark|\.directory-heading|\.directory-link\[data-variant="text"\]|data-fallback|translateY\(/);
   const pageSource = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
   const directorySource = readFileSync(new URL("./home-directory.tsx", import.meta.url), "utf8");
-  assert.match(pageSource, /readCurrentSession/);
+  assert.doesNotMatch(pageSource, /readCurrentSession|cookies\(/);
+  assert.doesNotMatch(pageSource, /signedIn=\{false\}/);
+  assert.match(pageSource, /<HomeContent posts=\{posts\} \/>/);
+  assert.match(directorySource, /useDiscoveredSignedIn/);
   assert.match(pageSource, /HomeDirectory/);
   assert.match(directorySource, /visibleSiteMenuGroups/);
   assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph|TODO:/);

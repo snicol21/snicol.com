@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { readVerifiedSession } from "@snicol/auth/require-session";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { siteViewport } from "@snicol/ui/site-viewport";
 import { siteTitleConfig } from "@snicol/ui/site-title";
@@ -9,7 +8,7 @@ import { siteMetadata } from "@/site-metadata";
 import { ContentShell } from "./content-shell";
 import "./globals.css";
 
-export const dynamic = "force-dynamic";
+// Public blog HTML stays signed out so it can be cached. Notes and journal pages stay dynamic on their own.
 
 const titles = siteTitleConfig("Blog");
 const description = "Posts by Spencer Nicol.";
@@ -34,15 +33,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = siteViewport;
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const signedIn = (await readVerifiedSession()) !== undefined;
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body>
-        <ContentShell signedIn={signedIn}>{children}</ContentShell>
+        <ContentShell>{children}</ContentShell>
       </body>
     </html>
   );

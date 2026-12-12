@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { latestWritingTag } from "../../../content/latest-posts";
 
 export const dynamic = "force-dynamic";
@@ -35,5 +35,6 @@ export function POST(request: Request): Response {
   return latestWritingRevalidateResponse(request, process.env, (tag) => {
     // Route handlers cannot call updateTag. expire 0 drops the tagged fetch on the next read.
     revalidateTag(tag, { expire: 0 });
+    revalidatePath("/");
   });
 }

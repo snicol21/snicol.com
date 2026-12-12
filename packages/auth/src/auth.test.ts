@@ -102,6 +102,7 @@ test("missing or invalid auth env fails closed and grants no session", async () 
   const response = protectPrefixes(request, ["/admin"]);
   assert.equal(response.status, 307);
   assert.equal(response.headers.get("location"), "http://localhost/login?next=%2Fadmin");
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
 });
 
 test("open redirect next values fall back to /admin", () => {
@@ -142,6 +143,7 @@ test("/admin without a session redirects to /login", async () => {
   const nested = protectPrefixes(new NextRequest("http://localhost/admin/notes"), ["/admin"]);
   assert.equal(nested.status, 307);
   assert.equal(nested.headers.get("location"), "http://localhost/login?next=%2Fadmin%2Fnotes");
+  assert.equal(nested.headers.get("cache-control"), "private, no-store");
 
   const outside = protectPrefixes(new NextRequest("http://localhost/administrator"), ["/admin"]);
   assert.equal(outside.status, 200);
@@ -295,7 +297,8 @@ test("GET /api/session reports only signedIn and does not store the response", a
 
   const valid = await status(`${sessionCookieName}=${token}`);
   assert.equal(valid.response.status, 200);
-  assert.equal(valid.response.headers.get("cache-control"), "no-store");
+  assert.equal(valid.response.headers.get("cache-control"), "private, no-store");
+  assert.equal(valid.response.headers.get("vary"), "Cookie");
   assert.equal(valid.response.headers.get("set-cookie"), null);
   assert.equal(valid.text, '{"signedIn":true}');
 
@@ -306,7 +309,7 @@ test("GET /api/session reports only signedIn and does not store the response", a
 
   const missing = await status(undefined);
   assert.equal(missing.response.status, 200);
-  assert.equal(missing.response.headers.get("cache-control"), "no-store");
+  assert.equal(missing.response.headers.get("cache-control"), "private, no-store");
   assert.equal(missing.text, '{"signedIn":false}');
 
   const [payload, mac] = token.split(".");
@@ -314,7 +317,7 @@ test("GET /api/session reports only signedIn and does not store the response", a
   const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
   const tampered = await status(`${sessionCookieName}=${payload}.${flipped}; theme=dark`);
   assert.equal(tampered.response.status, 200);
-  assert.equal(tampered.response.headers.get("cache-control"), "no-store");
+  assert.equal(tampered.response.headers.get("cache-control"), "private, no-store");
   assert.equal(tampered.text, '{"signedIn":false}');
   assert.equal(tampered.text.includes(token), false);
   assert.equal(tampered.text.includes("spencer"), false);
@@ -322,7 +325,7 @@ test("GET /api/session reports only signedIn and does not store the response", a
   clearAuthEnv();
   const unconfigured = await status(`${sessionCookieName}=${token}`);
   assert.equal(unconfigured.text, '{"signedIn":false}');
-  assert.equal(unconfigured.response.headers.get("cache-control"), "no-store");
+  assert.equal(unconfigured.response.headers.get("cache-control"), "private, no-store");
 });
 
 test("a signed-in visit to /login redirects to a safe next path", () => {

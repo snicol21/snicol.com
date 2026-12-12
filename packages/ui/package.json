@@ -18,6 +18,10 @@
       "types": "./src/components/ui/*.tsx",
       "default": "./src/components/ui/*.tsx"
     },
+    "./components/site-session": {
+      "types": "./src/components/site-session.ts",
+      "default": "./src/components/site-session.ts"
+    },
     "./components/site-shell": {
       "types": "./src/components/site-shell.tsx",
       "default": "./src/components/site-shell.tsx"

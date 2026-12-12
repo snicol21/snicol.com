@@ -9,7 +9,7 @@ import { siteTitle } from "@snicol/ui/site-title";
 import { publishedPosts } from "@/posts";
 import { siteMetadata } from "@/site-metadata";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const description =
   "Posts by Spencer Nicol, who builds design systems and front-end platforms at Mayo Clinic Platform.";

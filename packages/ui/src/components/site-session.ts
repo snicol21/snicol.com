@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type SiteSession =
   | { readonly kind: "known"; readonly signedIn: boolean }
@@ -18,7 +18,23 @@ function isSignedInBody(value: unknown): value is { readonly signedIn: boolean }
   return key === "signedIn" && typeof signedIn === "boolean";
 }
 
-export function useSiteSession(session: SiteSession): boolean {
+const SignedInContext = createContext(false);
+
+export function SiteSignedInProvider({
+  signedIn,
+  children,
+}: {
+  readonly signedIn: boolean;
+  readonly children: ReactNode;
+}) {
+  return createElement(SignedInContext.Provider, { value: signedIn }, children);
+}
+
+export function useDiscoveredSignedIn(): boolean {
+  return useContext(SignedInContext);
+}
+
+export function useSiteSession(session: SiteSession, pathname = ""): boolean {
   const [discovered, setDiscovered] = useState(false);
 
   useEffect(() => {
@@ -38,16 +54,22 @@ export function useSiteSession(session: SiteSession): boolean {
         if (!active || !isSignedInBody(body)) return;
         setDiscovered(body.signedIn);
       } catch {
-        if (active) setDiscovered(false);
+        if (active && !controller.signal.aborted) setDiscovered(false);
       }
     };
 
     void load();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      void load();
+    };
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       active = false;
       controller.abort();
+      window.removeEventListener("pageshow", onPageShow);
     };
-  }, [session.kind]);
+  }, [session.kind, pathname]);
 
   switch (session.kind) {
     case "known":

@@ -11,6 +11,10 @@ function isPrivatePage(pathname: string): boolean {
   );
 }
 
+function isCmsDocument(pathname: string): boolean {
+  return pathname === "/cms" || (pathname.startsWith("/cms/") && !pathname.startsWith("/cms/api"));
+}
+
 function privatePage(response: NextResponse): NextResponse {
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("X-Robots-Tag", "noindex");
@@ -24,12 +28,14 @@ export function proxy(request: NextRequest) {
     nowMs: Date.now(),
     env: process.env,
   });
+  const pathname = request.nextUrl.pathname;
+  const sealed = isPrivatePage(pathname) || isCmsDocument(pathname);
   if (decision.kind === "allow") {
     const response = NextResponse.next();
-    return isPrivatePage(request.nextUrl.pathname) ? privatePage(response) : response;
+    return sealed ? privatePage(response) : response;
   }
   const response = NextResponse.redirect(new URL(decision.location, request.url), 307);
-  return isPrivatePage(request.nextUrl.pathname) ? privatePage(response) : response;
+  return sealed ? privatePage(response) : response;
 }
 
 export const config = {

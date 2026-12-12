@@ -9,14 +9,19 @@ import { formatPublishedDate } from "@snicol/ui/format-published-date";
 import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { postArticleTags } from "@/post-article-tags";
 import { postSocialImages } from "@/post-social-image";
-import { publishedPostBySlug } from "@/posts";
+import { publishedPostBySlug, publishedPosts } from "@/posts";
 import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
 import { BlogCover } from "../blog-cover";
 import { EditPostLink } from "../edit-post-link";
 import { StartReadingLink } from "../../start-reading-link";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const posts = await publishedPosts();
+  return posts.map((post) => ({ slug: post.slug }));
+}
 
 type Args = {
   params: Promise<{ slug: string }>;

@@ -280,10 +280,14 @@ test("standalone footer copyright clears both corner buttons", async () => {
         const top = document.querySelector(".to-top");
         return { copy: rect(copy), back: rect(back), top: rect(top) };
       });
+      const backGap = boxes.back.top - boxes.copy.bottom;
+      const topGap = boxes.top.top - boxes.copy.bottom;
       assert.equal(overlaps(boxes.copy, boxes.back), false, `${path} copyright overlaps Back`);
       assert.equal(overlaps(boxes.copy, boxes.top), false, `${path} copyright overlaps Back to top`);
-      assert.ok(boxes.copy.bottom <= boxes.back.top + 0.5, `${path} copyright bottom ${boxes.copy.bottom} vs Back top ${boxes.back.top}`);
-      assert.ok(boxes.copy.bottom <= boxes.top.top + 0.5, `${path} copyright bottom ${boxes.copy.bottom} vs Back to top ${boxes.top.top}`);
+      // 0.05px covers getBoundingClientRect rounding. The designed air is 12px.
+      assert.ok(backGap >= 12 - 0.05, `${path} Back gap ${backGap.toFixed(2)}px is under 12`);
+      assert.ok(topGap >= 12 - 0.05, `${path} Back to top gap ${topGap.toFixed(2)}px is under 12`);
+      console.log(`${path} copyright gap back=${backGap.toFixed(2)} top=${topGap.toFixed(2)}`);
       const shots = process.env.SNICOL_IPHONE_SHOTS;
       if (shots && path === "/blog/big-o-notation") {
         mkdirSync(shots, { recursive: true });

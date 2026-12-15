@@ -223,9 +223,9 @@ html[data-standalone="true"] .to-back {
   }
 }
 
-/* Standalone only. The copyright sits above both circles. The browser tab keeps the 24px footer padding. */
+/* Standalone only. 44px button plus 12px of air. The browser tab keeps the 24px footer padding. */
 html[data-standalone="true"] .site-shell:has(.to-top-rail) .site-footer .site-frame {
-  padding-bottom: calc(var(--to-corner-block-end) + 44px);
+  padding-bottom: calc(var(--to-corner-block-end) + 56px);
 }
 
 @media print {

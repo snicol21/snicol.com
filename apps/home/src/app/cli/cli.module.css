@@ -192,8 +192,10 @@
   cursor: pointer;
 }
 
-.copy:hover {
-  color: var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .copy:hover {
+    color: var(--foreground);
+  }
 }
 
 .copy:focus-visible {

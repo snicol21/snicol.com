@@ -234,9 +234,14 @@ html:root {
     cursor: pointer;
   }
 
-  .snicol-cms-sign-out button:hover,
   .snicol-cms-sign-out button:focus-visible {
     color: var(--foreground);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-sign-out button:hover {
+      color: var(--foreground);
+    }
   }
 
   .snicol-cms-intro {
@@ -279,9 +284,14 @@ html:root {
     color: var(--muted-foreground);
   }
 
-  .snicol-cms-login-fallback a:hover,
   .snicol-cms-login-fallback a:focus-visible {
     color: var(--foreground);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-login-fallback a:hover {
+      color: var(--foreground);
+    }
   }
 
   /*
@@ -631,7 +641,7 @@ html:root {
       0 1px 2px -1px rgb(0 0 0 / 0.1);
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .snicol-cms-shell [class~="card"]:has([class~="card__click"]:hover) {
       background: color-mix(in srgb, var(--muted) 70%, var(--card));
       border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
@@ -1617,8 +1627,10 @@ html:root {
     max-width: var(--snicol-measure);
   }
 
-  .snicol-cms-shell .snicol-cms-view-post:hover {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-shell .snicol-cms-view-post:hover {
+      text-decoration: underline;
+    }
   }
 
   .snicol-cms-shell .snicol-cms-view-post[aria-disabled="true"] {
@@ -1626,8 +1638,10 @@ html:root {
     cursor: default;
   }
 
-  .snicol-cms-shell .snicol-cms-view-post[aria-disabled="true"]:hover {
-    text-decoration: none;
+  @media (hover: hover) and (pointer: fine) {
+    .snicol-cms-shell .snicol-cms-view-post[aria-disabled="true"]:hover {
+      text-decoration: none;
+    }
   }
 }
 

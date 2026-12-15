@@ -269,9 +269,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .directory-card:hover,
-  .directory-card:hover .directory-card-frame {
-    transform: none;
+  @media (hover: hover) and (pointer: fine) {
+    .directory-card:hover,
+    .directory-card:hover .directory-card-frame {
+      transform: none;
+    }
   }
 }
 

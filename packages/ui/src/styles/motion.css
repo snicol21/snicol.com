@@ -50,6 +50,21 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   transition-timing-function: var(--snicol-ease-out);
 }
 
+/* One real anchor covers the card. Children must not take the hit, and the first tap is a click. */
+.post-row,
+.directory-card,
+.work-card,
+.catalog-row {
+  touch-action: manipulation;
+}
+
+.post-row > *,
+.directory-card > *,
+.work-card > *,
+.catalog-row > * {
+  pointer-events: none;
+}
+
 .site-shell-route-lamp {
   transition-property: opacity;
   transition-duration: var(--snicol-duration-color-exit);
@@ -507,25 +522,44 @@ a.snicol-link[data-pending] {
   .post-row:active,
   .catalog-row:active,
   .directory-card:active,
-  .directory-card:hover:active,
   .post-row[data-ack="true"],
   .catalog-row[data-ack="true"],
-  .directory-card[data-ack="true"],
-  .directory-card[data-ack="true"]:hover {
+  .directory-card[data-ack="true"] {
     transform: scale(0.985);
   }
 
   .post-row:active,
   .catalog-row:active,
-  .directory-card:active,
-  .directory-card:hover:active {
+  .directory-card:active {
     transition-duration: var(--snicol-duration-press);
     transition-timing-function: var(--snicol-ease-out);
   }
 
-  .work-card[data-ack="true"],
-  .work-card[data-ack="true"]:hover {
+  .work-card[data-ack="true"] {
     transform: translateY(0) scale(0.96);
+  }
+
+  /* On a coarse pointer the anchor box stays put. The press scale is on the children, so the first tap still hits the link. */
+  @media (pointer: coarse) {
+    .post-row:active,
+    .catalog-row:active,
+    .directory-card:active,
+    a.directory-card.snicol-lift:active,
+    a.work-card.snicol-lift:active,
+    a.work-card.snicol-press:active,
+    a.work-card.snicol-lift.snicol-press:active {
+      transform: none;
+    }
+
+    .post-row:active > *,
+    .catalog-row:active > *,
+    .directory-card:active > * {
+      transform: scale(0.985);
+    }
+
+    .work-card:active > * {
+      transform: scale(0.96);
+    }
   }
 
   .site-shell-wordmark[data-ack="true"] {
@@ -535,17 +569,14 @@ a.snicol-link[data-pending] {
   .post-row[data-ack="true"],
   .catalog-row[data-ack="true"],
   .directory-card[data-ack="true"],
-  .directory-card[data-ack="true"]:hover,
   .work-card[data-ack="true"],
-  .work-card[data-ack="true"]:hover,
   .site-shell-wordmark[data-ack="true"] {
     transition-property: transform;
     transition-duration: var(--snicol-duration-press);
     transition-timing-function: var(--snicol-ease-out);
   }
 
-  .site-shell-route[data-ack="true"] .site-shell-route-lamp,
-  .site-shell-route[data-ack="true"]:hover .site-shell-route-lamp {
+  .site-shell-route[data-ack="true"] .site-shell-route-lamp {
     transition-duration: var(--snicol-motion-duration-fast);
     transition-timing-function: var(--snicol-ease-out);
   }

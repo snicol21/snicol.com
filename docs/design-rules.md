@@ -18,7 +18,7 @@ At `40rem` and below, a trail with middle crumbs keeps Home, replaces those crum
 
 These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 
-- `.site-footer .site-frame` uses `gap: var(--snicol-space-6)`, `padding-top: var(--snicol-space-6)`, and `padding-bottom: var(--snicol-space-6)`. `--snicol-space-6` is `1.5rem`, which is 24px at a 16px root.
+- `.site-footer .site-frame` uses `gap: var(--snicol-space-6)`, `padding-top: var(--snicol-space-6)`, and `padding-bottom: var(--snicol-space-6)`. `--snicol-space-6` is `1.5rem`, which is 24px at a 16px root. In Home Screen app mode, when the corner rail is in the page, that bottom padding becomes `calc(var(--to-corner-block-end) + 56px)`: the 44px button plus 12px of air, so the copyright clears both circles. The 24px padding stays in a browser tab and in print.
 - `.site-footer-links` uses `gap: var(--snicol-space-4)`. `--snicol-space-4` is `1rem`, which is 16px at a 16px root.
 - At `@media (max-width: 50rem)`, `.site-footer-links` uses `column-gap: var(--snicol-space-4)` and `row-gap: 0`.
 - `.site-footer-contact` uses `gap: var(--snicol-space-2) var(--snicol-space-4)`. `--snicol-space-2` is `0.5rem`.

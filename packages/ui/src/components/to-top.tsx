@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type KeyboardEvent } from "react";
-import { bindToTop, cornerBackKeyAction } from "../to-top";
+import { bindToTop, cornerBackClickAction, cornerBackKeyAction } from "../to-top";
 
 export function ToTop({
   onBack,
@@ -23,7 +23,13 @@ export function ToTop({
             className="to-back"
             data-no-pending
             href={backHref}
-            onClick={onBack}
+            onClick={(event) => {
+              if (cornerBackClickAction(event) === "scroll") {
+                event.preventDefault();
+                return;
+              }
+              onBack(event);
+            }}
             onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) => {
               if (cornerBackKeyAction(event, "down") === "prevent") event.preventDefault();
             }}

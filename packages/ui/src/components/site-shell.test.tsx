@@ -1465,6 +1465,41 @@ test("first entry, push, back, then Back again opens the parent path", async () 
   }
 });
 
+test("Shift+Space on the corner Back scrolls and does not go back", async () => {
+  const visits: string[] = [];
+  const assign = backNavigation.assign;
+  backNavigation.assign = (href) => {
+    visits.push(href);
+  };
+  try {
+    render(<SiteShell pathname="/design/motion">{null}</SiteShell>);
+    const corner = document.querySelector(".to-back");
+    assert.ok(corner instanceof HTMLAnchorElement);
+    corner.focus();
+    const down = new window.KeyboardEvent("keydown", {
+      key: " ",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    corner.dispatchEvent(down);
+    assert.equal(down.defaultPrevented, false);
+    const up = new window.KeyboardEvent("keyup", {
+      key: " ",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    corner.dispatchEvent(up);
+    assert.equal(up.defaultPrevented, false);
+    corner.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true, detail: 0 }));
+    assert.deepEqual(visits, []);
+  } finally {
+    backNavigation.assign = assign;
+    cleanup();
+  }
+});
+
 test("Space on the corner Back uses the same path as a click and does not assign twice in one turn", async () => {
   const user = userEvent.setup();
   const visits: string[] = [];
@@ -2215,7 +2250,7 @@ test("ack and breath rules use the nav dim token and leave the admin shell alone
   );
   assert.match(
     motionCss,
-    /\.site-shell-route\[data-ack="true"\] \.site-shell-route-lamp,\s*\.site-shell-route\[data-ack="true"\]:hover \.site-shell-route-lamp \{\s*transition-duration:\s*var\(--snicol-motion-duration-fast\);/,
+    /\.site-shell-route\[data-ack="true"\] \.site-shell-route-lamp \{\s*transition-duration:\s*var\(--snicol-motion-duration-fast\);/,
   );
   const forced = motionCss.slice(motionCss.indexOf("@media (forced-colors: active)"));
   assert.doesNotMatch(forced, /\.work-card\[data-ack="true"\]/);

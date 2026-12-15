@@ -327,16 +327,26 @@ body {
   outline-offset: 2px;
 }
 
-a.post-hero-cue.snicol-link:hover,
 a.post-hero-cue.snicol-link:focus-visible {
   text-decoration: none;
 }
 
-.post-hero-cue:hover .post-hero-cue-label,
 .post-hero-cue:focus-visible .post-hero-cue-label {
   text-decoration-line: underline;
   text-decoration-color: currentColor;
   text-underline-offset: 0.15em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.post-hero-cue.snicol-link:hover {
+    text-decoration: none;
+  }
+
+  .post-hero-cue:hover .post-hero-cue-label {
+    text-decoration-line: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.15em;
+  }
 }
 
 .post-hero-cue-arrow {
@@ -402,10 +412,16 @@ a.post-hero-cue.snicol-link:focus-visible {
     transition: transform var(--snicol-duration-exit) var(--snicol-ease-out);
   }
 
-  .post-hero-cue:hover .post-hero-cue-arrow,
   .post-hero-cue:focus-visible .post-hero-cue-arrow {
     transform: translateY(var(--snicol-space-1));
     transition-duration: var(--snicol-duration-enter);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .post-hero-cue:hover .post-hero-cue-arrow {
+      transform: translateY(var(--snicol-space-1));
+      transition-duration: var(--snicol-duration-enter);
+    }
   }
 }
 

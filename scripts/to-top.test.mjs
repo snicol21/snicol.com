@@ -179,9 +179,12 @@ async function readButton(page) {
       }
       for (const rule of rules) {
         if (!("selectorText" in rule) || !("style" in rule)) continue;
-        if (rule.selectorText === ".to-top" && rule.style.getPropertyValue("inset-block-end")) {
-          specifiedBlock = rule.style.getPropertyValue("inset-block-end");
+        const selector = rule.selectorText.replace(/\s+/g, "");
+        if (selector === ".to-top" && rule.style.getPropertyValue("inset-inline-end")) {
           specifiedInline = rule.style.getPropertyValue("inset-inline-end");
+        }
+        if ((selector === ".to-top" || selector === ".to-top,.to-back") && rule.style.getPropertyValue("inset-block-end")) {
+          specifiedBlock = rule.style.getPropertyValue("inset-block-end");
         }
         if (rule.selectorText === ".to-top-rail" && rule.style.getPropertyValue("block-size")) {
           railInset = rule.style.getPropertyValue("inset");

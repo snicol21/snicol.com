@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
-import { extname, join, normalize, sep } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, extname, join, normalize, sep } from "node:path";
 import { test } from "node:test";
 import { chromium, devices, webkit } from "playwright";
 
@@ -48,10 +48,67 @@ function pageHtml(spacerScreens, real, fit) {
 </div></body></html>`;
 }
 
+function escapeHtml(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+}
+
+function articleBody() {
+  const md = readFileSync(join(root, "apps/content/src/content/big-o-notation.md"), "utf8");
+  const parts = ["<h1>Big O notation</h1>"];
+  let code = false;
+  for (const line of md.split("\n")) {
+    if (line.startsWith("```")) {
+      code = !code;
+      continue;
+    }
+    if (code || line.trim() === "") continue;
+    if (line.startsWith("## ")) parts.push(`<h2>${escapeHtml(line.slice(3))}</h2>`);
+    else if (line.startsWith("- ")) parts.push(`<p>${escapeHtml(line.slice(2))}</p>`);
+    else parts.push(`<p>${escapeHtml(line)}</p>`);
+  }
+  return parts.join("");
+}
+
+function blogHtml(real) {
+  return `<!doctype html><html lang="en"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/packages/ui/src/styles/tokens.css" />
+<link rel="stylesheet" href="/packages/ui/src/styles/site-shell.css" />
+<link rel="stylesheet" href="/to-back.css${real ? "?real=1" : ""}" />
+<style>
+  html,body{margin:0;scroll-behavior:auto;background:#fbfaf7;color:#11141a;font:16px/1.5 system-ui,sans-serif}
+  .site-shell-bar{background:#fbfaf7}
+  .article h1,.article h2{font:600 1.35rem/1.2 system-ui,sans-serif;margin:1.25rem 0 0.5rem}
+  .article p{margin:0 0 0.75rem}
+</style></head><body>
+<div class="site-shell" id="top" tabindex="-1">
+  <header class="site-shell-bar"><div class="site-frame">
+    <div class="site-shell-brand">
+      <button class="site-shell-back snicol-bar" type="button" aria-label="Back"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+      <a class="site-shell-wordmark" href="/">snicol.com</a>
+    </div>
+    <div class="site-shell-tools">
+      <button class="site-shell-icon-button site-shell-menu-button" type="button" aria-label="Open menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      ${menu}
+    </div>
+  </div></header>
+  <div class="site-shell-main" id="main-content" tabindex="-1"><div class="site-frame"><article class="article">${articleBody()}</article></div></div>
+  <div class="to-top-rail"><div class="site-frame">
+    <a aria-label="Back" class="to-back" data-no-pending href="/blog"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M19 12H5M10.5 17.5 5 12l5.5-5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></a>
+    <a aria-label="Back to top" class="to-top" href="#top"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></a>
+  </div></div>
+</div></body></html>`;
+}
+
 const types = new Map([[".css", "text/css"]]);
 function serve() {
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    if (url.pathname === "/blog/big-o-notation") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(blogHtml(url.searchParams.get("real") === "1"));
+      return;
+    }
     if (url.pathname === "/page") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(pageHtml(3, url.searchParams.get("real") === "1", url.searchParams.get("fit") === "cover" ? "cover" : ""));
@@ -142,15 +199,14 @@ test("source: standalone-only, mirrors back to top, no motion", () => {
   assert.match(toTopCss, /html\[data-standalone="true"\] \.to-back \{\s*display:\s*inline-grid;/);
   assert.match(toTopCss, /\.to-back \{[^}]*display:\s*none;/);
   assert.match(toTopCss, /\.to-back \{[^}]*inset-inline-start:\s*calc\(max\(var\(--site-frame-pad\), env\(safe-area-inset-left, 0px\)\) \+ var\(--to-top-glyph-inset\)\);/);
-  assert.match(toTopCss, /\.to-back \{[^}]*inset-block-end:\s*var\(--to-corner-block-end\);/);
-  assert.match(toTopCss, /\.to-top \{[^}]*inset-block-end:\s*var\(--to-corner-block-end\);/);
+  assert.equal(toTopCss.match(/inset-block-end:\s*var\(--to-corner-block-end\);/g)?.length, 1);
+  assert.match(toTopCss, /\.to-top,\s*\n\.to-back \{\s*touch-action:\s*manipulation;\s*inset-block-end:\s*var\(--to-corner-block-end\);/);
   assert.match(
     toTopCss,
     /--to-corner-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\) \+ var\(--to-corner-safe-bottom, 0px\)\);/,
   );
   assert.equal(toTopCss.match(/safe-area-inset-bottom/g)?.length, 1);
-  assert.match(toTopCss, /translate:\s*none;/);
-  assert.match(toTopCss, /translate:\s*0 8px;/);
+  assert.doesNotMatch(toTopCss, /translate\s*:/);
   const block = toTopCss.slice(toTopCss.indexOf(".to-back {"), toTopCss.indexOf("@supports (animation-timeline: scroll()) {"));
   assert.doesNotMatch(block, /env\(safe-area-inset-bottom/);
   assert.doesNotMatch(block, /animation|will-change|backdrop-filter|filter:|translate:/);
@@ -436,6 +492,103 @@ document.querySelector(".to-back")?.addEventListener("keyup", (event) => {
       await page.waitForFunction(() => location.pathname === "/now");
       assert.equal(await page.evaluate(() => location.pathname), "/now");
       await context.close();
+    } finally {
+      await browser?.close();
+      server.close();
+    }
+  });
+}
+
+function cornerPair(page) {
+  return page.evaluate(() => {
+    const back = document.querySelector(".to-back");
+    const top = document.querySelector(".to-top");
+    if (!(back instanceof HTMLElement) || !(top instanceof HTMLElement)) return null;
+    const backRect = back.getBoundingClientRect();
+    const topRect = top.getBoundingClientRect();
+    const backStyle = getComputedStyle(back);
+    const topStyle = getComputedStyle(top);
+    return {
+      bottomDelta: backRect.bottom - topRect.bottom,
+      centerDelta: (backRect.top + backRect.bottom) / 2 - (topRect.top + topRect.bottom) / 2,
+      backWidth: backRect.width,
+      backHeight: backRect.height,
+      topWidth: topRect.width,
+      topHeight: topRect.height,
+      backTranslate: backStyle.translate,
+      topTranslate: topStyle.translate,
+      backInset: Number.parseFloat(backStyle.insetBlockEnd),
+      topInset: Number.parseFloat(topStyle.insetBlockEnd),
+      backDisplay: backStyle.display,
+    };
+  });
+}
+
+for (const engine of engines) {
+  test(`${engine.name}: both circles match on /blog/big-o-notation at 390x844`, async () => {
+    const { server, origin } = await serve();
+    let browser;
+    try {
+      browser = await engine.launch();
+      for (const mode of ["safari", "standalone"]) {
+        const context = await browser.newContext({ ...engine.phone, viewport: { width: 390, height: 844 }, colorScheme: "light" });
+        const page = await context.newPage();
+        await page.goto(`${origin}/blog/big-o-notation${mode === "safari" ? "?real=1" : ""}`);
+        await page.addStyleTag({ content: "html{scrollbar-width:none}::-webkit-scrollbar{width:0;height:0}" });
+        if (mode === "safari") {
+          const hidden = await page.evaluate(() => getComputedStyle(document.querySelector(".to-back")).display);
+          assert.equal(hidden, "none", `${engine.name} safari tab hides Back`);
+          await page.addStyleTag({ content: ".to-back{display:inline-grid}" });
+        }
+        const tall = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight * 2.5);
+        assert.equal(tall, true, `${engine.name} ${mode} post is long`);
+        await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 80));
+        await page.waitForFunction(() => {
+          const top = document.querySelector(".to-top");
+          const back = document.querySelector(".to-back");
+          if (!(top instanceof HTMLElement) || !(back instanceof HTMLElement)) return false;
+          const topStyle = getComputedStyle(top);
+          const backStyle = getComputedStyle(back);
+          return (
+            topStyle.visibility === "visible" &&
+            Number.parseFloat(topStyle.opacity) >= 0.99 &&
+            backStyle.display !== "none" &&
+            backRectReady(back)
+          );
+          function backRectReady(node) {
+            const rect = node.getBoundingClientRect();
+            return rect.width > 40 && rect.height > 40;
+          }
+        });
+        for (const inset of [0, 34]) {
+          await page.evaluate((value) => {
+            document.querySelector(".to-top-rail")?.style.setProperty("--to-corner-safe-bottom", `${value}px`);
+          }, inset);
+          await page.waitForFunction((value) => {
+            const back = document.querySelector(".to-back");
+            if (!(back instanceof HTMLElement)) return false;
+            const insetEnd = Number.parseFloat(getComputedStyle(back).insetBlockEnd);
+            return value === 0 ? insetEnd < 40 : insetEnd > 50;
+          }, inset);
+          const box = await cornerPair(page);
+          assert.ok(box, `${engine.name} ${mode} inset ${inset}`);
+          near(box.bottomDelta, 0, 1, `${engine.name} ${mode} inset ${inset} bottom`);
+          near(box.centerDelta, 0, 1, `${engine.name} ${mode} inset ${inset} center`);
+          near(box.backWidth, box.topWidth, 1, `${engine.name} ${mode} inset ${inset} width`);
+          near(box.backHeight, box.topHeight, 1, `${engine.name} ${mode} inset ${inset} height`);
+          near(box.backWidth, 44, 1, `${engine.name} ${mode} inset ${inset} back size`);
+          near(box.topWidth, 44, 1, `${engine.name} ${mode} inset ${inset} top size`);
+          near(box.backInset, box.topInset, 1, `${engine.name} ${mode} inset ${inset} inset`);
+          assert.ok(box.backTranslate === "none" || box.backTranslate === "0px 0px", `${engine.name} back translate ${box.backTranslate}`);
+          assert.ok(box.topTranslate === "none" || box.topTranslate === "0px 0px", `${engine.name} top translate ${box.topTranslate}`);
+          const shot = process.env.SNICOL_CORNER_SHOT;
+          if (shot && engine.name === "webkit" && mode === "standalone" && inset === 34) {
+            mkdirSync(dirname(shot), { recursive: true });
+            await page.screenshot({ path: shot, scale: "css" });
+          }
+        }
+        await context.close();
+      }
     } finally {
       await browser?.close();
       server.close();

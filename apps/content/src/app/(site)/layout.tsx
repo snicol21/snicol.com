@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { siteIcons } from "@snicol/ui/site-icons";
 import { siteViewport } from "@snicol/ui/site-viewport";
 import { siteTitleConfig } from "@snicol/ui/site-title";
-import { themeBootstrapScript } from "@snicol/ui/theme";
+import { ThemeBootstrap } from "@snicol/ui/theme-bootstrap";
 import { siteMetadata } from "@/site-metadata";
 import { ContentShell } from "./content-shell";
 import "./globals.css";
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+        <ThemeBootstrap />
       </head>
       <body>
         <ContentShell>{children}</ContentShell>

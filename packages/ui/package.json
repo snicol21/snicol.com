@@ -74,6 +74,10 @@
       "types": "./src/theme.ts",
       "default": "./src/theme.ts"
     },
+    "./theme-bootstrap": {
+      "types": "./src/theme-bootstrap.tsx",
+      "default": "./src/theme-bootstrap.tsx"
+    },
     "./use-boop": {
       "types": "./src/use-boop.ts",
       "default": "./src/use-boop.ts"
@@ -109,10 +113,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
+    "next": "16.4.6",
     "react": "~19.2.9",
     "react-dom": "~19.2.9"
   },
   "devDependencies": {
+    "next": "16.4.6",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/jsdom": "^30.0.0",

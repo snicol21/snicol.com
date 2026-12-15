@@ -2,6 +2,13 @@
    The press scale uses transform on :active only. Neither circle sets a translate. On iPhone
    a translate puts that one layer on a different viewport edge than its sibling. */
 
+.site-shell {
+  /* One safe-area length. An inline style on the shell or the rail can stand in for a device inset. */
+  --to-corner-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* The menu icon is 20 px in a 36 px box with 1.5 px strokes. The visible ink ends 10.75 px inside the box, measured from pixels. Re-measure if the icon changes. */
+  --to-top-glyph-inset: 10.75px;
+}
+
 .to-top-rail {
   position: fixed;
   inset: 0 0 auto;
@@ -12,15 +19,14 @@
   display: flex;
   justify-content: center;
   pointer-events: none;
-  /* One safe-area length for both controls. An inline style in tests can stand in for a device inset. */
-  --to-corner-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.site-frame {
+  /* Both circles and the standalone footer read this. Home's viewport-fit=cover reports a non-zero bottom inset. The other apps report 0 because the viewport is already inside the safe area. */
+  --to-corner-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset) + var(--to-corner-safe-bottom, 0px));
 }
 
 .to-top-rail > .site-frame {
-  /* The menu icon is 20 px in a 36 px box with 1.5 px strokes. The visible ink ends 10.75 px inside the box, measured from pixels. Re-measure if the icon changes. */
-  --to-top-glyph-inset: 10.75px;
-  /* Both circles read this. Home's viewport-fit=cover reports a non-zero bottom inset. The other apps report 0 because the viewport is already inside the safe area. */
-  --to-corner-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset) + var(--to-corner-safe-bottom, 0px));
   position: relative;
   align-self: stretch;
 }
@@ -217,8 +223,17 @@ html[data-standalone="true"] .to-back {
   }
 }
 
+/* Standalone only. The copyright sits above both circles. The browser tab keeps the 24px footer padding. */
+html[data-standalone="true"] .site-shell:has(.to-top-rail) .site-footer .site-frame {
+  padding-bottom: calc(var(--to-corner-block-end) + 44px);
+}
+
 @media print {
   .to-top-rail {
     display: none;
+  }
+
+  html[data-standalone="true"] .site-shell:has(.to-top-rail) .site-footer .site-frame {
+    padding-bottom: var(--snicol-space-6);
   }
 }

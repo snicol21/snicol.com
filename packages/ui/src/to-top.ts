@@ -9,12 +9,18 @@ type CornerKey = {
   readonly shiftKey: boolean;
 };
 
-/** Space on the corner link. Down stops the page scroll. Up activates, the same moment a button would click. */
+/** Space on the corner link. Down stops the page scroll. Up activates, the same moment a button would click. Shift+Space is left alone so the page scrolls up, the same as Back to top. */
 export function cornerBackKeyAction(event: CornerKey, phase: "down" | "up"): "ignore" | "prevent" | "activate" {
   if (event.key !== " " && event.key !== "Spacebar") return "ignore";
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return "ignore";
   if (phase === "down" || event.repeat) return "prevent";
   return "activate";
+}
+
+/** A keyboard Shift+Space can still synthesize a click. That click must not go back. A mouse Shift+click has detail above 0 and still goes back. */
+export function cornerBackClickAction(event: { readonly shiftKey: boolean; readonly detail: number }): "back" | "scroll" {
+  if (event.shiftKey && event.detail === 0) return "scroll";
+  return "back";
 }
 const gatedRoots = ["/notes", "/journal", "/admin", "/cms"] as const;
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
@@ -7,6 +8,11 @@ import { chromium, devices, webkit } from "playwright";
 
 const root = new URL("..", import.meta.url).pathname;
 const toTopCss = readFileSync(new URL("../packages/ui/src/styles/to-top.css", import.meta.url), "utf8");
+const require = createRequire(new URL("../packages/ui/package.json", import.meta.url));
+const { ModuleKind, ScriptTarget, transpileModule } = require("typescript");
+const toTopJs = transpileModule(readFileSync(new URL("../packages/ui/src/to-top.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+}).outputText.replaceAll("export ", "");
 
 // No engine can emulate display-mode, so the fixture swaps the query for an always-true one. The query text is asserted separately.
 const standaloneQuery = "(display-mode: standalone)";
@@ -360,6 +366,76 @@ for (const engine of engines) {
         assert.ok(Math.abs(short.railHeight - tallRail) > 100, `${engine.name} ${fit} rail follows svh ${short.railHeight} vs ${tallRail}`);
         await context.close();
       }
+    } finally {
+      await browser?.close();
+      server.close();
+    }
+  });
+
+  test(`${engine.name}: Space activates the corner Back and does not scroll the page`, async () => {
+    const { server, origin } = await serve();
+    let browser;
+    try {
+      browser = await engine.launch();
+      const context = await browser.newContext({ ...engine.phone, viewport: { width: 375, height: 812 } });
+      const page = await context.newPage();
+      await page.goto(`${origin}/page`);
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.addScriptTag({
+        content: `${toTopJs}
+document.querySelector(".to-back")?.addEventListener("keydown", (event) => {
+  if (cornerBackKeyAction(event, "down") === "prevent") event.preventDefault();
+});
+document.querySelector(".to-back")?.addEventListener("keyup", (event) => {
+  const action = cornerBackKeyAction(event, "up");
+  if (action === "ignore") return;
+  event.preventDefault();
+  if (action !== "activate") return;
+  const link = event.currentTarget;
+  if (link instanceof HTMLAnchorElement) location.assign(link.href);
+});`,
+      });
+      await page.focus(".to-back");
+      await page.keyboard.down(" ");
+      const scrollY = await page.evaluate(() => window.scrollY);
+      near(scrollY, 400, 1, `${engine.name} space keydown scroll`);
+      await page.keyboard.up(" ");
+      await page.waitForURL(/\/blog$/);
+      assert.match(page.url(), /\/blog$/);
+      await context.close();
+    } finally {
+      await browser?.close();
+      server.close();
+    }
+  });
+
+  test(`${engine.name}: a busy main thread still lands on the previous page`, async () => {
+    const { server, origin } = await serve();
+    let browser;
+    try {
+      browser = await engine.launch();
+      const context = await browser.newContext({ ...engine.phone, viewport: { width: 375, height: 812 } });
+      const page = await context.newPage();
+      await page.goto(`${origin}/page`);
+      await page.evaluate(() => {
+        history.replaceState({}, "", "/");
+        history.pushState({}, "", "/now");
+        history.pushState({}, "", "/about");
+        document.querySelector(".to-back")?.addEventListener("click", (event) => {
+          event.preventDefault();
+          history.go(-1);
+        });
+      });
+      await page.click(".to-back");
+      await page.evaluate(() => {
+        const start = performance.now();
+        while (performance.now() - start < 500) {
+          /* block the traversal the way a busy WebKit main thread does */
+        }
+      });
+      await page.waitForFunction(() => location.pathname === "/now");
+      assert.equal(await page.evaluate(() => location.pathname), "/now");
+      await context.close();
     } finally {
       await browser?.close();
       server.close();

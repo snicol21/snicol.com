@@ -1465,61 +1465,30 @@ test("first entry, push, back, then Back again opens the parent path", async () 
   }
 });
 
-test("a stalled history traverse opens the parent path once, and a second tap does not traverse again", async () => {
+test("Space on the corner Back uses the same path as a click and does not assign twice in one turn", async () => {
   const user = userEvent.setup();
   const visits: string[] = [];
-  const deltas: number[] = [];
-  const slot: { run: (() => void) | null } = { run: null };
   const assign = backNavigation.assign;
-  const go = backNavigation.go;
-  const later = backNavigation.later;
   backNavigation.assign = (href) => {
     visits.push(href);
   };
-  backNavigation.go = (delta) => {
-    deltas.push(delta);
-  };
-  backNavigation.later = (run) => {
-    slot.run = run;
-    return () => {
-      slot.run = null;
-    };
-  };
   try {
-    const view = render(<SiteShell pathname="/blog">{null}</SiteShell>);
-    window.history.pushState(window.history.state, "", "/blog/how-rhythm-holds");
-    view.rerender(<SiteShell pathname="/blog/how-rhythm-holds">{null}</SiteShell>);
+    render(<SiteShell pathname="/design/motion">{null}</SiteShell>);
     const corner = document.querySelector(".to-back");
     assert.ok(corner instanceof HTMLAnchorElement);
+    corner.focus();
+    await user.keyboard(" ");
+    assert.deepEqual(visits, ["/design"]);
+    visits.length = 0;
     await user.click(corner);
-    await user.click(corner);
-    assert.deepEqual(deltas, [-1]);
-    assert.deepEqual(visits, []);
-    const stalled = slot.run;
-    if (typeof stalled !== "function") throw new Error("missing stall callback");
-    window.dispatchEvent(new window.Event("pagehide"));
-    const cleared = slot.run === null;
-    assert.equal(cleared, true);
-    stalled();
-    assert.deepEqual(visits, []);
-    await user.click(corner);
-    assert.deepEqual(deltas, [-1, -1]);
-    const again = slot.run;
-    if (typeof again !== "function") throw new Error("missing stall callback");
-    again();
-    assert.deepEqual(visits, ["/blog"]);
-    const finished = slot.run === null;
-    assert.equal(finished, true);
+    assert.deepEqual(visits, ["/design"]);
   } finally {
     backNavigation.assign = assign;
-    backNavigation.go = go;
-    backNavigation.later = later;
-    window.history.replaceState(null, "", "/");
     cleanup();
   }
 });
 
-test("a same-document pop keeps traversing until the path changes", async () => {
+test("a click calls history.go once and does not open the parent path", async () => {
   const user = userEvent.setup();
   const visits: string[] = [];
   const deltas: number[] = [];
@@ -1530,11 +1499,6 @@ test("a same-document pop keeps traversing until the path changes", async () => 
   };
   backNavigation.go = (delta) => {
     deltas.push(delta);
-    if (deltas.length === 1) {
-      window.dispatchEvent(new window.Event("popstate"));
-      return;
-    }
-    window.history.pushState(window.history.state, "", "/blog");
     window.dispatchEvent(new window.Event("popstate"));
   };
   try {
@@ -1544,7 +1508,7 @@ test("a same-document pop keeps traversing until the path changes", async () => 
     const corner = document.querySelector(".to-back");
     assert.ok(corner instanceof HTMLAnchorElement);
     await user.click(corner);
-    assert.deepEqual(deltas, [-1, -1]);
+    assert.deepEqual(deltas, [-1]);
     assert.deepEqual(visits, []);
   } finally {
     backNavigation.assign = assign;

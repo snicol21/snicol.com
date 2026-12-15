@@ -538,66 +538,6 @@ export function backTarget(input: { readonly pathname: string; readonly history:
   return { kind: "path", href: parentPath(input.pathname) };
 }
 
-/** Confirmed same-document traverses before Back gives up and opens the parent path. */
-export const backSameDocumentHopLimit = 5;
-
-/**
- * Wait for history.go() to move the document. popstate cancels the wait.
- * Long enough that a delayed traverse still wins, short enough that a dead traverse leaves the page.
- */
-export const backStallMs = 400;
-
-export type HistoryBackFlight = {
-  readonly startPath: string;
-  readonly fallbackHref: string;
-  readonly hops: number;
-};
-
-export type HistoryBackStep =
-  | { readonly kind: "traverse"; readonly delta: number }
-  | { readonly kind: "assign"; readonly href: string }
-  | { readonly kind: "wait" }
-  | { readonly kind: "stop" };
-
-export function startHistoryBack(input: {
-  readonly delta: number;
-  readonly startPath: string;
-  readonly fallbackHref: string;
-}): { readonly flight: HistoryBackFlight; readonly steps: readonly HistoryBackStep[] } {
-  return {
-    flight: { startPath: input.startPath, fallbackHref: input.fallbackHref, hops: 0 },
-    steps: [{ kind: "wait" }, { kind: "traverse", delta: input.delta }],
-  };
-}
-
-/** A pop that stays on this path tries one more step. A pop that leaves this path stops. */
-export function historyBackPop(
-  flight: HistoryBackFlight,
-  path: string,
-): { readonly flight: HistoryBackFlight | null; readonly steps: readonly HistoryBackStep[] } {
-  if (path !== flight.startPath) return { flight: null, steps: [{ kind: "stop" }] };
-  const hops = flight.hops + 1;
-  if (hops >= backSameDocumentHopLimit) {
-    return { flight: null, steps: [{ kind: "stop" }, { kind: "assign", href: flight.fallbackHref }] };
-  }
-  return {
-    flight: { startPath: flight.startPath, fallbackHref: flight.fallbackHref, hops },
-    steps: [{ kind: "wait" }, { kind: "traverse", delta: -1 }],
-  };
-}
-
-export function historyBackStall(flight: HistoryBackFlight): {
-  readonly flight: null;
-  readonly steps: readonly HistoryBackStep[];
-} {
-  return { flight: null, steps: [{ kind: "stop" }, { kind: "assign", href: flight.fallbackHref }] };
-}
-
-/** The document is leaving. Do not also assign the parent path. */
-export function historyBackHide(): { readonly flight: null; readonly steps: readonly HistoryBackStep[] } {
-  return { flight: null, steps: [{ kind: "stop" }] };
-}
-
 /** Portfolio and Design omit basePath from usePathname, so `/` there is not Home. */
 export function appPathname(basePath: "/portfolio" | "/design", pathname: string): string {
   if (pathname === "/" || pathname === "") return basePath;

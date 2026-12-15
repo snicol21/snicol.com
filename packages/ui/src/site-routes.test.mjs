@@ -36,12 +36,6 @@ const {
   navigationBack,
   readInAppDepth,
   stateWithDepth,
-  startHistoryBack,
-  historyBackPop,
-  historyBackStall,
-  historyBackHide,
-  backSameDocumentHopLimit,
-  backStallMs,
 } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("siteRoutes registers home, portfolio, blog, and design in that order", () => {
@@ -452,37 +446,21 @@ test("a hash or duplicate entry is not a page to go back to", () => {
   );
 });
 
-test("a traverse that stays on the page falls back once, and a real leave does not", () => {
-  assert.equal(backStallMs, 400);
-  assert.equal(backSameDocumentHopLimit, 5);
-  const started = startHistoryBack({ delta: -2, startPath: "/blog/post", fallbackHref: "/blog" });
-  assert.deepEqual(started.steps, [
-    { kind: "wait" },
-    { kind: "traverse", delta: -2 },
-  ]);
-  const stayed = historyBackPop(started.flight, "/blog/post");
-  assert.equal(stayed.flight?.hops, 1);
-  assert.deepEqual(stayed.steps, [
-    { kind: "wait" },
-    { kind: "traverse", delta: -1 },
-  ]);
-  const left = historyBackPop(stayed.flight ?? started.flight, "/blog");
-  assert.equal(left.flight, null);
-  assert.deepEqual(left.steps, [{ kind: "stop" }]);
-  assert.deepEqual(historyBackStall(started.flight).steps, [
-    { kind: "stop" },
-    { kind: "assign", href: "/blog" },
-  ]);
-  assert.deepEqual(historyBackHide().steps, [{ kind: "stop" }]);
-  let flight = started.flight;
-  for (let hop = 0; hop < backSameDocumentHopLimit - 1; hop += 1) {
-    const next = historyBackPop(flight, "/blog/post");
-    assert.ok(next.flight);
-    flight = next.flight;
-  }
-  const giveUp = historyBackPop(flight, "/blog/post");
-  assert.equal(giveUp.flight, null);
-  assert.deepEqual(giveUp.steps.at(-1), { kind: "assign", href: "/blog" });
+test("home, now, about steps back one entry", () => {
+  const origin = "https://snicol.com";
+  const stack = navigationBack({
+    canGoBack: true,
+    currentEntry: { index: 2, url: "https://snicol.com/about" },
+    entries: () => [
+      { url: "https://snicol.com/" },
+      { url: "https://snicol.com/now" },
+      { url: "https://snicol.com/about" },
+    ],
+  });
+  assert.deepEqual(
+    backTarget({ pathname: "/about", history: { inAppDepth: 2, navigation: stack, origin } }),
+    { kind: "history", delta: -1 },
+  );
 });
 
 test("portfolio and design indexes are public paths, not Home", () => {

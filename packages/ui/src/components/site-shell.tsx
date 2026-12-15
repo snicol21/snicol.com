@@ -16,6 +16,7 @@ import {
   backTarget,
   initialInAppDepth,
   navigationBack,
+  parentPath,
   readInAppDepth,
   showsBackControl,
   showsStandaloneBack,
@@ -336,8 +337,8 @@ function useNavigationPending(pathname: string | undefined) {
 }
 
 export const backNavigation = {
-  back(): void {
-    window.history.back();
+  go(delta: number): void {
+    window.history.go(delta);
   },
   assign(href: string): void {
     window.location.assign(href);
@@ -438,6 +439,7 @@ export function SiteShell({
   const lengthRef = useRef(0);
   const poppedRef = useRef(false);
   const sawPathRef = useRef(false);
+  const backGuardRef = useRef(false);
   const pendingStatusRef = useNavigationPending(pathname);
   useFrostedBar(barRef, sentinelRef);
   useEffect(() => {
@@ -488,22 +490,28 @@ export function SiteShell({
     registerSiteServiceWorker();
     return bindSignOutCacheClear();
   }, []);
-
   // One handler for the top bar and the standalone corner button, so they can never disagree.
-  const goBack = () => {
-    const target = backTarget({
-      pathname: pathname ?? "/",
-      history: {
-        inAppDepth: depthRef.current,
-        navigation: navigationBack(Reflect.get(window, "navigation")),
-        origin: window.location.origin,
-      },
-    });
-    if (target.kind === "history") {
-      backNavigation.back();
-      return;
+  const goBack = (event?: { preventDefault(): void }) => {
+    event?.preventDefault();
+    if (backGuardRef.current) return;
+    backGuardRef.current = true;
+    try {
+      const target = backTarget({
+        pathname: pathname ?? "/",
+        history: {
+          inAppDepth: depthRef.current,
+          navigation: navigationBack(Reflect.get(window, "navigation")),
+          origin: window.location.origin,
+        },
+      });
+      if (target.kind === "path") {
+        backNavigation.assign(target.href);
+        return;
+      }
+      backNavigation.go(target.delta);
+    } finally {
+      backGuardRef.current = false;
     }
-    backNavigation.assign(target.href);
   };
 
   return (
@@ -535,7 +543,11 @@ export function SiteShell({
       {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={footerSignedIn} /> : null}
       {footer ? <SiteBackdrop place="ground" /> : null}
       {showsToTop(pathname) || showsStandaloneBack(pathname) ? (
-        <ToTop onBack={showsStandaloneBack(pathname) ? goBack : undefined} showTop={showsToTop(pathname)} />
+        <ToTop
+          backHref={parentPath(pathname ?? "/")}
+          onBack={showsStandaloneBack(pathname) ? goBack : undefined}
+          showTop={showsToTop(pathname)}
+        />
       ) : null}
     </div>
     </SiteSignedInProvider>

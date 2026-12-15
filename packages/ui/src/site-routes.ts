@@ -452,7 +452,39 @@ export function initialInAppDepth(input: {
 
 export type BackNavigation =
   | { readonly kind: "absent" }
-  | { readonly kind: "available"; readonly canGoBack: boolean; readonly previousOrigin: string | null };
+  | {
+      readonly kind: "available";
+      readonly canGoBack: boolean;
+      readonly previousOrigin: string | null;
+      /** Negative steps to a different path on this origin. Null when a traverse would stay here or leave the origin. */
+      readonly delta: number | null;
+    };
+
+function entryUrl(entry: unknown): URL | null {
+  if (!isRecord(entry) || typeof entry.url !== "string" || entry.url.length === 0) return null;
+  try {
+    return new URL(entry.url);
+  } catch {
+    return null;
+  }
+}
+
+function sameDocumentUrl(left: URL, right: URL): boolean {
+  return left.origin === right.origin && left.pathname === right.pathname && left.search === right.search;
+}
+
+/**
+ * Steps back to the nearest entry on this origin whose path and search differ.
+ * Hash-only entries and duplicate URLs are skipped. A cross-origin entry stops the walk.
+ */
+function historyDelta(listed: readonly unknown[], index: number, current: URL): number | null {
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    const url = entryUrl(listed[cursor]);
+    if (!url || url.origin !== current.origin) return null;
+    if (!sameDocumentUrl(url, current)) return cursor - index;
+  }
+  return null;
+}
 
 /** Navigation API snapshot. Absent where the browser has no navigation.entries. */
 export function navigationBack(value: unknown): BackNavigation {
@@ -464,15 +496,13 @@ export function navigationBack(value: unknown): BackNavigation {
   const current = value.currentEntry;
   const index = isRecord(current) && typeof current.index === "number" ? current.index : -1;
   const previous: unknown = index > 0 ? listed[index - 1] : undefined;
-  let previousOrigin: string | null = null;
-  if (isRecord(previous) && typeof previous.url === "string" && previous.url.length > 0) {
-    try {
-      previousOrigin = new URL(previous.url).origin;
-    } catch {
-      previousOrigin = null;
-    }
-  }
-  return { kind: "available", canGoBack: value.canGoBack, previousOrigin };
+  const previousUrl = entryUrl(previous);
+  const currentUrl = entryUrl(current) ?? entryUrl(listed[index]);
+  const delta =
+    value.canGoBack && index > 0 && currentUrl && previousUrl?.origin === currentUrl.origin
+      ? historyDelta(listed, index, currentUrl)
+      : null;
+  return { kind: "available", canGoBack: value.canGoBack, previousOrigin: previousUrl?.origin ?? null, delta };
 }
 
 export type InAppHistory = {
@@ -482,23 +512,29 @@ export type InAppHistory = {
 };
 
 export type BackTarget =
-  | { readonly kind: "history" }
+  | { readonly kind: "history"; readonly delta: number }
   | { readonly kind: "path"; readonly href: string };
 
+function chosenDelta(navigation: BackNavigation, origin: string): number | null {
+  if (navigation.kind !== "available") return null;
+  if (!navigation.canGoBack || navigation.previousOrigin !== origin) return null;
+  if (navigation.delta === null || navigation.delta >= 0) return null;
+  return navigation.delta;
+}
+
 /**
- * history.back() when the previous entry is in this app on this origin.
+ * history.go(delta) when a prior entry is in this app on this origin and is a different path.
  * The Navigation API wins where it exists. Otherwise the depth in history.state does,
  * and that depth drops again after a pop back to the first entry.
  */
 export function backTarget(input: { readonly pathname: string; readonly history: InAppHistory }): BackTarget {
   const history = input.history;
   if (history.navigation.kind === "available") {
-    const previous = history.navigation.previousOrigin;
-    const sameOrigin = history.navigation.canGoBack && previous !== null && previous === history.origin;
-    if (sameOrigin) return { kind: "history" };
+    const delta = chosenDelta(history.navigation, history.origin);
+    if (delta !== null) return { kind: "history", delta };
     return { kind: "path", href: parentPath(input.pathname) };
   }
-  if (history.inAppDepth > 0) return { kind: "history" };
+  if (history.inAppDepth > 0) return { kind: "history", delta: -1 };
   return { kind: "path", href: parentPath(input.pathname) };
 }
 

@@ -308,14 +308,14 @@ test("back uses history only for a same-origin in-app entry", () => {
   );
   assert.deepEqual(
     backTarget({ pathname: "/design/motion", history: { inAppDepth: 1, navigation: absent, origin } }),
-    { kind: "history" },
+    { kind: "history", delta: -1 },
   );
   assert.deepEqual(
     backTarget({
       pathname: "/cms/collections/posts",
       history: {
         inAppDepth: 2,
-        navigation: { kind: "available", canGoBack: false, previousOrigin: null },
+        navigation: { kind: "available", canGoBack: false, previousOrigin: null, delta: null },
         origin,
       },
     }),
@@ -326,18 +326,18 @@ test("back uses history only for a same-origin in-app entry", () => {
       pathname: "/blog/post",
       history: {
         inAppDepth: 0,
-        navigation: { kind: "available", canGoBack: true, previousOrigin: origin },
+        navigation: { kind: "available", canGoBack: true, previousOrigin: origin, delta: -1 },
         origin,
       },
     }),
-    { kind: "history" },
+    { kind: "history", delta: -1 },
   );
   assert.deepEqual(
     backTarget({
       pathname: "/about",
       history: {
         inAppDepth: 1,
-        navigation: { kind: "available", canGoBack: true, previousOrigin: "https://example.com" },
+        navigation: { kind: "available", canGoBack: true, previousOrigin: "https://example.com", delta: null },
         origin,
       },
     }),
@@ -367,7 +367,7 @@ test("first entry, push, back, then Back again opens the parent path", () => {
       pathname: "/cms/collections/posts/2",
       history: { inAppDepth: readInAppDepth(doc), navigation: absent, origin },
     }),
-    { kind: "history" },
+    { kind: "history", delta: -1 },
   );
   depth = readInAppDepth(list);
   assert.deepEqual(
@@ -384,7 +384,82 @@ test("first entry, push, back, then Back again opens the parent path", () => {
       currentEntry: { index: 0 },
       entries: () => [{ url: "https://snicol.com/cms/collections/posts" }],
     }),
-    { kind: "available", canGoBack: false, previousOrigin: null },
+    { kind: "available", canGoBack: false, previousOrigin: null, delta: null },
+  );
+});
+
+test("a hash or duplicate entry is not a page to go back to", () => {
+  const origin = "https://snicol.com";
+  const hashOnly = navigationBack({
+    canGoBack: true,
+    currentEntry: { index: 1, url: "https://snicol.com/blog/post#section" },
+    entries: () => [
+      { url: "https://snicol.com/blog/post" },
+      { url: "https://snicol.com/blog/post#section" },
+    ],
+  });
+  assert.equal(hashOnly.kind, "available");
+  if (hashOnly.kind !== "available") return;
+  assert.equal(hashOnly.previousOrigin, origin);
+  assert.equal(hashOnly.delta, null);
+  assert.deepEqual(
+    backTarget({ pathname: "/blog/post", history: { inAppDepth: 1, navigation: hashOnly, origin } }),
+    { kind: "path", href: "/blog" },
+  );
+
+  const pastHash = navigationBack({
+    canGoBack: true,
+    currentEntry: { index: 2, url: "https://snicol.com/blog/post#section" },
+    entries: () => [
+      { url: "https://snicol.com/" },
+      { url: "https://snicol.com/blog/post" },
+      { url: "https://snicol.com/blog/post#section" },
+    ],
+  });
+  assert.deepEqual(
+    backTarget({ pathname: "/blog/post", history: { inAppDepth: 1, navigation: pastHash, origin } }),
+    { kind: "history", delta: -2 },
+  );
+
+  const duplicate = navigationBack({
+    canGoBack: true,
+    currentEntry: { index: 2, url: "https://snicol.com/blog/post?x=1" },
+    entries: () => [
+      { url: "https://snicol.com/blog" },
+      { url: "https://snicol.com/blog/post?x=1" },
+      { url: "https://snicol.com/blog/post?x=1#top" },
+    ],
+  });
+  assert.deepEqual(
+    backTarget({ pathname: "/blog/post", history: { inAppDepth: 0, navigation: duplicate, origin } }),
+    { kind: "history", delta: -2 },
+  );
+
+  const leavesOrigin = navigationBack({
+    canGoBack: true,
+    currentEntry: { index: 1, url: "https://snicol.com/blog/post#section" },
+    entries: () => [{ url: "https://example.com/from" }, { url: "https://snicol.com/blog/post#section" }],
+  });
+  assert.deepEqual(
+    backTarget({ pathname: "/blog/post", history: { inAppDepth: 4, navigation: leavesOrigin, origin } }),
+    { kind: "path", href: "/blog" },
+  );
+});
+
+test("home, now, about steps back one entry", () => {
+  const origin = "https://snicol.com";
+  const stack = navigationBack({
+    canGoBack: true,
+    currentEntry: { index: 2, url: "https://snicol.com/about" },
+    entries: () => [
+      { url: "https://snicol.com/" },
+      { url: "https://snicol.com/now" },
+      { url: "https://snicol.com/about" },
+    ],
+  });
+  assert.deepEqual(
+    backTarget({ pathname: "/about", history: { inAppDepth: 2, navigation: stack, origin } }),
+    { kind: "history", delta: -1 },
   );
 });
 

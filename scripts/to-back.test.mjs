@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
@@ -7,13 +8,23 @@ import { chromium, devices, webkit } from "playwright";
 
 const root = new URL("..", import.meta.url).pathname;
 const toTopCss = readFileSync(new URL("../packages/ui/src/styles/to-top.css", import.meta.url), "utf8");
+const require = createRequire(new URL("../packages/ui/package.json", import.meta.url));
+const { ModuleKind, ScriptTarget, transpileModule } = require("typescript");
+const toTopJs = transpileModule(readFileSync(new URL("../packages/ui/src/to-top.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+}).outputText.replaceAll("export ", "");
 
 // No engine can emulate display-mode, so the fixture swaps the query for an always-true one. The query text is asserted separately.
 const standaloneQuery = "(display-mode: standalone)";
 
 const menu = `<nav class="site-shell-menu" aria-label="Site menu" hidden><ul><li><a href="/blog">Blog</a></li></ul></nav>`;
-function pageHtml(spacerScreens, real) {
+function pageHtml(spacerScreens, real, fit) {
+  const viewport =
+    fit === "cover"
+      ? "width=device-width, initial-scale=1, viewport-fit=cover"
+      : "width=device-width, initial-scale=1";
   return `<!doctype html><html lang="en"><head>
+<meta name="viewport" content="${viewport}" />
 <link rel="stylesheet" href="/packages/ui/src/styles/tokens.css" />
 <link rel="stylesheet" href="/packages/ui/src/styles/site-shell.css" />
 <link rel="stylesheet" href="/to-back.css${real ? "?real=1" : ""}" />
@@ -31,7 +42,7 @@ function pageHtml(spacerScreens, real) {
   </div></header>
   <div class="site-shell-main" id="main-content" tabindex="-1"><div class="site-frame"><div id="spacer" style="height:${spacerScreens * 100}vh"></div></div></div>
   <div class="to-top-rail"><div class="site-frame">
-    <button aria-label="Back" class="to-back" type="button"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M19 12H5M10.5 17.5 5 12l5.5-5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></button>
+    <a aria-label="Back" class="to-back" data-no-pending href="/blog"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M19 12H5M10.5 17.5 5 12l5.5-5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></a>
     <a aria-label="Back to top" class="to-top" href="#top"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg></a>
   </div></div>
 </div></body></html>`;
@@ -43,7 +54,12 @@ function serve() {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     if (url.pathname === "/page") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      response.end(pageHtml(3, url.searchParams.get("real") === "1"));
+      response.end(pageHtml(3, url.searchParams.get("real") === "1", url.searchParams.get("fit") === "cover" ? "cover" : ""));
+      return;
+    }
+    if (url.pathname === "/blog") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end("<!doctype html><title>Blog</title><p>Blog</p>");
       return;
     }
     if (url.pathname === "/to-back.css") {
@@ -107,6 +123,8 @@ const read = (page) =>
       topRightGap: frameRect.right - topRect.right,
       pad,
       transition: style.transitionDuration,
+      touchAction: style.touchAction,
+      textDecoration: style.textDecorationLine,
       animation: style.animationName,
       willChange: style.willChange,
       scrollWidth: document.documentElement.scrollWidth,
@@ -124,18 +142,34 @@ test("source: standalone-only, mirrors back to top, no motion", () => {
   assert.match(toTopCss, /html\[data-standalone="true"\] \.to-back \{\s*display:\s*inline-grid;/);
   assert.match(toTopCss, /\.to-back \{[^}]*display:\s*none;/);
   assert.match(toTopCss, /\.to-back \{[^}]*inset-inline-start:\s*calc\(max\(var\(--site-frame-pad\), env\(safe-area-inset-left, 0px\)\) \+ var\(--to-top-glyph-inset\)\);/);
-  assert.match(toTopCss, /\.to-back \{[^}]*inset-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\)\);/);
+  assert.match(toTopCss, /\.to-back \{[^}]*inset-block-end:\s*var\(--to-corner-block-end\);/);
+  assert.match(toTopCss, /\.to-top \{[^}]*inset-block-end:\s*var\(--to-corner-block-end\);/);
+  assert.match(
+    toTopCss,
+    /--to-corner-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\) \+ var\(--to-corner-safe-bottom, 0px\)\);/,
+  );
+  assert.equal(toTopCss.match(/safe-area-inset-bottom/g)?.length, 1);
+  assert.match(toTopCss, /translate:\s*none;/);
+  assert.match(toTopCss, /translate:\s*0 8px;/);
   const block = toTopCss.slice(toTopCss.indexOf(".to-back {"), toTopCss.indexOf("@supports (animation-timeline: scroll()) {"));
   assert.doesNotMatch(block, /env\(safe-area-inset-bottom/);
   assert.doesNotMatch(block, /animation|will-change|backdrop-filter|filter:|translate:/);
   assert.match(toTopCss, /:is\(\.to-top, \.to-back\) \{\s*animation:\s*none;\s*opacity:\s*0;\s*visibility:\s*hidden;\s*pointer-events:\s*none;/);
+  assert.match(toTopCss, /\.to-top,\s*\n\.to-back \{\s*touch-action:\s*manipulation;/);
+  assert.match(toTopCss, /\.to-back \{[^}]*text-decoration:\s*none;/);
+  const fineAt = toTopCss.indexOf("@media (hover: hover) and (pointer: fine)");
+  const forcedAt = toTopCss.indexOf("@media (forced-colors: active)");
+  assert.equal(toTopCss.slice(0, fineAt).includes(".to-back:hover"), false);
+  assert.equal(toTopCss.slice(fineAt, forcedAt).includes(".to-back:hover"), true);
+  assert.equal(toTopCss.slice(forcedAt).includes(".to-back:hover"), true);
 });
 
 for (const engine of engines) {
   test(`${engine.name}: regular browser renders nothing, standalone and iOS fallback render the circle`, async () => {
     const { server, origin } = await serve();
-    const browser = await engine.launch();
+    let browser;
     try {
+      browser = await engine.launch();
       for (const theme of ["light", "dark"]) {
         for (const [width, height] of [[375, 812], [393, 852], [768, 1024]]) {
           const options = { ...engine.phone, viewport: { width, height }, colorScheme: theme };
@@ -179,6 +213,18 @@ for (const engine of engines) {
           assert.ok(clearance(55, shown.leftGap) >= 24, `R55 clearance ${clearance(55, shown.leftGap)}`);
           assert.equal(shown.animation, "none");
           assert.equal(shown.willChange, "auto");
+          assert.equal(shown.touchAction, "manipulation");
+          assert.equal(shown.textDecoration, "none");
+          const hoverFine = await page.evaluate(() => window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+          assert.equal(hoverFine, false, `${engine.name} ${width} coarse pointer does not match the hover rule`);
+          const hit = await page.evaluate(() => {
+            const back = document.querySelector(".to-back");
+            if (!(back instanceof HTMLElement)) return "";
+            const rect = back.getBoundingClientRect();
+            const node = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            return node instanceof Element ? (node.closest(".to-back")?.className ?? "") : "";
+          });
+          assert.match(hit, /to-back/, `${engine.name} ${width} center hit`);
           assert.ok(shown.scrollWidth <= shown.clientWidth + 1, "no horizontal scroll");
 
           await page.focus(".to-back");
@@ -201,12 +247,22 @@ for (const engine of engines) {
         }
       }
 
+      // A tap with no script follows the href, including when the URL already has a hash.
+      const quiet = await browser.newContext({ ...engine.phone, javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+      const quietPage = await quiet.newPage();
+      await quietPage.goto(`${origin}/page#section`);
+      await quietPage.click(".to-back");
+      await quietPage.waitForURL(/\/blog$/);
+      await quiet.close();
+
       // 4. Desktop-class pointer: standalone query true, no coarse pointer, still hidden.
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await context.newPage();
       await page.goto(`${origin}/page`);
       const desktop = await read(page);
       assert.equal(desktop?.display, "none", `${engine.name} desktop standalone is hidden`);
+      const fineHover = await page.evaluate(() => window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+      assert.equal(fineHover, true, `${engine.name} desktop matches the hover rule while the control stays hidden`);
       await context.close();
 
       // 5. Reduced motion: no transition.
@@ -217,7 +273,171 @@ for (const engine of engines) {
       assert.equal(reduced?.transition, "0s");
       await reducedContext.close();
     } finally {
-      await browser.close();
+      await browser?.close();
+      server.close();
+    }
+  });
+}
+
+function levelRead(page) {
+  return page.evaluate(() => {
+    const back = document.querySelector(".to-back");
+    const top = document.querySelector(".to-top");
+    const rail = document.querySelector(".to-top-rail");
+    const frame = document.querySelector(".to-top-rail > .site-frame");
+    if (!(back instanceof HTMLElement) || !(top instanceof HTMLElement) || !(rail instanceof HTMLElement) || !(frame instanceof HTMLElement)) return null;
+    const backRect = back.getBoundingClientRect();
+    const topRect = top.getBoundingClientRect();
+    const railRect = rail.getBoundingClientRect();
+    const backStyle = getComputedStyle(back);
+    const topStyle = getComputedStyle(top);
+    return {
+      bottomDelta: backRect.bottom - topRect.bottom,
+      centerDelta: (backRect.top + backRect.bottom) / 2 - ((topRect.top + topRect.bottom) / 2),
+      backInset: Number.parseFloat(backStyle.insetBlockEnd),
+      topInset: Number.parseFloat(topStyle.insetBlockEnd),
+      backTranslate: backStyle.translate,
+      topTranslate: topStyle.translate,
+      backGap: railRect.bottom - backRect.bottom,
+      railHeight: railRect.height,
+      viewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "",
+    };
+  });
+}
+
+for (const engine of engines) {
+  test(`${engine.name}: both circles share one bottom edge at inset 0 and at 34px`, async () => {
+    const { server, origin } = await serve();
+    let browser;
+    try {
+      browser = await engine.launch();
+      for (const fit of ["plain", "cover"]) {
+        const context = await browser.newContext({ ...engine.phone, viewport: { width: 375, height: 812 } });
+        const page = await context.newPage();
+        await page.goto(`${origin}/page${fit === "cover" ? "?fit=cover" : ""}`);
+        // The shown keyframe and the data-shown fallback both end at translate none. Pin that resting state so the edge check does not depend on a scroll timeline.
+        await page.addStyleTag({
+          content: ".to-top{animation:none;opacity:1;visibility:visible;pointer-events:auto;translate:none}",
+        });
+        await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 80));
+        await page.waitForFunction(() => {
+          const top = document.querySelector(".to-top");
+          if (!(top instanceof HTMLElement)) return false;
+          const style = getComputedStyle(top);
+          return style.visibility === "visible" && Number.parseFloat(style.opacity) >= 0.99 && (style.translate === "none" || style.translate === "0px 0px");
+        });
+        const zero = await levelRead(page);
+        assert.ok(zero, fit);
+        if (fit === "cover") assert.match(zero.viewport, /viewport-fit=cover/);
+        else assert.doesNotMatch(zero.viewport, /viewport-fit/);
+        near(zero.bottomDelta, 0, 0.05, `${engine.name} ${fit} inset 0 bottom`);
+        near(zero.centerDelta, 0, 0.05, `${engine.name} ${fit} inset 0 center`);
+        near(zero.backInset, zero.topInset, 0.05, `${engine.name} ${fit} inset 0 specified`);
+        near(zero.backGap, 26.75, 0.5, `${engine.name} ${fit} inset 0 gap`);
+        assert.ok(clearance(62, zero.backGap) >= 20, `${engine.name} ${fit} R62 ${clearance(62, zero.backGap)}`);
+        assert.ok(clearance(55, zero.backGap) >= 24, `${engine.name} ${fit} R55 ${clearance(55, zero.backGap)}`);
+        const tallInset = zero.backInset;
+        const tallRail = zero.railHeight;
+
+        await page.evaluate(() => {
+          document.querySelector(".to-top-rail")?.style.setProperty("--to-corner-safe-bottom", "34px");
+        });
+        const lifted = await levelRead(page);
+        assert.ok(lifted, `${fit} lifted`);
+        near(lifted.bottomDelta, 0, 0.05, `${engine.name} ${fit} inset 34 bottom`);
+        near(lifted.centerDelta, 0, 0.05, `${engine.name} ${fit} inset 34 center`);
+        near(lifted.backInset, lifted.topInset, 0.05, `${engine.name} ${fit} inset 34 specified`);
+        near(lifted.backGap, 60.75, 0.5, `${engine.name} ${fit} inset 34 gap`);
+        near(lifted.backGap - zero.backGap, 34, 0.5, `${engine.name} ${fit} both circles lift by the inset`);
+
+        await page.setViewportSize({ width: 375, height: 640 });
+        await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 80));
+        await page.waitForFunction(() => {
+          const top = document.querySelector(".to-top");
+          if (!(top instanceof HTMLElement)) return false;
+          const style = getComputedStyle(top);
+          return Number.parseFloat(style.opacity) >= 0.99 && (style.translate === "none" || style.translate === "0px 0px");
+        });
+        const short = await levelRead(page);
+        assert.ok(short, `${fit} short`);
+        near(short.backInset, tallInset + 34, 0.5, `${engine.name} ${fit} offset stays a length when the viewport shrinks`);
+        near(short.bottomDelta, 0, 0.05, `${engine.name} ${fit} short bottom`);
+        near(short.centerDelta, 0, 0.05, `${engine.name} ${fit} short center`);
+        assert.ok(Math.abs(short.railHeight - tallRail) > 100, `${engine.name} ${fit} rail follows svh ${short.railHeight} vs ${tallRail}`);
+        await context.close();
+      }
+    } finally {
+      await browser?.close();
+      server.close();
+    }
+  });
+
+  test(`${engine.name}: Space activates the corner Back and does not scroll the page`, async () => {
+    const { server, origin } = await serve();
+    let browser;
+    try {
+      browser = await engine.launch();
+      const context = await browser.newContext({ ...engine.phone, viewport: { width: 375, height: 812 } });
+      const page = await context.newPage();
+      await page.goto(`${origin}/page`);
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.addScriptTag({
+        content: `${toTopJs}
+document.querySelector(".to-back")?.addEventListener("keydown", (event) => {
+  if (cornerBackKeyAction(event, "down") === "prevent") event.preventDefault();
+});
+document.querySelector(".to-back")?.addEventListener("keyup", (event) => {
+  const action = cornerBackKeyAction(event, "up");
+  if (action === "ignore") return;
+  event.preventDefault();
+  if (action !== "activate") return;
+  const link = event.currentTarget;
+  if (link instanceof HTMLAnchorElement) location.assign(link.href);
+});`,
+      });
+      await page.focus(".to-back");
+      await page.keyboard.down(" ");
+      const scrollY = await page.evaluate(() => window.scrollY);
+      near(scrollY, 400, 1, `${engine.name} space keydown scroll`);
+      await page.keyboard.up(" ");
+      await page.waitForURL(/\/blog$/);
+      assert.match(page.url(), /\/blog$/);
+      await context.close();
+    } finally {
+      await browser?.close();
+      server.close();
+    }
+  });
+
+  test(`${engine.name}: a busy main thread still lands on the previous page`, async () => {
+    const { server, origin } = await serve();
+    let browser;
+    try {
+      browser = await engine.launch();
+      const context = await browser.newContext({ ...engine.phone, viewport: { width: 375, height: 812 } });
+      const page = await context.newPage();
+      await page.goto(`${origin}/page`);
+      await page.evaluate(() => {
+        history.replaceState({}, "", "/");
+        history.pushState({}, "", "/now");
+        history.pushState({}, "", "/about");
+        document.querySelector(".to-back")?.addEventListener("click", (event) => {
+          event.preventDefault();
+          history.go(-1);
+        });
+      });
+      await page.click(".to-back");
+      await page.evaluate(() => {
+        const start = performance.now();
+        while (performance.now() - start < 500) {
+          /* block the traversal the way a busy WebKit main thread does */
+        }
+      });
+      await page.waitForFunction(() => location.pathname === "/now");
+      assert.equal(await page.evaluate(() => location.pathname), "/now");
+      await context.close();
+    } finally {
+      await browser?.close();
       server.close();
     }
   });

@@ -4,17 +4,22 @@
 .to-top-rail {
   position: fixed;
   inset: 0 0 auto;
+  /* 100svh. The small viewport stays put when Safari's bottom toolbar hides. */
   block-size: 100vh;
   block-size: 100svh;
   z-index: 15;
   display: flex;
   justify-content: center;
   pointer-events: none;
+  /* One safe-area length for both controls. An inline style in tests can stand in for a device inset. */
+  --to-corner-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .to-top-rail > .site-frame {
   /* The menu icon is 20 px in a 36 px box with 1.5 px strokes. The visible ink ends 10.75 px inside the box, measured from pixels. Re-measure if the icon changes. */
   --to-top-glyph-inset: 10.75px;
+  /* Both circles read this. Home's viewport-fit=cover reports a non-zero bottom inset. The other apps report 0 because the viewport is already inside the safe area. */
+  --to-corner-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset) + var(--to-corner-safe-bottom, 0px));
   position: relative;
   align-self: stretch;
 }
@@ -22,7 +27,7 @@
 .to-top {
   position: absolute;
   inset-inline-end: calc(max(var(--site-frame-pad), env(safe-area-inset-right, 0px)) + var(--to-top-glyph-inset));
-  inset-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset));
+  inset-block-end: var(--to-corner-block-end);
   box-sizing: border-box;
   display: inline-grid;
   place-items: center;
@@ -72,7 +77,7 @@
 .to-back {
   position: absolute;
   inset-inline-start: calc(max(var(--site-frame-pad), env(safe-area-inset-left, 0px)) + var(--to-top-glyph-inset));
-  inset-block-end: calc(var(--site-frame-pad) + var(--to-top-glyph-inset));
+  inset-block-end: var(--to-corner-block-end);
   box-sizing: border-box;
   display: none;
   place-items: center;
@@ -80,6 +85,7 @@
   block-size: 44px;
   padding: 0;
   color: var(--foreground);
+  text-decoration: none;
   cursor: pointer;
   background: var(--card);
   border: 1px solid var(--border);
@@ -104,6 +110,12 @@ html[data-standalone="true"] .to-back {
 .to-back svg {
   inline-size: 20px;
   block-size: 20px;
+}
+
+/* On the controls only. The rail covers the viewport and must keep the page's own touch behavior. */
+.to-top,
+.to-back {
+  touch-action: manipulation;
 }
 
 .to-back:focus-visible {

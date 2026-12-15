@@ -1,4 +1,21 @@
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+type CornerKey = {
+  readonly key: string;
+  readonly repeat: boolean;
+  readonly altKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+};
+
+/** Space on the corner link. Down stops the page scroll. Up activates, the same moment a button would click. */
+export function cornerBackKeyAction(event: CornerKey, phase: "down" | "up"): "ignore" | "prevent" | "activate" {
+  if (event.key !== " " && event.key !== "Spacebar") return "ignore";
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return "ignore";
+  if (phase === "down" || event.repeat) return "prevent";
+  return "activate";
+}
 const gatedRoots = ["/notes", "/journal", "/admin", "/cms"] as const;
 
 /** Public pages only. Gated routes and the CMS editor never render the control. */

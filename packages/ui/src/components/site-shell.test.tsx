@@ -1356,20 +1356,25 @@ test("the standalone corner Back sits in the rail, walks to the same parent as t
   const visits: string[] = [];
   const backs: string[] = [];
   const originalAssign = backNavigation.assign;
-  const originalBack = backNavigation.back;
+  const originalGo = backNavigation.go;
   backNavigation.assign = (href) => {
     visits.push(href);
   };
-  backNavigation.back = () => {
+  let gone = 0;
+  backNavigation.go = () => {
     backs.push("history");
+    gone += 1;
+    window.history.pushState(window.history.state, "", `/gone-${gone}`);
+    window.dispatchEvent(new window.Event("popstate"));
   };
   try {
     render(<SiteShell pathname="/blog/how-rhythm-holds">{null}</SiteShell>);
     const corner = document.querySelector(".to-top-rail > .site-frame > .to-back");
-    assert.ok(corner instanceof HTMLElement);
-    assert.equal(corner.localName, "button");
+    assert.ok(corner instanceof HTMLAnchorElement);
+    assert.equal(corner.localName, "a");
     assert.equal(corner.getAttribute("aria-label"), "Back");
-    assert.equal(corner.getAttribute("type"), "button");
+    assert.equal(corner.getAttribute("href"), "/blog");
+    assert.equal(corner.hasAttribute("data-no-pending"), true);
     assert.equal(corner.querySelector("svg")?.getAttribute("aria-hidden"), "true");
     assert.equal(document.querySelector(".to-top-rail > .site-frame")?.firstElementChild, corner);
     assert.equal(document.querySelector(".to-top-rail > .site-frame")?.lastElementChild?.className, "to-top");
@@ -1388,7 +1393,9 @@ test("the standalone corner Back sits in the rail, walks to the same parent as t
     }
     for (const pathname of ["/notes", "/journal", "/admin"]) {
       render(<SiteShell pathname={pathname}>{null}</SiteShell>);
-      assert.ok(document.querySelector(".to-back"), pathname);
+      const link = document.querySelector(".to-back");
+      assert.ok(link instanceof HTMLAnchorElement, pathname);
+      assert.equal(link.getAttribute("href"), "/");
       assert.equal(document.querySelector(".to-top"), null, pathname);
       cleanup();
     }
@@ -1405,7 +1412,8 @@ test("the standalone corner Back sits in the rail, walks to the same parent as t
     assert.deepEqual(visits, []);
   } finally {
     backNavigation.assign = originalAssign;
-    backNavigation.back = originalBack;
+    backNavigation.go = originalGo;
+    window.history.replaceState(null, "", "/");
     cleanup();
   }
 });
@@ -1427,12 +1435,14 @@ test("first entry, push, back, then Back again opens the parent path", async () 
   const visits: string[] = [];
   const backs: string[] = [];
   const assign = backNavigation.assign;
-  const historyBack = backNavigation.back;
+  const historyGo = backNavigation.go;
   backNavigation.assign = (href) => {
     visits.push(href);
   };
-  backNavigation.back = () => {
+  backNavigation.go = () => {
     backs.push("history");
+    window.history.pushState(window.history.state, "", "/cms/collections/posts");
+    window.dispatchEvent(new window.Event("popstate"));
   };
   try {
     const view = render(<SiteShell pathname="/cms/collections/posts">{null}</SiteShell>);
@@ -1449,7 +1459,61 @@ test("first entry, push, back, then Back again opens the parent path", async () 
     assert.deepEqual(visits, ["/cms"]);
   } finally {
     backNavigation.assign = assign;
-    backNavigation.back = historyBack;
+    backNavigation.go = historyGo;
+    window.history.replaceState(null, "", "/");
+    cleanup();
+  }
+});
+
+test("Space on the corner Back uses the same path as a click and does not assign twice in one turn", async () => {
+  const user = userEvent.setup();
+  const visits: string[] = [];
+  const assign = backNavigation.assign;
+  backNavigation.assign = (href) => {
+    visits.push(href);
+  };
+  try {
+    render(<SiteShell pathname="/design/motion">{null}</SiteShell>);
+    const corner = document.querySelector(".to-back");
+    assert.ok(corner instanceof HTMLAnchorElement);
+    corner.focus();
+    await user.keyboard(" ");
+    assert.deepEqual(visits, ["/design"]);
+    visits.length = 0;
+    await user.click(corner);
+    assert.deepEqual(visits, ["/design"]);
+  } finally {
+    backNavigation.assign = assign;
+    cleanup();
+  }
+});
+
+test("a click calls history.go once and does not open the parent path", async () => {
+  const user = userEvent.setup();
+  const visits: string[] = [];
+  const deltas: number[] = [];
+  const assign = backNavigation.assign;
+  const go = backNavigation.go;
+  backNavigation.assign = (href) => {
+    visits.push(href);
+  };
+  backNavigation.go = (delta) => {
+    deltas.push(delta);
+    window.dispatchEvent(new window.Event("popstate"));
+  };
+  try {
+    const view = render(<SiteShell pathname="/blog">{null}</SiteShell>);
+    window.history.pushState(window.history.state, "", "/blog/how-rhythm-holds");
+    view.rerender(<SiteShell pathname="/blog/how-rhythm-holds">{null}</SiteShell>);
+    const corner = document.querySelector(".to-back");
+    assert.ok(corner instanceof HTMLAnchorElement);
+    await user.click(corner);
+    assert.deepEqual(deltas, [-1]);
+    assert.deepEqual(visits, []);
+  } finally {
+    backNavigation.assign = assign;
+    backNavigation.go = go;
+    window.history.replaceState(null, "", "/");
     cleanup();
   }
 });
@@ -2243,8 +2307,16 @@ test("back to top css follows the frame, the scroll range, and the caps", () => 
     toTopCss,
     /inset-inline-end:\s*calc\(max\(var\(--site-frame-pad\), env\(safe-area-inset-right, 0px\)\) \+ var\(--to-top-glyph-inset\)\)/,
   );
-  assert.match(toTopCss, /inset-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\)\)/);
-  assert.doesNotMatch(toTopCss, /safe-area-inset-bottom/);
+  assert.match(
+    toTopCss,
+    /--to-corner-safe-bottom:\s*env\(safe-area-inset-bottom, 0px\);/,
+  );
+  assert.match(
+    toTopCss,
+    /--to-corner-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\) \+ var\(--to-corner-safe-bottom, 0px\)\);/,
+  );
+  assert.equal(toTopCss.match(/inset-block-end:\s*var\(--to-corner-block-end\);/g)?.length, 2);
+  assert.equal(toTopCss.match(/safe-area-inset-bottom/g)?.length, 1);
   assert.doesNotMatch(toTopCss, /@media \(max-width:\s*50rem\)/);
   assert.match(shellCss, /\.site-frame\s*\{[^}]*--site-frame-pad:\s*var\(--snicol-space-6\);/);
   assert.match(

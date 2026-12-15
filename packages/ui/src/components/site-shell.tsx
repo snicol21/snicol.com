@@ -13,13 +13,21 @@ import {
 } from "../navigation-pending";
 import { bindSignOutCacheClear, registerSiteServiceWorker } from "../pwa";
 import {
+  backStallMs,
   backTarget,
+  historyBackHide,
+  historyBackPop,
+  historyBackStall,
   initialInAppDepth,
   navigationBack,
+  parentPath,
   readInAppDepth,
   showsBackControl,
   showsStandaloneBack,
+  startHistoryBack,
   stateWithDepth,
+  type HistoryBackFlight,
+  type HistoryBackStep,
   type SiteSection,
 } from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
@@ -336,13 +344,21 @@ function useNavigationPending(pathname: string | undefined) {
 }
 
 export const backNavigation = {
-  back(): void {
-    window.history.back();
+  go(delta: number): void {
+    window.history.go(delta);
   },
   assign(href: string): void {
     window.location.assign(href);
   },
+  later(run: () => void): () => void {
+    const id = window.setTimeout(run, backStallMs);
+    return () => window.clearTimeout(id);
+  },
 };
+
+function locationPath(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
 
 function referrerOrigin(): string | null {
   if (document.referrer.length === 0) return null;
@@ -438,6 +454,8 @@ export function SiteShell({
   const lengthRef = useRef(0);
   const poppedRef = useRef(false);
   const sawPathRef = useRef(false);
+  const flightRef = useRef<HistoryBackFlight | null>(null);
+  const stopBackRef = useRef<(() => void) | null>(null);
   const pendingStatusRef = useNavigationPending(pathname);
   useFrostedBar(barRef, sentinelRef);
   useEffect(() => {
@@ -488,9 +506,77 @@ export function SiteShell({
     registerSiteServiceWorker();
     return bindSignOutCacheClear();
   }, []);
+  useEffect(() => {
+    return () => {
+      stopBackRef.current?.();
+      stopBackRef.current = null;
+      flightRef.current = null;
+    };
+  }, []);
+
+  function releaseBack() {
+    const stop = stopBackRef.current;
+    stopBackRef.current = null;
+    stop?.();
+  }
+
+  function applyBack(steps: readonly HistoryBackStep[]) {
+    for (const step of steps) {
+      switch (step.kind) {
+        case "stop":
+          releaseBack();
+          break;
+        case "wait":
+          armBack();
+          break;
+        case "traverse":
+          backNavigation.go(step.delta);
+          break;
+        case "assign":
+          backNavigation.assign(step.href);
+          break;
+        default: {
+          const _exhaustive: never = step;
+          return _exhaustive;
+        }
+      }
+    }
+  }
+
+  function armBack() {
+    releaseBack();
+    const cancelTimer = backNavigation.later(() => {
+      const current = flightRef.current;
+      if (!current) return;
+      const stalled = historyBackStall(current);
+      flightRef.current = stalled.flight;
+      applyBack(stalled.steps);
+    });
+    const onPop = () => {
+      const current = flightRef.current;
+      if (!current) return;
+      const next = historyBackPop(current, locationPath());
+      flightRef.current = next.flight;
+      applyBack(next.steps);
+    };
+    const onHide = () => {
+      const next = historyBackHide();
+      flightRef.current = next.flight;
+      applyBack(next.steps);
+    };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("pagehide", onHide);
+    stopBackRef.current = () => {
+      cancelTimer();
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }
 
   // One handler for the top bar and the standalone corner button, so they can never disagree.
-  const goBack = () => {
+  const goBack = (event?: { preventDefault(): void }) => {
+    event?.preventDefault();
+    if (flightRef.current) return;
     const target = backTarget({
       pathname: pathname ?? "/",
       history: {
@@ -499,11 +585,17 @@ export function SiteShell({
         origin: window.location.origin,
       },
     });
-    if (target.kind === "history") {
-      backNavigation.back();
+    if (target.kind === "path") {
+      backNavigation.assign(target.href);
       return;
     }
-    backNavigation.assign(target.href);
+    const started = startHistoryBack({
+      delta: target.delta,
+      startPath: locationPath(),
+      fallbackHref: parentPath(pathname ?? "/"),
+    });
+    flightRef.current = started.flight;
+    applyBack(started.steps);
   };
 
   return (
@@ -535,7 +627,11 @@ export function SiteShell({
       {footer ? <SiteFooter activeSection={activeSection} pathname={pathname} signedIn={footerSignedIn} /> : null}
       {footer ? <SiteBackdrop place="ground" /> : null}
       {showsToTop(pathname) || showsStandaloneBack(pathname) ? (
-        <ToTop onBack={showsStandaloneBack(pathname) ? goBack : undefined} showTop={showsToTop(pathname)} />
+        <ToTop
+          backHref={parentPath(pathname ?? "/")}
+          onBack={showsStandaloneBack(pathname) ? goBack : undefined}
+          showTop={showsToTop(pathname)}
+        />
       ) : null}
     </div>
     </SiteSignedInProvider>

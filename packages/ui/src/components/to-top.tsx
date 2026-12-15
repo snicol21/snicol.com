@@ -3,14 +3,22 @@
 import { useEffect } from "react";
 import { bindToTop } from "../to-top";
 
-export function ToTop({ onBack, showTop = true }: { readonly onBack?: () => void; readonly showTop?: boolean }) {
+export function ToTop({
+  onBack,
+  backHref = "/",
+  showTop = true,
+}: {
+  readonly onBack?: (event: { preventDefault(): void }) => void;
+  readonly backHref?: string;
+  readonly showTop?: boolean;
+}) {
   useEffect(() => bindToTop(document), []);
 
   return (
     <div className="to-top-rail">
       <div className="site-frame">
         {onBack ? (
-          <button aria-label="Back" className="to-back" type="button" onClick={onBack}>
+          <a aria-label="Back" className="to-back" data-no-pending href={backHref} onClick={onBack}>
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
               <path
                 d="M19 12H5M10.5 17.5 5 12l5.5-5.5"
@@ -21,7 +29,7 @@ export function ToTop({ onBack, showTop = true }: { readonly onBack?: () => void
                 strokeWidth="1.5"
               />
             </svg>
-          </button>
+          </a>
         ) : null}
         {showTop ? (
           <a aria-label="Back to top" className="to-top" href="#top">

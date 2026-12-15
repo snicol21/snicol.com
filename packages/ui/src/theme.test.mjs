@@ -72,3 +72,133 @@ test("theme bootstrap leaves the system preference to CSS media queries", () => 
   assert.equal(dom.window.document.documentElement.hasAttribute("data-theme"), false);
   dom.window.close();
 });
+
+function arrivalWindow(url, html = "<!doctype html><html><body></body></html>") {
+  const dom = new JSDOM(html, { runScripts: "outside-only", url });
+  dom.window.matchMedia = (query) => ({ matches: String(query).includes("reduce") && dom.window.__reduce === true });
+  dom.window.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
+  dom.window.cancelAnimationFrame = (id) => clearTimeout(id);
+  return dom;
+}
+
+function click(dom, selector, init = {}) {
+  const node = dom.window.document.querySelector(selector);
+  assert.ok(node, selector);
+  node.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init }));
+}
+
+async function frames(dom) {
+  await new Promise((resolve, reject) => {
+    const start = Date.now();
+    const tick = () => {
+      if (dom.window.document.documentElement.hasAttribute("data-nav-go")) resolve();
+      else if (Date.now() - start > 2000) reject(new Error("data-nav-go was not set"));
+      else setTimeout(tick, 0);
+    };
+    tick();
+  });
+}
+
+test("a fresh home stamp arms from-home on a subpage and the first frame releases it", async () => {
+  const dom = arrivalWindow("http://localhost/about");
+  dom.window.sessionStorage.setItem("snicol-nav", `h.${Date.now()}`);
+  dom.window.eval(themeBootstrapScript);
+  assert.equal(dom.window.document.documentElement.getAttribute("data-nav-dir"), "from-home");
+  assert.equal(dom.window.sessionStorage.getItem("snicol-nav"), null);
+  assert.equal(dom.window.document.documentElement.hasAttribute("data-nav-go"), false);
+  await frames(dom);
+  assert.equal(dom.window.document.documentElement.hasAttribute("data-nav-go"), true);
+  dom.window.close();
+});
+
+test("arrival bails for reduced motion, a stale stamp, the same side, and an unmarked page", () => {
+  for (const [url, stamp, reduce] of [
+    ["http://localhost/about", `h.${Date.now()}`, true],
+    ["http://localhost/about", `h.${Date.now() - 9000}`, false],
+    ["http://localhost/", `h.${Date.now()}`, false],
+    ["http://localhost/about", `s.${Date.now()}`, false],
+    ["http://localhost/", `x.${Date.now()}`, false],
+    ["http://localhost/resume", `s.${Date.now()}`, false],
+  ]) {
+    const dom = arrivalWindow(url);
+    dom.window.__reduce = reduce;
+    dom.window.sessionStorage.setItem("snicol-nav", stamp);
+    dom.window.eval(themeBootstrapScript);
+    assert.equal(dom.window.document.documentElement.hasAttribute("data-nav-dir"), false, `${url} ${stamp} reduce=${reduce}`);
+    assert.equal(dom.window.sessionStorage.getItem("snicol-nav"), null, "the stamp is still consumed");
+    dom.window.close();
+  }
+  const home = arrivalWindow("http://localhost/");
+  home.window.sessionStorage.setItem("snicol-nav", `s.${Date.now()}`);
+  home.window.eval(themeBootstrapScript);
+  assert.equal(home.window.document.documentElement.getAttribute("data-nav-dir"), "to-home");
+  home.window.close();
+});
+
+test("a tap stamps where it happened, including the corner Back anchor before hydration", () => {
+  const home = arrivalWindow(
+    "http://localhost/",
+    `<!doctype html><html><body><a class="directory-card" href="/about">About</a></body></html>`,
+  );
+  home.window.eval(themeBootstrapScript);
+  click(home, "a.directory-card");
+  assert.match(home.window.sessionStorage.getItem("snicol-nav") ?? "", /^h\.\d+$/);
+  home.window.close();
+
+  const sub = arrivalWindow(
+    "http://localhost/about",
+    `<!doctype html><html><body>
+      <button class="site-shell-back" type="button"><svg><path></path></svg></button>
+      <a class="to-back" href="/"><svg><path></path></svg></a>
+      <a class="to-top" href="#top">Top</a>
+      <a href="/resume">Resume</a>
+    </body></html>`,
+  );
+  sub.window.eval(themeBootstrapScript);
+  click(sub, ".to-back svg");
+  assert.match(sub.window.sessionStorage.getItem("snicol-nav") ?? "", /^s\.\d+$/, "corner Back stamps s before any page handler");
+  click(sub, ".to-top");
+  assert.match(sub.window.sessionStorage.getItem("snicol-nav") ?? "", /^s\.\d+$/, "same-path top link does not rewrite the stamp");
+  click(sub, "a[href='/resume']", { metaKey: true });
+  assert.match(sub.window.sessionStorage.getItem("snicol-nav") ?? "", /^s\.\d+$/, "a modified click does not stamp");
+  click(sub, ".site-shell-back svg");
+  assert.match(sub.window.sessionStorage.getItem("snicol-nav") ?? "", /^s\.\d+$/);
+  sub.window.close();
+
+  const cms = arrivalWindow(
+    "http://localhost/cms",
+    `<!doctype html><html><body><a href="/about">About</a></body></html>`,
+  );
+  cms.window.eval(themeBootstrapScript);
+  click(cms, "a");
+  assert.match(cms.window.sessionStorage.getItem("snicol-nav") ?? "", /^x\.\d+$/);
+  cms.window.close();
+});
+
+test("pageshow restores a stamped back, and prerender arrival waits for activation", () => {
+  const dom = arrivalWindow("http://localhost/");
+  dom.window.eval(themeBootstrapScript);
+  dom.window.sessionStorage.setItem("snicol-nav", `s.${Date.now()}`);
+  const quiet = new dom.window.Event("pageshow");
+  Object.defineProperty(quiet, "persisted", { value: false });
+  dom.window.dispatchEvent(quiet);
+  assert.equal(dom.window.document.documentElement.hasAttribute("data-nav-dir"), false);
+  assert.match(dom.window.sessionStorage.getItem("snicol-nav") ?? "", /^s\./);
+  const persisted = new dom.window.Event("pageshow");
+  Object.defineProperty(persisted, "persisted", { value: true });
+  dom.window.dispatchEvent(persisted);
+  assert.equal(dom.window.document.documentElement.getAttribute("data-nav-dir"), "to-home");
+  assert.equal(dom.window.sessionStorage.getItem("snicol-nav"), null);
+  dom.window.close();
+
+  const prerender = arrivalWindow("http://localhost/about");
+  Object.defineProperty(prerender.window.document, "prerendering", { configurable: true, value: true });
+  prerender.window.sessionStorage.setItem("snicol-nav", `h.${Date.now()}`);
+  prerender.window.eval(themeBootstrapScript);
+  assert.equal(prerender.window.document.documentElement.hasAttribute("data-nav-dir"), false);
+  assert.match(prerender.window.sessionStorage.getItem("snicol-nav") ?? "", /^h\./);
+  prerender.window.document.dispatchEvent(new prerender.window.Event("prerenderingchange"));
+  assert.equal(prerender.window.document.documentElement.getAttribute("data-nav-dir"), "from-home");
+  assert.equal(prerender.window.sessionStorage.getItem("snicol-nav"), null);
+  prerender.window.close();
+});

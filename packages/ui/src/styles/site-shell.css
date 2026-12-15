@@ -706,54 +706,68 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   animation-delay: 0s;
 }
 
+/* Row 192. The arrival page animates itself. data-nav-dir is set at parse and data-nav-go on the first painted frame. Animations stay paused at 0% until then. */
+
+html[data-nav-go] {
+  --snicol-nav-play: running;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .site-shell-back {
-    view-transition-name: site-back;
+  /* Home to a subpage: the wordmark and desktop nav settle 52px (Back width + gap) from the left. Back fades in after 30%. */
+  html[data-nav-dir="from-home"] .site-shell-brand:has(.site-shell-back) .site-shell-wordmark,
+  html[data-nav-dir="from-home"] .site-shell-bar:has(.site-shell-back) .site-shell-nav {
+    animation: snicol-glide-in var(--snicol-duration-enter) var(--snicol-ease-out) backwards;
+    animation-play-state: var(--snicol-nav-play, paused);
   }
 
-  .site-shell-wordmark {
-    view-transition-name: site-wordmark;
+  html[data-nav-dir="from-home"] .site-shell-back {
+    animation: snicol-back-in var(--snicol-duration-enter) var(--snicol-ease-out) backwards;
+    animation-play-state: var(--snicol-nav-play, paused);
   }
 
-  .site-shell-nav {
-    view-transition-name: site-nav;
+  /* Subpage to Home: the wordmark and nav settle 52px from the right. A ghost chevron fades out where Back was. */
+  html[data-nav-dir="to-home"] .site-shell-wordmark,
+  html[data-nav-dir="to-home"] .site-shell-nav {
+    animation: snicol-glide-out var(--snicol-duration-enter) var(--snicol-ease-out) backwards;
+    animation-play-state: var(--snicol-nav-play, paused);
+  }
+
+  html[data-nav-dir="to-home"] .site-shell-brand {
+    position: relative;
+  }
+
+  html[data-nav-dir="to-home"] .site-shell-brand::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 1.28rem;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    margin-block: auto;
+    pointer-events: none;
+    border: 0 solid var(--foreground);
+    border-width: 0 0 1.875px 1.875px;
+    border-radius: 1px;
+    rotate: 45deg;
+    animation: snicol-back-out var(--snicol-duration-enter) var(--snicol-ease-out) both;
+    animation-play-state: var(--snicol-nav-play, paused);
+  }
+
+  html[data-nav-dir="to-home"] .site-shell-bar:not([data-scrolled="true"]) .site-shell-brand::before {
+    border-color: var(--site-shell-sky-ink);
   }
 }
 
-html[data-theme-switch] .site-shell-back,
-html[data-theme-switch] .site-shell-wordmark,
-html[data-theme-switch] .site-shell-nav {
-  view-transition-name: none;
+@keyframes snicol-glide-in {
+  from {
+    transform: translateX(calc((2.75rem + var(--snicol-space-2)) * -1));
+  }
 }
 
-::view-transition-group(site-back) {
-  animation-duration: 0s;
-}
-
-::view-transition-group(site-wordmark),
-::view-transition-group(site-nav) {
-  animation-duration: var(--snicol-duration-enter);
-  animation-timing-function: var(--snicol-ease-out);
-}
-
-::view-transition-old(site-wordmark),
-::view-transition-old(site-nav) {
-  display: none;
-}
-
-::view-transition-new(site-wordmark),
-::view-transition-new(site-nav),
-::view-transition-old(site-back),
-::view-transition-new(site-back) {
-  animation: none;
-}
-
-::view-transition-old(site-back):only-child {
-  animation: snicol-back-out var(--snicol-duration-enter) var(--snicol-ease-out) both;
-}
-
-::view-transition-new(site-back):only-child {
-  animation: snicol-back-in var(--snicol-duration-enter) var(--snicol-ease-out) both;
+@keyframes snicol-glide-out {
+  from {
+    transform: translateX(calc(2.75rem + var(--snicol-space-2)));
+  }
 }
 
 @keyframes snicol-back-in {

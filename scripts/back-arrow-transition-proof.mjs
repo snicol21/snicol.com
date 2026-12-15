@@ -4,6 +4,8 @@
 // data-nav-dir, animation play state, and computed style.
 // The Test workflow does not run this file. pnpm test runs the static pins.
 // PROOF_ENGINE=chromium or webkit runs one engine.
+// PROOF_WIDTH=375 or 1280 runs one width.
+// PROOF_ROW=194 runs only the browser-Back and header-Back cases at 375.
 // PROOF_REPORT=/path/report.json writes the measurements when the pass finishes.
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -582,34 +584,121 @@ async function runSuite(browser, engineName, width, theme, full) {
   }
 }
 
+// Row 194. A same-app next/link leaves snicol-nav in place. Browser Back to
+// Home inside 5 s must not glide. Header Back to Home still must.
+async function runRow194(browser, engineName) {
+  const width = 375;
+  const theme = "light";
+
+  async function browserBackHome(section, child, openChild) {
+    const isolated = await open(browser, { width, theme, reduced: false });
+    const label = `${engineName} browser back ${section}`;
+    try {
+      await isolated.page.goto(`${origin}/`);
+      await ready(isolated.page);
+      await clickTo(isolated.page, section, "card");
+      await waitArrival(isolated.page, "from-home");
+      await openChild(isolated.page);
+      await isolated.page.waitForFunction((path) => location.pathname === path, child);
+      const age = await isolated.page.evaluate(() => {
+        const stamp = sessionStorage.getItem("snicol-nav");
+        return stamp && stamp.startsWith("s.") ? Date.now() - Number(stamp.slice(2)) : null;
+      });
+      assert.ok(age !== null && age >= 0 && age < 5000, `${label}: stamp age ${age}`);
+      await isolated.page.evaluate(() => {
+        window.__snicolDoc = 1;
+      });
+      const backToSection = isolated.page.waitForURL((url) => url.pathname === section);
+      await isolated.page.goBack();
+      await backToSection;
+      assert.equal(await isolated.page.evaluate(() => window.__snicolDoc), 1, `${label}: section Back reloaded`);
+      await isolated.page.waitForFunction(() => sessionStorage.getItem("snicol-nav") === null);
+      const backHome = isolated.page.waitForURL((url) => url.pathname === "/");
+      await isolated.page.goBack();
+      await backHome;
+      await isolated.page.waitForLoadState("load");
+      const nav = await waitArrival(isolated.page, "");
+      note({ kind: "still", label, summary: expectStill(nav, HOME_X[width], label) });
+    } finally {
+      await isolated.context.close();
+    }
+  }
+
+  await browserBackHome("/design", "/design/motion", async (page) => {
+    await clickTo(page, "/design/motion", "motion");
+  });
+  await browserBackHome("/portfolio", "/portfolio/automated-insights", async (page) => {
+    const arrived = page.waitForURL((url) => url.pathname === "/portfolio/automated-insights");
+    await page.locator('a.work-card[href$="/automated-insights"]').click();
+    await arrived;
+  });
+
+  const header = await open(browser, { width, theme, reduced: false });
+  const headerLabel = `${engineName} header back design to home`;
+  try {
+    await header.page.goto(`${origin}/`);
+    await ready(header.page);
+    await clickTo(header.page, "/design", "card");
+    await waitArrival(header.page, "from-home");
+    await clickTo(header.page, "/design/motion", "motion");
+    await header.page.waitForFunction(() => location.pathname === "/design/motion");
+    await header.page.evaluate(() => {
+      window.__snicolDoc = 1;
+    });
+    const backToDesign = header.page.waitForURL((url) => url.pathname === "/design");
+    await header.page.locator("button.site-shell-back").click();
+    await backToDesign;
+    assert.equal(await header.page.evaluate(() => window.__snicolDoc), 1, `${headerLabel}: design Back reloaded`);
+    await header.page.waitForFunction(() => sessionStorage.getItem("snicol-nav") === null);
+    const mid = await header.page.evaluate(() => ({
+      dir: document.documentElement.getAttribute("data-nav-dir"),
+      x: document.querySelector("a.site-shell-wordmark").getBoundingClientRect().x,
+    }));
+    assert.notEqual(mid.dir, "to-home", `${headerLabel}: client step set ${mid.dir}`);
+    near(mid.x, SUB_X[width], 1.5, `${headerLabel}: wordmark after client Back`);
+    const backHome = header.page.waitForURL((url) => url.pathname === "/");
+    await header.page.locator("button.site-shell-back").click();
+    await backHome;
+    await header.page.waitForLoadState("load");
+    const nav = await waitArrival(header.page, "to-home");
+    note({ kind: "to-home", label: headerLabel, summary: expectGlide(nav, "to-home", width, headerLabel) });
+  } finally {
+    await header.context.close();
+  }
+}
+
 const engines = Object.entries({ chromium, webkit }).filter(([name]) => !engineFilter || name === engineFilter);
 if (engines.length === 0) throw new Error(`PROOF_ENGINE ${engineFilter} is not chromium or webkit`);
+const widths = process.env.PROOF_WIDTH ? [Number(process.env.PROOF_WIDTH)] : [375, 1280];
 
 for (const [engineName, engine] of engines) {
   const browser = await engine.launch();
   try {
-    for (const width of [375, 1280]) {
-      for (const theme of ["light", "dark"]) {
-        await runSuite(browser, engineName, width, theme, theme === "light");
+    if (process.env.PROOF_ROW !== "194") {
+      for (const width of widths) {
+        for (const theme of ["light", "dark"]) {
+          await runSuite(browser, engineName, width, theme, theme === "light");
+        }
+      }
+      const { context, page } = await open(browser, { width: 375, theme: "light", reduced: false });
+      try {
+        const response = await page.goto(`${origin}/`);
+        const headers = response?.headers() ?? {};
+        const html = await page.content();
+        assert.match(html, /snicol-nav/);
+        assert.match(html, /data-nav-dir/);
+        assert.doesNotMatch(html, /view-transition-name\s*:\s*site-(?:back|wordmark|nav)/);
+        assert.match(headers["cache-control"] ?? "", /s-maxage=600/, `cache-control ${headers["cache-control"]}`);
+        note({
+          kind: "headers",
+          label: `${engineName} home headers`,
+          summary: { cacheControl: headers["cache-control"] ?? "", vary: headers.vary ?? "" },
+        });
+      } finally {
+        await context.close();
       }
     }
-    const { context, page } = await open(browser, { width: 375, theme: "light", reduced: false });
-    try {
-      const response = await page.goto(`${origin}/`);
-      const headers = response?.headers() ?? {};
-      const html = await page.content();
-      assert.match(html, /snicol-nav/);
-      assert.match(html, /data-nav-dir/);
-      assert.doesNotMatch(html, /view-transition-name\s*:\s*site-(?:back|wordmark|nav)/);
-      assert.match(headers["cache-control"] ?? "", /s-maxage=600/, `cache-control ${headers["cache-control"]}`);
-      note({
-        kind: "headers",
-        label: `${engineName} home headers`,
-        summary: { cacheControl: headers["cache-control"] ?? "", vary: headers.vary ?? "" },
-      });
-    } finally {
-      await context.close();
-    }
+    await runRow194(browser, engineName);
   } finally {
     await browser.close();
   }

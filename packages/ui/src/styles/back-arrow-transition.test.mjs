@@ -70,11 +70,12 @@ test("arrival keyframes animate transform and opacity only, and stay paused unti
 
 test("the head script stamps a tap and arrives on the next document", () => {
   const arrival = theme.slice(theme.indexOf("export const navArrivalScript"));
-  for (const token of ["snicol-nav", "data-nav-dir", "pageshow", "prerenderingchange", "prefers-reduced-motion", ".to-back", ".site-shell-back"]) {
+  for (const token of ["snicol-nav", "data-nav-dir", "pageshow", "popstate", "prerenderingchange", "prefers-reduced-motion", ".to-back", ".site-shell-back"]) {
     assert.match(arrival, new RegExp(token.replaceAll(".", "\\.")));
   }
   assert.equal(arrival.split("setTimeout").length - 1, 1, "the only timer is the cleanup");
   assert.match(arrival, /setTimeout\(function\(\)\{[^}]+\},s\+400\)/);
+  assert.match(arrival, /addEventListener\(\\"popstate\\",function\(\)\{try\{S\.removeItem\(k\)\}catch\(x\)\{\}\}\)/);
   assert.match(arrival, /s=600/);
   assert.match(theme, /export const themeBootstrapScript = `\$\{themeBootstrap\}\$\{navArrivalScript\}`/);
 });

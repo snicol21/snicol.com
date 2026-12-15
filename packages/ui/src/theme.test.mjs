@@ -202,3 +202,26 @@ test("pageshow restores a stamped back, and prerender arrival waits for activati
   assert.equal(prerender.window.sessionStorage.getItem("snicol-nav"), null);
   prerender.window.close();
 });
+
+test("popstate drops a same-document stamp and does not undo an arrival that already ran", () => {
+  const sub = arrivalWindow(
+    "http://localhost/design/motion",
+    `<!doctype html><html><body><button class="site-shell-back" type="button">Back</button></body></html>`,
+  );
+  sub.window.eval(themeBootstrapScript);
+  click(sub, ".site-shell-back");
+  assert.match(sub.window.sessionStorage.getItem("snicol-nav") ?? "", /^s\.\d+$/);
+  sub.window.dispatchEvent(new sub.window.Event("popstate"));
+  assert.equal(sub.window.sessionStorage.getItem("snicol-nav"), null, "a same-document Back forgets the stamp");
+  assert.equal(sub.window.document.documentElement.hasAttribute("data-nav-dir"), false);
+  sub.window.close();
+
+  const home = arrivalWindow("http://localhost/");
+  home.window.sessionStorage.setItem("snicol-nav", `s.${Date.now()}`);
+  home.window.eval(themeBootstrapScript);
+  assert.equal(home.window.document.documentElement.getAttribute("data-nav-dir"), "to-home");
+  home.window.dispatchEvent(new home.window.Event("popstate"));
+  assert.equal(home.window.document.documentElement.getAttribute("data-nav-dir"), "to-home", "popstate after arrive leaves the glide armed");
+  assert.equal(home.window.sessionStorage.getItem("snicol-nav"), null);
+  home.window.close();
+});

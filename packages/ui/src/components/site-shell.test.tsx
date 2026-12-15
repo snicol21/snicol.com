@@ -2315,7 +2315,7 @@ test("back to top css follows the frame, the scroll range, and the caps", () => 
     toTopCss,
     /--to-corner-block-end:\s*calc\(var\(--site-frame-pad\) \+ var\(--to-top-glyph-inset\) \+ var\(--to-corner-safe-bottom, 0px\)\);/,
   );
-  assert.equal(toTopCss.match(/inset-block-end:\s*var\(--to-corner-block-end\);/g)?.length, 2);
+  assert.equal(toTopCss.match(/inset-block-end:\s*var\(--to-corner-block-end\);/g)?.length, 1);
   assert.equal(toTopCss.match(/safe-area-inset-bottom/g)?.length, 1);
   assert.doesNotMatch(toTopCss, /@media \(max-width:\s*50rem\)/);
   assert.match(shellCss, /\.site-frame\s*\{[^}]*--site-frame-pad:\s*var\(--snicol-space-6\);/);
@@ -2330,7 +2330,7 @@ test("back to top css follows the frame, the scroll range, and the caps", () => 
   assert.match(toTopCss, /animation-range:\s*200svh calc\(200svh \+ 48px\)/);
   assert.match(toTopCss, /@supports not \(animation-timeline: scroll\(\)\)/);
   assert.match(toTopCss, /\.to-top\[data-shown="true"\]/);
-  assert.match(toTopCss, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.to-top \{\s*translate:\s*0 8px;/);
+  assert.doesNotMatch(toTopCss, /translate\s*:/);
   assert.match(toTopCss, /transform:\s*scale\(0\.97\)/);
   assert.match(toTopCss, /outline:\s*2px solid var\(--ring\)/);
   assert.match(toTopCss, /outline-offset:\s*3px/);

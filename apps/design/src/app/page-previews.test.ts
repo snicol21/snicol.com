@@ -16,7 +16,9 @@ const homeLede =
   "Off the clock I'm a softball dad, a ballet chauffeur, and my son's biggest fan on the soccer sideline. I still play indoor soccer too, just older and a little short on wind.";
 const portfolioSubtitle =
   "Useful things, made with care. A small selection of digital products and systems shaped around people, not process.";
+const homeAside = "From Salt Lake City.";
 const projectTitle = "Automated Insights";
+const projectLabel = "Mayo Clinic Platform, 2024 to now";
 const projectSummary = "A research app that turns plain-language requests into patient cohorts.";
 
 function flat(source: string): string {
@@ -34,6 +36,9 @@ test("the home preview uses the live home label, title, and lede", () => {
   assert.ok(rendered.includes(homeIntro));
   assert.ok(live.includes(homeLede));
   assert.ok(rendered.includes(homeLede));
+  assert.match(homePage, /<aside className="font-hand home-aside">From Salt Lake City\.<\/aside>/);
+  assert.match(markup, /<aside class="font-hand preview-aside">From Salt Lake City\.<\/aside>/);
+  assert.ok(rendered.includes(homeAside));
   assert.doesNotMatch(rendered, /Independent maker|Ideas made clear|small digital home/);
 });
 
@@ -43,13 +48,16 @@ test("the portfolio preview eyebrow uses the live Work label", () => {
   assert.match(portfolioPage, /title="Portfolio"/);
   assert.ok(portfolioPage.includes(portfolioSubtitle));
   assert.ok(projects.includes(`title: "${projectTitle}"`));
+  assert.ok(projects.includes(`label: "${projectLabel}"`));
   assert.ok(projects.includes(projectSummary));
+  assert.match(portfolioPage, /<p className="section-label">\{project\.label\}<\/p>/);
   const markup = renderToStaticMarkup(createElement(PortfolioPreview));
   assert.match(markup, /<p class="section-label">Work<\/p>/);
   const rendered = flat(markup);
   assert.ok(rendered.includes("Portfolio"));
   assert.ok(rendered.includes(portfolioSubtitle));
+  assert.match(markup, /<p class="section-label">Mayo Clinic Platform, 2024 to now<\/p>/);
   assert.ok(rendered.includes(projectTitle));
   assert.ok(rendered.includes(projectSummary));
-  assert.doesNotMatch(rendered, /Selected portfolio/);
+  assert.doesNotMatch(rendered, /Selected portfolio|↗/);
 });

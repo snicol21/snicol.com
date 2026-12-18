@@ -14,6 +14,7 @@ export function HomePreview() {
         Off the clock I&apos;m a softball dad, a ballet chauffeur, and my son&apos;s biggest fan on the soccer
         sideline. I still play indoor soccer too, just older and a little short on wind.
       </p>
+      <aside className="font-hand preview-aside">From Salt Lake City.</aside>
     </div>
   );
 }

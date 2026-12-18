@@ -69,9 +69,10 @@ then navigate away and back.
   `@source "../../../../packages/ui/src/components"` (so Tailwind actually
   scans those files for classes like `bg-primary`/`data-[state=on]:bg-accent`).
   Without both, components render with no fill color or variant styling.
-- The home and portfolio previews are hand-copied excerpts, not imports --
-  `apps/home` and `apps/portfolio` are independent deployments with no
-  shared component export surface beyond `@snicol/ui` itself.
+- Preview eyebrows call `pageHeaderLabel` in `@snicol/ui`. Live Portfolio
+  uses that helper. Home writes the same label inline. The title, lede, and
+  portfolio sentences are copied from those pages. The apps do not export
+  that copy, and a page import would cross deployments.
 - The display preference is stored in `localStorage` under
   `snicol-design-theme`. Home, Work, and Design apply explicit light or dark
   choices before hydration. Verify it through cross-app navigation, not as

@@ -179,6 +179,13 @@ body {
   line-height: var(--snicol-line-height-normal);
 }
 
+.preview-aside {
+  margin: var(--snicol-space-6) 0 0;
+  color: var(--foreground);
+  font-size: var(--snicol-text-2xl);
+  line-height: var(--snicol-line-height-normal);
+}
+
 .catalog-list {
   display: flex;
   flex-direction: column;

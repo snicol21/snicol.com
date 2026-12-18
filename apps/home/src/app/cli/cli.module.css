@@ -300,7 +300,11 @@
 
   .toc {
     position: sticky;
-    top: calc(var(--snicol-bar-height) + var(--snicol-space-4));
+    /* A list that fits sticks under the bar. A taller list sticks by its bottom edge, so the last link stays in the viewport. --toc-block is the list's own height. */
+    top: min(
+      calc(var(--snicol-bar-height) + var(--snicol-space-4)),
+      calc(100dvh - var(--toc-block, 0px))
+    );
     grid-column: 2;
     grid-row: 1 / span 2;
     max-width: none;

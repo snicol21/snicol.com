@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CliTocLink, CliTocSection } from "./cli-reference";
 
 function sameName(label: string, links: readonly CliTocLink[]): boolean {
@@ -85,11 +85,26 @@ export function CliToc({
   readonly sections: readonly CliTocSection[];
   readonly shortClassName: string;
 }) {
+  const navRef = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<string | undefined>(undefined);
   const ids = sections
     .flatMap((section) => (section.kind === "links" ? section.links : section.groups.flatMap((group) => group.links)))
     .map((link) => link.id)
     .join(" ");
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const apply = () => {
+      const next = `${Math.ceil(nav.getBoundingClientRect().height)}px`;
+      if (nav.style.getPropertyValue("--toc-block") !== next) nav.style.setProperty("--toc-block", next);
+    };
+    apply();
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(apply);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const headings = ids
@@ -115,7 +130,7 @@ export function CliToc({
   }, [ids]);
 
   return (
-    <nav aria-label="On this page" className={navClassName} data-cli-toc="">
+    <nav aria-label="On this page" className={navClassName} data-cli-toc="" ref={navRef}>
       {sections.map((section) =>
         section.kind === "links" ? (
           <TocGroup

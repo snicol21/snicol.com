@@ -50,16 +50,26 @@ const pageHtml = `<!doctype html>
         </div>
       </div>
       <div class="tocGroup">
+        <p class="tocLabel">More</p>
+        <ol class="tocFull">
+          ${Array.from({ length: 26 }, (_, index) => `<li><a href="#n${index}">Flag ${index}</a></li>`).join("")}
+        </ol>
+      </div>
+      <div class="tocGroup">
         <p class="tocLabel">For agents</p>
         <ol class="tocFull"><li><a href="#e">For agents</a></li></ol>
       </div>
-      <div class="tocGroup">
-        <p class="tocLabel">More</p>
-        <ol class="tocFull">
-          ${Array.from({ length: 48 }, (_, index) => `<li><a href="#n${index}">Flag ${index}</a></li>`).join("")}
-        </ol>
-      </div>
     </nav>
+    <div style="height: 4000px"></div>
+    <script>
+      const nav = document.querySelector(".toc");
+      const apply = () => {
+        const next = Math.ceil(nav.getBoundingClientRect().height) + "px";
+        if (nav.style.getPropertyValue("--toc-block") !== next) nav.style.setProperty("--toc-block", next);
+      };
+      apply();
+      new ResizeObserver(apply).observe(nav);
+    </script>
     <div class="code narrow">
       <pre><code><span class="flagWord">snicol</span> <span class="flagWord">blog</span> <span class="flagWord">get</span> <span class="flagWord">(--id</span> <span class="flagWord">&lt;id&gt;</span> <span class="flagWord">|</span> <span class="flagWord">--slug</span> <span class="flagWord">&lt;slug&gt;)</span> <span class="flagWord">[--json]</span></code></pre>
     </div>
@@ -122,6 +132,22 @@ function serve() {
   });
 }
 
+async function readToc(page) {
+  return page.evaluate(() => {
+    const nav = document.querySelector(".toc");
+    const visible = (node) => node instanceof HTMLElement && node.getClientRects().length > 0;
+    const agents = [...nav.querySelectorAll("a")].find((link) => link.textContent.trim() === "For agents" && visible(link));
+    const first = [...nav.querySelectorAll("a")].find((link) => visible(link));
+    return {
+      agentsBottom: agents.getBoundingClientRect().bottom,
+      client: nav.clientHeight,
+      firstTop: first.getBoundingClientRect().top,
+      overflow: getComputedStyle(nav).overflowY,
+      scroll: nav.scrollHeight,
+    };
+  });
+}
+
 function near(actual, expected, label) {
   assert.ok(Math.abs(actual - expected) <= 0.6, `${label}: ${actual} vs token ${expected}`);
 }
@@ -143,6 +169,11 @@ test("CLI ink gaps match the space tokens, and flags stay whole", async () => {
         else delete document.documentElement.dataset.theme;
       }, theme);
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => {
+        const nav = document.querySelector(".toc");
+        const block = nav?.style.getPropertyValue("--toc-block") ?? "";
+        return block.endsWith("px") && Number.parseFloat(block) > 0;
+      });
       const measured = await page.evaluate(() => {
         const ink = (node) => {
           const range = document.createRange();
@@ -177,6 +208,16 @@ test("CLI ink gaps match the space tokens, and flags stay whole", async () => {
       assert.equal(measured.tocOverflow, "visible", `${theme} TOC overflow ${measured.tocOverflow}`);
       assert.ok(measured.tocScroll > 900, `${theme} TOC height ${measured.tocScroll}`);
       assert.ok(Math.abs(measured.tocScroll - measured.tocClient) <= 1, `${theme} TOC scrolls inside itself ${measured.tocScroll} vs ${measured.tocClient}`);
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await page.waitForFunction(() => Math.abs(window.scrollY - 600) < 1);
+      const stuck = await readToc(page);
+      assert.equal(stuck.overflow, "visible", `${theme} 900 stuck overflow`);
+      assert.ok(Math.abs(stuck.scroll - stuck.client) <= 1, `${theme} 900 inner scroll ${stuck.scroll} vs ${stuck.client}`);
+      assert.ok(stuck.agentsBottom <= 900 + 0.5, `${theme} 900 For agents bottom ${stuck.agentsBottom}`);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForFunction(() => window.scrollY < 1);
+      const restored = await readToc(page);
+      assert.ok(restored.firstTop >= 0 && restored.firstTop < 900, `${theme} 900 first link ${restored.firstTop}`);
       assert.ok(measured.foreground.length > 0, theme);
       foregrounds.push(measured.foreground);
       const linkGap = measured.gaps.find((row) => row.from === "1. Install");
@@ -189,6 +230,33 @@ test("CLI ink gaps match the space tokens, and flags stay whole", async () => {
       await context.close();
     }
     assert.notEqual(foregrounds[0], foregrounds[1]);
+    for (const height of [900, 800]) {
+      for (const theme of ["light", "dark"]) {
+        const context = await browser.newContext({ colorScheme: theme, viewport: { width: 1280, height } });
+        const page = await context.newPage();
+        await page.goto(origin);
+        await page.evaluate((name) => {
+          if (name === "dark") document.documentElement.dataset.theme = "dark";
+          else delete document.documentElement.dataset.theme;
+        }, theme);
+        await page.waitForFunction(() => {
+          const block = document.querySelector(".toc")?.style.getPropertyValue("--toc-block") ?? "";
+          return block.endsWith("px") && Number.parseFloat(block) > 0;
+        });
+        await page.evaluate(() => window.scrollTo(0, 600));
+        await page.waitForFunction(() => Math.abs(window.scrollY - 600) < 1);
+        const stuck = await readToc(page);
+        assert.equal(stuck.overflow, "visible", `${theme} ${height} overflow`);
+        assert.ok(Math.abs(stuck.scroll - stuck.client) <= 1, `${theme} ${height} inner scroll`);
+        assert.ok(stuck.agentsBottom <= height + 0.5, `${theme} ${height} For agents bottom ${stuck.agentsBottom}`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForFunction(() => window.scrollY < 1);
+        const restored = await readToc(page);
+        assert.ok(restored.firstTop >= 0 && restored.firstTop < height, `${theme} ${height} first link ${restored.firstTop}`);
+        console.log(`${theme} ${height} For agents bottom ${stuck.agentsBottom.toFixed(1)}`);
+        await context.close();
+      }
+    }
     for (const theme of ["light", "dark"]) {
       const context = await browser.newContext({ colorScheme: theme, viewport: { width: 375, height: 800 } });
       const page = await context.newPage();

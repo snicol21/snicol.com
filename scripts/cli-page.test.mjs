@@ -53,9 +53,15 @@ const pageHtml = `<!doctype html>
         <p class="tocLabel">For agents</p>
         <ol class="tocFull"><li><a href="#e">For agents</a></li></ol>
       </div>
+      <div class="tocGroup">
+        <p class="tocLabel">More</p>
+        <ol class="tocFull">
+          ${Array.from({ length: 48 }, (_, index) => `<li><a href="#n${index}">Flag ${index}</a></li>`).join("")}
+        </ol>
+      </div>
     </nav>
     <div class="code narrow">
-      <pre><code>snicol blog get (--id &lt;id&gt; | --slug &lt;slug&gt;) [--json]</code></pre>
+      <pre><code><span class="flagWord">snicol</span> <span class="flagWord">blog</span> <span class="flagWord">get</span> <span class="flagWord">(--id</span> <span class="flagWord">&lt;id&gt;</span> <span class="flagWord">|</span> <span class="flagWord">--slug</span> <span class="flagWord">&lt;slug&gt;)</span> <span class="flagWord">[--json]</span></code></pre>
     </div>
   </body>
 </html>`;
@@ -151,25 +157,26 @@ test("CLI ink gaps match the space tokens, and flags stay whole", async () => {
           const current = ink(rows[index]);
           gaps.push({ from: rows[index - 1].textContent.trim(), to: rows[index].textContent.trim(), gap: current.top - previous.bottom });
         }
-        const flag = document.querySelector(".code code");
-        const text = flag.firstChild;
-        const token = "[--json]";
-        const start = text.data.indexOf(token);
-        const range = document.createRange();
-        range.setStart(text, start);
-        range.setEnd(text, start + token.length);
+        const slug = [...document.querySelectorAll(".flagWord")].find((node) => node.textContent === "--slug");
+        const toc = document.querySelector(".toc");
         const foreground = getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim();
         return {
-          flagRects: [...range.getClientRects()].filter((rect) => rect.width > 0).length,
+          flagRects: slug ? [...slug.getClientRects()].filter((rect) => rect.width > 0).length : 0,
           foreground,
           gaps,
           space2: Number.parseFloat(getComputedStyle(document.getElementById("probe2")).marginTop),
           space6: Number.parseFloat(getComputedStyle(document.getElementById("probe6")).marginTop),
+          tocClient: toc.clientHeight,
+          tocOverflow: getComputedStyle(toc).overflowY,
+          tocScroll: toc.scrollHeight,
           wrap: getComputedStyle(document.querySelector(".code pre")).overflowWrap,
         };
       });
-      assert.equal(measured.wrap, "break-word", theme);
-      assert.equal(measured.flagRects, 1, `${theme} split [--json]`);
+      assert.equal(measured.wrap, "normal", theme);
+      assert.equal(measured.flagRects, 1, `${theme} split --slug`);
+      assert.equal(measured.tocOverflow, "visible", `${theme} TOC overflow ${measured.tocOverflow}`);
+      assert.ok(measured.tocScroll > 900, `${theme} TOC height ${measured.tocScroll}`);
+      assert.ok(Math.abs(measured.tocScroll - measured.tocClient) <= 1, `${theme} TOC scrolls inside itself ${measured.tocScroll} vs ${measured.tocClient}`);
       assert.ok(measured.foreground.length > 0, theme);
       foregrounds.push(measured.foreground);
       const linkGap = measured.gaps.find((row) => row.from === "1. Install");

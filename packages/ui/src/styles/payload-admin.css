@@ -1457,23 +1457,31 @@ html:root {
     margin: 0;
   }
 
-  /* Sonner is full width below 600px and sits on the bottom edge.
-     Clearance through 430px keeps that toast off the revoke control and the shown-once callout.
-     The edit title stays below the sticky bar when the page scrolls the heading into view. */
-  @media (max-width: 430px) {
-    .snicol-cms-shell .snicol-cms-document:has(.snicol-cms-api-key-revoke-field) [data-snicol-page-header] h1 {
-      scroll-margin-top: var(--snicol-bar-height);
-    }
+  /* The edit title stays below the sticky bar at every width. */
+  .snicol-cms-shell .snicol-cms-document:has(.snicol-cms-api-key-revoke-field) [data-snicol-page-header] h1 {
+    scroll-margin-top: var(--snicol-bar-height);
+  }
 
+  /* Sonner is full width through 600px and sits on the bottom edge, above the home indicator.
+     The gap under the shown-once callout clears that toast and the Revoke control above the callout. */
+  @media (max-width: 600px) {
     .snicol-cms-shell .snicol-cms-api-key-revoke-field,
     .snicol-cms-shell .snicol-cms-api-key-shown {
-      scroll-margin-bottom: 7rem;
+      scroll-margin-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
     }
 
     .snicol-cms-shell .snicol-cms-api-key-shown {
-      margin-bottom: 7rem;
+      margin-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
     }
   }
+
+  /* The toast is 356px at the bottom right. 24rem keeps the key box to the left of it while the toast is open. */
+  @media (min-width: 601px) {
+    html:has([data-sonner-toast]) .snicol-cms-api-key-value {
+      max-width: calc(100% - 24rem);
+    }
+  }
+
 
   .snicol-cms-api-key-warning {
     margin: 0;

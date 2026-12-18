@@ -82,16 +82,15 @@ export const cliAgentGroups = [
       "Without --json, an error is one snicol: line on stderr.",
       'The error shape is {"error":{"code","message","status"}}.',
       "code is usage, auth, api, or internal. status is an HTTP status, or null.",
+      "snicol never prompts. A missing flag is a usage error, exit 2.",
+      "Pass --json. Branch on the exit code. Read the record or the error document. Do not scrape the snicol: line.",
       "Journal list and get return 403 unless the key has the journal scope and journal read. Journal update returns 403 unless the key has the journal scope and journal update. snicol exits 3.",
     ],
   },
   {
     id: "cli-exit-codes",
     heading: "Exit codes",
-    facts: [
-      "snicol never prompts. A missing flag is a usage error, exit 2.",
-      "Pass --json. Branch on the exit code. Read the record or the error document. Do not scrape the snicol: line.",
-    ],
+    facts: ["snicol exits with one of these codes."],
   },
 ] as const;
 

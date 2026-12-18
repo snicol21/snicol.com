@@ -87,8 +87,8 @@ function cardPage() {
       <p class="post-row-cue"><span>Read post</span></p>
     </div>
   </a>
-  <a class="directory-card snicol-lift" href="/design"><span class="directory-card-frame">Design</span></a>
-  <a class="work-card snicol-lift snicol-press" href="/portfolio/snicol-com"><span>This site</span></a>
+  <a class="directory-card snicol-lift snicol-press snicol-card-lift" href="/design"><span class="directory-card-frame">Design</span></a>
+  <a class="work-card snicol-lift snicol-press snicol-card-lift" href="/portfolio/snicol-com"><span>This site</span></a>
   <a class="catalog-row snicol-row" href="/design/button"><span class="catalog-row-title">Button</span></a>
 </main>
 </body></html>`;

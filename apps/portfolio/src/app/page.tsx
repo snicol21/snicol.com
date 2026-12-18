@@ -53,7 +53,7 @@ export default function Portfolio() {
         </div>
         <div className="work-grid">
           {workProjects.map((project) => (
-            <Link className="work-card snicol-lift snicol-press" href={`/${project.slug}`} key={project.slug}>
+            <Link className="work-card snicol-lift snicol-press snicol-card-lift" href={`/${project.slug}`} key={project.slug}>
               <MediaFrame
                 decorative
                 className="work-card-frame"

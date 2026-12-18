@@ -80,6 +80,7 @@ test("help is available on every command and does not need env", async () => {
   assert.match(root.stdout, /Update needs the journal scope and journal update/);
   assert.match(root.stdout, /For agents/);
   assert.match(root.stdout, /Exit codes/);
+  assert.match(root.stdout, /snicol exits with one of these codes\./);
   assert.match(root.stdout, / {2}0 {2}Success\./);
   assert.match(root.stdout, / {2}1 {2}Unexpected internal error\./);
   assert.match(root.stdout, / {2}2 {2}Usage error\./);
@@ -203,6 +204,23 @@ test("create rejects --id", async () => {
   const io = await invoke({ argv: ["blog", "create", "--id", "5"], env });
   assert.equal(io.code, 2);
   assert.equal(io.stderr, "snicol: create does not take --id\n");
+});
+
+test("list rejects --id and get rejects --id together with --slug", async () => {
+  let calls = 0;
+  const fetchImpl: typeof fetch = async () => {
+    calls += 1;
+    return Response.json({ docs: [] });
+  };
+  const listed = await invoke({ argv: ["blog", "list", "--id", "4"], env, fetch: fetchImpl });
+  assert.equal(listed.code, 2);
+  assert.equal(listed.stderr, "snicol: list does not take --id\n");
+  assert.equal(listed.stdout, "");
+  const both = await invoke({ argv: ["note", "get", "--id", "4", "--slug", "pins"], env, fetch: fetchImpl });
+  assert.equal(both.code, 2);
+  assert.equal(both.stderr, "snicol: get takes --id or --slug, not both\n");
+  assert.equal(both.stdout, "");
+  assert.equal(calls, 0);
 });
 
 test("plain text round trips through a lexical paragraph", () => {

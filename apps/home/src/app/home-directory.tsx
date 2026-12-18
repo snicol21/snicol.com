@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useDiscoveredSignedIn } from "@snicol/ui/components/site-session";
 import { DirectoryArt } from "@snicol/ui/components/page-marks";
-import { CardTitle } from "@snicol/ui/components/ui/card";
+import { useBoop } from "@snicol/ui/use-boop";
 import {
   pageListing,
   visibleSiteMenuGroups,
@@ -43,6 +43,7 @@ function isDirectoryLink(item: SiteMenuItem): item is DirectoryLinkItem {
 }
 
 function DirectoryCard({ item }: DirectoryEntry) {
+  const boop = useBoop();
   if (!isDirectoryPath(item.path)) throw new Error(`No directory mark for ${item.path}`);
   const listing = pageListing(item.path);
   const titleId = `home-directory-${item.id}-title`;
@@ -53,14 +54,20 @@ function DirectoryCard({ item }: DirectoryEntry) {
     <a
       aria-describedby={description === undefined ? undefined : descriptionId}
       aria-labelledby={titleId}
-      className="directory-card snicol-lift"
+      className="directory-card snicol-lift snicol-press snicol-card-lift"
       href={item.path}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible")) boop.trigger();
+      }}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") boop.trigger();
+      }}
     >
       <span className="directory-card-frame rounded-xl border border-border bg-card text-card-foreground shadow-sm">
         <span className="directory-card-copy">
-          <CardTitle className="directory-card-title" id={titleId}>
+          <div className="directory-card-title leading-none font-semibold" data-slot="card-title" id={titleId}>
             {listing.subtitle}
-          </CardTitle>
+          </div>
           <p className="directory-card-kicker">{listing.label}</p>
           {description === undefined ? null : (
             <p className="directory-card-description" id={descriptionId}>
@@ -69,7 +76,7 @@ function DirectoryCard({ item }: DirectoryEntry) {
           )}
         </span>
         <span className="directory-card-art">
-          <span className="directory-card-mark">
+          <span className={`directory-card-mark ${boop.className}`} data-booped={boop.dataBooped} style={boop.style}>
             <DirectoryArt path={item.path} />
           </span>
         </span>

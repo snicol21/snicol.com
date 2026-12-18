@@ -78,7 +78,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
         ) : null}
         {"link" in project ? (
           <p>
-            <a className="snicol-link" href={project.link.href}>
+            <a className="snicol-link work-catalog-link" href={project.link.href}>
               {project.link.title}
             </a>
           </p>

@@ -1,6 +1,6 @@
 # Rows 24 and 25: accessibility and performance
 
-Audit of Home, Work, Design, and the registry proof page. The dark destructive button and badge on Design were below 4.5:1. White text and the pink hue stayed. The dark background opacity dropped from 60 percent to 57 percent, which is the rendered mix that clears 4.5:1. Home card names were not changed.
+Audit of Home, Work, Design, and the registry proof page. The dark destructive button and badge on Design were below 4.5:1. White text and the pink hue stayed. The dark background is a 57 percent wash, and that wash follows the theme the page shows. Home card names were not changed.
 
 ## Scope
 
@@ -31,19 +31,35 @@ axe `color-contrast` was serious on Design in the dark theme, at 1280 and at 375
 
 Before, at rest, white `#ffffff` on the painted background `#a06881` was 4.382:1. WCAG 1.4.3 AA for this text size is 4.5:1. The controls sit on the page background `#12151c`, not on a card. The destructive token is `#ffa0c4`. `dark:bg-destructive/60` is `color-mix(in oklab, var(--destructive) 60%, transparent)`, which computed as alpha 0.6 and painted `#a06881`.
 
-A straight 58 percent sRGB blend would have been about 4.58:1. The rendered oklab mix is different. `color-mix` at 58 percent computed as alpha 0.593 and painted a color at 4.444:1, still under 4.5. At 57 percent the built class computes as alpha 0.57 and paints `#99647c`, which is 4.700:1 with white. That is the highest integer opacity under 60 that passes on this page, so both components use `dark:bg-destructive/57`.
+A straight 58 percent sRGB blend would have been about 4.58:1. The rendered oklab mix is different. `color-mix` at 58 percent computed as alpha 0.593 and painted a color at 4.444:1, still under 4.5. At 57 percent the mix computes as alpha 0.57. That is the opacity these controls use on a dark page.
 
-Hover, before the fix: `hover:bg-destructive/90` on the button, and `[a&]:hover:bg-destructive/90` on the badge, sit inside `@media (hover: hover)`. On a fine pointer those rules override the 60 percent wash. The 90 percent mix computes as alpha 0.9, paints `#e792b3` over `#12151c`, and is 2.293:1 with white. The badge in the showcase is a `span`, so the anchor hover rule does not apply to it. Its hover state was the same 4.382:1 rest color. The button hover rule does apply on a fine pointer.
+Hover, before the fix: `hover:bg-destructive/90` on the button, and `[a&]:hover:bg-destructive/90` on the badge, sit inside `@media (hover: hover)`. On a fine pointer those rules override the wash. The 90 percent mix computes as alpha 0.9, paints `#e792b3` over `#12151c`, and is 2.293:1 with white. The badge in the showcase is a `span`, so the anchor hover rule does not apply to it. The button hover rule does apply on a fine pointer.
 
-After the fix, the button also has `dark:hover:bg-destructive/57`, and the badge also has `dark:[a&]:hover:bg-destructive/57`. Both are the same 57 percent mix, later in the dark stylesheet than the 90 percent rule, so a fine pointer in dark mode stays at `#99647c` and 4.700:1. The span badge still has no hover background of its own, so its hover state is the resting 4.700:1.
+The first contrast change used Tailwind `dark:` classes. Those classes sit inside `@media (prefers-color-scheme: dark)`, so they follow the device color setting. The page theme follows `data-theme` on the root, or the device setting when the stored choice is System. When the device setting and the chosen theme disagreed, the wash did not match the page:
 
-Light theme was not changed. A fresh light load, `prefers-color-scheme: light` and `data-theme="light"`, still paints both controls as solid `#a83f69` (`rgb(168, 63, 105)`) with white text at 5.866:1.
+- Device light and chosen dark: the page was dark, the controls stayed solid `#ffa0c4`, and white text was 1.896:1. Button hover was `#e792b3` at 2.293:1.
+- Device dark and chosen light: the page was light, the dark wash still applied, and white text was 2.588:1 at rest and on hover.
 
-The same destructive class string is in `packages/ui/src/components/ui/button.tsx`, `packages/ui/src/components/ui/badge.tsx`, and the copied button in `apps/design/src/registry-proof/button.tsx`. `packages/ui/registry.json` points at `src/components/ui/button.tsx` and does not repeat the class string. No other file contained `dark:bg-destructive/60`.
+The dark background rules now live in `packages/ui/src/styles/destructive-contrast.css`, imported by `packages/ui/src/styles/theme.css`. They apply when `html[data-theme="dark"]` is set, and when the root has no `data-theme="light"` and the device prefers dark. They set the 57 percent mix at rest, and on hover for the button and for an anchor badge. The global Tailwind `dark:` variant was not changed. The destructive variants in `packages/ui/src/components/ui/button.tsx`, `packages/ui/src/components/ui/badge.tsx`, and `apps/design/src/registry-proof/button.tsx` no longer carry the `dark:` background classes. Light hover stays `hover:bg-destructive/90` on the button.
 
-After the rebuild, axe-core 4.14.1 on `/design` in the dark theme at 1280 reported no WCAG A or AA violations, including `color-contrast`.
+Measured on a production build of Design, from screenshot pixels of the control background, white text `#ffffff`. The same pixels and ratios were recorded at 1280 and at 375.
 
-Home, Portfolio, and registry proof did not fail this check. The registry proof buttons on the page are the default variant, not destructive. The copied source still carries the same destructive classes as the package button.
+| Device | Chosen theme | Page | Button rest | Button hover | Badge rest | Badge hover |
+| --- | --- | --- | --- | --- | --- | --- |
+| light | light | light | `#a83f69`, 5.866:1 | `#b15278`, 4.83:1 | `#a83f69`, 5.866:1 | `#a83f69`, 5.866:1 |
+| dark | dark | dark | `#98647b`, 4.726:1 | `#98647b`, 4.726:1 | `#98647b`, 4.726:1 | `#98647b`, 4.726:1 |
+| light | dark | dark | `#98647b`, 4.726:1 | `#98647b`, 4.726:1 | `#98647b`, 4.726:1 | `#98647b`, 4.726:1 |
+| dark | light | light | `#a83f69`, 5.866:1 | `#b15278`, 4.83:1 | `#a83f69`, 5.866:1 | `#a83f69`, 5.866:1 |
+
+System matched the device setting. Device light with System stored painted the light row. Device dark with System stored painted the dark row. Computed style, composited onto the page background, was `#a83f69` at 5.866:1 on a light page, `#b15278` at 4.83:1 for the light button hover, and `#99647c` at 4.7:1 on a dark page. Both the screenshot pixels and the computed composite are at least 4.5:1.
+
+Light theme appearance is unchanged when the page shows light. A light page still paints both controls as solid `#a83f69` with white text at 5.866:1.
+
+`packages/ui/registry.json` points at `src/components/ui/button.tsx` and does not repeat the class string.
+
+After the rebuild, axe-core 4.14.1 on `/design` reported no WCAG A or AA violations for each device and stored-theme pair above, including System, at 1280 and at 375.
+
+Home, Portfolio, and registry proof did not fail this check. The registry proof buttons on the page are the default variant, not destructive. The copied source still uses the same destructive classes as the package button.
 
 ## Not must-fix
 
@@ -156,7 +172,7 @@ App totals, unique first-party files across the pages of that app:
 | portfolio | 10 | 212920 | 10 | 212683 |
 | design | 13 | 240744 | 13 | 240508 |
 
-The local build is a few hundred bytes smaller. Application code did not change. The live files are the deployed chunks (`/immutable/chunks/`). The local files are this machine's `next start` chunks.
+The local build is a few hundred bytes smaller. The live files are the deployed chunks (`/immutable/chunks/`). The local files are this machine's `next start` chunks. This pull request changes the destructive button and badge class strings and adds the theme-following contrast stylesheet. Those edits do not add client JavaScript.
 
 ## Raw reports
 

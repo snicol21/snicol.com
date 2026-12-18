@@ -480,6 +480,15 @@ test("a section divider has space-8 above the line and space-8 below it", () => 
   );
   assert.match(
     css,
-    /@media \(max-width: 430px\) \{\s*\.snicol-cms-shell \.snicol-cms-document:has\(\.snicol-cms-api-key-revoke-field\) \[data-snicol-page-header\] h1 \{\s*scroll-margin-top:\s*var\(--snicol-bar-height\);\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-revoke-field,\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*scroll-margin-bottom:\s*7rem;\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*margin-bottom:\s*7rem;\s*\}/,
+    /\.snicol-cms-shell \.snicol-cms-document:has\(\.snicol-cms-api-key-revoke-field\) \[data-snicol-page-header\] h1 \{\s*scroll-margin-top:\s*var\(--snicol-bar-height\);\s*\}/,
+  );
+  assert.doesNotMatch(css, /@media \(max-width: 430px\) \{[^}]*scroll-margin-top:\s*var\(--snicol-bar-height\)/);
+  assert.match(
+    css,
+    /@media \(max-width: 600px\) \{\s*\.snicol-cms-shell \.snicol-cms-api-key-revoke-field,\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*scroll-margin-bottom:\s*calc\(12rem \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}\s*\.snicol-cms-shell \.snicol-cms-api-key-shown \{\s*margin-bottom:\s*calc\(12rem \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}/,
+  );
+  assert.match(
+    css,
+    /@media \(min-width: 601px\) \{\s*html:has\(\[data-sonner-toast\]\) \.snicol-cms-api-key-value \{\s*max-width:\s*calc\(100% - 24rem\);\s*\}/,
   );
 });

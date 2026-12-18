@@ -74,7 +74,8 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.equal(link.tagName, "A");
   assert.equal(link.parentElement?.tagName, "LI");
   assert.match(link.className, /snicol-lift/);
-  assert.doesNotMatch(link.className, /snicol-press|snicol-card/);
+  assert.match(link.className, /snicol-press/);
+  assert.match(link.className, /snicol-card-lift/);
   assert.equal(link.getAttribute("data-variant"), null);
   const frame = link.querySelector(".directory-card-frame");
   assert.ok(frame instanceof HTMLElement, href);
@@ -95,7 +96,11 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.ok(description instanceof HTMLElement, href);
   assert.equal(description.textContent, listing.description, href);
   assert.equal(link.getAttribute("aria-describedby"), description.id, href);
-  const image = link.querySelector(".directory-card-mark img");
+  const mark = link.querySelector(".directory-card-mark");
+  assert.ok(mark instanceof HTMLElement, href);
+  assert.match(mark.className, /snicol-boop/);
+  assert.equal(mark.getAttribute("data-booped"), "false");
+  const image = mark.querySelector("img");
   assert.ok(image instanceof HTMLElement, href);
   assert.equal(image.getAttribute("alt"), "");
   assert.equal(image.getAttribute("aria-hidden"), "true");
@@ -151,6 +156,15 @@ function renderedCards() {
       : null,
   }));
 }
+
+test("the home card boops from a mouse pointer and from keyboard focus", () => {
+  const source = readFileSync(new URL("./home-directory.tsx", import.meta.url), "utf8");
+  assert.match(source, /if \(event\.pointerType === "mouse"\) boop\.trigger\(\)/);
+  assert.match(source, /if \(event\.currentTarget\.matches\(":focus-visible"\)\) boop\.trigger\(\)/);
+  assert.doesNotMatch(source, /onMouseEnter|pointerType === "touch"/);
+  assert.match(source, /data-booped=\{boop\.dataBooped\}/);
+  assert.doesNotMatch(source, /CardTitle|from "@snicol\/ui\/components\/ui\/card"/);
+});
 
 after(() => {
   cleanup();
@@ -311,7 +325,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.ok(hoverAt > 0 && reduceAt > hoverAt);
   const hover = css.slice(hoverAt, css.indexOf("}", hoverAt));
   assert.match(hover, /border-color:\s*color-mix\(in srgb, var\(--ring\) 40%, var\(--border\)\)/);
-  assert.match(hover, /box-shadow:\s*var\(--shadow-md\)/);
+  assert.doesNotMatch(hover, /box-shadow:/);
   assert.doesNotMatch(hover, /transform:/);
   const reduce = css.slice(reduceAt, css.indexOf("}", css.indexOf("transform: none", reduceAt)) + 1);
   assert.match(reduce, /\.directory-card:hover,\s*\n\s*\.directory-card:hover \.directory-card-frame\s*\{[^}]*transform:\s*none/);

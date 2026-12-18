@@ -65,6 +65,34 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   pointer-events: none;
 }
 
+/* The frame clips overflow, so the shadow layer sits on the card. Opacity only, so the shadow does not animate. */
+.directory-card,
+.work-card.snicol-card-lift {
+  position: relative;
+  isolation: isolate;
+}
+
+.directory-card::after,
+.work-card.snicol-card-lift::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-raised);
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity;
+  transition-duration: var(--snicol-duration-exit);
+  transition-timing-function: var(--snicol-ease-out);
+}
+
+.directory-card:focus-visible::after,
+.work-card.snicol-card-lift:focus-visible::after {
+  opacity: 1;
+  transition-duration: var(--snicol-duration-enter);
+}
+
 .site-shell-route-lamp {
   transition-property: opacity;
   transition-duration: var(--snicol-duration-color-exit);
@@ -100,6 +128,12 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
   .snicol-row:hover {
     background-color: var(--muted);
     transition-duration: var(--snicol-duration-color-enter);
+  }
+
+  .directory-card:hover::after,
+  .work-card.snicol-card-lift:hover::after {
+    opacity: 1;
+    transition-duration: var(--snicol-duration-enter);
   }
 }
 
@@ -150,6 +184,14 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 
   .snicol-lift.snicol-press:active {
     transform: translateY(0) scale(0.96);
+  }
+
+  .snicol-card-lift.snicol-press:active {
+    transform: translateY(0) scale(0.97);
+    transition-duration:
+      var(--snicol-duration-press),
+      var(--snicol-duration-press),
+      var(--snicol-duration-press);
   }
 
   .snicol-bar:active {
@@ -253,6 +295,18 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
       var(--snicol-ease-out);
   }
 
+  .snicol-card-lift:hover {
+    transform: translateY(-2px);
+    transition-duration:
+      var(--snicol-duration-enter),
+      var(--snicol-duration-color-enter),
+      var(--snicol-duration-color-enter);
+    transition-timing-function:
+      var(--snicol-ease-out),
+      var(--snicol-ease-out),
+      var(--snicol-ease-out);
+  }
+
   .snicol-press:hover:not(:active),
   .snicol-bar:hover:not(:active) {
     transition-duration:
@@ -283,6 +337,10 @@ html[data-theme="dark"] .site-shell-theme-icon[data-icon="moon"] {
 
   .snicol-lift.snicol-press:hover:active {
     transform: translateY(0) scale(0.96);
+  }
+
+  .snicol-card-lift.snicol-press:hover:active {
+    transform: translateY(0) scale(0.97);
   }
 
   .snicol-bar:hover:active {
@@ -560,6 +618,18 @@ a.snicol-link[data-pending] {
     .work-card:active > * {
       transform: scale(0.96);
     }
+
+    /* The card press is 0.97, and it stays on the children so the anchor box does not move. */
+    a.directory-card.snicol-card-lift:active,
+    a.work-card.snicol-card-lift:active,
+    a.snicol-card-lift.snicol-press:active {
+      transform: none;
+    }
+
+    .directory-card.snicol-card-lift:active > *,
+    .work-card.snicol-card-lift:active > * {
+      transform: scale(0.97);
+    }
   }
 
   .site-shell-wordmark[data-ack="true"] {
@@ -601,6 +671,20 @@ a.snicol-link[data-pending] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .directory-card::after,
+  .work-card.snicol-card-lift::after,
+  .directory-card:focus-visible::after,
+  .work-card.snicol-card-lift:focus-visible::after {
+    transition-duration: var(--snicol-motion-duration-fast);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .directory-card:hover::after,
+    .work-card.snicol-card-lift:hover::after {
+      transition-duration: var(--snicol-motion-duration-fast);
+    }
+  }
+
   .site-shell-route-lamp {
     transform: none;
     transition: none;

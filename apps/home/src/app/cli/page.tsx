@@ -47,12 +47,32 @@ export const metadata = {
 
 const apiKeyPath = "/cms/collections/api-keys";
 
+function CodeText({ text }: { readonly text: string }) {
+  const lines = text.split("\n");
+  return lines.map((line, lineIndex) => (
+    <span key={`${lineIndex}:${line}`}>
+      {lineIndex > 0 ? "\n" : null}
+      {line.split(/(\s+)/).map((part, partIndex) =>
+        part.trim().length === 0 ? (
+          part
+        ) : (
+          <span className={styles.flagWord} key={`${lineIndex}-${partIndex}`}>
+            {part}
+          </span>
+        ),
+      )}
+    </span>
+  ));
+}
+
 function CodeBlock({ text }: { readonly text: string }) {
   return (
     <div className={styles.code} data-cli-code="">
       <CopyCode className={styles.copy} text={text} />
       <pre>
-        <code>{text}</code>
+        <code>
+          <CodeText text={text} />
+        </code>
       </pre>
     </div>
   );
@@ -86,7 +106,7 @@ function NextLine({ next }: { readonly next: CliNext }) {
 }
 
 function FlagText({ text }: { readonly text: string }) {
-  const parts = text.split(/(--[a-z][a-z0-9-]*)/);
+  const parts = text.split(/(--[a-z][a-z0-9-]*(?:\s+<[^>\s]+>)?)/);
   return (
     <>
       {parts.map((part, index) =>

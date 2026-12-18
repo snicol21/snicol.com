@@ -179,7 +179,11 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.match(css, /min-height: 44px/);
   assert.match(css, /overflow-x: auto/);
   assert.match(css, /@media \(min-width: 768px\) \{[^}]*white-space: pre-wrap;/);
-  assert.match(css, /@media \(min-width: 768px\) \{[^}]*overflow-wrap: break-word;/);
+  assert.match(css, /@media \(min-width: 768px\) \{[^}]*overflow-wrap: normal;/);
+  assert.match(css, /@media \(min-width: 80rem\) \{[\s\S]*overflow: visible;/);
+  assert.match(css, /top:\s*min\(\s*calc\(var\(--snicol-bar-height\) \+ var\(--snicol-space-4\)\),\s*calc\(100dvh - var\(--toc-block, 0px\)\)\s*\)/);
+  assert.doesNotMatch(css, /max-height:/);
+  assert.doesNotMatch(css, /overflow:\s*auto/);
   assert.doesNotMatch(css, /overflow-wrap: anywhere/);
   assert.match(css, /\.reading \.meta \{[^}]*margin-bottom: var\(--snicol-space-2\)/);
   assert.match(css, /\.tocGroup \{[^}]*align-items: baseline;/);
@@ -207,6 +211,16 @@ test("tasks, the TOC, and the page stay inside the shipped command set", () => {
   assert.equal(page.includes("Those commands are in Command reference."), false);
   assert.equal(page.includes("What already ships"), false);
   assert.equal((sources.match(/does not print the key|never prints the key/g) ?? []).length, 1);
+  assert.deepEqual(
+    cliAgentGroups.find((group) => group.id === "cli-exit-codes")?.facts,
+    ["snicol exits with one of these codes."],
+  );
+  assert.equal(
+    cliAgentGroups.some((group) =>
+      group.facts.some((fact) => fact === "snicol never prompts. A missing flag is a usage error, exit 2."),
+    ),
+    true,
+  );
   assert.equal(cliAgentGroups.some((group) => group.id === "cli-exit-codes"), true);
   assert.match(page, /<h3 id=\{group\.id\}>/);
   assert.match(page, /href="#cli-exit-codes"/);

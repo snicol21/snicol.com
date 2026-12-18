@@ -153,6 +153,7 @@ function subject(collection: CollectionName, plural: boolean): string {
 function exitCodeLines(): readonly string[] {
   return [
     "Exit codes",
+    "snicol exits with one of these codes.",
     `  ${exitSuccess}  Success.`,
     `  ${exitInternal}  Unexpected internal error. A success response snicol cannot read, or a fault in snicol.`,
     `  ${exitUsage}  Usage error. Bad arguments, a missing flag, a bad URL, or an unreadable body file.`,
@@ -591,6 +592,12 @@ export async function run(io: RunIO): Promise<number> {
   }
   if ((commandArg === "list" || commandArg === "get") && (values.body !== undefined || values.file !== undefined)) {
     return report(io, undefined, json, usage(`${commandArg} does not take --body or --file`));
+  }
+  if (commandArg === "list" && values.id !== undefined) {
+    return report(io, undefined, json, usage("list does not take --id"));
+  }
+  if (commandArg === "get" && values.id !== undefined && values.slug !== undefined) {
+    return report(io, undefined, json, usage("get takes --id or --slug, not both"));
   }
 
   const createTitle = values.title;

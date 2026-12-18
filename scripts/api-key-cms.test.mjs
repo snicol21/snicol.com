@@ -268,6 +268,7 @@ async function readShownKeyLayout(page) {
       revokeField: rect(".snicol-cms-api-key-revoke-field"),
       callout: rect(".snicol-cms-api-key-shown"),
       visibleCallout: rect(".snicol-cms-api-key-warning"),
+      value: rect(".snicol-cms-api-key-value"),
       toast: rect("[data-sonner-toast]"),
     };
   });
@@ -375,6 +376,18 @@ async function assertShownKeyLayout(page) {
   assert.ok(wide.revokeField && wide.visibleCallout, "revoke field or callout is missing at 1280");
   const wideGap = wide.visibleCallout.top - wide.revokeField.bottom;
   assert.ok(Math.abs(wideGap - wide.space4) <= 1, `1280 revoke-to-callout gap ${wideGap} vs space-4 ${wide.space4}`);
+  await page.locator("header.snicol-page-header h1").evaluate((node) => node.scrollIntoView({ block: "start" }));
+  const wideTitle = await readShownKeyLayout(page);
+  assert.ok(wideTitle.title && wideTitle.bar, "title or bar is missing at 1280");
+  assert.ok(
+    wideTitle.title.top >= wideTitle.bar.bottom - 0.5,
+    `1280 scrolled title top ${wideTitle.title.top} is above the bar bottom ${wideTitle.bar.bottom}`,
+  );
+  await page.locator(".snicol-cms-api-key-value").evaluate((node) => node.scrollIntoView({ block: "end" }));
+  const wideKey = await readShownKeyLayout(page);
+  assert.ok(wideKey.toast && wideKey.value, "1280 toast or key box is missing");
+  assert.equal(overlaps(wideKey.toast, wideKey.value), false, `1280 toast covers the key box ${JSON.stringify({ toast: wideKey.toast, value: wideKey.value })}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
 
   await assertPermissionReadability(page, 1280);
 

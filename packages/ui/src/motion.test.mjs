@@ -89,6 +89,39 @@ test("motion tokens, hover queries, and reduced motion keep transforms out", () 
   assert.doesNotMatch(rowBase, /transform|box-shadow/);
 });
 
+test("home and portfolio cards lift 2px, press to 0.97, and fade a shadow layer", () => {
+  const hoverAt = motionCss.indexOf(".snicol-card-lift:hover {");
+  assert.ok(hoverAt > 0);
+  const hoverMedia = mediaBefore(motionCss, hoverAt);
+  assert.match(hoverMedia, /hover:\s*hover/);
+  assert.match(hoverMedia, /pointer:\s*fine/);
+  assert.match(hoverMedia, /prefers-reduced-motion:\s*no-preference/);
+  assert.match(motionCss.slice(hoverAt, motionCss.indexOf("}", hoverAt)), /translateY\(-2px\)/);
+
+  const pressAt = motionCss.indexOf(".snicol-card-lift.snicol-press:active {");
+  assert.ok(pressAt > 0);
+  const pressMedia = mediaBefore(motionCss, pressAt);
+  assert.match(pressMedia, /prefers-reduced-motion:\s*no-preference/);
+  assert.doesNotMatch(pressMedia, /hover:\s*hover/);
+  assert.match(motionCss.slice(pressAt, motionCss.indexOf("}", pressAt)), /scale\(0\.97\)/);
+
+  const shadowAt = motionCss.indexOf(".directory-card::after,");
+  const shadowRule = motionCss.slice(shadowAt, motionCss.indexOf("}", shadowAt));
+  assert.match(shadowRule, /transition-property:\s*opacity;/);
+  assert.match(shadowRule, /box-shadow:\s*var\(--shadow-raised\);/);
+  assert.doesNotMatch(shadowRule, /width|height|margin|box-shadow:\s*0/);
+
+  const coarseAt = motionCss.indexOf("a.snicol-card-lift.snicol-press:active");
+  assert.ok(coarseAt > 0);
+  assert.match(mediaBefore(motionCss, coarseAt), /pointer:\s*coarse/);
+  assert.match(motionCss.slice(coarseAt, motionCss.indexOf("}", coarseAt)), /transform:\s*none;/);
+  const childAt = motionCss.indexOf(".directory-card.snicol-card-lift:active > *");
+  assert.match(motionCss.slice(childAt, motionCss.indexOf("}", childAt)), /scale\(0\.97\)/);
+
+  const reduced = motionCss.slice(motionCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.directory-card::after[\s\S]*transition-duration:\s*var\(--snicol-motion-duration-fast\);/);
+});
+
 test("the pending cue uses tokens and no raw duration or color", () => {
   const pendingCss = [motionCss, styleSources.find(([name]) => name === "post-row.css")?.[1] ?? "", styleSources.find(([name]) => name === "site-shell.css")?.[1] ?? ""].join("\n");
   assert.match(motionCss, /\.site-shell-route\[data-pending\]::before[\s\S]*?\{[^}]*opacity:\s*1;/);

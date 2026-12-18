@@ -1,8 +1,10 @@
+import { pageHeaderLabel } from "@snicol/ui/site-routes";
+
 export function PortfolioPreview() {
   return (
     <div className="preview-frame">
       <p className="preview-eyebrow">apps/portfolio</p>
-      <p className="text-xs text-muted-foreground">Selected portfolio</p>
+      <p className="section-label">{pageHeaderLabel("/portfolio")}</p>
       <h3 className="mt-2 mb-3 font-display text-2xl leading-tight tracking-tight">Portfolio</h3>
       <p className="mb-4 max-w-md text-sm text-muted-foreground">
         Useful things, made with care. A small selection of digital products and systems shaped around people, not process.

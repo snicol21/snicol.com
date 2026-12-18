@@ -1,6 +1,6 @@
 # Rows 24 and 25: accessibility and performance
 
-Audit of Home, Work, Design, and the registry proof page. No application code changed. The one issue that fails a must-fix bar would change the dark destructive button and badge, so it is recorded here and left as it is.
+Audit of Home, Work, Design, and the registry proof page. The dark destructive button and badge on Design were below 4.5:1. White text and the pink hue stayed. The dark background opacity dropped from 60 percent to 57 percent, which is the rendered mix that clears 4.5:1. Home card names were not changed.
 
 ## Scope
 
@@ -21,21 +21,29 @@ Lab navigation mode does not report INP. Total blocking time is the lab stand-in
 
 Performance must-fix bar used here: a median in the poor range. That is LCP over 4 s, CLS over 0.25, or TBT over 600 ms. Needs improvement is recorded and not treated as must-fix.
 
-Accessibility must-fix bar used here: a WCAG A or AA failure that axe marks critical or serious, or a keyboard, name, focus, landmark, heading, or contrast failure in the manual pass. A fix that would change the visual design was not made.
+Accessibility must-fix bar used here: a WCAG A or AA failure that axe marks critical or serious, or a keyboard, name, focus, landmark, heading, or contrast failure in the manual pass. The contrast fix is the smallest opacity change that passes on the rendered page.
 
 ## Must-fix
 
-### Dark destructive contrast on Design, not changed
+### Dark destructive contrast on Design, fixed
 
-axe `color-contrast` is serious on Design in the dark theme, at 1280 and at 375. Two nodes fail: the destructive `Button` and the destructive `Badge` in the component showcase.
+axe `color-contrast` was serious on Design in the dark theme, at 1280 and at 375. Two nodes failed: the destructive `Button` and the destructive `Badge` in the component showcase.
 
-Measured contrast is 4.38:1. The foreground is `#ffffff`. The background is `#a06881`. WCAG 1.4.3 AA for this text size is 4.5:1.
+Before, at rest, white `#ffffff` on the painted background `#a06881` was 4.382:1. WCAG 1.4.3 AA for this text size is 4.5:1. The controls sit on the page background `#12151c`, not on a card. The destructive token is `#ffa0c4`. `dark:bg-destructive/60` is `color-mix(in oklab, var(--destructive) 60%, transparent)`, which computed as alpha 0.6 and painted `#a06881`.
 
-`#a06881` is `bg-destructive` at 60 percent over the dark page background `#12151c`. The destructive token is `#ffa0c4`. The classes are `text-white` and `dark:bg-destructive/60` in `packages/ui/src/components/ui/button.tsx` and `packages/ui/src/components/ui/badge.tsx`. The copied button in `apps/design/src/registry-proof/button.tsx` has the same classes. Light theme did not fail. Lighthouse accessibility stays 100 because the lab run uses the light theme.
+A straight 58 percent sRGB blend would have been about 4.58:1. The rendered oklab mix is different. `color-mix` at 58 percent computed as alpha 0.593 and painted a color at 4.444:1, still under 4.5. At 57 percent the built class computes as alpha 0.57 and paints `#99647c`, which is 4.700:1 with white. That is the highest integer opacity under 60 that passes on this page, so both components use `dark:bg-destructive/57`.
 
-Raising the contrast means changing those dark colors. White text needs a darker wash (about 58 percent opacity or lower on this page background), or the text has to become the dark token `--destructive-foreground` (`#32111f`) on the solid pink. Either change is visible. It was not made.
+Hover, before the fix: `hover:bg-destructive/90` on the button, and `[a&]:hover:bg-destructive/90` on the badge, sit inside `@media (hover: hover)`. On a fine pointer those rules override the 60 percent wash. The 90 percent mix computes as alpha 0.9, paints `#e792b3` over `#12151c`, and is 2.293:1 with white. The badge in the showcase is a `span`, so the anchor hover rule does not apply to it. Its hover state was the same 4.382:1 rest color. The button hover rule does apply on a fine pointer.
 
-Home, Portfolio, and registry proof did not fail this check. The registry proof buttons are the default variant, not destructive.
+After the fix, the button also has `dark:hover:bg-destructive/57`, and the badge also has `dark:[a&]:hover:bg-destructive/57`. Both are the same 57 percent mix, later in the dark stylesheet than the 90 percent rule, so a fine pointer in dark mode stays at `#99647c` and 4.700:1. The span badge still has no hover background of its own, so its hover state is the resting 4.700:1.
+
+Light theme was not changed. A fresh light load, `prefers-color-scheme: light` and `data-theme="light"`, still paints both controls as solid `#a83f69` (`rgb(168, 63, 105)`) with white text at 5.866:1.
+
+The same destructive class string is in `packages/ui/src/components/ui/button.tsx`, `packages/ui/src/components/ui/badge.tsx`, and the copied button in `apps/design/src/registry-proof/button.tsx`. `packages/ui/registry.json` points at `src/components/ui/button.tsx` and does not repeat the class string. No other file contained `dark:bg-destructive/60`.
+
+After the rebuild, axe-core 4.14.1 on `/design` in the dark theme at 1280 reported no WCAG A or AA violations, including `color-contrast`.
+
+Home, Portfolio, and registry proof did not fail this check. The registry proof buttons on the page are the default variant, not destructive. The copied source still carries the same destructive classes as the package button.
 
 ## Not must-fix
 
@@ -43,9 +51,9 @@ Home, Portfolio, and registry proof did not fail this check. The registry proof 
 
 axe `label-content-name-mismatch` is serious on Home in light and dark, at 1280 and at 375. Nine nodes: the eight signed-out directory cards, and the latest-writing post row for Big O Notation.
 
-The directory card name is the title only (`aria-labelledby` on the title). The kicker and the description are visible. The description is `aria-describedby`. The post row name is the title plus "Read post". The date, reading time, and excerpt are visible. The excerpt is `aria-describedby`.
+The directory card's accessible name is its visible title, such as "Blog". The description is linked with `aria-describedby`. The kicker is a category label. The latest post row follows 06 Design Direction. Its accessible name is "`<title>` Read post". `aria-describedby` points to the excerpt. The title is in the accessible name.
 
-The visible title is in the accessible name, so speaking that title still matches the control. Lighthouse 13.9 keeps this audit at weight 0 in the hidden group, and the accessibility category is 100. The home test locks the current split. The excerpt string in `apps/home/src/app/page.test.tsx` is "FAKE DEMO excerpt that stays out of the link name." Putting every visible string into the name would change how those controls are announced. Not changed.
+Lighthouse 13.9 keeps this audit at weight 0 in the hidden group, and the accessibility category is 100. The home directory cards and the latest post were left unchanged.
 
 ### Home hydration error #418
 

@@ -1,0 +1,155 @@
+# Rows 24 and 25: accessibility and performance
+
+Audit of Home, Work, Design, and the registry proof page. No application code changed. The one issue that fails a must-fix bar would change the dark destructive button and badge, so it is recorded here and left as it is.
+
+## Scope
+
+| Page | URL |
+| --- | --- |
+| Home | https://snicol.com/ |
+| Work | https://snicol.com/portfolio |
+| Design | https://snicol.com/design |
+| Registry proof | https://snicol.com/design/registry-proof |
+
+`/work` is a 404 on purpose and was not audited.
+
+Before numbers are the live site. After numbers are a production build of this commit, started with `next start` and served through `scripts/proxy.mjs` at `http://127.0.0.1:3002`. Lighthouse still applied its own simulated throttling in both places. Localhost is not the public network, so the after times are not a fix.
+
+Tools: Lighthouse 13.9.0, axe-core 4.14.1, Chrome 157. Each Lighthouse cell is three runs. The reported score is the median. The three runs are listed under it.
+
+Lab navigation mode does not report INP. Total blocking time is the lab stand-in. The Chrome UX Report block in the Lighthouse JSON was empty, so there is no field INP.
+
+Performance must-fix bar used here: a median in the poor range. That is LCP over 4 s, CLS over 0.25, or TBT over 600 ms. Needs improvement is recorded and not treated as must-fix.
+
+Accessibility must-fix bar used here: a WCAG A or AA failure that axe marks critical or serious, or a keyboard, name, focus, landmark, heading, or contrast failure in the manual pass. A fix that would change the visual design was not made.
+
+## Must-fix
+
+### Dark destructive contrast on Design, not changed
+
+axe `color-contrast` is serious on Design in the dark theme, at 1280 and at 375. Two nodes fail: the destructive `Button` and the destructive `Badge` in the component showcase.
+
+Measured contrast is 4.38:1. The foreground is `#ffffff`. The background is `#a06881`. WCAG 1.4.3 AA for this text size is 4.5:1.
+
+`#a06881` is `bg-destructive` at 60 percent over the dark page background `#12151c`. The destructive token is `#ffa0c4`. The classes are `text-white` and `dark:bg-destructive/60` in `packages/ui/src/components/ui/button.tsx` and `packages/ui/src/components/ui/badge.tsx`. The copied button in `apps/design/src/registry-proof/button.tsx` has the same classes. Light theme did not fail. Lighthouse accessibility stays 100 because the lab run uses the light theme.
+
+Raising the contrast means changing those dark colors. White text needs a darker wash (about 58 percent opacity or lower on this page background), or the text has to become the dark token `--destructive-foreground` (`#32111f`) on the solid pink. Either change is visible. It was not made.
+
+Home, Portfolio, and registry proof did not fail this check. The registry proof buttons are the default variant, not destructive.
+
+## Not must-fix
+
+### Home cards and the latest post fail label-in-name
+
+axe `label-content-name-mismatch` is serious on Home in light and dark, at 1280 and at 375. Nine nodes: the eight signed-out directory cards, and the latest-writing post row for Big O Notation.
+
+The directory card name is the title only (`aria-labelledby` on the title). The kicker and the description are visible. The description is `aria-describedby`. The post row name is the title plus "Read post". The date, reading time, and excerpt are visible. The excerpt is `aria-describedby`.
+
+The visible title is in the accessible name, so speaking that title still matches the control. Lighthouse 13.9 keeps this audit at weight 0 in the hidden group, and the accessibility category is 100. The home test locks the current split. The excerpt string in `apps/home/src/app/page.test.tsx` is "FAKE DEMO excerpt that stays out of the link name." Putting every visible string into the name would change how those controls are announced. Not changed.
+
+### Home hydration error #418
+
+A headless load of live Home logs minified React error #418 (server HTML did not match the client) and this warning: a speculation rule set was ignored because it was inserted with `innerHTML`. Portfolio, Design, and registry proof did not log it.
+
+The same load against the local production server for this commit did not log the error or the warning. Live script URLs use `/_next/static/immutable/chunks/`. The local server uses `/_next/static/chunks/`. The live asset pipeline is not the same process as `next start`.
+
+Lighthouse best-practices on live Home is 96 because of the console error. Accessibility is 100. Home mobile TBT median is 67 ms. The error does not push a Core Web Vital into the poor range. Not changed.
+
+Home still renders one `<script type="speculationrules">` from `dangerouslySetInnerHTML` in `apps/home/src/app/page.tsx`. Chrome does not keep speculation rules that script insertion puts in with `innerHTML`. That is noted with the live warning. Not changed.
+
+### Home mobile LCP is in needs improvement on the live site
+
+Live Home mobile LCP median is 2.6 s (runs 2.76 s, 2.59 s, 2.59 s). Good is 2.5 s or under. Poor is over 4 s. The LCP element is `h1#home-title`. CLS is 0. TBT median is 67 ms. Performance median is 96.
+
+The local production run of the same page is LCP 0.9 s and performance 100. That gap is the machine and the network, not a code change. Not changed.
+
+### Other Lighthouse opportunities
+
+Lighthouse lists unused JavaScript (about 50 KiB on live Home), unused CSS, and a small render-blocking estimate. None of those put a vital into the poor range. Not changed.
+
+axe also returned `color-contrast` incomplete on every page. Incomplete means axe could not decide. Those nodes are not violations.
+
+## Checks that passed
+
+axe violations on Portfolio and registry proof: none, in light and dark, at 1280 and at 375.
+
+Keyboard, after the page had settled, on all four URLs at 375: Tab reaches Skip to content, the wordmark, the theme button, and Open menu. The menu button outline is a solid 2 px ring. Enter opens the menu and moves focus inside it. Escape closes it and returns focus to the button. No focus stop in the tab sample had an empty outline, an empty shadow, and no underline together.
+
+Home heading order in the light 1280 pass: one `h1`, then `h2` Latest writing, then `h3` on the post. Each page has one `main`. Navigation landmarks that were checked expose Primary, Site menu, Breadcrumb, or Footer.
+
+## Lighthouse medians
+
+Scores are 0 to 100. LCP and TBT are milliseconds. CLS is the lab score.
+
+### Live production, https://snicol.com
+
+| Page | Form | Perf | A11y | Best practices | LCP | CLS | TBT |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Home | mobile | 96 | 100 | 96 | 2594 | 0 | 67 |
+| Home | desktop | 100 | 100 | 96 | 595 | 0 | 0 |
+| Portfolio | mobile | 100 | 100 | 100 | 1689 | 0 | 55 |
+| Portfolio | desktop | 100 | 100 | 100 | 409 | 0 | 0 |
+| Design | mobile | 100 | 100 | 100 | 1089 | 0 | 74 |
+| Design | desktop | 100 | 100 | 100 | 326 | 0 | 0 |
+| Registry proof | mobile | 100 | 100 | 100 | 944 | 0 | 81 |
+| Registry proof | desktop | 100 | 100 | 100 | 279 | 0.002 | 0 |
+
+Runs, in the order they were taken:
+
+- Home mobile performance 96, 97, 95. LCP 2760, 2594, 2594. TBT 67, 56, 175.
+- Home desktop performance 100, 100, 100. LCP 595, 595, 596. TBT 0, 0, 0.
+- Portfolio mobile performance 100, 100, 99. LCP 1705, 1617, 1689. TBT 55, 46, 96.
+- Portfolio desktop performance 100, 100, 100. LCP 410, 409, 401. TBT 0, 0, 0.
+- Design mobile performance 100, 100, 100. LCP 1102, 1085, 1089. TBT 74, 75, 72.
+- Design desktop performance 100, 100, 100. LCP 319, 327, 326. TBT 0, 0, 0.
+- Registry proof mobile performance 100, 100, 100. LCP 940, 944, 952. TBT 88, 81, 54.
+- Registry proof desktop performance 100, 100, 100. LCP 287, 277, 279. CLS 0.002 each run. TBT 0, 0, 0.
+
+### Local production build, http://127.0.0.1:3002
+
+| Page | Form | Perf | A11y | Best practices | LCP | CLS | TBT |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Home | mobile | 100 | 100 | 100 | 918 | 0 | 40 |
+| Home | desktop | 100 | 100 | 100 | 255 | 0 | 0 |
+| Portfolio | mobile | 99 | 100 | 100 | 1946 | 0 | 33 |
+| Portfolio | desktop | 100 | 100 | 100 | 480 | 0 | 0 |
+| Design | mobile | 100 | 100 | 100 | 910 | 0 | 51 |
+| Design | desktop | 100 | 100 | 100 | 251 | 0 | 0 |
+| Registry proof | mobile | 100 | 100 | 100 | 910 | 0 | 43 |
+| Registry proof | desktop | 100 | 100 | 100 | 255 | 0.002 | 0 |
+
+Runs:
+
+- Home mobile performance 100, 100, 100. LCP 920, 914, 918. TBT 40, 38, 41.
+- Home desktop LCP 255, 255, 253.
+- Portfolio mobile performance 99, 99, 100. LCP 2120, 1946, 1873. TBT 31, 34, 33.
+- Portfolio desktop LCP 483, 480, 477.
+- Design mobile LCP 910, 910, 912. TBT 51, 50, 52.
+- Design desktop LCP 251, 255, 249.
+- Registry proof mobile LCP 910, 908, 910. TBT 38, 45, 43.
+- Registry proof desktop LCP 251, 255, 255. CLS 0.002 each run.
+
+## Client JavaScript gzip
+
+Method for both environments: download every first-party `script src` and modulepreload with identity encoding, then gzip with Node `zlib` at the default level, and sum the bytes. Shared chunks count once in the app row.
+
+| App | Page | Live gzip bytes | Local production gzip bytes |
+| --- | --- | --- | --- |
+| home | `/` | 199779 | 199536 |
+| portfolio | `/portfolio` | 212920 | 212683 |
+| design | `/design` | 236855 | 236619 |
+| design | `/design/registry-proof` | 227248 | 227012 |
+
+App totals, unique first-party files across the pages of that app:
+
+| App | Live files | Live gzip | Local files | Local gzip |
+| --- | --- | --- | --- | --- |
+| home | 9 | 199779 | 9 | 199536 |
+| portfolio | 10 | 212920 | 10 | 212683 |
+| design | 13 | 240744 | 13 | 240508 |
+
+The local build is a few hundred bytes smaller. Application code did not change. The live files are the deployed chunks (`/immutable/chunks/`). The local files are this machine's `next start` chunks.
+
+## Raw reports
+
+Lighthouse JSON and HTML for all 48 runs (24 live, 24 local) are under `/opt/cursor/artifacts/rows-024-025/`. They are about 32 MB, so they are not in the git tree. `a11y-live.json`, `console-live.json`, `js-gzip-before.json`, `js-gzip-after.json`, and `medians.json` are in that same directory.

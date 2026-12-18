@@ -1,0 +1,29 @@
+/* Destructive button and badge follow the theme the page shows.
+   Tailwind dark: utilities follow prefers-color-scheme, which can disagree with data-theme.
+   57% keeps white text at or above 4.5:1 on the dark page background. */
+
+html[data-theme="dark"] [data-slot="button"][data-variant="destructive"],
+html[data-theme="dark"] [data-slot="badge"][data-variant="destructive"] {
+  background-color: color-mix(in oklab, var(--destructive) 57%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) [data-slot="button"][data-variant="destructive"],
+  html:not([data-theme="light"]) [data-slot="badge"][data-variant="destructive"] {
+    background-color: color-mix(in oklab, var(--destructive) 57%, transparent);
+  }
+}
+
+@media (hover: hover) {
+  html[data-theme="dark"] [data-slot="button"][data-variant="destructive"]:hover,
+  html[data-theme="dark"] a[data-slot="badge"][data-variant="destructive"]:hover {
+    background-color: color-mix(in oklab, var(--destructive) 57%, transparent);
+  }
+}
+
+@media (prefers-color-scheme: dark) and (hover: hover) {
+  html:not([data-theme="light"]) [data-slot="button"][data-variant="destructive"]:hover,
+  html:not([data-theme="light"]) a[data-slot="badge"][data-variant="destructive"]:hover {
+    background-color: color-mix(in oklab, var(--destructive) 57%, transparent);
+  }
+}

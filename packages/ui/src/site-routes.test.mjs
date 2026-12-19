@@ -202,22 +202,25 @@ function withoutLabels(groups, omitted) {
     .filter((group) => group.items.length > 0);
 }
 
-test("the home directory and footer groups come from the menu", () => {
+test("the home directory groups come from the menu", () => {
   for (const signedIn of [false, true]) {
     const menu = visibleSiteMenuGroups(signedIn);
     assert.deepEqual(menuLabels(visibleDirectoryGroups(signedIn)), withoutLabels(menu, ["Home", "Sign out"]));
-    assert.deepEqual(menuLabels(visibleFooterGroups(signedIn)), withoutLabels(menu, ["Sign out"]));
   }
-  const signedOutFooter = JSON.stringify(visibleFooterGroups(false));
-  assert.equal(signedOutFooter.includes("/login"), true);
-  assert.equal(signedOutFooter.includes("Account"), true);
-  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
-    assert.equal(signedOutFooter.includes(token), false, token);
-  }
-  assert.equal(JSON.stringify(visibleFooterGroups(true)).includes("/login"), false);
-  assert.equal(visibleFooterGroups(false).some((group) => group.label === "Admin"), false);
   assert.equal(visibleDirectoryGroups(true).some((group) => group.items.some((item) => item.label === "Home")), false);
-  assert.equal(visibleFooterGroups(true).some((group) => group.items.some((item) => item.kind === "sign-out")), false);
+});
+
+test("the footer keeps public links only, whether signed in or signed out", () => {
+  assert.deepEqual(menuLabels(visibleFooterGroups()), [
+    { label: "Writing", items: ["Blog"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
+    { label: "About me", items: ["About", "Now", "Resume"] },
+  ]);
+  const footer = JSON.stringify(visibleFooterGroups());
+  for (const token of ["/login", "/notes", "/journal", "/cms", "/admin", "Sign in", "Sign out", "Account", "Admin", "CMS"]) {
+    assert.equal(footer.includes(token), false, token);
+  }
+  assert.equal(visibleFooterGroups().some((group) => group.items.some((item) => item.kind === "sign-out")), false);
 });
 
 test("crumb labels name the route, and Home is not the page title", () => {

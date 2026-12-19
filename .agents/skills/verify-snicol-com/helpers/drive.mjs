@@ -273,10 +273,10 @@ async function assertFooterBlogLink() {
     ["Blog", "/blog"],
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
+    ["CLI", "/cli"],
     ["About", "/about"],
     ["Now", "/now"],
     ["Resume", "/resume"],
-    ["Sign in", "/login"],
   ]);
 }
 

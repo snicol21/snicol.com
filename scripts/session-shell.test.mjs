@@ -13,6 +13,19 @@ const engines = [
 const widths = [375, 1280];
 const themes = ["light", "dark"];
 const privateHrefs = ["/admin", "/notes", "/journal", "/cms"];
+const publicFooterLabels = ["Blog", "Portfolio", "Design", "CLI", "About", "Now", "Resume"];
+
+async function footerLabels(page) {
+  return page.locator(".site-footer-links a").evaluateAll((nodes) => nodes.map((node) => node.textContent));
+}
+
+async function assertPublicFooter(page, label) {
+  assert.deepEqual(await footerLabels(page), publicFooterLabels, label);
+  assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 0, `${label} Sign in`);
+  for (const href of privateHrefs) {
+    assert.equal(await page.locator(`.site-footer a[href="${href}"]`).count(), 0, `${label} ${href}`);
+  }
+}
 const knownPassword = "throwaway-local-only";
 
 function passwordHash(password) {
@@ -302,7 +315,11 @@ test("the session shell fills in without layout shift", async () => {
               const signedOut = await page.goto(new URL(target.path, target.origin).href, { waitUntil: "load" });
               assert.equal(signedOut?.status(), 200, `${engineName} ${theme} ${width} ${target.path}`);
               await page.evaluate(() => document.fonts.ready);
-              await page.waitForFunction(() => document.querySelector('.site-footer a[href="/login"]')?.textContent === "Sign in");
+              await page.waitForFunction(() => {
+                const labels = [...document.querySelectorAll(".site-footer-links a")].map((link) => link.textContent);
+                return labels.join("|") === "Blog|Portfolio|Design|CLI|About|Now|Resume";
+              });
+              await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} signed out`);
               if (target.directory) {
                 assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 1);
               }
@@ -348,14 +365,13 @@ test("the session shell fills in without layout shift", async () => {
               });
               await page.goto(new URL(target.path, target.origin).href, { waitUntil: "load" });
               await page.evaluate(() => document.fonts.ready);
-              await page.waitForFunction(() => document.querySelector('.site-footer a[href="/login"]')?.textContent === "Sign in");
-              const footerOutside = await page.evaluate(() => {
-                const footer = document.querySelector(".site-footer");
-                if (!(footer instanceof HTMLElement)) return true;
-                const rect = footer.getBoundingClientRect();
-                return rect.bottom <= 0 || rect.top >= window.innerHeight;
+              await page.waitForFunction(() => {
+                const labels = [...document.querySelectorAll(".site-footer-links a")].map((link) => link.textContent);
+                return labels.join("|") === "Blog|Portfolio|Design|CLI|About|Now|Resume";
               });
+              await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} before session`);
               const barBefore = await page.locator(".site-shell-bar").boundingBox();
+              const footerBefore = await page.locator(".site-footer").boundingBox();
               await armShift(page);
               release();
               try {
@@ -374,9 +390,7 @@ test("the session shell fills in without layout shift", async () => {
                   cause: error,
                 });
               }
-              if (footerOutside) {
-                await page.waitForFunction(() => document.querySelector('.site-footer a[href="/admin"]') !== null);
-              }
+              await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} signed in`);
               if (target.directory) {
                 await page.waitForFunction(() => document.querySelector('a.directory-card[href="/notes"]') !== null);
                 assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 0);
@@ -388,21 +402,17 @@ test("the session shell fills in without layout shift", async () => {
               const cls = await readShift(page);
               assert.equal(cls, 0, `${engineName} ${theme} ${width} ${target.path} CLS ${cls}`);
               const barAfter = await page.locator(".site-shell-bar").boundingBox();
+              const footerAfter = await page.locator(".site-footer").boundingBox();
               assert.ok(barBefore && barAfter);
+              assert.ok(footerBefore && footerAfter);
               assert.ok(Math.abs(barBefore.height - barAfter.height) < 0.5, `${engineName} bar height`);
+              assert.ok(Math.abs(footerBefore.height - footerAfter.height) < 0.5, `${engineName} footer height`);
               await page.getByRole("button", { name: "Open menu" }).click();
-              await page.waitForFunction(() => document.querySelector('.site-footer a[href="/admin"]') !== null);
-              await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-              const clsAfterInput = await readShift(page);
-              assert.equal(clsAfterInput, 0, `${engineName} ${theme} ${width} ${target.path} CLS after input ${clsAfterInput}`);
-              assert.equal(await page.locator('.site-footer a[href="/login"]').count(), 0);
-              for (const href of privateHrefs) {
-                assert.equal(await page.locator(`.site-footer a[href="${href}"]`).count(), 1, href);
-              }
               await page.waitForFunction(() => {
                 const menu = document.querySelector(".site-shell-menu");
                 return menu instanceof HTMLElement && !menu.hidden && menu.querySelector('a[href="/admin"]') !== null;
               });
+              await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} after menu`);
               assert.equal(await page.getByRole("button", { name: "Sign out" }).count(), 1);
               const signedInOverflow = await page.evaluate(() => ({
                 scroll: document.documentElement.scrollWidth,
@@ -456,6 +466,7 @@ test("the session shell fills in without layout shift", async () => {
           assert.doesNotMatch(html ?? "", /Sign out/);
           assert.doesNotMatch(html ?? "", /href="\/admin"/);
           await page.waitForFunction(() => document.querySelector('.site-shell-menu a[href="/admin"]') !== null);
+          await assertPublicFooter(page, `cookie ${target.path}`);
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       } finally {
@@ -488,6 +499,7 @@ test("the session shell fills in without layout shift", async () => {
           const signOut = [...menu.querySelectorAll("button")].some((button) => button.textContent === "Sign out");
           return menu.querySelector('a[href="/admin"]') !== null && signOut;
         });
+        await assertPublicFooter(page, "after sign-in");
         const navigationsAfter = await page.evaluate(() => performance.getEntriesByType("navigation").length);
         assert.equal(navigationsAfter, navigations, "sign-in reloaded the document");
         assert.deepEqual(errors, [], errors.join(" | "));

@@ -25,7 +25,7 @@ These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 
 `SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link is the page name alone, the same string as the h1. The first link of each group after the first includes `<span aria-hidden="true" className="site-footer-sep" />`. `.site-footer-sep` is `width: 1px` and `background: var(--border)`.
 
-The groups follow `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` drops Sign out.
+The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Portfolio, Design, CLI, About, Now, and Resume. Private and account links stay in the menu.
 
 ## Routes
 
@@ -43,7 +43,7 @@ Signed out, Writing lists Blog. Work lists Portfolio and Design. About me lists 
 
 Signed in, Writing also lists Notes and Journal. Account lists Admin. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
 
-`visibleFooterGroups` drops Sign out. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. A card title is the page h1. Its kicker is the pink eyebrow. `pageListing` may include `description`. The card prints that sentence under the kicker when the field is set, and leaves no gap when it is absent. CMS is Editor, then CMS. A footer link is the page name alone, so CMS stays CMS.
+`visibleFooterGroups` keeps the public page names only. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. A card title is the page h1. Its kicker is the pink eyebrow. `pageListing` may include `description`. The card prints that sentence under the kicker when the field is set, and leaves no gap when it is absent. CMS is Editor, then CMS. A footer link is the page name alone.
 
 ## Payload CSS
 

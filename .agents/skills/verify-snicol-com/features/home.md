@@ -9,7 +9,7 @@ The home page introduces Spencer and links into Portfolio, Design, Now, and Abou
 - The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.
 - A directory of the public pages, grouped like the menu: Writing (Blog), Work (Portfolio, Design), About me (About, Now, Resume), and Account (Sign in). Home stays on the wordmark. Sign out stays in the menu. Notes, Journal, Admin, and CMS appear only when signed in.
-- The shared footer uses those same groups. Signed out, that is Writing, Work, About me, and Account (Sign in), plus the published contact links and `© 2026 Spencer Nicol`.
+- The shared footer lists the public pages only: Blog, Portfolio, Design, CLI, About, Now, and Resume, plus the published contact links and `© 2026 Spencer Nicol`. Sign in, Notes, Journal, Admin, CMS, and Sign out stay in the menu.
 - The shared theme button. System is the default until the visitor switches to light or dark.
 
 ## How to get to it (user POV)

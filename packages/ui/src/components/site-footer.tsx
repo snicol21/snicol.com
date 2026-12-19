@@ -14,13 +14,11 @@ function isFooterLink(item: SiteMenuItem): item is Exclude<SiteMenuItem, { reado
 export function SiteFooter({
   activeSection,
   pathname,
-  signedIn = false,
 }: {
   activeSection?: SiteSection;
   pathname?: string;
-  signedIn?: boolean;
 }) {
-  const groups = visibleFooterGroups(signedIn);
+  const groups = visibleFooterGroups();
 
   return (
     <footer className="site-footer">

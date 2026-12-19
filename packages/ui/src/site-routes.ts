@@ -231,14 +231,19 @@ function omitsSignOut(item: SiteMenuItem): boolean {
   return item.kind === "sign-out";
 }
 
+function omitsPrivateFooterItem(item: SiteMenuItem): boolean {
+  if (item.kind === "sign-out") return true;
+  return item.kind === "page" && item.audience !== "public";
+}
+
 /** Menu groups for the Home directory. Home and Sign out stay out. */
 export function visibleDirectoryGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
   return visibleGroupsWithout(signedIn, (item) => omitsHome(item) || omitsSignOut(item));
 }
 
-/** Menu groups for the footer. Sign out stays in the menu. */
-export function visibleFooterGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
-  return visibleGroupsWithout(signedIn, omitsSignOut);
+/** Public links for the footer. Private and account links stay in the menu. */
+export function visibleFooterGroups(): readonly VisibleMenuGroup[] {
+  return visibleGroupsWithout(false, omitsPrivateFooterItem);
 }
 
 function pathMatches(path: string, pathname: string): boolean {

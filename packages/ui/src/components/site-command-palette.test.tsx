@@ -343,4 +343,8 @@ test("reduced motion marks the overlay and the stylesheet skips enter motion", a
   assert.match(shellCss, /height:\s*100dvh;/);
   assert.match(shellCss, /env\(safe-area-inset-bottom,\s*0px\)/);
   assert.match(shellCss, /prefers-reduced-motion:\s*no-preference/);
+  assert.match(shellCss, /\.site-command-input\s*\{[^}]*border-top-left-radius:\s*calc\(var\(--snicol-radius-md\) - 1px\);/);
+  assert.match(shellCss, /\.site-command-input\s*\{[^}]*border-top-right-radius:\s*calc\(var\(--snicol-radius-md\) - 1px\);/);
+  assert.match(shellCss, /@media \(min-width: 50rem\)\s*\{\s*\.site-command-overlay\s*\{[^}]*padding-block-start:\s*clamp\(4\.5rem,\s*12vh,\s*7rem\);/);
+  assert.match(shellCss, /\.site-command-list\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-3\);/);
 });

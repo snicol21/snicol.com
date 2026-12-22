@@ -690,6 +690,13 @@ a.snicol-link[data-pending] {
     transition: none;
   }
 
+  .site-command-overlay,
+  .site-command-dialog,
+  .site-command-option {
+    animation: none;
+    transition: none;
+  }
+
   .site-shell-theme-icon,
   .site-shell-theme-icon[data-icon="sun"],
   .site-shell-theme-icon[data-icon="moon"],

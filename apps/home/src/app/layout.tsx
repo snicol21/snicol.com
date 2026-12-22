@@ -10,10 +10,7 @@ import "./globals.css";
 
 // Public HTML stays signed out so it can be cached. The shell reads GET /api/session.
 
-export const viewport: Viewport = {
-  ...siteViewport,
-  viewportFit: "cover",
-};
+export const viewport: Viewport = siteViewport;
 
 const titles = siteTitleConfig("Spencer Nicol");
 const description =

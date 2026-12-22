@@ -61,6 +61,7 @@ function pageHtml() {
             <a class="site-shell-route" href="/design"><span class="site-shell-route-lamp" aria-hidden="true"></span>Design</a>
           </nav>
           <div class="site-shell-tools">
+            <button class="site-shell-icon-button site-shell-command-button" type="button" aria-label="Open command palette"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
             <button class="site-shell-icon-button site-shell-theme-toggle" type="button" aria-label="Switch to dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4" fill="currentColor"/></svg></button>
             <button class="site-shell-icon-button site-shell-menu-button" type="button" aria-label="Open menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
           </div>
@@ -218,13 +219,15 @@ test("top bar controls, text links, and the pending pill keep their boxes and gr
                   boxRight: rect.right,
                 };
               };
+              const commandButton = document.querySelector(".site-shell-command-button");
               const themeButton = document.querySelector(".site-shell-theme-toggle");
               const menuButton = document.querySelector(".site-shell-menu-button");
               const wordmark = document.querySelector(".site-shell-wordmark");
               const nav = document.querySelector(".site-shell-nav");
-              if (!(themeButton instanceof HTMLElement) || !(menuButton instanceof HTMLElement) || !(wordmark instanceof HTMLElement) || !(nav instanceof HTMLElement)) {
+              if (!(commandButton instanceof HTMLElement) || !(themeButton instanceof HTMLElement) || !(menuButton instanceof HTMLElement) || !(wordmark instanceof HTMLElement) || !(nav instanceof HTMLElement)) {
                 return null;
               }
+              const commandHit = hitOf(commandButton);
               const themeHit = hitOf(themeButton);
               const menuHit = hitOf(menuButton);
               const wordHit = hitOf(wordmark);
@@ -236,22 +239,30 @@ test("top bar controls, text links, and the pending pill keep their boxes and gr
               const cy = themeButton.getBoundingClientRect().top + themeButton.getBoundingClientRect().height / 2;
               const ownerAt = (x) => {
                 const node = document.elementFromPoint(x, cy);
+                if (node === commandButton || (node instanceof Node && commandButton.contains(node))) return "command";
                 if (node === themeButton || (node instanceof Node && themeButton.contains(node))) return "theme";
                 if (node === menuButton || (node instanceof Node && menuButton.contains(node))) return "menu";
                 return "other";
               };
-              const gap = menuHit.left - themeHit.right;
+              const commandThemeGap = themeHit.left - commandHit.right;
+              const themeMenuGap = menuHit.left - themeHit.right;
               const between = [];
-              if (gap > 0.5) between.push(ownerAt((themeHit.right + menuHit.left) / 2));
+              if (commandThemeGap > 0.5) between.push(ownerAt((commandHit.right + themeHit.left) / 2));
+              if (themeMenuGap > 0.5) between.push(ownerAt((themeHit.right + menuHit.left) / 2));
               return {
+                commandHit,
                 themeHit,
                 menuHit,
                 wordHit,
                 routes,
                 navDisplay,
-                gap,
-                boxGap: menuHit.boxLeft - themeHit.boxRight,
-                themeEdge: ownerAt(themeHit.right - 1),
+                commandThemeGap,
+                themeMenuGap,
+                commandThemeBoxGap: themeHit.boxLeft - commandHit.boxRight,
+                themeMenuBoxGap: menuHit.boxLeft - themeHit.boxRight,
+                commandEdge: ownerAt(commandHit.right - 1),
+                themeLeftEdge: ownerAt(themeHit.left),
+                themeRightEdge: ownerAt(themeHit.right - 1),
                 menuEdge: ownerAt(menuHit.left),
                 between,
                 scrollWidth: document.documentElement.scrollWidth,
@@ -259,21 +270,29 @@ test("top bar controls, text links, and the pending pill keep their boxes and gr
               };
             });
             assert.ok(bar, `${label} bar`);
+            near(bar.commandHit.boxWidth, 36, 0.5, `${label} command box width`);
+            near(bar.commandHit.boxHeight, 36, 0.5, `${label} command box height`);
             near(bar.themeHit.boxWidth, 36, 0.5, `${label} theme box width`);
             near(bar.themeHit.boxHeight, 36, 0.5, `${label} theme box height`);
             near(bar.menuHit.boxWidth, 36, 0.5, `${label} menu box width`);
             near(bar.menuHit.boxHeight, 36, 0.5, `${label} menu box height`);
             near(bar.wordHit.boxHeight, 27, 0.5, `${label} wordmark box height`);
+            assert.ok(bar.commandHit.width >= 44 && bar.commandHit.width <= 45, `${label} command hit width ${bar.commandHit.width}`);
+            assert.ok(bar.commandHit.height >= 44 && bar.commandHit.height <= 45, `${label} command hit height ${bar.commandHit.height}`);
             assert.ok(bar.themeHit.width >= 44 && bar.themeHit.width <= 45, `${label} theme hit width ${bar.themeHit.width}`);
             assert.ok(bar.themeHit.height >= 44 && bar.themeHit.height <= 45, `${label} theme hit height ${bar.themeHit.height}`);
             assert.ok(bar.menuHit.width >= 44 && bar.menuHit.width <= 45, `${label} menu hit width ${bar.menuHit.width}`);
             assert.ok(bar.menuHit.height >= 44 && bar.menuHit.height <= 45, `${label} menu hit height ${bar.menuHit.height}`);
             assert.ok(bar.wordHit.height >= 44 && bar.wordHit.height <= 45, `${label} wordmark hit height ${bar.wordHit.height}`);
-            near(bar.boxGap, 4, 0.5, `${label} visible gap`);
-            assert.ok(bar.gap >= -0.05 && bar.gap <= 1, `${label} hit gap ${bar.gap}`);
-            assert.equal(bar.themeEdge, "theme", `${label} theme edge was ${bar.themeEdge}`);
+            near(bar.commandThemeBoxGap, 8, 0.5, `${label} command-theme visible gap`);
+            near(bar.themeMenuBoxGap, 8, 0.5, `${label} theme-menu visible gap`);
+            assert.ok(bar.commandThemeGap >= -0.05 && bar.commandThemeGap <= 1, `${label} command-theme hit gap ${bar.commandThemeGap}`);
+            assert.ok(bar.themeMenuGap >= -0.05 && bar.themeMenuGap <= 1, `${label} theme-menu hit gap ${bar.themeMenuGap}`);
+            assert.equal(bar.commandEdge, "command", `${label} command edge was ${bar.commandEdge}`);
+            assert.equal(bar.themeLeftEdge, "theme", `${label} theme left edge was ${bar.themeLeftEdge}`);
+            assert.equal(bar.themeRightEdge, "theme", `${label} theme right edge was ${bar.themeRightEdge}`);
             assert.equal(bar.menuEdge, "menu", `${label} menu edge was ${bar.menuEdge}`);
-            assert.ok(bar.between.every((owner) => owner !== "theme" && owner !== "menu"), `${label} gap resolved to ${bar.between.join(",")}`);
+            assert.ok(bar.between.every((owner) => owner !== "command" && owner !== "theme" && owner !== "menu"), `${label} gap resolved to ${bar.between.join(",")}`);
             assert.ok(bar.scrollWidth <= bar.clientWidth + 1, `${label} horizontal scroll`);
             if (width === 1280) {
               assert.notEqual(bar.navDisplay, "none", `${label} nav hidden`);
@@ -290,15 +309,18 @@ test("top bar controls, text links, and the pending pill keep their boxes and gr
               engine: engine.name,
               theme,
               width,
+              commandButton: { box: { width: bar.commandHit.boxWidth, height: bar.commandHit.boxHeight }, hit: { width: bar.commandHit.width, height: bar.commandHit.height } },
               themeToggle: { box: { width: bar.themeHit.boxWidth, height: bar.themeHit.boxHeight }, hit: { width: bar.themeHit.width, height: bar.themeHit.height } },
               menuButton: { box: { width: bar.menuHit.boxWidth, height: bar.menuHit.boxHeight }, hit: { width: bar.menuHit.width, height: bar.menuHit.height } },
               wordmark: { box: { height: bar.wordHit.boxHeight }, hit: { width: bar.wordHit.width, height: bar.wordHit.height } },
               nav: bar.routes.filter(Boolean).map((route) => ({ text: route.text, boxHeight: route.boxHeight, hitHeight: route.height })),
-              hitGap: bar.gap,
+              commandThemeHitGap: bar.commandThemeGap,
+              themeMenuHitGap: bar.themeMenuGap,
             });
 
             const focusTargets = [
               [".site-shell-wordmark", 27],
+              [".site-shell-command-button", 36],
               [".site-shell-theme-toggle", 36],
               [".site-shell-menu-button", 36],
             ];

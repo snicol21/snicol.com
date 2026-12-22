@@ -1,86 +1,21 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { themeChangeEvent, themeStorageKey } from "../theme";
+import {
+  getServerSystemDark,
+  getServerThemePreference,
+  readSystemDark,
+  readThemePreference,
+  setThemePreference,
+  subscribeColorScheme,
+  subscribeThemePreference,
+  themeAppearanceFor,
+  type DisplayPreference,
+} from "../theme-preference";
 
-export type DisplayPreference = "system" | "light" | "dark";
-const colorSchemeQuery = "(prefers-color-scheme: dark)";
+export type { DisplayPreference };
 
 type ThemeAppearance = "light" | "dark";
-
-function isDisplayPreference(value: string | null): value is DisplayPreference {
-  return value === "system" || value === "light" || value === "dark";
-}
-
-function applyPreference(preference: DisplayPreference) {
-  const root = document.documentElement;
-  if (preference === "system") {
-    root.removeAttribute("data-theme");
-    return;
-  }
-  root.setAttribute("data-theme", preference);
-}
-
-function readPreference(): DisplayPreference {
-  const stored = window.localStorage.getItem(themeStorageKey);
-  return isDisplayPreference(stored) ? stored : "system";
-}
-
-function getServerPreference(): DisplayPreference {
-  return "system";
-}
-
-function subscribe(onStoreChange: () => void) {
-  const handleStorage = () => {
-    applyPreference(readPreference());
-    onStoreChange();
-  };
-  window.addEventListener("storage", handleStorage);
-  window.addEventListener(themeChangeEvent, onStoreChange);
-  return () => {
-    window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(themeChangeEvent, onStoreChange);
-  };
-}
-
-function setPreference(preference: DisplayPreference) {
-  window.localStorage.setItem(themeStorageKey, preference);
-  const apply = () => {
-    applyPreference(preference);
-    window.dispatchEvent(new Event(themeChangeEvent));
-  };
-  const root = document.documentElement;
-  const reduced =
-    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced || typeof document.startViewTransition !== "function") {
-    apply();
-    return;
-  }
-  root.setAttribute("data-theme-switch", "");
-  const transition = document.startViewTransition(apply);
-  void transition.finished.finally(() => root.removeAttribute("data-theme-switch"));
-}
-
-function subscribeColorScheme(onStoreChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(colorSchemeQuery);
-  media.addEventListener("change", onStoreChange);
-  return () => media.removeEventListener("change", onStoreChange);
-}
-
-function readSystemDark(): boolean {
-  if (typeof window.matchMedia !== "function") return false;
-  return window.matchMedia(colorSchemeQuery).matches;
-}
-
-function getServerSystemDark(): boolean {
-  return false;
-}
-
-function appearanceFor(preference: DisplayPreference, systemDark: boolean): ThemeAppearance {
-  if (preference === "system") return systemDark ? "dark" : "light";
-  return preference;
-}
 
 function ThemeMark({ appearance }: { appearance: ThemeAppearance }) {
   return (
@@ -107,9 +42,13 @@ function ThemeMark({ appearance }: { appearance: ThemeAppearance }) {
 }
 
 export function SiteDisplayControl() {
-  const preference = useSyncExternalStore(subscribe, readPreference, getServerPreference);
+  const preference = useSyncExternalStore(
+    subscribeThemePreference,
+    readThemePreference,
+    getServerThemePreference,
+  );
   const systemDark = useSyncExternalStore(subscribeColorScheme, readSystemDark, getServerSystemDark);
-  const appearance = appearanceFor(preference, systemDark);
+  const appearance = themeAppearanceFor(preference, systemDark);
   const nextAppearance: ThemeAppearance = appearance === "dark" ? "light" : "dark";
 
   return (
@@ -117,7 +56,7 @@ export function SiteDisplayControl() {
       type="button"
       className="site-shell-icon-button site-shell-theme-toggle snicol-bar"
       aria-label={nextAppearance === "dark" ? "Switch to dark theme" : "Switch to light theme"}
-      onClick={() => setPreference(nextAppearance)}
+      onClick={() => setThemePreference(nextAppearance)}
     >
       <ThemeMark appearance={appearance} />
     </button>

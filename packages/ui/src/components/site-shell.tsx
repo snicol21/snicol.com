@@ -24,6 +24,7 @@ import {
   type SiteSection,
 } from "../site-routes";
 import { SiteBackdrop } from "./site-backdrop";
+import { SiteCommandPalette } from "./site-command-palette";
 import { SiteDisplayControl } from "./site-display-control";
 import { SiteFooter } from "./site-footer";
 import { SiteMenu } from "./site-menu";
@@ -481,6 +482,7 @@ export function SiteShell({
           </div>
           <SiteNav activeSection={activeSection} />
           <div className="site-shell-tools">
+            {footer ? <SiteCommandPalette signedIn={signedIn} /> : null}
             <SiteDisplayControl />
             <SiteMenu activeSection={activeSection} pathname={pathname} signedIn={signedIn} />
           </div>

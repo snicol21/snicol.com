@@ -8,4 +8,5 @@ export const siteViewport = {
     { media: "(prefers-color-scheme: light)", color: siteThemeColors.light },
     { media: "(prefers-color-scheme: dark)", color: siteThemeColors.dark },
   ],
+  viewportFit: "cover" as const,
 };

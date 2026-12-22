@@ -1239,8 +1239,8 @@ test("a list that cannot be cards scrolls inside the table", async () => {
 
 test("the sign-in panel keeps 32px above the footer", async () => {
   const loginSamples = [];
-  const layout = await readFile(new URL("../apps/home/src/app/layout.tsx", import.meta.url), "utf8");
-  assert.match(layout, /viewportFit:\s*"cover"/);
+  const viewport = await readFile(new URL("../packages/ui/src/site-viewport.ts", import.meta.url), "utf8");
+  assert.match(viewport, /viewportFit:\s*"cover"/);
   const shellCss = await readFile(new URL("../packages/ui/src/styles/site-shell.css", import.meta.url), "utf8");
   assert.match(shellCss, /\.login-panel\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)\s*;/);
   assert.doesNotMatch(shellCss, /\.login-form[\s\S]*safe-area-inset-bottom/);

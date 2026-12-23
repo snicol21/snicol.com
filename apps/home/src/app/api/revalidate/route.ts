@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { latestWritingTag } from "../../../content/latest-posts";
 import { nowPageTag } from "../../../content/now-page";
+import { usesPageTag } from "../../../content/uses-page";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export function latestWritingRevalidateResponse(
   if (!secretMatches(expected, provided)) return new Response(null, { status: 401, headers });
   revalidate(latestWritingTag);
   revalidate(nowPageTag);
+  revalidate(usesPageTag);
   return new Response(null, { status: 200, headers });
 }
 
@@ -39,5 +41,6 @@ export function POST(request: Request): Response {
     revalidateTag(tag, { expire: 0 });
     revalidatePath("/");
     revalidatePath("/now");
+    revalidatePath("/uses");
   });
 }

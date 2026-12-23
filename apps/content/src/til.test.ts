@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tilReadAccess, nowReadAccess, nowUpdateAccess } from "./access";
+import { tilReadAccess, nowReadAccess, nowUpdateAccess, usesReadAccess, usesUpdateAccess } from "./access";
 import { toPublishedTil } from "./published-til";
 
 const admin = { id: "1", roles: ["admin"] };
@@ -16,6 +16,13 @@ test("Now is publicly readable and updates follow blog write access", () => {
   assert.equal(nowUpdateAccess(null), false);
   assert.equal(nowUpdateAccess(admin), true);
   assert.equal(nowUpdateAccess(blogKey), true);
+});
+
+test("Uses is publicly readable and updates follow blog write access", () => {
+  assert.equal(usesReadAccess(), true);
+  assert.equal(usesUpdateAccess(null), false);
+  assert.equal(usesUpdateAccess(admin), true);
+  assert.equal(usesUpdateAccess(blogKey), true);
 });
 
 test("anonymous TIL reads see published notes only", () => {

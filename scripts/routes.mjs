@@ -18,6 +18,7 @@ export const pageHeaderRoutes = [
   { path: "/portfolio", access: "public", source: "apps/portfolio/src/app/page.tsx" },
   { path: "/resume", access: "public", source: "apps/home/src/app/resume/page.tsx" },
   { path: "/now", access: "public", source: "apps/home/src/app/now/page.tsx" },
+  { path: "/uses", access: "public", source: "apps/home/src/app/uses/page.tsx" },
   { path: "/about", access: "public", source: "apps/home/src/app/about/page.tsx" },
   { path: "/blog", access: "public", source: "apps/content/src/app/(site)/blog/page.tsx" },
   { path: "/til", access: "public", source: "apps/content/src/app/(site)/til/page.tsx" },

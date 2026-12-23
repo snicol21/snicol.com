@@ -31,7 +31,7 @@ const { cleanup, render, screen } = await import("@testing-library/react");
 const { HomeContent } = await import("./page");
 const { homeCardSpeculationRules } = await import("./home-card-rules");
 const { loadLatestPosts } = await import("../content/latest-posts");
-const { pageListing, visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
+const { directoryListing, menuItemHref, visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
   return async () =>
@@ -53,7 +53,7 @@ async function renderHome(fetchImpl: typeof fetch, signedIn = false) {
   }
 }
 
-const directoryPaths = [
+const directoryHrefs = [
   "/blog",
   "/til",
   "/notes",
@@ -61,16 +61,30 @@ const directoryPaths = [
   "/design",
   "/portfolio",
   "/cli",
+  "https://kindoo.snicol.com",
   "/about",
   "/now",
+  "/uses",
   "/resume",
   "/login",
   "/admin",
   "/cms",
 ] as const;
 
+function directoryArtId(href: string): string {
+  return href === "https://kindoo.snicol.com" ? "kindoo" : href.slice(1);
+}
+
+function listingForHref(href: string) {
+  const item = [...visibleSiteMenuGroups(false), ...visibleSiteMenuGroups(true)]
+    .flatMap((group) => group.items)
+    .find((entry) => entry.kind !== "sign-out" && menuItemHref(entry) === href);
+  assert.ok(item && item.kind !== "sign-out", href);
+  return directoryListing(item);
+}
+
 function assertDirectoryCard(link: Element, href: string) {
-  assert.equal(directoryPaths.includes(href as (typeof directoryPaths)[number]), true, href);
+  assert.equal(directoryHrefs.includes(href as (typeof directoryHrefs)[number]), true, href);
   assert.ok(link instanceof HTMLElement, href);
   assert.equal(link.tagName, "A");
   assert.equal(link.parentElement?.tagName, "LI");
@@ -90,7 +104,7 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.equal(link.getAttribute("aria-labelledby"), title.id);
   const kicker = link.querySelector(".directory-card-kicker");
   assert.ok(kicker instanceof HTMLElement, href);
-  const listing = pageListing(href as Exclude<Parameters<typeof pageListing>[0], "/">);
+  const listing = listingForHref(href);
   assert.equal(title.textContent, listing.subtitle, href);
   assert.equal(kicker.textContent, listing.label, href);
   const description = link.querySelector(".directory-card-description");
@@ -107,7 +121,7 @@ function assertDirectoryCard(link: Element, href: string) {
   assert.equal(image.getAttribute("aria-hidden"), "true");
   assert.equal(image.getAttribute("width"), "160");
   assert.equal(image.getAttribute("height"), "160");
-  assert.match(image.getAttribute("src") ?? "", new RegExp(`/icons/${href.slice(1)}-160\\.png$`));
+  assert.match(image.getAttribute("src") ?? "", new RegExp(`/icons/${directoryArtId(href)}-160\\.png$`));
   assert.equal(link.querySelector("svg, .directory-mark, [data-fallback]"), null, href);
 }
 const inventedDirectoryCopy = [
@@ -126,7 +140,7 @@ function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
       label: group.label,
       items: group.items.flatMap((item) => {
         if (item.kind === "sign-out" || omitted.includes(item.label)) return [];
-        return [{ label: item.label, href: item.path }];
+        return [{ label: item.label, href: menuItemHref(item) }];
       }),
     }))
     .filter((group) => group.items.length > 0);
@@ -135,10 +149,11 @@ function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
 function expectedCards(signedIn: boolean) {
   return visibleSiteMenuGroups(signedIn).flatMap((group) =>
     group.items.flatMap((item) => {
-      if (item.kind === "sign-out" || !directoryPaths.includes(item.path as (typeof directoryPaths)[number])) return [];
-      if (!("path" in item)) return [];
-      const listing = pageListing(item.path as Exclude<Parameters<typeof pageListing>[0], "/">);
-      return [{ label: listing.subtitle, href: item.path, section: listing.label }];
+      if (item.kind === "sign-out" || (item.kind === "section" && item.id === "home")) return [];
+      const href = menuItemHref(item);
+      if (!directoryHrefs.includes(href as (typeof directoryHrefs)[number])) return [];
+      const listing = directoryListing(item);
+      return [{ label: listing.subtitle, href, section: listing.label }];
     }),
   );
 }
@@ -249,7 +264,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
   assert.deepEqual(
     work?.items.map((item) => ("label" in item ? item.label : "")),
-    ["Portfolio", "Design", "CLI"],
+    ["Portfolio", "Design", "CLI", "Kindoo"],
   );
   assert.equal(document.querySelector(".portal"), null);
   assert.equal(directory.querySelector(".directory-hint, .directory-heading, [data-fallback]"), null);
@@ -359,11 +374,11 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     rendered.map(({ label }) => label),
-    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS"],
+    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "CMS"],
   );
   assert.deepEqual(
     rendered.map(({ section }) => section),
-    ["Writing", "Writing", "Writing", "Writing", "Work", "Work", "Work", "About me", "About me", "About me", "Account", "Editor"],
+    ["Writing", "Writing", "Writing", "Writing", "Work", "Work", "Work", "Work", "About me", "About me", "About me", "About me", "Account", "Editor"],
   );
   assert.equal(document.querySelector('a[href="/login"]'), null);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);

@@ -8,18 +8,22 @@ export const pageArtIds = [
   "cli",
   "about",
   "now",
+  "uses",
   "resume",
   "login",
   "admin",
   "cms",
 ] as const;
 
+export const menuArtIds = [...pageArtIds, "kindoo"] as const;
+
 export type PageArtId = (typeof pageArtIds)[number];
+export type MenuArtId = (typeof menuArtIds)[number];
 
-export type NavArtId = PageArtId | "home";
+export type NavArtId = MenuArtId | "home";
 
-export function pageArtIdFromPath(path: string): PageArtId | undefined {
-  for (const id of pageArtIds) {
+export function pageArtIdFromPath(path: string): MenuArtId | undefined {
+  for (const id of menuArtIds) {
     const prefix = `/${id}`;
     if (path === prefix || path.startsWith(`${prefix}/`)) return id;
   }

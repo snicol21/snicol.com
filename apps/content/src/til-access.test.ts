@@ -65,6 +65,11 @@ test("anonymous REST returns published TIL notes and a public Now global", async
     });
     assert.equal(nowResponse.status, 200);
 
+    const usesResponse = await GET(new Request("http://localhost/cms/api/globals/uses"), {
+      params: Promise.resolve({ slug: ["globals", "uses"] }),
+    });
+    assert.equal(usesResponse.status, 200);
+
     const writeTil = await POST(new Request("http://localhost/cms/api/til", { method: "POST", body: "{}" }), {
       params: Promise.resolve({ slug: ["til"] }),
     });

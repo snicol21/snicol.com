@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
+  menuItemArtPath,
+  menuItemHref,
   menuLinkIsCurrent,
   visibleSiteMenuGroups,
   type SiteMenuItem,
@@ -63,8 +65,8 @@ function MenuRow({
 
   return (
     <li>
-      <a className="snicol-bar" href={item.path} aria-current={current ? "page" : undefined} onClick={onNavigate}>
-        <MenuArt path={item.path} />
+      <a className="snicol-bar" href={menuItemHref(item)} aria-current={current ? "page" : undefined} onClick={onNavigate}>
+        <MenuArt path={menuItemArtPath(item)} />
         {item.label}
       </a>
     </li>

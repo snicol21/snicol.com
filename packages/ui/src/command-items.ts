@@ -1,4 +1,4 @@
-import { siteMenuRoutes } from "./site-routes";
+import { siteMenuGroups, siteMenuRoutes } from "./site-routes";
 import type { CommandPost } from "./command-posts";
 import type { DisplayPreference } from "./theme-preference";
 
@@ -63,6 +63,19 @@ export function commandCatalog(input: {
       href: route.path,
       keywords: pageKeywords(route.label, route.path),
     });
+  }
+  for (const group of siteMenuGroups) {
+    for (const item of group.items) {
+      if (item.kind !== "external") continue;
+      items.push({
+        kind: "link",
+        id: `page-${item.id}`,
+        group: "Pages",
+        label: item.label,
+        href: item.href,
+        keywords: `${item.label} ${item.href} ${item.description} page`,
+      });
+    }
   }
   for (const post of input.posts) {
     items.push({

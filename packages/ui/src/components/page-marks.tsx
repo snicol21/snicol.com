@@ -1,5 +1,5 @@
 import React from "react";
-import { navArtIdFromPath, pageArtIdFromPath, type NavArtId, type PageArtId } from "../page-art";
+import { navArtIdFromPath, pageArtIdFromPath, type NavArtId } from "../page-art";
 
 const wideNav = "(min-width: 50.0625rem)";
 const wideNavFallbackSrc =

@@ -11,6 +11,7 @@ const publicHomePages = [
   "apps/home/src/app/about/page.tsx",
   "apps/home/src/app/cli/page.tsx",
   "apps/home/src/app/now/page.tsx",
+  "apps/home/src/app/uses/page.tsx",
   "apps/home/src/app/resume/page.tsx",
 ];
 

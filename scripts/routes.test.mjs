@@ -15,7 +15,7 @@ const portfolioSlugs = [
 test("the page header list is the first-level routes plus the CMS collection lists", () => {
   assert.deepEqual(
     firstLevelRoutes.map((route) => route.path),
-    ["/", "/portfolio", "/resume", "/now", "/about", "/blog", "/til", "/design", "/cli", "/notes", "/journal", "/cms", "/login", "/admin"],
+    ["/", "/portfolio", "/resume", "/now", "/uses", "/about", "/blog", "/til", "/design", "/cli", "/notes", "/journal", "/cms", "/login", "/admin"],
   );
   assert.deepEqual(
     pageHeaderRoutes.map((route) => route.path),
@@ -65,6 +65,7 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/icons/blog-apple-touch.png").name, "home");
   assert.equal(owner("/icons/portfolio.svg").name, "home");
   assert.equal(owner("/about").name, "home");
+  assert.equal(owner("/uses").name, "home");
   assert.equal(owner("/cli").name, "home");
   assert.equal(owner("/resume").name, "home");
   assert.equal(owner("/resume.pdf").name, "home");

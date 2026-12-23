@@ -166,7 +166,7 @@ function exitCodeLines(): readonly string[] {
 function helpText(collection?: CollectionName, command?: CommandName): string {
   if (!collection) {
     return [
-      "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol.com.",
+      "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.",
       "",
       "Usage",
       "  snicol <collection> <command> [options]",

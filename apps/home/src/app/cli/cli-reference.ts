@@ -1,7 +1,7 @@
 /** Copy taken from `snicol --help` and packages/content/README.md. --help wins when they differ. */
 
 export const cliDescription =
-  "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol.com.";
+  "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.";
 
 export const cliIntroSecond = "Use it from your terminal. An API key from the CMS authorizes each call.";
 
@@ -224,9 +224,9 @@ export const cliFamilies = [
   },
   {
     id: "til",
-    title: "TIL",
+    title: "Today I Learned",
     scope: [
-      "til       Public TIL notes. Create needs the blog scope. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
+      "til       Public Today I Learned notes. Create needs the blog scope. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
     ],
   },
 ] as const;
@@ -392,7 +392,7 @@ export const cliCommands: readonly CliCommandDoc[] = [
     args: ["til", "create"],
     family: "til",
     heading: "snicol til create",
-    purpose: "Create a TIL note.",
+    purpose: "Create a Today I Learned note.",
     usage:
       "snicol til create --title <text> --slug <slug> [--link <url>] [--link-label <text>] [--tags <list>] [--body <text> | --file <path>] [--json]",
     flags: ["--title <text>", "--slug <slug>", "--link <url>", "--link-label <text>", "--tags <list>", "--body <text>", "--file <path>", "--json", "--help"],
@@ -404,7 +404,7 @@ export const cliCommands: readonly CliCommandDoc[] = [
     args: ["til", "update"],
     family: "til",
     heading: "snicol til update",
-    purpose: "Update a TIL note.",
+    purpose: "Update a Today I Learned note.",
     usage:
       "snicol til update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--link <url>] [--link-label <text>] [--tags <list>] [--body <text> | --file <path>] [--json]",
     flags: [
@@ -427,7 +427,7 @@ export const cliCommands: readonly CliCommandDoc[] = [
     args: ["til", "list"],
     family: "til",
     heading: "snicol til list",
-    purpose: "List TIL notes.",
+    purpose: "List Today I Learned notes.",
     usage: "snicol til list [--json]",
     flags: ["--json", "--help"],
     note: "list prints at most 100 results.",
@@ -438,7 +438,7 @@ export const cliCommands: readonly CliCommandDoc[] = [
     args: ["til", "get"],
     family: "til",
     heading: "snicol til get",
-    purpose: "Get a TIL note.",
+    purpose: "Get a Today I Learned note.",
     usage: "snicol til get (--id <id> | --slug <slug>) [--json]",
     flags: ["--id <id>", "--slug <slug>", "--json", "--help"],
     example: "snicol til get --slug cache-tags",
@@ -613,30 +613,30 @@ export const cliTaskGroups: readonly {
         required: "at least one of --lede, --updated-at-label, or --file",
         optional: "--json and --help",
         note: "--file reads a JSON array of items. Update needs the blog scope and blog update.",
-        next: single("Create a TIL note", "#task-til-create"),
+        next: single("Create a Today I Learned note", "#task-til-create"),
       },
     ],
   },
   {
     id: "til",
-    title: "TIL",
+    title: "Today I Learned",
     tasks: [
       {
         id: "task-til-create",
-        heading: "Create a TIL note",
+        heading: "Create a Today I Learned note",
         short: "create",
-        purpose: "Create a TIL note.",
+        purpose: "Create a Today I Learned note.",
         example: 'snicol til create --title "Cache tags" --slug cache-tags --body "Tag the fetch, then expire the tag."',
         required: "--title, --slug, and a body from --body or --file",
         optional: "--link, --link-label, --tags, and --json.",
         note: "A key needs the blog scope. Create publishes the note.",
-        next: single("List TIL notes", "#task-til-list"),
+        next: single("List Today I Learned notes", "#task-til-list"),
       },
       {
         id: "task-til-list",
-        heading: "List TIL notes",
+        heading: "List Today I Learned notes",
         short: "list",
-        purpose: "List TIL notes.",
+        purpose: "List Today I Learned notes.",
         example: "snicol til list",
         required: "none",
         optional: listOptional,

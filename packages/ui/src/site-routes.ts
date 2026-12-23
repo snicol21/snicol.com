@@ -19,7 +19,7 @@ export const siteRoutes = [
 /** Root-absolute paths. Plain anchors keep Next basePath from prefixing them. */
 export const siteMenuRoutes = [
   ...siteRoutes,
-  { id: "til", label: "TIL", path: "/til" },
+  { id: "til", label: "Today I Learned", path: "/til" },
   { id: "cli", label: "CLI", path: "/cli" },
   { id: "about", label: "About", path: "/about" },
   { id: "now", label: "Now", path: "/now" },
@@ -120,7 +120,7 @@ const publicMenuGroups = [
     label: "Writing",
     items: [
       { kind: "section", id: "blog", label: "Blog", path: "/blog" },
-      { kind: "page", audience: "public", id: "til", label: "TIL", path: "/til" },
+      { kind: "page", audience: "public", id: "til", label: "Today I Learned", path: "/til" },
       { kind: "page", audience: "signed-in", id: "notes", label: "Notes", path: "/notes" },
       { kind: "page", audience: "signed-in", id: "journal", label: "Journal", path: "/journal" },
     ],
@@ -307,7 +307,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
 const routeCrumbLabels = {
   "/": "Home",
   "/blog": "Blog",
-  "/til": "TIL",
+  "/til": "Today I Learned",
   "/notes": "Notes",
   "/journal": "Journal",
   "/portfolio": "Portfolio",

@@ -61,7 +61,7 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.equal(root.split("\n")[0], cliDescription);
   assert.equal(
     cliDescription,
-    "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol.com.",
+    "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.",
   );
   assert.equal(cliIntroSecond, "Use it from your terminal. An API key from the CMS authorizes each call.");
   assert.equal(
@@ -117,7 +117,7 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.ok(readme.includes(cliLocalUrl));
   const configSentence = "It reads two environment variables and does not read a config file.";
   const introAt = readme.indexOf(
-    "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol.com.",
+    "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.",
   );
   const configAt = readme.indexOf(configSentence);
   assert.ok(introAt >= 0 && configAt > introAt);

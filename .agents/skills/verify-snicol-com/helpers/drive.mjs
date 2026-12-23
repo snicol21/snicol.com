@@ -271,7 +271,7 @@ async function assertFooterBlogLink() {
   );
   assert.deepEqual(links, [
     ["Blog", "/blog"],
-    ["TIL", "/til"],
+    ["Today I Learned", "/til"],
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
     ["CLI", "/cli"],
@@ -1063,7 +1063,7 @@ async function driveHomePortfolio() {
   for (const [label, path] of [
     ["Portfolio", "/portfolio"],
     ["Blog", "/blog"],
-    ["TIL", "/til"],
+    ["Today I Learned", "/til"],
     ["Design", "/design"],
     ["About", "/about"],
     ["Now", "/now"],
@@ -1079,7 +1079,7 @@ async function driveHomePortfolio() {
     })),
   );
   assert.deepEqual(groups, [
-    { label: "Writing", items: ["Blog", "TIL"] },
+    { label: "Writing", items: ["Blog", "Today I Learned"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
@@ -1545,7 +1545,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Blog", "TIL", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"]);
     const groups = await menu.getByRole("group").evaluateAll((nodes) =>
       nodes.map((node) => ({
         label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
@@ -1553,7 +1553,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
       })),
     );
     assert.deepEqual(groups, [
-      { label: "Writing", items: ["Blog", "TIL"] },
+      { label: "Writing", items: ["Blog", "Today I Learned"] },
       { label: "Work", items: ["Portfolio", "Design", "CLI"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
       { label: "Account", items: ["Sign in"] },

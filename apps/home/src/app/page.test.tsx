@@ -359,7 +359,7 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     rendered.map(({ label }) => label),
-    ["Blog", "TIL", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS"],
+    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS"],
   );
   assert.deepEqual(
     rendered.map(({ section }) => section),

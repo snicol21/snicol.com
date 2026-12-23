@@ -1,6 +1,6 @@
 # snicol
 
-snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol.com. It reads two environment variables and does not read a config file.
+snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com. It reads two environment variables and does not read a config file.
 
 ## Install
 
@@ -28,9 +28,9 @@ If either variable is missing, `snicol` names the missing variable and exits. It
 
 ## Collections and commands
 
-`blog` is a post. `note` is a note. `journal` is a journal entry. `now` is the Now page. `til` is a public TIL note.
+`blog` is a post. `note` is a note. `journal` is a journal entry. `now` is the Now page. `til` is a public Today I Learned note.
 
-Now and TIL use the blog scope. `snicol now get` reads the page. `snicol now update` needs blog update. `snicol til create` needs the blog scope. TIL list and get need blog read. TIL update needs blog update.
+Now and Today I Learned use the blog scope. `snicol now get` reads the page. `snicol now update` needs blog update. `snicol til create` needs the blog scope. Today I Learned list and get need blog read. Today I Learned update needs blog update.
 
 An API key needs the matching scope to create. List and get need that scope and read. Update needs that scope and update. Without the scope and the toggle, the server returns 403. A new key can read and update blog posts and notes when it has those scopes. Journal read and journal update start off.
 

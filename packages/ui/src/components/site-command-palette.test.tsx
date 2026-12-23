@@ -119,6 +119,12 @@ test("the catalog uses public routes, live design IDs, and signed-in destination
     signedOut.filter((item) => item.group === "Pages").map((item) => (item.kind === "link" ? item.href : "")),
     ["/", "/portfolio", "/blog", "/design", "/til", "/cli", "/about", "/now", "/resume"],
   );
+  const til = signedOut.find((item) => item.kind === "link" && item.href === "/til");
+  assert.equal(til?.kind === "link" ? til.label : "", "Today I Learned");
+  assert.deepEqual(
+    filterCommandItems(signedOut, "til").map((item) => (item.kind === "link" ? item.href : item.id)),
+    ["/til"],
+  );
   assert.deepEqual(
     designSectionLinks.map((section) => section.href),
     [

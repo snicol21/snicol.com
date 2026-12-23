@@ -13,17 +13,17 @@ export const revalidate = 3600;
 const description = "Short engineering notes, links, and things I just learned.";
 
 export const metadata: Metadata = {
-  title: "TIL",
+  title: "Today I Learned",
   icons: pageIcons("til"),
   description,
   alternates: { canonical: "/til" },
   openGraph: {
     ...siteMetadata.openGraph,
-    title: { absolute: siteTitle("TIL") },
+    title: { absolute: siteTitle("Today I Learned") },
     description,
     url: new URL("/til", siteMetadata.metadataBase).href,
   },
-  twitter: { ...siteMetadata.twitter, title: { absolute: siteTitle("TIL") }, description },
+  twitter: { ...siteMetadata.twitter, title: { absolute: siteTitle("Today I Learned") }, description },
 };
 
 function TilLink({ href, label }: { readonly href: string; readonly label: string }) {
@@ -43,7 +43,7 @@ export default async function TilPage() {
         breadcrumb={crumbTrail(routeCrumb("/til", "current"))}
         label={pageHeaderLabel("/til")}
         leading={<PageHeaderMark path="/til" />}
-        title="TIL"
+        title="Today I Learned"
       />
       {notes.length === 0 ? (
         <p className="til-empty">No notes yet.</p>

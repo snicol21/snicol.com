@@ -119,9 +119,9 @@ export async function seedDemoContent(payload: Payload): Promise<void> {
       overrideAccess: true,
       draft: false,
       data: {
-        title: "FAKE DEMO: A published TIL note",
+        title: "FAKE DEMO: A published Today I Learned note",
         slug: tilPublishedSlug,
-        body: "FAKE DEMO. This TIL note is placeholder copy for preview. It is not a real note from Spencer.",
+        body: "FAKE DEMO. This Today I Learned note is placeholder copy for preview. It is not a real note from Spencer.",
         link: "https://snicol.com/blog",
         linkLabel: "Read the blog",
         tags: ["fake-demo"],
@@ -137,9 +137,9 @@ export async function seedDemoContent(payload: Payload): Promise<void> {
       overrideAccess: true,
       draft: true,
       data: {
-        title: "FAKE DEMO DRAFT: Hidden TIL note",
+        title: "FAKE DEMO DRAFT: Hidden Today I Learned note",
         slug: tilDraftSlug,
-        body: "FAKE DEMO DRAFT. Anonymous readers must not see this TIL note.",
+        body: "FAKE DEMO DRAFT. Anonymous readers must not see this Today I Learned note.",
         tags: ["fake-demo", "draft"],
         _status: "draft",
       },

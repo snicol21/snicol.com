@@ -34,7 +34,7 @@ type NowTilValues = {
 
 export const nowTilHelp = {
   now: "now       The /now page. Get is public. Update needs the blog scope and blog update.",
-  til: "til       Public TIL notes. Create needs the blog scope. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
+  til: "til       Public Today I Learned notes. Create needs the blog scope. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
 } as const;
 
 function usage(message: string): Failure {
@@ -214,7 +214,7 @@ export function nowTilHelpText(family?: "now" | "til", command?: string): string
   }
   if (family === "til" && command === "create") {
     return [
-      "Create a TIL note.",
+      "Create a Today I Learned note.",
       "",
       "Usage",
       "  snicol til create --title <text> --slug <slug> [--link <url>] [--link-label <text>] [--tags <list>] [--body <text> | --file <path>] [--json]",
@@ -243,7 +243,7 @@ export function nowTilHelpText(family?: "now" | "til", command?: string): string
   }
   if (family === "til" && command === "update") {
     return [
-      "Update a TIL note.",
+      "Update a Today I Learned note.",
       "",
       "Usage",
       "  snicol til update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--link <url>] [--link-label <text>] [--tags <list>] [--body <text> | --file <path>] [--json]",
@@ -272,13 +272,13 @@ export function nowTilHelpText(family?: "now" | "til", command?: string): string
     ].join("\n");
   }
   if (family === "til" && command === "list") {
-    return ["List TIL notes.", "", "Usage", "  snicol til list [--json]", "", "Options", "  --json", "  --help", "", "list prints at most 100 results.", "", "Example", "  snicol til list", "", "Environment", "  SNICOL_CONTENT_URL", "  SNICOL_CONTENT_TOKEN", ""].join(
+    return ["List Today I Learned notes.", "", "Usage", "  snicol til list [--json]", "", "Options", "  --json", "  --help", "", "list prints at most 100 results.", "", "Example", "  snicol til list", "", "Environment", "  SNICOL_CONTENT_URL", "  SNICOL_CONTENT_TOKEN", ""].join(
       "\n",
     );
   }
   if (family === "til" && command === "get") {
     return [
-      "Get a TIL note.",
+      "Get a Today I Learned note.",
       "",
       "Usage",
       "  snicol til get (--id <id> | --slug <slug>) [--json]",

@@ -63,7 +63,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
       { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "blog", label: "Blog", path: "/blog" },
       { id: "design", label: "Design", path: "/design" },
-      { id: "til", label: "TIL", path: "/til" },
+      { id: "til", label: "Today I Learned", path: "/til" },
       { id: "cli", label: "CLI", path: "/cli" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },
@@ -84,13 +84,13 @@ test("the grouped menu keeps public rows in order and omits private rows until s
       items: group.items.map((item) => item.label),
     }));
   assert.deepEqual(labels(false), [
-    { label: "Writing", items: ["Blog", "TIL"] },
+    { label: "Writing", items: ["Blog", "Today I Learned"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
-    { label: "Writing", items: ["Blog", "TIL", "Notes", "Journal"] },
+    { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Admin"] },
@@ -215,7 +215,7 @@ test("the home directory groups come from the menu", () => {
 
 test("the footer keeps public links only, whether signed in or signed out", () => {
   assert.deepEqual(menuLabels(visibleFooterGroups()), [
-    { label: "Writing", items: ["Blog", "TIL"] },
+    { label: "Writing", items: ["Blog", "Today I Learned"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
   ]);
@@ -230,7 +230,7 @@ test("crumb labels name the route, and Home is not the page title", () => {
   const labels = {
     "/": "Home",
     "/blog": "Blog",
-    "/til": "TIL",
+    "/til": "Today I Learned",
     "/notes": "Notes",
     "/journal": "Journal",
     "/portfolio": "Portfolio",

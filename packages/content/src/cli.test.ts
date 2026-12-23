@@ -73,7 +73,7 @@ test("help is available on every command and does not need env", async () => {
   assert.equal(root.code, 0);
   assert.match(
     root.stdout,
-    /snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol\.com\./,
+    /snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol\.com\./,
   );
   assert.match(root.stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
   assert.match(root.stdout, /the server returns 403\./);

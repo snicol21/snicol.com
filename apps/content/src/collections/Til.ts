@@ -15,7 +15,7 @@ const stampPublishedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
 
 export const Til: CollectionConfig = {
   slug: "til",
-  labels: { plural: "TIL", singular: "Quick note" },
+  labels: { plural: "Today I Learned", singular: "Quick note" },
   admin: {
     components: {
       Description: "/admin/document#CmsDocumentHeader",

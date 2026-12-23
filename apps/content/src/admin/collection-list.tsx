@@ -165,20 +165,42 @@ export function CmsCollectionList(props: ListViewClientProps) {
       </Button>
     ) : null;
 
+  const desktopSelection =
+    !smallBreak && !isGroupingBy && collectionConfig ? (
+      <ListSelection
+        collectionConfig={collectionConfig}
+        disableBulkDelete={disableBulkDelete}
+        disableBulkEdit={disableBulkEdit}
+        hasDeletePermission={hasDeletePermission}
+        hasTrashPermission={hasTrashPermission}
+        label={plural}
+        showSelectAllAcrossPages={!isGroupingBy}
+        viewType={viewType}
+      />
+    ) : null;
+
+  const headerActions =
+    desktopSelection || createNew ? (
+      <>
+        {desktopSelection}
+        {createNew}
+      </>
+    ) : null;
+
   return (
     <Fragment>
-      {isInDrawer ? null : (
-        <SitePageHeader
-          actions={createNew}
-          breadcrumb={crumbTrail({ label: plural }, [routeCrumb("/cms", "ancestor")])}
-          label={pageHeaderLabel("/cms")}
-          leading={<PageHeaderMark path="/cms" />}
-          title={plural}
-        />
-      )}
       <TableColumnsProvider collectionSlug={collectionSlug} columnState={columnState}>
         <div className={`${baseClass} ${baseClass}--${collectionSlug}`} ref={listRef}>
           <SelectionProvider docs={docs} totalDocs={data?.totalDocs ?? 0}>
+            {isInDrawer ? null : (
+              <SitePageHeader
+                actions={headerActions}
+                breadcrumb={crumbTrail({ label: plural }, [routeCrumb("/cms", "ancestor")])}
+                label={pageHeaderLabel("/cms")}
+                leading={<PageHeaderMark path="/cms" />}
+                title={plural}
+              />
+            )}
             {BeforeList}
             <Gutter className={`${baseClass}__wrap`} left={false} right={false}>
               {isInDrawer && collectionConfig ? (
@@ -192,18 +214,7 @@ export function CmsCollectionList(props: ListViewClientProps) {
                   smallBreak={smallBreak}
                 />
               ) : null}
-              {!smallBreak && !isGroupingBy && collectionConfig ? (
-                <ListSelection
-                  collectionConfig={collectionConfig}
-                  disableBulkDelete={disableBulkDelete}
-                  disableBulkEdit={disableBulkEdit}
-                  hasDeletePermission={hasDeletePermission}
-                  hasTrashPermission={hasTrashPermission}
-                  label={plural}
-                  showSelectAllAcrossPages={!isGroupingBy}
-                  viewType={viewType}
-                />
-              ) : null}
+              {isInDrawer ? desktopSelection : null}
               <ListControls
                 beforeActions={bulkSelect}
                 collectionConfig={collectionConfig}
@@ -259,24 +270,24 @@ export function CmsCollectionList(props: ListViewClientProps) {
               )}
               {AfterListTable}
               {docs.length > 0 && !isGroupingBy && collectionConfig ? (
-                <PageControls
-                  AfterPageControls={
-                    smallBreak ? (
-                      <div className={`${baseClass}__list-selection`}>
-                        <ListSelection
-                          collectionConfig={collectionConfig}
-                          disableBulkDelete={disableBulkDelete}
-                          disableBulkEdit={disableBulkEdit}
-                          label={plural}
-                          showSelectAllAcrossPages={!isGroupingBy}
-                          viewType={viewType}
-                        />
-                        <div className={`${baseClass}__list-selection-actions`}>{bulkSelect}</div>
-                      </div>
-                    ) : null
-                  }
-                  collectionConfig={collectionConfig}
-                />
+                smallBreak ? (
+                  <div className="snicol-cms-list-end">
+                    <PageControls collectionConfig={collectionConfig} />
+                    <div className={`${baseClass}__list-selection`}>
+                      <ListSelection
+                        collectionConfig={collectionConfig}
+                        disableBulkDelete={disableBulkDelete}
+                        disableBulkEdit={disableBulkEdit}
+                        label={plural}
+                        showSelectAllAcrossPages={!isGroupingBy}
+                        viewType={viewType}
+                      />
+                      <div className={`${baseClass}__list-selection-actions`}>{bulkSelect}</div>
+                    </div>
+                  </div>
+                ) : (
+                  <PageControls collectionConfig={collectionConfig} />
+                )
               ) : null}
             </Gutter>
             {AfterList}

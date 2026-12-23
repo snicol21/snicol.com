@@ -67,7 +67,17 @@ const vars = declarations(root);
 test("the collections offset says why the heading moves", () => {
   assert.match(
     source,
-    /\/\* Payload's collections widget pads 6px past the title\. \*\/\s*\.snicol-cms-shell \[class~="collections"\] \{\s*margin-inline: -6px;\s*\}/,
+    /\/\* Payload's collections widget pads 6px past the title\. \*\/\s*\/\* The page header clears the intro margin, so the cards need this gap under the description\. \*\/\s*\.snicol-cms-shell \[class~="collections"\] \{\s*margin-inline: -6px;\s*margin-top: var\(--snicol-space-6\);\s*\}/,
+  );
+  assert.doesNotMatch(source, /@media \(max-width: 500px\) \{\s*\.snicol-cms-shell \[class~="collections"\]/);
+});
+
+test("a selected phone list keeps the pager intact and the selection bar after it", () => {
+  assert.doesNotMatch(css, /\[class~="page-controls"\] \{\s*display:\s*contents;/);
+  assert.doesNotMatch(css, /\[class~="collection-list__list-selection"\]:has\(\[class~="list-selection"\]\) \{\s*position:\s*sticky;[\s\S]*?order:\s*1;/);
+  assert.match(
+    css,
+    /\.snicol-cms-shell \[class~="collection-list"\]:has\(\[class~="list-selection"\]\) \[class~="page-controls"\] \{\s*display:\s*flex;\s*flex-wrap:\s*nowrap;/,
   );
 });
 

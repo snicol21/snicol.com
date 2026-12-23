@@ -96,6 +96,11 @@ test("document views keep Edit, Versions, and API, and versions renders the tabl
   const list = await readFile(new URL("./collection-list.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(list, /\{Description\}/);
   assert.match(list, /isInDrawer && collectionConfig \? \([\s\S]*<ListHeader/);
+  assert.match(list, /actions=\{headerActions\}/);
+  assert.match(list, /\{desktopSelection\}\s*\{createNew\}/);
+  assert.match(list, /<PageControls collectionConfig=\{collectionConfig\} \/>/);
+  assert.doesNotMatch(list, /AfterPageControls=/);
+  assert.match(list, /snicol-cms-list-end[\s\S]*<PageControls collectionConfig=\{collectionConfig\} \/>[\s\S]*__list-selection/);
   const header = await readFile(new URL("./document.tsx", import.meta.url), "utf8");
   assert.match(header, /editDepth > 1/);
 });

@@ -72,6 +72,7 @@ export interface Config {
     posts: Post;
     notes: Note;
     journal: Journal;
+    til: Til;
     'api-keys': ApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -85,6 +86,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     notes: NotesSelect<false> | NotesSelect<true>;
     journal: JournalSelect<false> | JournalSelect<true>;
+    til: TilSelect<false> | TilSelect<true>;
     'api-keys': ApiKeysSelect<false> | ApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -95,8 +97,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    now: Now;
+  };
+  globalsSelect: {
+    now: NowSelect<false> | NowSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -257,6 +263,23 @@ export interface Journal {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "til".
+ */
+export interface Til {
+  id: number;
+  title: string;
+  slug: string;
+  body: string;
+  link?: string | null;
+  linkLabel?: string | null;
+  tags?: string[] | null;
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * The key is shown once, after you save a new key. To revoke a key, choose Revoke and save.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -349,6 +372,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'journal';
         value: number | Journal;
+      } | null)
+    | ({
+        relationTo: 'til';
+        value: number | Til;
       } | null)
     | ({
         relationTo: 'api-keys';
@@ -475,6 +502,22 @@ export interface JournalSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "til_select".
+ */
+export interface TilSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  body?: T;
+  link?: T;
+  linkLabel?: T;
+  tags?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "api-keys_select".
  */
 export interface ApiKeysSelect<T extends boolean = true> {
@@ -532,6 +575,54 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "now".
+ */
+export interface Now {
+  id: number;
+  lede: string;
+  /**
+   * Shown as the "Last updated" line. Leave blank to use the save date.
+   */
+  updatedAtLabel?: string | null;
+  items?:
+    | {
+        /**
+         * Optional eyebrow, such as Building, Reading, or Focused on.
+         */
+        category?: string | null;
+        title: string;
+        body: string;
+        href?: string | null;
+        linkLabel?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "now_select".
+ */
+export interface NowSelect<T extends boolean = true> {
+  lede?: T;
+  updatedAtLabel?: T;
+  items?:
+    | T
+    | {
+        category?: T;
+        title?: T;
+        body?: T;
+        href?: T;
+        linkLabel?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

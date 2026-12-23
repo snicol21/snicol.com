@@ -12,7 +12,7 @@ const measure = process.env.PROOF_MEASURE === "1";
 const runs = Number(process.env.PROOF_RUNS ?? 6);
 const chromePath = process.env.PROOF_CHROME ?? chromium.executablePath();
 
-const publicCards = ["/blog", "/portfolio", "/design", "/cli", "/about", "/now", "/resume"];
+const publicCards = ["/blog", "/til", "/portfolio", "/design", "/cli", "/about", "/now", "/resume"];
 const privatePaths = ["/login", "/cms", "/admin", "/notes", "/journal"];
 const analyticsPattern = /analytics|gtag|insights|posthog|plausible|segment\.|\/_vercel\/insights|va\.vercel/;
 

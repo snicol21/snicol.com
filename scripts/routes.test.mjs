@@ -15,7 +15,7 @@ const portfolioSlugs = [
 test("the page header list is the first-level routes plus the CMS collection lists", () => {
   assert.deepEqual(
     firstLevelRoutes.map((route) => route.path),
-    ["/", "/portfolio", "/resume", "/now", "/about", "/blog", "/design", "/cli", "/notes", "/journal", "/cms", "/login", "/admin"],
+    ["/", "/portfolio", "/resume", "/now", "/about", "/blog", "/til", "/design", "/cli", "/notes", "/journal", "/cms", "/login", "/admin"],
   );
   assert.deepEqual(
     pageHeaderRoutes.map((route) => route.path),
@@ -26,6 +26,7 @@ test("the page header list is the first-level routes plus the CMS collection lis
       "/cms/collections/users",
       "/cms/collections/notes",
       "/cms/collections/journal",
+      "/cms/collections/til",
     ],
   );
   assert.equal(pageHeaderRoutes.some((route) => route.path === "/work"), false);
@@ -86,6 +87,8 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/blog/fake-demo-quick-brown-fox").name, "content");
   assert.equal(owner("/blog/rss.xml").name, "content");
   assert.equal(owner("/blog/sitemap.xml").name, "content");
+  assert.equal(owner("/til").name, "content");
+  assert.equal(owner("/til/example").name, "content");
   assert.equal(owner("/notes").name, "content");
   assert.equal(owner("/journal").name, "content");
   assert.equal(owner("/cms").name, "content");
@@ -110,6 +113,8 @@ test("Vercel forwards exact and nested paths to each app without stripping baseP
     { source: "/portfolio/:path*", destination: "https://portfolio.example.org/portfolio/:path*" },
     { source: "/blog", destination: "https://content.example.org/blog" },
     { source: "/blog/:path*", destination: "https://content.example.org/blog/:path*" },
+    { source: "/til", destination: "https://content.example.org/til" },
+    { source: "/til/:path*", destination: "https://content.example.org/til/:path*" },
     { source: "/notes", destination: "https://content.example.org/notes" },
     { source: "/notes/:path*", destination: "https://content.example.org/notes/:path*" },
     { source: "/journal", destination: "https://content.example.org/journal" },

@@ -194,6 +194,7 @@ const sitemapPaths = [
   "/",
   "/portfolio",
   "/blog",
+  "/til",
   "/design",
   "/cli",
   "/about",
@@ -240,6 +241,7 @@ await check("/login", 200, /<h1[^>]*>Sign in<\/h1>/, /text\/html/);
 await checkRedirect("/admin", 307, "/login?next=%2Fadmin");
 await checkRedirect("/admin/notes", 307, "/login?next=%2Fadmin%2Fnotes");
 
+await check("/til", 200, /Today I Learned/, /text\/html/);
 const blogResponse = await fetch(new URL("/blog", base), { redirect: "manual" });
 assert.equal(blogResponse.status, 200, `/blog returned ${blogResponse.status}`);
 assert.equal(blogResponse.headers.get("location"), null, "/blog sent a Location header");
@@ -523,7 +525,7 @@ const pageDescriptions = new Map([
   ["/blog", "Posts by Spencer Nicol."],
   ["/portfolio", "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it."],
   ["/design", "The design catalog for @snicol/ui. Tokens, type scale, motion, component states, and accessibility notes for the components behind snicol.com."],
-  ["/cli", "snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com."],
+  ["/cli", "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com."],
   ["/about", "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering."],
   ["/now", "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform."],
   ["/resume", "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst."],

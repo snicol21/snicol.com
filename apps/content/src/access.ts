@@ -143,6 +143,20 @@ export function canReadVersions(user: unknown): boolean {
   return hasContentRole(user, contentRoles);
 }
 
+/** Public Now reads stay open. Updates follow the same blog write rules as Posts. */
+export function nowReadAccess(): true {
+  return true;
+}
+
+export function nowUpdateAccess(user: unknown): boolean {
+  return canUpdatePosts(user);
+}
+
+/** Public TIL reads see published notes only. Writes follow Posts. */
+export function tilReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
+  return postsReadAccess(user);
+}
+
 export function adminOnly(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return false;
   return hasContentRole(user, ["admin"]);

@@ -59,7 +59,10 @@ test("the page copy matches snicol --help and the content README", () => {
   const root = help([]);
   const readme = normalize(readFileSync(new URL("../../../../packages/content/README.md", import.meta.url), "utf8"));
   assert.equal(root.split("\n")[0], cliDescription);
-  assert.equal(cliDescription, "snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.");
+  assert.equal(
+    cliDescription,
+    "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.",
+  );
   assert.equal(cliIntroSecond, "Use it from your terminal. An API key from the CMS authorizes each call.");
   assert.equal(
     cliQuickstartLead,
@@ -113,7 +116,9 @@ test("the page copy matches snicol --help and the content README", () => {
   assert.ok(readme.includes(cliEnv));
   assert.ok(readme.includes(cliLocalUrl));
   const configSentence = "It reads two environment variables and does not read a config file.";
-  const introAt = readme.indexOf("snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.");
+  const introAt = readme.indexOf(
+    "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.",
+  );
   const configAt = readme.indexOf(configSentence);
   assert.ok(introAt >= 0 && configAt > introAt);
   assert.ok(configAt < readme.indexOf("SNICOL_CONTENT_URL"));
@@ -135,7 +140,7 @@ test("the page copy matches snicol --help and the content README", () => {
   for (const line of agentLines ?? []) assert.equal(facts.has(line), true, line);
   for (const fact of cliAgentFacts) assert.ok(root.includes(fact) || readme.includes(fact), fact);
   for (const row of cliExitCodes) assert.ok(root.includes(`  ${row.code}  ${row.text}`), row.text);
-  assert.equal(cliCommands.length, 12);
+  assert.equal(cliCommands.length, 18);
   for (const command of cliCommands) {
     const stdout = help(command.args);
     assert.equal(stdout.split("\n")[0], command.purpose, command.heading);

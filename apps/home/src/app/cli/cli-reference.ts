@@ -1,7 +1,7 @@
 /** Copy taken from `snicol --help` and packages/content/README.md. --help wins when they differ. */
 
 export const cliDescription =
-  "snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.";
+  "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.";
 
 export const cliIntroSecond = "Use it from your terminal. An API key from the CMS authorizes each call.";
 
@@ -113,7 +113,7 @@ export const cliExitCodes = [
   { code: "4", text: "API error. Another non-2xx status, a redirect, or a network error." },
 ] as const;
 
-export type CliFamilyId = "blog" | "note" | "journal";
+export type CliFamilyId = "blog" | "note" | "journal" | "now" | "til";
 
 export type CliCommandDoc = {
   readonly id: string;
@@ -215,6 +215,18 @@ export const cliFamilies = [
     scope: [
       "An API key with the journal scope can create a journal entry. List and get need the journal scope and journal read. Update needs the journal scope and journal update.",
       "A new key can read and update blog posts and notes when it has those scopes. Journal read and journal update start off.",
+    ],
+  },
+  {
+    id: "now",
+    title: "Now",
+    scope: ["now       The /now page. Get is public. Update needs the blog scope and blog update."],
+  },
+  {
+    id: "til",
+    title: "Today I Learned",
+    scope: [
+      "til       Public Today I Learned notes. Create needs the blog scope. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
     ],
   },
 ] as const;
@@ -353,6 +365,83 @@ export const cliCommands: readonly CliCommandDoc[] = [
     usage: "snicol journal get (--id <id> | --slug <slug>) [--json]",
     flags: getFlags,
     note: journalReadDenied,
+  },
+  {
+    id: "snicol-now-get",
+    args: ["now", "get"],
+    family: "now",
+    heading: "snicol now get",
+    purpose: "Get the Now page.",
+    usage: "snicol now get [--json]",
+    flags: ["--json", "--help"],
+    example: "snicol now get",
+  },
+  {
+    id: "snicol-now-update",
+    args: ["now", "update"],
+    family: "now",
+    heading: "snicol now update",
+    purpose: "Update the Now page.",
+    usage: "snicol now update [--lede <text>] [--updated-at-label <text>] [--file <path>] [--json]",
+    flags: ["--lede <text>", "--updated-at-label <text>", "--file <path>", "--json", "--help"],
+    note: "--file reads a JSON array of items. Each item needs title and body. category, href, and linkLabel are optional. Update needs the blog scope and blog update.",
+    example: 'snicol now update --lede "What I am building." --file now-items.json',
+  },
+  {
+    id: "snicol-til-create",
+    args: ["til", "create"],
+    family: "til",
+    heading: "snicol til create",
+    purpose: "Create a Today I Learned note.",
+    usage:
+      "snicol til create --title <text> --slug <slug> [--link <url>] [--link-label <text>] [--tags <list>] [--body <text> | --file <path>] [--json]",
+    flags: ["--title <text>", "--slug <slug>", "--link <url>", "--link-label <text>", "--tags <list>", "--body <text>", "--file <path>", "--json", "--help"],
+    note: "--body is the note text. --tags is a comma-separated list. Create publishes the note.",
+    example: 'snicol til create --title "Cache tags" --slug cache-tags --body "Tag the fetch, then expire the tag."',
+  },
+  {
+    id: "snicol-til-update",
+    args: ["til", "update"],
+    family: "til",
+    heading: "snicol til update",
+    purpose: "Update a Today I Learned note.",
+    usage:
+      "snicol til update (--id <id> | --slug <slug>) [--title <text>] [--slug <slug>] [--link <url>] [--link-label <text>] [--tags <list>] [--body <text> | --file <path>] [--json]",
+    flags: [
+      "--title <text>",
+      "--slug <slug>",
+      "--link <url>",
+      "--link-label <text>",
+      "--tags <list>",
+      "--body <text>",
+      "--file <path>",
+      "--id <id>",
+      "--json",
+      "--help",
+    ],
+    note: "Pass --id or the current --slug, and at least one field to change. To change the slug, pass --id and the new --slug.",
+    example: 'snicol til update --slug cache-tags --title "Fetch tags"',
+  },
+  {
+    id: "snicol-til-list",
+    args: ["til", "list"],
+    family: "til",
+    heading: "snicol til list",
+    purpose: "List Today I Learned notes.",
+    usage: "snicol til list [--json]",
+    flags: ["--json", "--help"],
+    note: "list prints at most 100 results.",
+    example: "snicol til list",
+  },
+  {
+    id: "snicol-til-get",
+    args: ["til", "get"],
+    family: "til",
+    heading: "snicol til get",
+    purpose: "Get a Today I Learned note.",
+    usage: "snicol til get (--id <id> | --slug <slug>) [--json]",
+    flags: ["--id <id>", "--slug <slug>", "--json", "--help"],
+    example: "snicol til get --slug cache-tags",
   },
 ];
 
@@ -497,7 +586,62 @@ export const cliTaskGroups: readonly {
         required: `--title, --slug, and ${bodyRequired}`,
         optional: "--date, --excerpt, and --json.",
         note: "List and get need the journal scope and journal read. Update needs the journal scope and journal update. Without both, the server returns 403. Journal read and journal update start off.",
-        next: pair("Edit a blog post", "#task-blog-update", ", or ", "Command reference", "#cli-reference"),
+        next: pair("Edit a blog post", "#task-blog-update", ", or ", "Get the Now page", "#task-now-get"),
+      },
+    ],
+  },
+  {
+    id: "now",
+    title: "Now",
+    tasks: [
+      {
+        id: "task-now-get",
+        heading: "Get the Now page",
+        short: "get",
+        purpose: "Get the Now page.",
+        example: "snicol now get",
+        required: "none",
+        optional: "--json and --help",
+        next: single("Update the Now page", "#task-now-update"),
+      },
+      {
+        id: "task-now-update",
+        heading: "Update the Now page",
+        short: "update",
+        purpose: "Change the Now page.",
+        example: 'snicol now update --lede "What I am building." --file now-items.json',
+        required: "at least one of --lede, --updated-at-label, or --file",
+        optional: "--json and --help",
+        note: "--file reads a JSON array of items. Update needs the blog scope and blog update.",
+        next: single("Create a Today I Learned note", "#task-til-create"),
+      },
+    ],
+  },
+  {
+    id: "til",
+    title: "Today I Learned",
+    tasks: [
+      {
+        id: "task-til-create",
+        heading: "Create a Today I Learned note",
+        short: "create",
+        purpose: "Create a Today I Learned note.",
+        example: 'snicol til create --title "Cache tags" --slug cache-tags --body "Tag the fetch, then expire the tag."',
+        required: "--title, --slug, and a body from --body or --file",
+        optional: "--link, --link-label, --tags, and --json.",
+        note: "A key needs the blog scope. Create publishes the note.",
+        next: single("List Today I Learned notes", "#task-til-list"),
+      },
+      {
+        id: "task-til-list",
+        heading: "List Today I Learned notes",
+        short: "list",
+        purpose: "List Today I Learned notes.",
+        example: "snicol til list",
+        required: "none",
+        optional: listOptional,
+        note: listLimit,
+        next: single("Command reference", "#cli-reference"),
       },
     ],
   },

@@ -139,7 +139,7 @@ function isPassthrough(pathname: string): boolean {
   return passthroughPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-const contentPrefixes = ["/blog", "/notes", "/journal", "/cms", "/content-static"] as const;
+const contentPrefixes = ["/blog", "/til", "/notes", "/journal", "/cms", "/content-static"] as const;
 
 function isContentPath(pathname: string): boolean {
   return contentPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

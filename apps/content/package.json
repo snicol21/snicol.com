@@ -12,7 +12,7 @@
     "generate": "payload generate:types && payload generate:importmap",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test --test-force-exit src/**/*.test.ts src/**/*.test.tsx src/edit-post-link.test.ts src/revalidate-home.test.ts src/revalidate-blog.test.ts src/posts.test.ts src/proxy.test.ts src/view-post-column.test.ts src/access.test.ts src/api-key.test.ts src/api-key-http.test.ts src/post-social-image.test.ts src/post-article-tags.test.ts src/blog-metadata.test.ts src/app/\\(site\\)/blog/revalidate_/route.test.ts"
+    "test": "node --import tsx --test --test-force-exit src/**/*.test.ts src/**/*.test.tsx src/edit-post-link.test.ts src/revalidate-home.test.ts src/revalidate-blog.test.ts src/posts.test.ts src/proxy.test.ts src/view-post-column.test.ts src/access.test.ts src/api-key.test.ts src/api-key-http.test.ts src/post-social-image.test.ts src/post-article-tags.test.ts src/blog-metadata.test.ts src/til.test.ts src/til-page.test.ts src/til-access.test.ts src/app/\\(site\\)/blog/revalidate_/route.test.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.1",

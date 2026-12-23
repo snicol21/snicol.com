@@ -39,6 +39,7 @@ test("public blog pages are ISR and do not read the session", () => {
   for (const path of [
     "apps/content/src/app/(site)/blog/page.tsx",
     "apps/content/src/app/(site)/blog/[slug]/page.tsx",
+    "apps/content/src/app/(site)/til/page.tsx",
   ]) {
     const source = read(path);
     assert.match(source, /export const revalidate = 3600;/, path);

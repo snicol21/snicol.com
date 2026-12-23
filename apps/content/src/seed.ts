@@ -1,8 +1,11 @@
 import type { Payload } from "payload";
+import { nowSeed } from "./now-seed";
 import type { Post } from "./payload-types";
 
 const publishedSlug = "fake-demo-quick-brown-fox";
 const draftSlug = "fake-demo-draft-unsent";
+const tilPublishedSlug = "fake-demo-til-published";
+const tilDraftSlug = "fake-demo-til-draft";
 
 function demoBody(text: string): Post["content"] {
   return {
@@ -38,9 +41,9 @@ function demoBody(text: string): Post["content"] {
   };
 }
 
-async function slugExists(payload: Payload, slug: string): Promise<boolean> {
+async function slugExists(payload: Payload, collection: "posts" | "til", slug: string): Promise<boolean> {
   const found = await payload.find({
-    collection: "posts",
+    collection,
     depth: 0,
     draft: true,
     limit: 1,
@@ -50,8 +53,32 @@ async function slugExists(payload: Payload, slug: string): Promise<boolean> {
   return found.docs.length > 0;
 }
 
+function nowItemsEmpty(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || !("items" in value)) return true;
+  return !Array.isArray(value.items) || value.items.length === 0;
+}
+
+export async function seedNowGlobal(payload: Payload): Promise<void> {
+  try {
+    const current = await payload.findGlobal({ slug: "now", depth: 0, overrideAccess: true });
+    if (!nowItemsEmpty(current)) return;
+    await payload.updateGlobal({
+      slug: "now",
+      overrideAccess: true,
+      data: {
+        lede: nowSeed.lede,
+        updatedAtLabel: nowSeed.updatedAtLabel,
+        items: nowSeed.items.map((item) => ({ ...item })),
+      },
+    });
+  } catch (error: unknown) {
+    // Some tests boot Payload before migrate. Production migrates first, then seeds.
+    console.error({ source: "seed-now", reason: error instanceof Error ? error.name : "Error" });
+  }
+}
+
 export async function seedDemoContent(payload: Payload): Promise<void> {
-  if (!(await slugExists(payload, publishedSlug))) {
+  if (!(await slugExists(payload, "posts", publishedSlug))) {
     await payload.create({
       collection: "posts",
       overrideAccess: true,
@@ -70,7 +97,7 @@ export async function seedDemoContent(payload: Payload): Promise<void> {
     });
   }
 
-  if (!(await slugExists(payload, draftSlug))) {
+  if (!(await slugExists(payload, "posts", draftSlug))) {
     await payload.create({
       collection: "posts",
       overrideAccess: true,
@@ -80,6 +107,39 @@ export async function seedDemoContent(payload: Payload): Promise<void> {
         slug: draftSlug,
         excerpt: "FAKE DEMO DRAFT. Anonymous readers must not see this.",
         content: demoBody("FAKE DEMO DRAFT. This draft must not appear on the public blog or in anonymous REST."),
+        tags: ["fake-demo", "draft"],
+        _status: "draft",
+      },
+    });
+  }
+
+  if (!(await slugExists(payload, "til", tilPublishedSlug))) {
+    await payload.create({
+      collection: "til",
+      overrideAccess: true,
+      draft: false,
+      data: {
+        title: "FAKE DEMO: A published Today I Learned note",
+        slug: tilPublishedSlug,
+        body: "FAKE DEMO. This Today I Learned note is placeholder copy for preview. It is not a real note from Spencer.",
+        link: "https://snicol.com/blog",
+        linkLabel: "Read the blog",
+        tags: ["fake-demo"],
+        publishedAt: "2026-01-16T12:00:00.000Z",
+        _status: "published",
+      },
+    });
+  }
+
+  if (!(await slugExists(payload, "til", tilDraftSlug))) {
+    await payload.create({
+      collection: "til",
+      overrideAccess: true,
+      draft: true,
+      data: {
+        title: "FAKE DEMO DRAFT: Hidden Today I Learned note",
+        slug: tilDraftSlug,
+        body: "FAKE DEMO DRAFT. Anonymous readers must not see this Today I Learned note.",
         tags: ["fake-demo", "draft"],
         _status: "draft",
       },

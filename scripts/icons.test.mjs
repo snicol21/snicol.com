@@ -108,6 +108,7 @@ test("page icon metadata points at the generated files", async () => {
       "apps/content/src/app/(site)/blog/page.tsx",
       "apps/content/src/app/(site)/blog/[slug]/page.tsx",
     ],
+    til: ["apps/content/src/app/(site)/til/page.tsx"],
     notes: [
       "apps/content/src/app/(site)/notes/page.tsx",
       "apps/content/src/app/(site)/notes/[slug]/page.tsx",

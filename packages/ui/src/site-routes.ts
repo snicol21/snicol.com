@@ -19,6 +19,7 @@ export const siteRoutes = [
 /** Root-absolute paths. Plain anchors keep Next basePath from prefixing them. */
 export const siteMenuRoutes = [
   ...siteRoutes,
+  { id: "til", label: "Today I Learned", path: "/til" },
   { id: "cli", label: "CLI", path: "/cli" },
   { id: "about", label: "About", path: "/about" },
   { id: "now", label: "Now", path: "/now" },
@@ -119,6 +120,7 @@ const publicMenuGroups = [
     label: "Writing",
     items: [
       { kind: "section", id: "blog", label: "Blog", path: "/blog" },
+      { kind: "page", audience: "public", id: "til", label: "Today I Learned", path: "/til" },
       { kind: "page", audience: "signed-in", id: "notes", label: "Notes", path: "/notes" },
       { kind: "page", audience: "signed-in", id: "journal", label: "Journal", path: "/journal" },
     ],
@@ -258,6 +260,7 @@ function pathMatches(path: string, pathname: string): boolean {
 export type PageHeaderPath =
   | "/"
   | "/blog"
+  | "/til"
   | "/notes"
   | "/journal"
   | "/portfolio"
@@ -276,6 +279,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
     case "/":
       return "Spencer Nicol";
     case "/blog":
+    case "/til":
     case "/notes":
     case "/journal":
       return "Writing";
@@ -303,6 +307,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
 const routeCrumbLabels = {
   "/": "Home",
   "/blog": "Blog",
+  "/til": "Today I Learned",
   "/notes": "Notes",
   "/journal": "Journal",
   "/portfolio": "Portfolio",
@@ -327,6 +332,7 @@ export function pageHeading(path: PageHeaderPath): string {
 /** Short home-card sentence. */
 const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>> = {
   "/blog": "Longer articles on software and engineering.",
+  "/til": "Short notes, links, and things I just learned.",
   "/notes": "My private notes, with pins and tags.",
   "/journal": "My private journal, grouped by date.",
   "/portfolio": "Six projects, from Mayo Clinic to this site.",
@@ -356,6 +362,7 @@ export function isPageHeaderPath(path: string): path is PageHeaderPath {
   switch (path) {
     case "/":
     case "/blog":
+    case "/til":
     case "/notes":
     case "/journal":
     case "/portfolio":

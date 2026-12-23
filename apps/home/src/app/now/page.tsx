@@ -1,10 +1,15 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { pageIcons } from "@snicol/ui/site-icons";
-import { crumbTrail, pageHeaderLabel, routeCrumb, siteRouteLabel } from "@snicol/ui/site-routes";
+import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes";
 import { FramedPhoto } from "@/components/framed-photo";
+import { loadNowPage, type NowPageContent } from "@/content/now-page";
 import { homePortraits } from "@/content/portraits";
 import { siteMetadata } from "@/site-metadata";
+
+export const revalidate = 600;
+
+const nowPhotoSizes = "(min-width: 64rem) 14rem, calc((100vw - 4rem) / 2)";
 
 export const metadata = {
   ...siteMetadata.sitePageMetadata("Now", {
@@ -15,24 +20,7 @@ export const metadata = {
   icons: pageIcons("now"),
 };
 
-const entries = [
-  {
-    title: "This site",
-    body: `snicol.com and @snicol/ui, the design system behind it. ${siteRouteLabel("home")}, ${siteRouteLabel("work")} and ${siteRouteLabel("design")} share one theme, and any new site can pick it up by installing one package.`,
-    href: "/design",
-    link: "See the design system",
-  },
-  {
-    title: "Automated Insights at Mayo Clinic Platform",
-    body: "A research app that turns plain-language requests into patient cohorts. I lead a team of three engineers and own the front-end design.",
-    href: "/resume",
-    link: "See my resume",
-  },
-] as const;
-
-const nowPhotoSizes = "(min-width: 64rem) 14rem, calc((100vw - 4rem) / 2)";
-
-export default function NowPage() {
+export function NowView({ page }: { readonly page: NowPageContent }) {
   return (
     <main className="resume">
       <div className="now-layout">
@@ -43,8 +31,8 @@ export default function NowPage() {
           leading={<PageHeaderMark path="/now" />}
           subtitle={
             <>
-              <p>Last updated November 15, 2026.</p>
-              <p className="lede">What I&apos;m building and what has my attention right now.</p>
+              <p>{page.updatedLine}</p>
+              <p className="lede">{page.lede}</p>
             </>
           }
           title="Now"
@@ -54,17 +42,25 @@ export default function NowPage() {
           <FramedPhoto photo={homePortraits.pumpkin} sizes={nowPhotoSizes} />
         </div>
         <div className="now-list">
-          {entries.map((entry) => (
-            <article className="now-card" key={entry.href}>
+          {page.items.map((entry) => (
+            <article className="now-card" key={`${entry.title}-${entry.href ?? ""}`}>
+              {entry.category ? <p className="section-label now-category">{entry.category}</p> : null}
               <h2>{entry.title}</h2>
               <p>{entry.body}</p>
-              <a className="snicol-link" href={entry.href}>
-                {entry.link}
-              </a>
+              {entry.href && entry.linkLabel ? (
+                <a className="snicol-link" href={entry.href}>
+                  {entry.linkLabel}
+                </a>
+              ) : null}
             </article>
           ))}
         </div>
       </div>
     </main>
   );
+}
+
+export default async function NowPage() {
+  const page = await loadNowPage();
+  return <NowView page={page} />;
 }

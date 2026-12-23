@@ -34,12 +34,12 @@ const journalOnly = mintApiKey();
 const { getPayload } = await import("payload");
 const { default: config } = await import("./payload.config");
 const payload = await getPayload({ config });
-const latest = migrations.at(-1);
-if (!latest || latest.name !== "20261202_032036_api_key_permissions") {
-  throw new Error(`unexpected last migration ${latest?.name ?? "none"}`);
+const permissionsIndex = migrations.findIndex((migration) => migration.name === "20261202_032036_api_key_permissions");
+if (permissionsIndex < 0) {
+  throw new Error("missing api key permissions migration");
 }
 await payload.db.migrate({
-  migrations: migrations.slice(0, -1).map((migration) => ({
+  migrations: migrations.slice(0, permissionsIndex).map((migration) => ({
     name: migration.name,
     up: async (args: unknown) => {
       if (!isMigrateArgs(args)) throw new Error("migration up args were incomplete");

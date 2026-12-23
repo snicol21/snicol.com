@@ -21,6 +21,7 @@ type DirectoryEntry = {
 
 const directoryPaths = [
   "/blog",
+  "/til",
   "/notes",
   "/journal",
   "/design",

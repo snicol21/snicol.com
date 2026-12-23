@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { nowTilHelp, nowTilHelpText, printNowTil, runNowOrTil } from "./cli-now-til.ts";
 
 const collections = ["blog", "note", "journal"] as const;
 const commands = ["create", "update", "list", "get"] as const;
@@ -165,7 +166,7 @@ function exitCodeLines(): readonly string[] {
 function helpText(collection?: CollectionName, command?: CommandName): string {
   if (!collection) {
     return [
-      "snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol.com.",
+      "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com.",
       "",
       "Usage",
       "  snicol <collection> <command> [options]",
@@ -175,6 +176,8 @@ function helpText(collection?: CollectionName, command?: CommandName): string {
       "  blog      Posts. Create needs the blog scope. List and get need the blog scope and blog read. Update needs the blog scope and blog update.",
       "  note      Notes. Create needs the note scope. List and get need the note scope and note read. Update needs the note scope and note update.",
       "  journal   Journal entries. Create needs the journal scope. List and get need the journal scope and journal read. Update needs the journal scope and journal update.",
+      `  ${nowTilHelp.now}`,
+      `  ${nowTilHelp.til}`,
       "",
       "Commands",
       "  create",
@@ -542,8 +545,13 @@ export async function run(io: RunIO): Promise<number> {
     help?: boolean;
     id?: string;
     json?: boolean;
+    lede?: string;
+    link?: string;
+    linkLabel?: string;
     slug?: string;
+    tags?: string;
     title?: string;
+    updatedAtLabel?: string;
   };
   let positionals: string[];
   try {
@@ -558,12 +566,21 @@ export async function run(io: RunIO): Promise<number> {
         help: { type: "boolean", short: "h" },
         id: { type: "string" },
         json: { type: "boolean" },
+        lede: { type: "string" },
+        link: { type: "string" },
+        "link-label": { type: "string" },
         slug: { type: "string" },
+        tags: { type: "string" },
         title: { type: "string" },
+        "updated-at-label": { type: "string" },
       },
       strict: true,
     });
-    values = parsed.values;
+    values = {
+      ...parsed.values,
+      linkLabel: parsed.values["link-label"],
+      updatedAtLabel: parsed.values["updated-at-label"],
+    };
     positionals = parsed.positionals;
   } catch (error) {
     return report(io, undefined, wantsJson(io.argv), parseFailure(error));
@@ -572,13 +589,49 @@ export async function run(io: RunIO): Promise<number> {
   const json = values.json === true;
   const [collectionArg, commandArg, extra] = positionals;
   if (values.help) {
+    if (collectionArg === "now" || collectionArg === "til") {
+      io.stdout(nowTilHelpText(collectionArg, commandArg));
+      return exitSuccess;
+    }
     const collection = collectionArg && isCollection(collectionArg) ? collectionArg : undefined;
     const command = commandArg && isCommand(commandArg) ? commandArg : undefined;
     io.stdout(helpText(collection, command));
     return exitSuccess;
   }
   if (extra !== undefined) return report(io, undefined, json, usage("too many arguments. Run snicol --help."));
-  if (!collectionArg || !isCollection(collectionArg)) return report(io, undefined, json, usage("choose a collection: blog, note, or journal."));
+  if (collectionArg === "now" || collectionArg === "til") {
+    if (!commandArg) {
+      return report(
+        io,
+        undefined,
+        json,
+        usage(collectionArg === "now" ? "choose a command: get or update." : "choose a command: create, update, list, or get."),
+      );
+    }
+    const token = io.env.SNICOL_CONTENT_TOKEN?.trim();
+    const urlValue = io.env.SNICOL_CONTENT_URL?.trim();
+    const problems: Failure[] = [];
+    if (!urlValue) problems.push(usage("SNICOL_CONTENT_URL is not set."));
+    if (!token) problems.push({ code: "auth", message: "SNICOL_CONTENT_TOKEN is not set.", status: null });
+    const base = urlValue ? contentBase(urlValue) : undefined;
+    if (base && "error" in base) problems.push(usage(base.error));
+    if (problems.length > 0 || !token || !base || "error" in base) {
+      const code = problems.some((problem) => problem.code === "auth") ? "auth" : "usage";
+      return reportMany(io, token, json, problems, code);
+    }
+    const result = await runNowOrTil({
+      base,
+      command: commandArg,
+      family: collectionArg,
+      io,
+      token,
+      values,
+    });
+    if ("code" in result) return report(io, token, json, result);
+    printNowTil(io, result.value, token);
+    return exitSuccess;
+  }
+  if (!collectionArg || !isCollection(collectionArg)) return report(io, undefined, json, usage("choose a collection: blog, note, journal, now, or til."));
   if (!commandArg || !isCommand(commandArg)) return report(io, undefined, json, usage("choose a command: create, update, list, or get."));
 
   if (values.date !== undefined && commandArg !== "create") {

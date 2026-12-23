@@ -230,21 +230,25 @@ const overlapFixture = `<!doctype html>
                 <table><tbody>${overlapRows}</tbody></table>
               </div>
             </div>
+            <div class="snicol-cms-list-end">
             <div class="page-controls">
-              <div class="paginator" id="pager">1-12 of 12 / Per Page</div>
-              <div class="collection-list__list-selection" id="bar">
-                <div class="list-selection">
-                  <span id="count">1 selected</span>
-                  <div class="list-selection__actions">
-                    <button id="select-all" class="btn btn--style-none list-selection__button" type="button">Select all</button>
-                  </div>
-                  <div class="list-selection__actions">
-                    <button id="edit" class="btn btn--style-none list-selection__button" type="button">Edit</button>
-                    <button id="publish" class="btn btn--style-none list-selection__button" type="button">Publish</button>
-                    <button id="unpublish" class="btn btn--style-none list-selection__button" type="button">Unpublish</button>
-                  </div>
+              <div class="paginator" id="pager">‹ 1 2 ›</div>
+              <div class="page-controls__page-info" id="page-info">1-12 of 12</div>
+              <div class="per-page" id="per-page">Per Page: 10</div>
+            </div>
+            <div class="collection-list__list-selection" id="bar">
+              <div class="list-selection">
+                <span id="count">1 selected</span>
+                <div class="list-selection__actions">
+                  <button id="select-all" class="btn btn--style-none list-selection__button" type="button">Select all</button>
+                </div>
+                <div class="list-selection__actions">
+                  <button id="edit" class="btn btn--style-none list-selection__button" type="button">Edit</button>
+                  <button id="publish" class="btn btn--style-none list-selection__button" type="button">Publish</button>
+                  <button id="unpublish" class="btn btn--style-none list-selection__button" type="button">Unpublish</button>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -390,10 +394,36 @@ const loginFixture = `<!doctype html>
   </body>
 </html>`;
 
+const dashboardFixture = `<!doctype html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>html { font-size: 16px; scrollbar-width: none; } body { margin: 0; }</style>
+    <link rel="stylesheet" href="/apps/content/node_modules/@payloadcms/ui/dist/styles.css" />
+    <link rel="stylesheet" href="/packages/ui/src/styles/payload-admin.css" />
+  </head>
+  <body>
+    <div class="snicol-cms-shell">
+      <div class="site-shell-main">
+        <header class="snicol-page-header" data-snicol-page-header="">
+          <div class="snicol-page-header__subtitle">
+            <p class="snicol-cms-intro" id="intro">Write posts, notes, and journal entries here.</p>
+          </div>
+        </header>
+        <div class="collections" id="collections">
+          <div class="collections__wrap">
+            <h2 class="collections__label">Collections</h2>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`;
+
 function serve() {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap" || url.pathname === "/scroll" || url.pathname === "/login" || url.pathname === "/controls") {
+    if (url.pathname === "/fixture" || url.pathname === "/stack" || url.pathname === "/overlap" || url.pathname === "/scroll" || url.pathname === "/login" || url.pathname === "/controls" || url.pathname === "/dashboard") {
       const pages = new Map([
         ["/fixture", fixture],
         ["/stack", stackFixture],
@@ -401,6 +431,7 @@ function serve() {
         ["/scroll", scrollFixture],
         ["/login", loginFixture],
         ["/controls", controlsFixture],
+        ["/dashboard", dashboardFixture],
       ]);
       response.writeHead(200, { "content-type": "text/html" });
       response.end(pages.get(url.pathname));
@@ -878,6 +909,10 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
               const publish = box("publish");
               const unpublish = box("unpublish");
               const pager = box("pager");
+              const pageInfo = box("page-info");
+              const perPage = box("per-page");
+              const pageControls = document.querySelector(".page-controls");
+              const pageControlsBox = pageControls instanceof HTMLElement ? pageControls.getBoundingClientRect() : null;
               const copyright = box("copyright");
               const hits = (a, b) =>
                 Boolean(a && b && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5);
@@ -900,6 +935,14 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
                 publishHits: hits(publish, copyright) || hits(publish, pager),
                 unpublishHits: hits(unpublish, copyright) || hits(unpublish, pager),
                 pagerHeight: pager?.height ?? 0,
+                pagerTop: pager?.top ?? null,
+                pageInfoTop: pageInfo?.top ?? null,
+                perPageTop: perPage?.top ?? null,
+                pagerBottom: pageControlsBox?.bottom ?? pager?.bottom ?? null,
+                barTop: barBox?.top ?? null,
+                pageControlsDisplay: pageControls instanceof HTMLElement ? getComputedStyle(pageControls).display : "missing",
+                scrollWidth: document.documentElement.scrollWidth,
+                clientWidth: document.documentElement.clientWidth,
                 empty: {
                   position: empty instanceof HTMLElement ? getComputedStyle(empty).position : "missing",
                   background: empty instanceof HTMLElement ? getComputedStyle(empty).backgroundColor : "missing",
@@ -936,6 +979,25 @@ test("a pinned selection bar stays off the footer and the pager, and a drawer le
             assert.equal(measured.publishHits, false, `${label} ${place} Publish overlaps`);
             assert.equal(measured.unpublishHits, false, `${label} ${place} Unpublish overlaps`);
             assert.ok(measured.pagerHeight > 8, `${label} ${place} pager height ${measured.pagerHeight}`);
+            assert.equal(measured.pageControlsDisplay, "flex", `${label} ${place} pager display ${measured.pageControlsDisplay}`);
+            assert.ok(
+              measured.pagerTop !== null && measured.pageInfoTop !== null && Math.abs(measured.pagerTop - measured.pageInfoTop) <= 8,
+              `${label} ${place} pager tops ${measured.pagerTop} ${measured.pageInfoTop}`,
+            );
+            assert.ok(
+              measured.pagerTop !== null && measured.perPageTop !== null && Math.abs(measured.pagerTop - measured.perPageTop) <= 8,
+              `${label} ${place} per-page top ${measured.perPageTop} vs pager ${measured.pagerTop}`,
+            );
+            if (place === "end") {
+              assert.ok(
+                measured.barTop !== null && measured.pagerBottom !== null && measured.barTop >= measured.pagerBottom - 1,
+                `${label} ${place} bar ${measured.barTop} is above pager ${measured.pagerBottom}`,
+              );
+            }
+            assert.ok(
+              measured.scrollWidth <= measured.clientWidth + 1,
+              `${label} ${place} overflow ${measured.scrollWidth} vs ${measured.clientWidth}`,
+            );
             assert.equal(measured.through, true, `${label} ${place} row text shows through the bar`);
             if (viewport.width === 375 || viewport.width === 500) {
               assert.equal(measured.empty.position, "static", `${label} empty drawer bar ${measured.empty.position}`);
@@ -1451,6 +1513,50 @@ test("doc controls keep the more menu with the buttons at 375 and 1280", async (
               assert.equal(bar.aboveControls, 0, `${label} ${name} phone padding reached 1280`);
             }
           }
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test("the CMS dashboard keeps a space-6 gap between the description and Collections", async () => {
+  const { server, origin } = await serve();
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      for (const theme of ["light", "dark"]) {
+        for (const width of [1280, 500, 375]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(`${origin}/dashboard`, { waitUntil: "load" });
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          await page.waitForFunction(() => {
+            const collections = document.getElementById("collections");
+            return collections instanceof HTMLElement && getComputedStyle(collections).marginTop === "24px";
+          });
+          const measured = await page.evaluate(() => {
+            const intro = document.getElementById("intro");
+            const collections = document.getElementById("collections");
+            if (!(intro instanceof HTMLElement) || !(collections instanceof HTMLElement)) return null;
+            return {
+              gap: collections.getBoundingClientRect().top - intro.getBoundingClientRect().bottom,
+              marginTop: getComputedStyle(collections).marginTop,
+              introMarginBottom: getComputedStyle(intro).marginBottom,
+              scrollWidth: document.documentElement.scrollWidth,
+              clientWidth: document.documentElement.clientWidth,
+            };
+          });
+          const label = `${theme} ${width}`;
+          assert.ok(measured, `${label} dashboard fixture`);
+          assert.equal(measured.marginTop, "24px", `${label} collections margin ${measured.marginTop}`);
+          assert.equal(measured.introMarginBottom, "0px", `${label} intro margin ${measured.introMarginBottom}`);
+          assert.ok(Math.abs(measured.gap - 24) <= 1, `${label} description gap ${measured.gap}`);
         }
       }
     } finally {

@@ -685,6 +685,14 @@ html:root {
     max-width: 100%;
   }
 
+  /* Desktop selection sits in the page header, so the search box and table stay put. */
+  @media (min-width: 769px) {
+    .snicol-cms-shell:has([class~="collection-list"]) [data-snicol-page-header] [class~="list-selection"] {
+      margin-left: 0;
+      margin-bottom: 0;
+    }
+  }
+
   .snicol-cms-shell [class~="table"] thead {
     color: var(--muted-foreground);
   }
@@ -1075,20 +1083,37 @@ html:root {
       background: transparent;
     }
 
-    /* The short page-controls box would trap a sticky bar. Contents lets it stick inside the list column. */
-    .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="page-controls"] {
-      display: contents;
-    }
-
+    /* Payload stacks the paginator below 768px. Keep the selected CMS pager on one row. */
     .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="collection-list__wrap"] {
-      display: flex;
-      flex-direction: column;
+      max-width: 100%;
     }
 
-    .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="paginator"],
+    /* The pager and the selection bar stick together, so the bar stays below the pager. */
+    .snicol-cms-shell .snicol-cms-list-end:has([class~="list-selection"]) {
+      position: sticky;
+      z-index: 10;
+      bottom: 0;
+      background: var(--background);
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="page-controls"] {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="page-controls"] [class~="paginator"] {
+      width: auto;
+      max-width: 100%;
+      margin-bottom: 0;
+    }
+
     .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="page-controls__page-info"],
     .snicol-cms-shell [class~="collection-list"]:has([class~="list-selection"]) [class~="per-page"] {
-      order: 2;
+      flex: none;
+      white-space: nowrap;
     }
 
     /* The painted bar fills the list column. The 32px inset is padding, so the background covers the side strips. */
@@ -1096,7 +1121,6 @@ html:root {
       position: sticky;
       z-index: 10;
       bottom: 0;
-      order: 1;
       box-sizing: border-box;
       width: auto;
       max-width: 100%;
@@ -1306,15 +1330,10 @@ html:root {
   }
 
   /* Payload's collections widget pads 6px past the title. */
+  /* The page header clears the intro margin, so the cards need this gap under the description. */
   .snicol-cms-shell [class~="collections"] {
     margin-inline: -6px;
-  }
-
-  /* The page header clears the intro margin, so the cards sit on the description at 500. */
-  @media (max-width: 500px) {
-    .snicol-cms-shell [class~="collections"] {
-      margin-top: var(--snicol-space-6);
-    }
+    margin-top: var(--snicol-space-6);
   }
 
   /*

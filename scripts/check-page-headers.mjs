@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createHmac, randomBytes, scryptSync } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { installCreatedEnvCleanup, writeEnvFileIfMissing } from "./header-env-files.mjs";
 import { pageHeaderRoutes } from "./routes.mjs";
 
 const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "../packages/ui/package.json"));
@@ -137,6 +138,17 @@ function authSecretFrom(file) {
   return value && value.length >= 64 ? value : undefined;
 }
 
+const createdEnvFiles = [];
+const cleanupCreatedEnv = installCreatedEnvCleanup(createdEnvFiles, () => {
+  if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
+    spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {
+      cwd: root,
+      stdio: "inherit",
+      env: process.env,
+    });
+  }
+});
+
 function ensureEnv() {
   const contentEnv = resolve(root, "apps/content/.env.local");
   const homeEnv = resolve(root, "apps/home/.env.local");
@@ -146,29 +158,27 @@ function ensureEnv() {
   if (!process.env.PAYLOAD_SECRET) process.env.PAYLOAD_SECRET = randomBytes(24).toString("hex");
   if (!process.env.SNICOL_AUTH_SECRET) process.env.SNICOL_AUTH_SECRET = randomBytes(32).toString("hex");
   if (!process.env.SNICOL_AUTH_PASSWORD_HASH) process.env.SNICOL_AUTH_PASSWORD_HASH = throwawayPasswordHash();
-  if (!existsSync(contentEnv)) {
-    writeFileSync(
-      contentEnv,
-      [
-        envLine("DATABASE_URL", process.env.DATABASE_URL),
-        envLine("DATABASE_URL_UNPOOLED", process.env.DATABASE_URL_UNPOOLED),
-        envLine("PAYLOAD_SECRET", process.env.PAYLOAD_SECRET),
-        envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
-        envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
-        "",
-      ].join("\n"),
-    );
-  }
-  if (!existsSync(homeEnv)) {
-    writeFileSync(
-      homeEnv,
-      [
-        envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
-        envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
-        "",
-      ].join("\n"),
-    );
-  }
+  writeEnvFileIfMissing(
+    contentEnv,
+    [
+      envLine("DATABASE_URL", process.env.DATABASE_URL),
+      envLine("DATABASE_URL_UNPOOLED", process.env.DATABASE_URL_UNPOOLED),
+      envLine("PAYLOAD_SECRET", process.env.PAYLOAD_SECRET),
+      envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
+      envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
+      "",
+    ].join("\n"),
+    createdEnvFiles,
+  );
+  writeEnvFileIfMissing(
+    homeEnv,
+    [
+      envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
+      envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
+      "",
+    ].join("\n"),
+    createdEnvFiles,
+  );
 }
 
 async function measure(page, path, width) {
@@ -1113,13 +1123,7 @@ try {
 } finally {
   console.log(`measured ${JSON.stringify(measured)}`);
   await browser.close();
-  if (launched && process.env.SNICOL_VERIFY_RUN_ID) {
-    spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "cleanup"], {
-      cwd: root,
-      stdio: "inherit",
-      env: process.env,
-    });
-  }
+  cleanupCreatedEnv();
 }
 
 console.log("check:headers passed");

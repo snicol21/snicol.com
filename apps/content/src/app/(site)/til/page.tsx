@@ -13,6 +13,7 @@ export const revalidate = 3600;
 const description = "Short engineering notes, links, and things I just learned.";
 
 export const metadata: Metadata = {
+  title: "TIL",
   icons: pageIcons("til"),
   description,
   alternates: { canonical: "/til" },

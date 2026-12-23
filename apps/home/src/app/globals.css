@@ -336,6 +336,16 @@ body {
   margin: 0;
 }
 
+.now-card .now-category {
+  margin: 0;
+}
+
+.now-card a.snicol-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .now-card h2 {
   font-size: var(--snicol-text-xl);
   font-weight: var(--snicol-font-weight-medium);

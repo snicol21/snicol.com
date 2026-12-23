@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { latestWritingTag } from "../../../content/latest-posts";
+import { nowPageTag } from "../../../content/now-page";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export function latestWritingRevalidateResponse(
   const provided = request.headers.get(secretHeader) ?? "";
   if (!secretMatches(expected, provided)) return new Response(null, { status: 401, headers });
   revalidate(latestWritingTag);
+  revalidate(nowPageTag);
   return new Response(null, { status: 200, headers });
 }
 
@@ -36,5 +38,6 @@ export function POST(request: Request): Response {
     // Route handlers cannot call updateTag. expire 0 drops the tagged fetch on the next read.
     revalidateTag(tag, { expire: 0 });
     revalidatePath("/");
+    revalidatePath("/now");
   });
 }

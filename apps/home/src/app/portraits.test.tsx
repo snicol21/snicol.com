@@ -27,7 +27,8 @@ for (const [key, value] of Object.entries(globals)) {
 }
 
 const { cleanup, render, screen } = await import("@testing-library/react");
-const { default: NowPage } = await import("./now/page");
+const { NowView } = await import("./now/now-view");
+const { fallbackNowPage } = await import("@/content/now-page");
 const { default: NotFound } = await import("./not-found");
 
 beforeEach(() => cleanup());
@@ -42,7 +43,7 @@ after(() => {
 });
 
 test("Now shows the card show and pumpkin illustrations beside the building list", () => {
-  render(<NowPage />);
+  render(<NowView page={fallbackNowPage} />);
 
   for (const [name, src] of [
     ["Illustration of Spencer with his family at a crowded card show", "spencer_cardshow_cartoon.jpg"],

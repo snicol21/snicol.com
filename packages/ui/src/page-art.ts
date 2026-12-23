@@ -1,5 +1,6 @@
 export const pageArtIds = [
   "blog",
+  "til",
   "notes",
   "journal",
   "portfolio",

@@ -43,9 +43,9 @@ On a pull request preview, sign in through the proxy's git branch URL, at `/logi
 
 ## Content
 
-`apps/content` is the Payload 3 app. It deploys as its own Vercel project, `snicol-com-content`, and the proxy forwards `/blog`, `/notes`, `/journal`, `/cms`, and `/content-static` to it. The planned production origin is `https://snicol-com-content.vercel.app`.
+`apps/content` is the Payload 3 app. It deploys as its own Vercel project, `snicol-com-content`, and the proxy forwards `/blog`, `/til`, `/notes`, `/journal`, `/cms`, and `/content-static` to it. The planned production origin is `https://snicol-com-content.vercel.app`.
 
-`/blog` and `/blog/[slug]` are public. `/notes` and `/journal` are private. A signed-out visit redirects to `/login`, and the REST, GraphQL, and preview paths for those collections return 403. Signed-in admins read them on the site and create or edit them in `/cms`. GraphQL stays disabled. There is no Blog link in the top bar or the footer.
+`/blog`, `/blog/[slug]`, and `/til` are public. `/notes` and `/journal` are private. A signed-out visit redirects to `/login`, and the REST, GraphQL, and preview paths for those collections return 403. Signed-in admins read them on the site and create or edit them in `/cms`. GraphQL stays disabled. There is no Blog link in the top bar or the footer.
 
 Payload does not ask for a second password. A custom strategy reads the `snicol_session` cookie through `@snicol/auth` and maps that session to a Payload user in `identityFromSession`. Spencer's session is the admin role. The other roles are editor and viewer. Signed out, `/cms` redirects to `/login?next=%2Fcms`.
 

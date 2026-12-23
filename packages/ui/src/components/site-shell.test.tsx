@@ -122,7 +122,7 @@ function assertNoAccount() {
 
 function assertSignedOutMenu(menu: HTMLElement) {
   assert.deepEqual(menuGroups(menu), [
-    { label: "Writing", items: ["Blog"] },
+    { label: "Writing", items: ["Blog", "TIL"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
@@ -143,7 +143,7 @@ function assertSignedOutMenu(menu: HTMLElement) {
   assert.equal(menu.textContent?.includes("Admin"), false);
   assert.deepEqual(
     [...menu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Blog", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"],
+    ["Blog", "TIL", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"],
   );
 }
 
@@ -430,6 +430,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.doesNotMatch(footerSource, /siteFooterRoutes/);
   const publicFooterLinks = [
     ["Blog", "/blog"],
+    ["TIL", "/til"],
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
     ["CLI", "/cli"],
@@ -544,7 +545,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.ok(signedInMenu instanceof HTMLElement);
   assert.deepEqual(
     [...signedInMenu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
+    ["Blog", "TIL", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
   );
   cleanup();
 });
@@ -834,7 +835,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     assert.equal(closed.querySelector(".site-shell-menu-sign-in"), null);
     assert.equal(closed.querySelector('a[href="/login"]'), null);
     assert.deepEqual(menuGroups(closed), [
-      { label: "Writing", items: ["Blog", "Notes", "Journal"] },
+      { label: "Writing", items: ["Blog", "TIL", "Notes", "Journal"] },
       { label: "Work", items: ["Portfolio", "Design", "CLI"] },
       { label: "About me", items: ["About", "Now", "Resume"] },
       { label: "Account", items: ["Admin"] },
@@ -848,7 +849,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
+      ["Blog", "TIL", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
@@ -900,6 +901,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
       [...document.querySelectorAll(".site-footer-links a")].map((link) => [link.textContent, link.getAttribute("href")]),
       [
         ["Blog", "/blog"],
+        ["TIL", "/til"],
         ["Portfolio", "/portfolio"],
         ["Design", "/design"],
         ["CLI", "/cli"],
@@ -940,6 +942,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
       [...document.querySelectorAll(".site-footer-links a")].map((link) => [link.textContent, link.getAttribute("href")]),
       [
         ["Blog", "/blog"],
+        ["TIL", "/til"],
         ["Portfolio", "/portfolio"],
         ["Design", "/design"],
         ["CLI", "/cli"],

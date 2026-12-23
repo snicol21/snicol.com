@@ -71,7 +71,10 @@ function docResponse(doc: { readonly body: string; readonly excerpt?: string; re
 test("help is available on every command and does not need env", async () => {
   const root = await invoke({ argv: ["--help"] });
   assert.equal(root.code, 0);
-  assert.match(root.stdout, /snicol creates, updates, lists, and gets blog posts, notes, and journal entries on snicol\.com\./);
+  assert.match(
+    root.stdout,
+    /snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and TIL notes on snicol\.com\./,
+  );
   assert.match(root.stdout, /SNICOL_CONTENT_URL     Site origin, such as https:\/\/snicol\.com/);
   assert.match(root.stdout, /the server returns 403\./);
   assert.match(root.stdout, /list prints at most 100 results\./);
@@ -553,3 +556,41 @@ function jsonValue(text: string): unknown {
 function unusedFetch(): Promise<Response> {
   throw new Error("fetch should not be called");
 }
+
+test("now and til help print without env", async () => {
+  const now = await invoke({ argv: ["now", "get", "--help"] });
+  assert.equal(now.code, 0);
+  assert.match(now.stdout, /snicol now get \[--json\]/);
+  const til = await invoke({ argv: ["til", "create", "--help"] });
+  assert.equal(til.code, 0);
+  assert.match(til.stdout, /snicol til create --title <text>/);
+});
+
+test("now get and til create call the CMS with the API key", async () => {
+  const calls: string[] = [];
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const url = String(input);
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    if (url.includes("/cms/api/globals/now") && (init?.method ?? "GET") === "GET") {
+      return Response.json({ lede: "Now lede", updatedAtLabel: "Last updated today.", items: [{ title: "A", body: "B" }] });
+    }
+    if (url.includes("/cms/api/til") && init?.method === "POST") {
+      return Response.json({
+        doc: { id: 9, title: "Cache tags", slug: "cache-tags", body: "Tag the fetch.", tags: [], _status: "published" },
+      });
+    }
+    return new Response("missing", { status: 404 });
+  };
+  const now = await invoke({ argv: ["now", "get"], env, fetch: fetchImpl });
+  assert.equal(now.code, 0);
+  assert.match(now.stdout, /"lede": "Now lede"/);
+  const created = await invoke({
+    argv: ["til", "create", "--title", "Cache tags", "--slug", "cache-tags", "--body", "Tag the fetch."],
+    env,
+    fetch: fetchImpl,
+  });
+  assert.equal(created.code, 0);
+  assert.match(created.stdout, /"slug": "cache-tags"/);
+  assert.equal(calls.some((call) => call.includes("/cms/api/globals/now")), true);
+  assert.equal(calls.some((call) => call.startsWith("POST ") && call.includes("/cms/api/til")), true);
+});

@@ -27,7 +27,7 @@ function menuGroup(label, items) {
 
 const menu = [
   `<p class="site-shell-menu-mark" aria-hidden="true"><span class="site-shell-mark"><span class="site-shell-wordmark-s">s</span><span class="site-shell-wordmark-n">n</span><span class="site-shell-wordmark-icol">icol</span><span class="site-shell-wordmark-com">.com</span></span></p>`,
-  menuGroup("Writing", ["Blog"]),
+  menuGroup("Writing", ["Blog", "TIL"]),
   menuGroup("Work", ["Portfolio", "Design", "CLI"]),
   menuGroup("About me", ["About", "Now", "Resume"]),
   menuGroup("Account", ["Sign in"]),

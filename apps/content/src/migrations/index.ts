@@ -4,6 +4,7 @@ import * as migration_20261124_175325_add_media_storage_columns from './20261124
 import * as migration_20261201_061524_notes_and_journal from './20261201_061524_notes_and_journal';
 import * as migration_20261201_075232_api_keys from './20261201_075232_api_keys';
 import * as migration_20261202_032036_api_key_permissions from './20261202_032036_api_key_permissions';
+import * as migration_20261223_054801_now_and_til from './20261223_054801_now_and_til';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261202_032036_api_key_permissions.up,
     down: migration_20261202_032036_api_key_permissions.down,
-    name: '20261202_032036_api_key_permissions'
+    name: '20261202_032036_api_key_permissions',
+  },
+  {
+    up: migration_20261223_054801_now_and_til.up,
+    down: migration_20261223_054801_now_and_til.down,
+    name: '20261223_054801_now_and_til'
   },
 ];

@@ -5,7 +5,7 @@ export const routes = [
   { name: "portfolio", prefixes: ["/portfolio"], port: 3001, originEnv: "PORTFOLIO_ORIGIN" },
   {
     name: "content",
-    prefixes: ["/blog", "/notes", "/journal", "/cms", contentAssetPrefix],
+    prefixes: ["/blog", "/til", "/notes", "/journal", "/cms", contentAssetPrefix],
     port: 3004,
     originEnv: "CONTENT_ORIGIN",
   },
@@ -20,6 +20,7 @@ export const pageHeaderRoutes = [
   { path: "/now", access: "public", source: "apps/home/src/app/now/page.tsx" },
   { path: "/about", access: "public", source: "apps/home/src/app/about/page.tsx" },
   { path: "/blog", access: "public", source: "apps/content/src/app/(site)/blog/page.tsx" },
+  { path: "/til", access: "public", source: "apps/content/src/app/(site)/til/page.tsx" },
   { path: "/design", access: "public", source: "apps/design/src/app/page.tsx" },
   { path: "/cli", access: "public", source: "apps/home/src/app/cli/page.tsx" },
   { path: "/notes", access: "gated", source: "apps/content/src/app/(site)/private-writing-view.tsx" },
@@ -32,6 +33,7 @@ export const pageHeaderRoutes = [
   { path: "/cms/collections/users", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
   { path: "/cms/collections/notes", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
   { path: "/cms/collections/journal", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
+  { path: "/cms/collections/til", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
 ];
 
 export const firstLevelRoutes = pageHeaderRoutes.filter((route) => route.path.split("/").length <= 2);

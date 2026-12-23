@@ -34,6 +34,14 @@
       "destination": "https://snicol-com-content.vercel.app/blog/:path*"
     },
     {
+      "source": "/til",
+      "destination": "https://snicol-com-content.vercel.app/til"
+    },
+    {
+      "source": "/til/:path*",
+      "destination": "https://snicol-com-content.vercel.app/til/:path*"
+    },
+    {
       "source": "/notes",
       "destination": "https://snicol-com-content.vercel.app/notes"
     },

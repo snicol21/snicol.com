@@ -55,6 +55,7 @@ async function renderHome(fetchImpl: typeof fetch, signedIn = false) {
 
 const directoryPaths = [
   "/blog",
+  "/til",
   "/notes",
   "/journal",
   "/design",
@@ -358,11 +359,11 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     rendered.map(({ label }) => label),
-    ["Blog", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS"],
+    ["Blog", "TIL", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS"],
   );
   assert.deepEqual(
     rendered.map(({ section }) => section),
-    ["Writing", "Writing", "Writing", "Work", "Work", "Work", "About me", "About me", "About me", "Account", "Editor"],
+    ["Writing", "Writing", "Writing", "Writing", "Work", "Work", "Work", "About me", "About me", "About me", "Account", "Editor"],
   );
   assert.equal(document.querySelector('a[href="/login"]'), null);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);

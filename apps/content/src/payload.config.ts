@@ -12,9 +12,11 @@ import { ApiKeys } from "./collections/ApiKeys";
 import { Media } from "./collections/Media";
 import { Journal, Notes } from "./collections/private-writing";
 import { Posts } from "./collections/Posts";
+import { Til } from "./collections/Til";
 import { Users } from "./collections/Users";
+import { Now } from "./globals/Now";
 import { proxyPreviewOrigin } from "../../../scripts/preview-host";
-import { seedDemoContent } from "./seed";
+import { seedDemoContent, seedNowGlobal } from "./seed";
 import { shouldSeedContent } from "./seed-policy";
 import { ensureViewPostColumnHook } from "./view-post-column";
 
@@ -95,7 +97,8 @@ export default buildConfig({
     theme: "all",
     user: Users.slug,
   },
-  collections: [Users, Media, Posts, Notes, Journal, ApiKeys],
+  collections: [Users, Media, Posts, Notes, Journal, Til, ApiKeys],
+  globals: [Now],
   cors: origins,
   csrf: origins,
   db: postgresAdapter({
@@ -111,6 +114,7 @@ export default buildConfig({
   },
   onInit: async (payload) => {
     ensureViewPostColumnHook(payload);
+    await seedNowGlobal(payload);
     if (!shouldSeedContent(process.env)) return;
     await seedDemoContent(payload);
   },

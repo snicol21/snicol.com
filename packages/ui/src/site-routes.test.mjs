@@ -63,6 +63,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
       { id: "work", label: "Portfolio", path: "/portfolio" },
       { id: "blog", label: "Blog", path: "/blog" },
       { id: "design", label: "Design", path: "/design" },
+      { id: "til", label: "TIL", path: "/til" },
       { id: "cli", label: "CLI", path: "/cli" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },
@@ -83,13 +84,13 @@ test("the grouped menu keeps public rows in order and omits private rows until s
       items: group.items.map((item) => item.label),
     }));
   assert.deepEqual(labels(false), [
-    { label: "Writing", items: ["Blog"] },
+    { label: "Writing", items: ["Blog", "TIL"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
-    { label: "Writing", items: ["Blog", "Notes", "Journal"] },
+    { label: "Writing", items: ["Blog", "TIL", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
     { label: "Account", items: ["Admin"] },
@@ -130,6 +131,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
   assert.deepEqual(
     {
       "/blog": pageListing("/blog").description,
+      "/til": pageListing("/til").description,
       "/notes": pageListing("/notes").description,
       "/journal": pageListing("/journal").description,
       "/portfolio": pageListing("/portfolio").description,
@@ -143,6 +145,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
     },
     {
       "/blog": "Longer articles on software and engineering.",
+      "/til": "Short notes, links, and things I just learned.",
       "/notes": "My private notes, with pins and tags.",
       "/journal": "My private journal, grouped by date.",
       "/portfolio": "Six projects, from Mayo Clinic to this site.",
@@ -176,7 +179,7 @@ test("section links follow the active section, and page links follow the pathnam
 
 test("the page header label is the route group and it is not the page name", () => {
   assert.equal(pageHeaderLabel("/"), "Spencer Nicol");
-  for (const path of ["/blog", "/notes", "/journal"]) assert.equal(pageHeaderLabel(path), "Writing");
+  for (const path of ["/blog", "/til", "/notes", "/journal"]) assert.equal(pageHeaderLabel(path), "Writing");
   for (const path of ["/portfolio", "/design", "/cli"]) assert.equal(pageHeaderLabel(path), "Work");
   for (const path of ["/about", "/now", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
   for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
@@ -212,7 +215,7 @@ test("the home directory groups come from the menu", () => {
 
 test("the footer keeps public links only, whether signed in or signed out", () => {
   assert.deepEqual(menuLabels(visibleFooterGroups()), [
-    { label: "Writing", items: ["Blog"] },
+    { label: "Writing", items: ["Blog", "TIL"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI"] },
     { label: "About me", items: ["About", "Now", "Resume"] },
   ]);
@@ -227,6 +230,7 @@ test("crumb labels name the route, and Home is not the page title", () => {
   const labels = {
     "/": "Home",
     "/blog": "Blog",
+    "/til": "TIL",
     "/notes": "Notes",
     "/journal": "Journal",
     "/portfolio": "Portfolio",
@@ -274,6 +278,7 @@ test("parent paths follow the spec examples", () => {
   const parents = {
     "/": "/",
     "/blog/post": "/blog",
+    "/til": "/",
     "/notes/id": "/notes",
     "/journal/id": "/journal",
     "/portfolio/slug": "/portfolio",

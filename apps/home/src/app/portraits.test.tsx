@@ -27,7 +27,7 @@ for (const [key, value] of Object.entries(globals)) {
 }
 
 const { cleanup, render, screen } = await import("@testing-library/react");
-const { NowView } = await import("./now/now-view");
+const { NowView } = await import("./now/page");
 const { fallbackNowPage } = await import("@/content/now-page");
 const { default: NotFound } = await import("./not-found");
 

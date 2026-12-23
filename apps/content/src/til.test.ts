@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { tilReadAccess, nowReadAccess, nowUpdateAccess } from "./access";
-import { toPublishedTil } from "./til";
+import { toPublishedTil } from "./published-til";
 
 const admin = { id: "1", roles: ["admin"] };
 const granted = {

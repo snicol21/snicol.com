@@ -1,11 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { signSession } from "../../../packages/auth/src/session";
+import { ensureEmailOnlyAuthSchema } from "../../../packages/auth/src/test-auth-schema";
+import { legacyHmacSessionToken } from "../../../packages/auth/src/test-legacy-token";
 import { contentRequestDecision } from "./gate";
+import { testDatabaseUrl } from "./test-database";
+import { ownerSessionToken } from "./test-session";
 
 const secretHex = "cd".repeat(32);
 
+process.env.DATABASE_URL = testDatabaseUrl("payload_test", "payload:payload_local_test");
+process.env.SNICOL_AUTH_SECRET = secretHex;
+
+async function ensureAuthSchema() {
+  const { Pool } = await import("pg");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  try {
+    await ensureEmailOnlyAuthSchema(pool);
+  } finally {
+    await pool.end();
+  }
+}
+
 test("cms api stays open to the access rules and the admin redirects when signed out", async () => {
+  await ensureAuthSchema();
   const env = { ...process.env, SNICOL_AUTH_SECRET: secretHex };
   const nowMs = Date.now();
   assert.deepEqual(await contentRequestDecision({ pathname: "/cms/api/posts", token: undefined, nowMs, env }), {
@@ -23,7 +40,12 @@ test("cms api stays open to the access rules and the admin redirects when signed
     kind: "redirect",
     location: "/login?next=%2Fnotes",
   });
-  const token = signSession(Buffer.from(secretHex, "hex"), nowMs);
+  const token = await ownerSessionToken();
+  const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), nowMs);
+  assert.deepEqual(await contentRequestDecision({ pathname: "/cms", token: v1, nowMs, env }), {
+    kind: "redirect",
+    location: "/login?next=%2Fcms",
+  });
   assert.deepEqual(await contentRequestDecision({ pathname: "/cms", token, nowMs, env }), { kind: "allow" });
   assert.deepEqual(await contentRequestDecision({ pathname: "/blog", token: undefined, nowMs, env }), { kind: "allow" });
   for (const pathname of ["/cms/login", "/cms/logout", "/cms/create-first-user", "/cms/forgot", "/cms/reset/token"]) {

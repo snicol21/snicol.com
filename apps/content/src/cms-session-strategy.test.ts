@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 import { hashPassword } from "../../../packages/auth/src/password";
 import { createPostgresSession, revokePostgresSession } from "../../../packages/auth/src/postgres-sessions";
 import { dbSessionOpaque, hashDbSessionToken } from "../../../packages/auth/src/db-session";
-import { signSession } from "../../../packages/auth/src/session";
 import { testDatabaseUrl } from "./test-database";
+import { ownerSessionCookie, ownerSessionToken } from "./test-session";
+import { legacyHmacSessionToken } from "../../../packages/auth/src/test-legacy-token";
 
 const database = "payload_cms_session";
 const secretHex = "ce".repeat(32);
@@ -57,13 +58,16 @@ test("the Payload session strategy follows cms access, revocation, and API keys"
     const owner = await pool.query<{ email: string | null }>(`SELECT email FROM auth_users WHERE role = 'owner'`);
     assert.equal(owner.rows[0]?.email, "spencer.nicol@gmail.com");
 
-    const v1 = signSession(Buffer.from(secretHex, "hex"), Date.now());
-    const ownerUser = await userForSession(payload, `snicol_session=${v1}`);
+    const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), Date.now());
+    assert.equal(await userForSession(payload, `snicol_session=${v1}`), null);
+
+    const ownerToken = await ownerSessionToken();
+    const ownerUser = await userForSession(payload, `snicol_session=${ownerToken}`);
     assert.ok(ownerUser);
     assert.equal(ownerUser.sub, "spencer");
 
     const strategyOwner = await snicolSessionStrategy.authenticate({
-      headers: new Headers({ cookie: `snicol_session=${v1}` }),
+      headers: new Headers({ cookie: await ownerSessionCookie() }),
       payload,
     });
     assert.ok(strategyOwner.user);

@@ -4,7 +4,7 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { signSession } from "../../../packages/auth/src/session";
+import { ownerSessionCookie } from "./test-session";
 import type { Post } from "./payload-types";
 import { testDatabaseUrl } from "./test-database";
 
@@ -106,8 +106,7 @@ test("private collections and media files follow the access rules", async () => 
   const stamp = `${process.pid}-${Date.now()}`;
   try {
     await payload.db.migrate();
-    const token = signSession(Buffer.from(secretHex, "hex"), Date.now());
-    const cookie = `snicol_session=${token}`;
+    const cookie = await ownerSessionCookie();
     const admin = await userForSession(payload, cookie);
     assert.ok(admin);
     assert.deepEqual(admin.roles, ["admin"]);

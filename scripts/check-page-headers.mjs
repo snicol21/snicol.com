@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { createHmac, randomBytes, scryptSync } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { installCreatedEnvCleanup, writeEnvFileIfMissing } from "./header-env-files.mjs";
+import { databaseUrlFromEnv, issueOwnerSessionToken } from "./owner-session.mjs";
 import { pageHeaderRoutes } from "./routes.mjs";
 
 const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "../packages/ui/package.json"));
@@ -162,7 +163,6 @@ function ensureEnv() {
   if (savedSecret) process.env.SNICOL_AUTH_SECRET = savedSecret;
   if (!process.env.PAYLOAD_SECRET) process.env.PAYLOAD_SECRET = randomBytes(24).toString("hex");
   if (!process.env.SNICOL_AUTH_SECRET) process.env.SNICOL_AUTH_SECRET = randomBytes(32).toString("hex");
-  if (!process.env.SNICOL_AUTH_PASSWORD_HASH) process.env.SNICOL_AUTH_PASSWORD_HASH = throwawayPasswordHash();
   writeEnvFileIfMissing(
     contentEnv,
     [
@@ -170,7 +170,6 @@ function ensureEnv() {
       envLine("DATABASE_URL_UNPOOLED", process.env.DATABASE_URL_UNPOOLED),
       envLine("PAYLOAD_SECRET", process.env.PAYLOAD_SECRET),
       envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
-      envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
       "",
     ].join("\n"),
     createdEnvFiles,
@@ -179,7 +178,7 @@ function ensureEnv() {
     homeEnv,
     [
       envLine("SNICOL_AUTH_SECRET", process.env.SNICOL_AUTH_SECRET),
-      envLine("SNICOL_AUTH_PASSWORD_HASH", process.env.SNICOL_AUTH_PASSWORD_HASH),
+      envLine("CONTENT_ORIGIN", process.env.CONTENT_ORIGIN ?? "http://127.0.0.1:3004"),
       "",
     ].join("\n"),
     createdEnvFiles,
@@ -428,8 +427,6 @@ let launched = false;
 if (!(await originUp())) {
   ensurePostgres();
   ensureEnv();
-  // Next expands $ inside an env value that is already set, which breaks the scrypt hash.
-  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   const runId = `headers-${process.pid}`;
   const launch = spawnSync("node", [".agents/skills/verify-snicol-com/helpers/lifecycle.mjs", "launch"], {
     cwd: root,
@@ -441,20 +438,11 @@ if (!(await originUp())) {
   process.env.SNICOL_VERIFY_RUN_ID = runId;
 }
 
-function sessionToken() {
-  const fromFile = authSecretFrom(resolve(root, "apps/content/.env.local"));
-  const secret = process.env.SNICOL_AUTH_SECRET || fromFile;
-  assert.ok(secret && secret.length >= 64, "SNICOL_AUTH_SECRET is missing");
-  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
-  const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp })).toString("base64url");
-  const mac = createHmac("sha256", Buffer.from(secret, "hex")).update(payload).digest("base64url");
-  return `${payload}.${mac}`;
-}
-
-function throwawayPasswordHash() {
-  const salt = Buffer.from("snicol-header-check", "utf8").subarray(0, 16);
-  const digest = scryptSync("throwaway-local-only", salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-  return ["snicol-scrypt-v1", 16384, 8, 1, 32, salt.toString("base64url"), digest.toString("base64url")].join("$");
+async function sessionToken() {
+  const fromFile = readFileSync(resolve(root, "apps/content/.env.local"), "utf8").match(/^DATABASE_URL=(.+)$/m)?.[1]?.trim();
+  const databaseUrl = databaseUrlFromEnv() ?? fromFile;
+  assert.ok(databaseUrl, "DATABASE_URL is missing");
+  return issueOwnerSessionToken(databaseUrl);
 }
 
 async function readBar(page) {
@@ -1093,7 +1081,7 @@ try {
     );
   }
   await page.context().addCookies([
-    { name: "snicol_session", value: sessionToken(), url: origin, httpOnly: true, sameSite: "Lax" },
+    { name: "snicol_session", value: await sessionToken(), url: origin, httpOnly: true, sameSite: "Lax" },
   ]);
   for (const route of gated) {
     for (const width of widths) {

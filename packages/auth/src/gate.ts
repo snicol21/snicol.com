@@ -20,7 +20,6 @@ export async function sessionGate(input: {
   const config = readAuthConfig();
   if (!config.ok) return { kind: "redirect", location: loginRedirect(nextPath) };
   const session = await readAuthSession({
-    secret: config.config.secret,
     token: input.token,
     nowMs: input.nowMs,
   });
@@ -28,7 +27,7 @@ export async function sessionGate(input: {
   return { kind: "allow" };
 }
 
-/** Trusts `snicol_session` when `SNICOL_AUTH_SECRET` is set. Does not read the password hash. */
+/** Trusts a revocable `v2` `snicol_session` when `SNICOL_AUTH_SECRET` is set. */
 export async function verifiedSessionGate(input: {
   readonly pathname: string;
   readonly token: string | undefined;

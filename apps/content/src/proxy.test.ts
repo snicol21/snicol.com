@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NextRequest } from "next/server";
-import { parseAuthSecret } from "../../../packages/auth/src/config";
-import { sessionCookieName, signSession } from "../../../packages/auth/src/session";
+import { sessionCookieName } from "../../../packages/auth/src/session";
 import { verifiedSession } from "../../../packages/auth/src/verified-session";
+import { ensureEmailOnlyAuthSchema } from "../../../packages/auth/src/test-auth-schema";
+import { legacyHmacSessionToken } from "../../../packages/auth/src/test-legacy-token";
 import { config, proxy } from "./proxy";
+import { testDatabaseUrl } from "./test-database";
+import { ownerSessionToken } from "./test-session";
 
 const contentHost = "https://snicol-com-content-git-cursor-pr-df34d2-spencer-nicols-projects.vercel.app";
 const proxyLogin = "https://snicol-com-proxy-git-cursor-prev-ce6fa2-spencer-nicols-projects.vercel.app";
@@ -16,6 +19,7 @@ const touched = [
   "VERCEL_URL",
   "VERCEL_RELATED_PROJECTS",
   "SNICOL_AUTH_SECRET",
+  "DATABASE_URL",
 ] as const;
 
 function restore(saved: Map<string, string | undefined>) {
@@ -90,7 +94,7 @@ test("blog routes stay out of the content proxy matcher", async () => {
   );
 });
 
-test("private routes stay uncached for no cookie, a bad cookie, and a valid cookie", async () => {
+test("private routes stay uncached for no cookie, a bad cookie, a v1 cookie, and a valid cookie", async () => {
   const saved = new Map(touched.map((key) => [key, process.env[key]]));
   const secretText = "ab".repeat(32);
   process.env.VERCEL_ENV = "production";
@@ -99,16 +103,24 @@ test("private routes stay uncached for no cookie, a bad cookie, and a valid cook
   process.env.VERCEL_URL = "snicol-com-content.vercel.app";
   delete process.env.VERCEL_RELATED_PROJECTS;
   process.env.SNICOL_AUTH_SECRET = secretText;
-  const secret = parseAuthSecret(secretText);
-  if (!secret) throw new Error("test auth secret did not parse");
+  process.env.DATABASE_URL = testDatabaseUrl("payload_test", "payload:payload_local_test");
+  const { Pool } = await import("pg");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  try {
+    await ensureEmailOnlyAuthSchema(pool);
+  } finally {
+    await pool.end();
+  }
   const nowMs = Date.now();
-  const valid = signSession(secret, nowMs);
+  const valid = await ownerSessionToken();
+  const v1 = legacyHmacSessionToken(Buffer.from(secretText, "hex"), nowMs);
   try {
     assert.equal(await verifiedSession({ env: process.env, nowMs }), undefined);
     assert.equal(await verifiedSession({ token: "not-a-session", env: process.env, nowMs }), undefined);
-    assert.equal((await verifiedSession({ token: valid, env: process.env, nowMs }))?.subject, "spencer");
+    assert.equal(await verifiedSession({ token: v1, env: process.env, nowMs }), undefined);
+    assert.equal((await verifiedSession({ token: valid, env: process.env, nowMs }))?.role, "owner");
 
-    const cookies = [undefined, "not-a-session", valid] as const;
+    const cookies = [undefined, "not-a-session", v1, valid] as const;
     for (const token of cookies) {
       for (const path of ["/notes", "/journal/entry"]) {
         const headers = new Headers();

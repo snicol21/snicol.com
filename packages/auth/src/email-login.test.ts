@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { hashPassword } from "./password";
 import { authenticate } from "./http";
 import { ownerEmail } from "./db-session";
 import { verifiedSession } from "./verified-session";
 import { createAdminMember } from "./postgres-admin";
 import { totpAuthUri } from "./totp";
 import { ensureEmailOnlyAuthSchema } from "./test-auth-schema";
+import { ensureOwnerPassword, resolveDatabaseUrl as resolveAuthDatabaseUrl } from "./test-db";
+import { hashPassword } from "./password";
 
 const secretHex = "ab".repeat(32);
 const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "DATABASE_URL", "CONTENT_ORIGIN"] as const;
@@ -24,24 +25,12 @@ afterEach(() => {
 });
 
 async function configuredEnv() {
-  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   process.env.SNICOL_AUTH_SECRET = secretHex;
 }
 
 async function resolveDatabaseUrl(): Promise<string | undefined> {
-  const configured = process.env.DATABASE_URL?.trim() || process.env.SNICOL_AUTH_TEST_DATABASE_URL?.trim();
-  if (configured) return configured;
-  const fallback = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
-  const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: fallback, max: 1, connectionTimeoutMillis: 1000 });
-  try {
-    await pool.query("SELECT 1");
-    return fallback;
-  } catch {
-    return undefined;
-  } finally {
-    await pool.end().catch(() => undefined);
-  }
+  return resolveAuthDatabaseUrl();
 }
 
 async function acceptedOwner(email: string | undefined, ip: string) {
@@ -58,13 +47,21 @@ async function acceptedOwner(email: string | undefined, ip: string) {
   assert.equal(session?.role, "owner");
 }
 
-test("legacy owner password still works with a blank email or the owner email", async () => {
+test("blank email and the retired static password are rejected", async () => {
   await configuredEnv();
   delete process.env.DATABASE_URL;
   process.env.CONTENT_ORIGIN = "http://127.0.0.1:9";
-  await acceptedOwner(undefined, "203.0.113.90");
-  await acceptedOwner("", "203.0.113.91");
-  await acceptedOwner("Spencer.Nicol@Gmail.com", "203.0.113.93");
+  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
+  for (const email of [undefined, "", ownerEmail]) {
+    const rejected = await authenticate({
+      password: "right-password",
+      email,
+      next: "/admin",
+      forwardedFor: "203.0.113.90",
+      realIp: null,
+    });
+    assert.equal(rejected.kind, "rejected");
+  }
 });
 
 test("non-email handle strings such as spencer are rejected", async () => {
@@ -94,6 +91,7 @@ test("owner and member sign-in accept email without regard to case", async (t) =
   }
   process.env.DATABASE_URL = databaseUrl;
   await configuredEnv();
+  await ensureOwnerPassword(databaseUrl, "right-password");
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   const stamp = `mail${Date.now().toString(36)}`;

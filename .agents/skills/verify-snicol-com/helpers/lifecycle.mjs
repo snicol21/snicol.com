@@ -146,7 +146,10 @@ async function launch() {
     launchedAt: new Date().toISOString(),
   };
   try {
-    processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", "dev", "-p", String(ports.home)]));
+    processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", "dev", "-p", String(ports.home)], {
+      CONTENT_ORIGIN: `http://127.0.0.1:${ports.content}`,
+      SNICOL_CONTENT_PORT: String(ports.content),
+    }));
     const portfolioCommand = portfolioMode === "production" ? "start" : "dev";
     processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", portfolioCommand, "-p", String(ports.portfolio)]));
     processes.push(start("design", "pnpm", ["--filter", "design", "exec", "next", "dev", "-p", String(ports.design)]));

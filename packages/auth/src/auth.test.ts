@@ -9,18 +9,23 @@ import { sessionGate, verifiedSessionGate } from "./gate";
 import { loginView, signedInDestination } from "./login-view";
 import { sessionStatusResponse } from "./session-status";
 import { safeNextPath } from "./next-path";
-import { hashPassword, verifyPassword } from "./password";
+import { hashPassword, verifyPassword, parsePasswordHash } from "./password";
 import { protectPrefixes } from "./proxy";
-import {
-  readSession,
-  serializeSessionCookie,
-  sessionCookieName,
-  sessionMaxAgeSeconds,
-  signSession,
-} from "./session";
+import { serializeSessionCookie, sessionCookieName, sessionMaxAgeSeconds } from "./session";
 import { verifiedSession } from "./verified-session";
+import { createPostgresSession } from "./postgres-sessions";
+import { isDbSessionToken, ownerEmail } from "./db-session";
+import { ensureOwnerPassword, resolveDatabaseUrl } from "./test-db";
+import { legacyHmacSessionToken } from "./test-legacy-token";
 
-const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "SNICOL_AUTH_COOKIE_DOMAIN", "NODE_ENV", "VERCEL_ENV"] as const;
+const envKeys = [
+  "SNICOL_AUTH_PASSWORD_HASH",
+  "SNICOL_AUTH_SECRET",
+  "SNICOL_AUTH_COOKIE_DOMAIN",
+  "DATABASE_URL",
+  "NODE_ENV",
+  "VERCEL_ENV",
+] as const;
 const savedEnv = new Map<string, string | undefined>(envKeys.map((key) => [key, process.env[key]]));
 
 function restoreEnv() {
@@ -35,12 +40,21 @@ afterEach(() => {
 });
 
 const secretHex = "ab".repeat(32);
+const ownerPassword = "right-password";
 
 async function configuredEnv(domain?: string) {
-  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
   process.env.SNICOL_AUTH_SECRET = secretHex;
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   if (domain) process.env.SNICOL_AUTH_COOKIE_DOMAIN = domain;
   else delete process.env.SNICOL_AUTH_COOKIE_DOMAIN;
+}
+
+async function configuredDatabase(domain?: string) {
+  await configuredEnv(domain);
+  const databaseUrl = await resolveDatabaseUrl();
+  if (!databaseUrl) throw new Error("DATABASE_URL is unset and local Postgres is unreachable");
+  process.env.DATABASE_URL = databaseUrl;
+  await ensureOwnerPassword(databaseUrl, ownerPassword);
 }
 
 function clearAuthEnv() {
@@ -51,34 +65,29 @@ function clearAuthEnv() {
 
 test("verifyPassword accepts the right password and rejects a wrong one", async () => {
   const encoded = await hashPassword("right-password");
-  const hash = readHash(encoded);
+  const hash = parsePasswordHash(encoded);
+  assert.ok(hash);
+  if (!hash) return;
   assert.equal(await verifyPassword("right-password", hash), true);
   assert.equal(await verifyPassword("wrong-password", hash), false);
 });
 
-test("a tampered or expired session cookie is rejected", async () => {
+test("legacy v1 HMAC session cookies are rejected", async () => {
   await configuredEnv();
-  const config = readAuthConfig();
-  assert.equal(config.ok, true);
-  if (!config.ok) return;
   const now = Date.now();
-  const token = signSession(config.config.secret, now);
-  assert.equal(readSession(config.config.secret, token, now)?.subject, "spencer");
-
-  const [payload, mac] = token.split(".");
-  assert.ok(payload && mac);
-  const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
-  assert.equal(readSession(config.config.secret, `${payload}.${flipped}`, now), undefined);
-  assert.equal(readSession(config.config.secret, `${payload}${payload}.${mac}`, now), undefined);
-
-  const expired = signSession(config.config.secret, now - (sessionMaxAgeSeconds + 60) * 1000);
-  assert.equal(readSession(config.config.secret, expired, now), undefined);
+  const token = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), now);
+  assert.equal(await verifiedSession({ token, nowMs: now }), undefined);
+  assert.equal(
+    await verifiedSession({ cookieHeader: `theme=dark; ${sessionCookieName}=${token}; other=1`, nowMs: now }),
+    undefined,
+  );
 });
 
 test("missing or invalid auth env fails closed and grants no session", async () => {
   clearAuthEnv();
   const missing = await authenticate({
     password: "right-password",
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.10",
     realIp: null,
@@ -86,10 +95,10 @@ test("missing or invalid auth env fails closed and grants no session", async () 
   assert.equal(missing.kind, "unconfigured");
   assert.equal("cookie" in missing, false);
 
-  process.env.SNICOL_AUTH_PASSWORD_HASH = "not-a-hash";
-  process.env.SNICOL_AUTH_SECRET = secretHex;
+  process.env.SNICOL_AUTH_SECRET = "not-a-secret";
   const invalid = await authenticate({
     password: "right-password",
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.11",
     realIp: null,
@@ -103,6 +112,17 @@ test("missing or invalid auth env fails closed and grants no session", async () 
   assert.equal(response.status, 307);
   assert.equal(response.headers.get("location"), "http://localhost/login?next=%2Fadmin");
   assert.equal(response.headers.get("cache-control"), "private, no-store");
+});
+
+test("auth config stays ready when SNICOL_AUTH_PASSWORD_HASH is unset", async () => {
+  await configuredEnv();
+  const config = readAuthConfig();
+  assert.equal(config.ok, true);
+  if (!config.ok) return;
+  assert.equal("passwordHash" in config.config, false);
+  process.env.SNICOL_AUTH_PASSWORD_HASH = "not-a-hash";
+  assert.equal(readAuthConfig().ok, true);
+  assert.deepEqual(loginView({ next: "/resume" }), { status: "ready", nextPath: "/resume" });
 });
 
 test("open redirect next values fall back to /admin", () => {
@@ -148,13 +168,23 @@ test("/admin without a session redirects to /login", async () => {
   const outside = await protectPrefixes(new NextRequest("http://localhost/administrator"), ["/admin"]);
   assert.equal(outside.status, 200);
   assert.equal(outside.headers.get("location"), null);
+
+  const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), Date.now());
+  const legacy = await sessionGate({
+    pathname: "/admin",
+    token: v1,
+    nowMs: Date.now(),
+    prefixes: ["/admin"],
+  });
+  assert.deepEqual(legacy, { kind: "redirect", location: "/login?next=%2Fadmin" });
 });
 
 test("a wrong password is delayed and does not set a cookie, and the right password does", async () => {
-  await configuredEnv(".snicol.com");
+  await configuredDatabase(".snicol.com");
   const started = Date.now();
   const rejected = await authenticate({
     password: "wrong-password",
+    email: ownerEmail,
     next: "https://evil.example",
     forwardedFor: "203.0.113.20",
     realIp: null,
@@ -165,7 +195,8 @@ test("a wrong password is delayed and does not set a cookie, and the right passw
   assert.equal(rejected.location, "/login?error=invalid&next=%2Fadmin");
 
   const accepted = await authenticate({
-    password: "right-password",
+    password: ownerPassword,
+    email: ownerEmail,
     next: "/resume",
     forwardedFor: "203.0.113.20",
     realIp: null,
@@ -173,6 +204,7 @@ test("a wrong password is delayed and does not set a cookie, and the right passw
   assert.equal(accepted.kind, "accepted");
   if (accepted.kind !== "accepted") return;
   assert.equal(accepted.location, "/resume");
+  assert.equal(isDbSessionToken(accepted.cookie.value), true);
   assert.equal(accepted.cookie.options.httpOnly, true);
   assert.equal(accepted.cookie.options.sameSite, "lax");
   assert.equal(accepted.cookie.options.path, "/");
@@ -182,7 +214,8 @@ test("a wrong password is delayed and does not set a cookie, and the right passw
 
   process.env.NODE_ENV = "production";
   const production = await authenticate({
-    password: "right-password",
+    password: ownerPassword,
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.21",
     realIp: null,
@@ -196,10 +229,11 @@ test("a wrong password is delayed and does not set a cookie, and the right passw
 });
 
 test("eight failures from one address block the next attempt", async () => {
-  await configuredEnv();
+  await configuredDatabase();
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const result = await authenticate({
       password: "wrong-password",
+      email: ownerEmail,
       next: "/admin",
       forwardedFor: "203.0.113.30",
       realIp: null,
@@ -208,7 +242,8 @@ test("eight failures from one address block the next attempt", async () => {
     assert.equal(result.kind, "rejected");
   }
   const blocked = await authenticate({
-    password: "right-password",
+    password: ownerPassword,
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.30",
     realIp: null,
@@ -218,11 +253,12 @@ test("eight failures from one address block the next attempt", async () => {
 });
 
 test("a preview cookie stays host-only and production still sends the configured domain", async () => {
-  await configuredEnv(".snicol.com");
+  await configuredDatabase(".snicol.com");
   process.env.NODE_ENV = "production";
   process.env.VERCEL_ENV = "production";
   const production = await authenticate({
-    password: "right-password",
+    password: ownerPassword,
+    email: ownerEmail,
     next: "/cms",
     forwardedFor: "203.0.113.40",
     realIp: null,
@@ -235,7 +271,8 @@ test("a preview cookie stays host-only and production still sends the configured
 
   process.env.VERCEL_ENV = "preview";
   const preview = await authenticate({
-    password: "right-password",
+    password: ownerPassword,
+    email: ownerEmail,
     next: "/cms",
     forwardedFor: "203.0.113.41",
     realIp: null,
@@ -283,12 +320,11 @@ test("logout clears the cookie and returns to /login", async () => {
 });
 
 test("GET /api/session reports only signedIn and does not store the response", async () => {
-  await configuredEnv();
-  const config = readAuthConfig();
-  assert.equal(config.ok, true);
-  if (!config.ok) return;
-  const now = Date.now();
-  const token = signSession(config.config.secret, now);
+  await configuredDatabase();
+  const issued = await createPostgresSession({ nowMs: Date.now() });
+  assert.ok(issued);
+  if (!issued) return;
+  const token = issued.token;
   const { GET } = await import("../../../apps/home/src/app/api/session/route");
 
   async function status(cookie: string | undefined) {
@@ -306,9 +342,11 @@ test("GET /api/session reports only signedIn and does not store the response", a
   assert.equal(valid.response.headers.get("set-cookie"), null);
   assert.equal(valid.text, '{"signedIn":true}');
 
-  const direct = await sessionStatusResponse(new Request("https://snicol.com/api/session", {
-    headers: { cookie: `${sessionCookieName}=${token}` },
-  }), now);
+  const direct = await sessionStatusResponse(
+    new Request("https://snicol.com/api/session", {
+      headers: { cookie: `${sessionCookieName}=${token}` },
+    }),
+  );
   assert.equal(await direct.text(), '{"signedIn":true}');
 
   const missing = await status(undefined);
@@ -316,15 +354,13 @@ test("GET /api/session reports only signedIn and does not store the response", a
   assert.equal(missing.response.headers.get("cache-control"), "private, no-store");
   assert.equal(missing.text, '{"signedIn":false}');
 
-  const [payload, mac] = token.split(".");
-  assert.ok(payload && mac);
-  const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
-  const tampered = await status(`${sessionCookieName}=${payload}.${flipped}; theme=dark`);
-  assert.equal(tampered.response.status, 200);
-  assert.equal(tampered.response.headers.get("cache-control"), "private, no-store");
-  assert.equal(tampered.text, '{"signedIn":false}');
-  assert.equal(tampered.text.includes(token), false);
-  assert.equal(tampered.text.includes("spencer"), false);
+  const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), Date.now());
+  const legacy = await status(`${sessionCookieName}=${v1}; theme=dark`);
+  assert.equal(legacy.response.status, 200);
+  assert.equal(legacy.response.headers.get("cache-control"), "private, no-store");
+  assert.equal(legacy.text, '{"signedIn":false}');
+  assert.equal(legacy.text.includes(token), false);
+  assert.equal(legacy.text.includes("spencer"), false);
 
   clearAuthEnv();
   const unconfigured = await status(`${sessionCookieName}=${token}`);
@@ -368,31 +404,32 @@ test("auth:hash prints a scrypt hash and does not print the password", () => {
   assert.match(result.stdout.trim(), /^snicol-scrypt-v1\$16384\$8\$1\$32\$/);
 });
 
-test("verifiedSession trusts the cookie with the secret alone", async () => {
-  clearAuthEnv();
-  process.env.SNICOL_AUTH_SECRET = secretHex;
-  const now = Date.now();
-  const secret = Buffer.from(secretHex, "hex");
-  const token = signSession(secret, now);
-  assert.equal((await verifiedSession({ token, nowMs: now }))?.subject, "spencer");
+test("verifiedSession trusts a v2 cookie with the secret alone", async () => {
+  await configuredDatabase();
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
+  const issued = await createPostgresSession({ nowMs: Date.now() });
+  assert.ok(issued);
+  if (!issued) return;
+  const token = issued.token;
+  assert.equal((await verifiedSession({ token }))?.subject, ownerEmail);
   assert.equal(
-    (await verifiedSession({ cookieHeader: `theme=dark; ${sessionCookieName}=${token}; other=1`, nowMs: now }))?.subject,
-    "spencer",
+    (await verifiedSession({ cookieHeader: `theme=dark; ${sessionCookieName}=${token}; other=1` }))?.subject,
+    ownerEmail,
   );
-  assert.equal(await verifiedSession({ cookieHeader: `snicol_session_extra=${token}`, nowMs: now }), undefined);
-  const [payload, mac] = token.split(".");
-  assert.ok(payload && mac);
-  const flipped = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
-  assert.equal(await verifiedSession({ token: `${payload}.${flipped}`, nowMs: now }), undefined);
+  assert.equal(await verifiedSession({ cookieHeader: `snicol_session_extra=${token}` }), undefined);
+  assert.equal(await verifiedSession({ token: "v2.not-a-real-session" }), undefined);
   delete process.env.SNICOL_AUTH_SECRET;
-  assert.equal(await verifiedSession({ token, nowMs: now }), undefined);
+  assert.equal(await verifiedSession({ token }), undefined);
 });
 
-test("verifiedSessionGate allows a protected path only with a valid cookie", async () => {
-  clearAuthEnv();
-  process.env.SNICOL_AUTH_SECRET = secretHex;
+test("verifiedSessionGate allows a protected path only with a valid v2 cookie", async () => {
+  await configuredDatabase();
   const now = Date.now();
-  const token = signSession(Buffer.from(secretHex, "hex"), now);
+  const issued = await createPostgresSession({ nowMs: now });
+  assert.ok(issued);
+  if (!issued) return;
+  const token = issued.token;
+  const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), now);
   const prefixes = ["/cms", "/notes", "/journal"] as const;
   assert.deepEqual(await verifiedSessionGate({ pathname: "/blog", token: undefined, nowMs: now, prefixes }), {
     kind: "allow",
@@ -402,6 +439,10 @@ test("verifiedSessionGate allows a protected path only with a valid cookie", asy
     location: "/login?next=%2Fcms",
   });
   assert.deepEqual(await verifiedSessionGate({ pathname: "/cms", token, nowMs: now, prefixes }), { kind: "allow" });
+  assert.deepEqual(await verifiedSessionGate({ pathname: "/cms", token: v1, nowMs: now, prefixes }), {
+    kind: "redirect",
+    location: "/login?next=%2Fcms",
+  });
   assert.deepEqual(await verifiedSessionGate({ pathname: "/notes/today", token: undefined, nowMs: now, prefixes }), {
     kind: "redirect",
     location: "/login?next=%2Fnotes%2Ftoday",
@@ -413,10 +454,23 @@ test("verifiedSessionGate allows a protected path only with a valid cookie", asy
   });
 });
 
-function readHash(encoded: string) {
-  process.env.SNICOL_AUTH_PASSWORD_HASH = encoded;
-  process.env.SNICOL_AUTH_SECRET = secretHex;
-  const config = readAuthConfig();
-  if (!config.ok) throw new Error(config.reason);
-  return config.config.passwordHash;
-}
+test("the retired static password hash is not a login bypass", async () => {
+  await configuredDatabase();
+  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("legacy-static-password");
+  const { Pool } = await import("pg");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  try {
+    await pool.query(`UPDATE auth_users SET password_hash = NULL WHERE role = 'owner'`);
+    const bypass = await authenticate({
+      password: "legacy-static-password",
+      email: ownerEmail,
+      next: "/admin",
+      forwardedFor: "203.0.113.60",
+      realIp: null,
+    });
+    assert.equal(bypass.kind, "rejected");
+  } finally {
+    await ensureOwnerPassword(process.env.DATABASE_URL ?? "", ownerPassword);
+    await pool.end();
+  }
+});

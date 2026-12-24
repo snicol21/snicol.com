@@ -9,19 +9,22 @@ import {
   resetConsumedChallenges,
   webauthnChallengeCookie,
 } from "./challenge-cookie";
-import { hashPassword } from "./password";
 import { authenticate } from "./http";
 import { isDbSessionToken } from "./db-session";
-import { readSession, signSession } from "./session";
+import { ensureOwnerPassword, resolveDatabaseUrl as resolveAuthDatabaseUrl } from "./test-db";
+import { legacyHmacSessionToken } from "./test-legacy-token";
+import { verifiedSession } from "./verified-session";
 import {
   passkeyLoginOptionsResponse,
   passkeyLoginVerifyResponse,
   passkeyRegisterOptionsResponse,
   passkeyRegisterVerifyResponse,
+  totpLoginResponse,
   totpSetupResponse,
   totpVerifyResponse,
   deleteCredentialResponse,
 } from "./account-http";
+import { replaceTotp } from "./postgres-credentials";
 import { counterAccepted, passkeyLoginVerify, passkeyRegisterOptions } from "./passkey";
 import {
   decryptTotpSecret,
@@ -53,7 +56,7 @@ afterEach(() => {
 });
 
 async function configuredEnv() {
-  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   process.env.SNICOL_AUTH_SECRET = secretHex;
 }
 
@@ -146,22 +149,21 @@ test("anonymous registration, TOTP, and credential routes return 401", async () 
   assert.equal((await deleteCredentialResponse(anonymous("/api/auth/credentials/1", "DELETE"), "1")).status, 401);
 });
 
-test("legacy static-password login and v1 HMAC cookies still work", async () => {
+test("legacy static-password login and v1 HMAC cookies are rejected", async () => {
   await configuredEnv();
   delete process.env.DATABASE_URL;
   process.env.CONTENT_ORIGIN = "http://127.0.0.1:9";
+  process.env.SNICOL_AUTH_PASSWORD_HASH = "not-used";
   const accepted = await authenticate({
     password: "right-password",
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.80",
     realIp: null,
   });
-  assert.equal(accepted.kind, "accepted");
-  if (accepted.kind !== "accepted") return;
-  assert.equal(isDbSessionToken(accepted.cookie.value), false);
-  assert.equal(readSession(Buffer.from(secretHex, "hex"), accepted.cookie.value, Date.now())?.subject, "spencer");
-  const token = signSession(Buffer.from(secretHex, "hex"), Date.now());
-  assert.equal(readSession(Buffer.from(secretHex, "hex"), token, Date.now())?.role, "owner");
+  assert.equal(accepted.kind, "rejected");
+  const token = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), Date.now());
+  assert.equal(await verifiedSession({ token }), undefined);
 });
 
 test("pending TOTP setup cookies expire and stay bound to the signed-in user", async () => {
@@ -175,19 +177,7 @@ test("pending TOTP setup cookies expire and stay bound to the signed-in user", a
 });
 
 async function resolveDatabaseUrl(): Promise<string | undefined> {
-  const configured = process.env.DATABASE_URL?.trim() || process.env.SNICOL_AUTH_TEST_DATABASE_URL?.trim();
-  if (configured) return configured;
-  const fallback = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
-  const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: fallback, max: 1, connectionTimeoutMillis: 1000 });
-  try {
-    await pool.query("SELECT 1");
-    return fallback;
-  } catch {
-    return undefined;
-  } finally {
-    await pool.end().catch(() => undefined);
-  }
+  return resolveAuthDatabaseUrl();
 }
 
 test("passkey login rejects unknown credentials and inactive users", async (t) => {
@@ -264,4 +254,48 @@ test("passkey login verify rejects a reused challenge cookie", async () => {
     }),
   );
   assert.equal(first.status, 401);
+});
+
+test("TOTP backup sign-in issues a revocable v2 session", async (t) => {
+  const databaseUrl = await resolveDatabaseUrl();
+  if (!databaseUrl) {
+    t.skip("DATABASE_URL is unset and local Postgres is unreachable");
+    return;
+  }
+  process.env.DATABASE_URL = databaseUrl;
+  await configuredEnv();
+  await ensureOwnerPassword(databaseUrl, "right-password");
+  const { Pool } = await import("pg");
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
+  try {
+    await ensureEmailOnlyAuthSchema(pool);
+    const user = await lookupAuthUserByEmail(ownerEmail);
+    assert.ok(user);
+    if (!user) return;
+    const secret = generateTotpSecret();
+    const packed = encryptTotpSecret(secret);
+    assert.ok(packed);
+    if (!packed) return;
+    const stored = await replaceTotp({ userId: user.id, secretEncrypted: packed });
+    assert.ok(stored);
+    const code = totpCode(secret, Date.now());
+    assert.ok(code);
+    if (!code) return;
+    const response = await totpLoginResponse(
+      new Request("http://localhost:3000/api/auth/totp/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code, next: "/admin" }),
+      }),
+    );
+    assert.equal(response.status, 200);
+    const cookie = response.headers.getSetCookie().find((value) => value.startsWith("snicol_session="));
+    assert.ok(cookie);
+    const token = cookie?.split(";")[0]?.slice("snicol_session=".length);
+    assert.equal(isDbSessionToken(token), true);
+    assert.equal((await verifiedSession({ token }))?.role, "owner");
+    await pool.query(`DELETE FROM auth_credentials WHERE user_id = $1 AND type = 'totp'`, [user.id]);
+  } finally {
+    await pool.end();
+  }
 });

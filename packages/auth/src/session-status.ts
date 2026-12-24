@@ -21,7 +21,6 @@ export async function sessionStatusResponse(request: Request, nowMs = Date.now()
   const signedIn =
     config.ok &&
     (await readAuthSession({
-      secret: config.config.secret,
       token,
       nowMs,
     })) !== undefined;

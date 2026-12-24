@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { createHmac, randomBytes, scryptSync } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { chromium, webkit } from "playwright";
+import { databaseUrlFromEnv, ensureOwnerPassword, issueOwnerSessionToken } from "./owner-session.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const engines = [
@@ -28,20 +29,16 @@ async function assertPublicFooter(page, label) {
 }
 const knownPassword = "throwaway-local-only";
 
-function passwordHash(password) {
-  const salt = randomBytes(16);
-  const digest = scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-  return ["snicol-scrypt-v1", 16384, 8, 1, 32, salt.toString("base64url"), digest.toString("base64url")].join("$");
-}
-
 function ensureAuthFiles() {
   const created = [];
   const home = `${root}/apps/home/.env.local`;
   const content = `${root}/apps/content/.env.local`;
   const secret = randomBytes(32).toString("hex");
-  const hash = passwordHash(knownPassword).replaceAll("$", "\\$");
+  if (!process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
+  }
   if (!existsSync(home)) {
-    writeFileSync(home, `SNICOL_AUTH_SECRET=${secret}\nSNICOL_AUTH_PASSWORD_HASH=${hash}\n`, { mode: 0o600 });
+    writeFileSync(home, `SNICOL_AUTH_SECRET=${secret}\n`, { mode: 0o600 });
     created.push(home);
   }
   if (!existsSync(content)) {
@@ -51,12 +48,11 @@ function ensureAuthFiles() {
       db ? `DATABASE_URL_UNPOOLED=${db}` : null,
       `PAYLOAD_SECRET=${randomBytes(24).toString("hex")}`,
       `SNICOL_AUTH_SECRET=${readEnvFile(home, "SNICOL_AUTH_SECRET") ?? secret}`,
-      `SNICOL_AUTH_PASSWORD_HASH=${hash}`,
     ].filter((line) => line !== null);
     writeFileSync(content, `${lines.join("\n")}\n`, { mode: 0o600 });
     created.push(content);
   }
-  const password = created.includes(home) ? knownPassword : (process.env.SESSION_SHELL_PASSWORD ?? null);
+  const password = created.includes(home) ? knownPassword : (process.env.SESSION_SHELL_PASSWORD ?? knownPassword);
   return { created, password };
 }
 
@@ -68,13 +64,6 @@ function readEnvFile(file, name) {
   if (!line) return undefined;
   const value = line.slice(name.length + 1).trim().replaceAll("\\$", "$");
   return value.length > 0 ? value : undefined;
-}
-
-function signSession(secretHex) {
-  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
-  const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp }), "utf8").toString("base64url");
-  const mac = createHmac("sha256", Buffer.from(secretHex, "hex")).update(payload).digest("base64url");
-  return `${payload}.${mac}`;
 }
 
 function sleep(ms) {
@@ -99,8 +88,6 @@ async function waitForHttp(url) {
 
 function startNext(app, port, production) {
   const env = { ...process.env };
-  // Next expands $ in an inherited hash and ignores the escaped .env.local value.
-  delete env.SNICOL_AUTH_PASSWORD_HASH;
   const child = spawn("pnpm", ["exec", "next", production ? "start" : "dev", "-p", String(port)], {
     cwd: `${root}/apps/${app}`,
     detached: true,
@@ -118,7 +105,6 @@ function startProxy(homePort, contentPort, proxyPort) {
     CONTENT_PORT: String(contentPort),
     PROXY_PORT: String(proxyPort),
   };
-  delete env.SNICOL_AUTH_PASSWORD_HASH;
   const child = spawn("node", ["scripts/proxy.mjs"], {
     cwd: root,
     detached: true,
@@ -159,6 +145,8 @@ async function ensureOrigin() {
   const homeBuilt = existsSync(`${root}/apps/home/.next/BUILD_ID`);
   const contentBuilt = existsSync(`${root}/apps/content/.next/BUILD_ID`);
   const production = homeBuilt;
+  process.env.CONTENT_ORIGIN = `http://127.0.0.1:${contentPort}`;
+  process.env.SNICOL_CONTENT_PORT = String(contentPort);
   const home = startNext("home", homePort, production);
   const content = contentBuilt && production ? startNext("content", contentPort, true) : null;
   const proxy = content ? startProxy(homePort, contentPort, proxyPort) : null;
@@ -230,8 +218,16 @@ test("the session shell fills in without layout shift", async () => {
   const servers = await ensureOrigin();
   const homeOrigin = servers.origin;
   const contentOrigin = servers.contentOrigin ?? null;
-  const secret = readEnvFile(`${root}/apps/home/.env.local`, "SNICOL_AUTH_SECRET");
-  const token = secret && /^[0-9a-f]{64}$/i.test(secret) ? signSession(secret) : null;
+  const databaseUrl =
+    databaseUrlFromEnv() ??
+    readEnvFile(`${root}/apps/content/.env.local`, "DATABASE_URL") ??
+    "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
+  let token = null;
+  try {
+    token = await issueOwnerSessionToken(databaseUrl);
+  } catch {
+    token = null;
+  }
   const homeCache = (await fetch(homeOrigin, { redirect: "manual" })).headers.get("cache-control") ?? "";
   const production = !/no-store/.test(homeCache);
   const shellPages = contentOrigin
@@ -490,8 +486,10 @@ test("the session shell fills in without layout shift", async () => {
         watchPage(page, errors);
         await page.goto(new URL("/login", homeOrigin).href, { waitUntil: "load" });
         const navigations = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+        await ensureOwnerPassword(databaseUrl, servers.password);
+        await page.getByLabel("Email").fill("spencer.nicol@gmail.com");
         await page.getByLabel("Password").fill(servers.password);
-        await page.getByRole("button", { name: "Sign in" }).click();
+        await page.getByRole("button", { name: "Sign in", exact: true }).click();
         await page.waitForFunction(() => location.pathname === "/admin");
         await page.waitForFunction(() => {
           const menu = document.querySelector(".site-shell-menu");

@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
+import sharp from "sharp";
 import { menuArtIds, pageArtIds } from "../packages/ui/src/page-art.ts";
 
 const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/home/public");
@@ -95,10 +96,46 @@ test("each page ships the approved raster sizes and a cream favicon pair", async
       assert.equal(png.height, size, name);
     }
     const favicon = decodePng(await readFile(resolve(publicDir, `icons/${id}-favicon-32.png`)));
-    assert.deepEqual(pixel(favicon, 0, 0).slice(0, 3), CREAM, id);
     const apple = decodePng(await readFile(resolve(publicDir, `icons/${id}-apple-touch-180.png`)));
-    assert.deepEqual(pixel(apple, 0, 0).slice(0, 3), CREAM, id);
+    if (id === "family-story") {
+      assert.equal(pixel(favicon, 0, 0)[3], 0, id);
+      assert.equal(pixel(apple, 0, 0)[3], 0, id);
+    } else {
+      assert.deepEqual(pixel(favicon, 0, 0).slice(0, 3), CREAM, id);
+      assert.deepEqual(pixel(apple, 0, 0).slice(0, 3), CREAM, id);
+    }
     await assert.rejects(readFile(resolve(publicDir, `icons/${id}.svg`)), id);
+  }
+});
+
+test("family story icons keep transparent corners on every raster size", async () => {
+  const names = [
+    "family-story-16.png",
+    "family-story-16.webp",
+    "family-story-32.png",
+    "family-story-32.webp",
+    "family-story-48.png",
+    "family-story-48.webp",
+    "family-story-96.png",
+    "family-story-96.webp",
+    "family-story-160.png",
+    "family-story-160.webp",
+    "family-story-320.png",
+    "family-story-320.webp",
+    "family-story-favicon-32.png",
+    "family-story-apple-touch-180.png",
+  ];
+  for (const name of names) {
+    const { data, info } = await sharp(resolve(publicDir, "icons", name)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const alpha = (x, y) => data[(y * info.width + x) * info.channels + 3];
+    for (const [x, y] of [
+      [0, 0],
+      [info.width - 1, 0],
+      [0, info.height - 1],
+      [info.width - 1, info.height - 1],
+    ]) {
+      assert.equal(alpha(x, y), 0, `${name} corner ${x},${y}`);
+    }
   }
 });
 

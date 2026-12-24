@@ -10,7 +10,6 @@ import { projectDescriptions } from "../../content/project-descriptions";
 import { publishedPortfolioProjects, workProjectFromList } from "../../content/projects-page";
 
 export const revalidate = 600;
-export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const projects = await publishedPortfolioProjects();

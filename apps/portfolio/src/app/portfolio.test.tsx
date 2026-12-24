@@ -113,6 +113,8 @@ test("the portfolio pages keep the shared header and CMS fallback loader", () =>
   assert.match(index, /publishedPortfolioProjects/);
   assert.match(detail, /publishedPortfolioProjects/);
   assert.match(index, /export const revalidate = 600/);
+  assert.doesNotMatch(detail, /dynamicParams\s*=\s*false/);
+  assert.match(detail, /notFound\(\)/);
 });
 
 test("a work detail shows its copy, chips or papers, and the next link", async () => {

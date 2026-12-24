@@ -8,6 +8,7 @@ import * as migration_20261223_054801_now_and_til from './20261223_054801_now_an
 import * as migration_20261223_232104_uses from './20261223_232104_uses';
 import * as migration_20261224_002351_resume from './20261224_002351_resume';
 import * as migration_20261224_012658_projects from './20261224_012658_projects';
+import * as migration_20261224_032358_pages from './20261224_032358_pages';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261224_012658_projects.up,
     down: migration_20261224_012658_projects.down,
-    name: '20261224_012658_projects'
+    name: '20261224_012658_projects',
+  },
+  {
+    up: migration_20261224_032358_pages.up,
+    down: migration_20261224_032358_pages.down,
+    name: '20261224_032358_pages'
   },
 ];

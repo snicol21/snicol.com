@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   reactCompiler: true,
-  transpilePackages: ["@snicol/auth", "@snicol/ui"],
+  transpilePackages: ["@snicol/auth", "@snicol/content", "@snicol/ui"],
 };
 
 const allowedOrigins = previewServerActionOrigins(process.env);

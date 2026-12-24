@@ -180,6 +180,11 @@ export function projectsReadAccess(user: unknown): true | false | { _status: { e
   return postsReadAccess(user);
 }
 
+/** Public page reads see published pages only. Writes follow Posts. */
+export function pagesReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
+  return postsReadAccess(user);
+}
+
 export function adminOnly(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return false;
   return hasContentRole(user, ["admin"]);

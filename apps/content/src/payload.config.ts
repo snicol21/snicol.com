@@ -11,6 +11,7 @@ import { databaseSettings } from "./db";
 import { ApiKeys } from "./collections/ApiKeys";
 import { Media } from "./collections/Media";
 import { Journal, Notes } from "./collections/private-writing";
+import { Pages } from "./collections/Pages";
 import { Posts } from "./collections/Posts";
 import { Projects } from "./collections/Projects";
 import { Til } from "./collections/Til";
@@ -19,7 +20,14 @@ import { Now } from "./globals/Now";
 import { Resume } from "./globals/Resume";
 import { Uses } from "./globals/Uses";
 import { proxyPreviewOrigin } from "../../../scripts/preview-host";
-import { seedDemoContent, seedNowGlobal, seedProjectsCollection, seedResumeGlobal, seedUsesGlobal } from "./seed";
+import {
+  seedDemoContent,
+  seedNowGlobal,
+  seedPagesCollection,
+  seedProjectsCollection,
+  seedResumeGlobal,
+  seedUsesGlobal,
+} from "./seed";
 import { shouldSeedContent } from "./seed-policy";
 import { ensureViewPostColumnHook } from "./view-post-column";
 
@@ -100,7 +108,7 @@ export default buildConfig({
     theme: "all",
     user: Users.slug,
   },
-  collections: [Users, Media, Posts, Projects, Notes, Journal, Til, ApiKeys],
+  collections: [Users, Media, Posts, Projects, Pages, Notes, Journal, Til, ApiKeys],
   globals: [Now, Uses, Resume],
   cors: origins,
   csrf: origins,
@@ -121,6 +129,7 @@ export default buildConfig({
     await seedUsesGlobal(payload);
     await seedResumeGlobal(payload);
     await seedProjectsCollection(payload);
+    await seedPagesCollection(payload);
     if (!shouldSeedContent(process.env)) return;
     await seedDemoContent(payload);
   },

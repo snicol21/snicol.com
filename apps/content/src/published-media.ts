@@ -34,22 +34,28 @@ export function mediaIdsInDocument(doc: unknown): number[] {
   const ids = new Set<number>();
   addMediaId(doc.cover, ids);
   walk(doc.content, ids);
+  walk(doc.leadPhoto, ids);
+  walk(doc.sidebarPhoto, ids);
+  walk(doc.sections, ids);
   return [...ids];
 }
 
-/** Ids referenced by the published post rows. Drafts, notes, and journal are not included. */
-export async function publishedMediaIds(payload: Payload): Promise<number[]> {
+async function collectPublishedMedia(
+  payload: Payload,
+  collection: "posts" | "pages",
+  select: Record<string, true>,
+): Promise<number[]> {
   const ids = new Set<number>();
   let page = 1;
   for (;;) {
     const result = await payload.find({
-      collection: "posts",
+      collection,
       depth: 0,
       draft: false,
       limit: 100,
       overrideAccess: true,
       page,
-      select: { content: true, cover: true },
+      select,
       where: { _status: { equals: "published" } },
     });
     for (const doc of result.docs) {
@@ -58,4 +64,18 @@ export async function publishedMediaIds(payload: Payload): Promise<number[]> {
     if (!result.hasNextPage) return [...ids];
     page += 1;
   }
+}
+
+/** Ids referenced by published posts and pages. Drafts, notes, and journal are not included. */
+export async function publishedMediaIds(payload: Payload): Promise<number[]> {
+  const ids = new Set<number>();
+  for (const id of await collectPublishedMedia(payload, "posts", { content: true, cover: true })) ids.add(id);
+  for (const id of await collectPublishedMedia(payload, "pages", {
+    leadPhoto: true,
+    sidebarPhoto: true,
+    sections: true,
+  })) {
+    ids.add(id);
+  }
+  return [...ids];
 }

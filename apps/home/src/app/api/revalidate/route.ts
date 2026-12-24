@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { aboutPageTag } from "../../../content/about-page";
 import { latestWritingTag } from "../../../content/latest-posts";
 import { nowPageTag } from "../../../content/now-page";
 import { resumePageTag } from "../../../content/resume-page";
@@ -34,6 +35,7 @@ export function latestWritingRevalidateResponse(
   revalidate(nowPageTag);
   revalidate(usesPageTag);
   revalidate(resumePageTag);
+  revalidate(aboutPageTag);
   return new Response(null, { status: 200, headers });
 }
 
@@ -45,5 +47,6 @@ export function POST(request: Request): Response {
     revalidatePath("/now");
     revalidatePath("/uses");
     revalidatePath("/resume");
+    revalidatePath("/about");
   });
 }

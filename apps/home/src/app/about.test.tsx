@@ -28,7 +28,8 @@ for (const [key, value] of Object.entries(globals)) {
 }
 
 const { cleanup, render, screen } = await import("@testing-library/react");
-const { default: AboutPage } = await import("./about/page");
+const { AboutView } = await import("./about/page");
+const { fallbackAboutPage } = await import("@/content/about-page");
 
 const intro =
   "I've spent more than a decade building software in healthcare, from data architecture to full-stack web apps. I like finding simple answers to complex problems, and letting the computer do the work it should. I build design systems and front-end platforms at Mayo Clinic Platform. Off the clock, I'm a softball dad, a ballet chauffeur, and my son's biggest fan on the soccer sideline. I still play indoor soccer too. I'm quick, just older and a little short on wind.";
@@ -46,7 +47,7 @@ test("About uses the shared page frame and only marks missing personal content",
   const previousEnv = process.env.VERCEL_ENV;
   delete process.env.VERCEL_ENV;
   try {
-    const { container } = render(<AboutPage />);
+    const { container } = render(<AboutView page={fallbackAboutPage} />);
 
     assert.equal(screen.queryByRole("navigation", { name: "Primary" }), null);
     assert.equal(screen.getByRole("navigation", { name: "Breadcrumb" }).querySelector("[aria-current='page']")?.textContent, "About");
@@ -199,6 +200,8 @@ test("About uses the shared page frame and only marks missing personal content",
 test("About reuses the resume frame, columns, and sticky sidebar", () => {
   const page = readFileSync(new URL("./about/page.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+  assert.match(page, /publishedAboutPage/);
+  assert.match(page, /export const revalidate = 600/);
   assert.match(page, /className="resume about-page"/);
   assert.match(page, /className="resume-layout"/);
   assert.match(page, /className="resume-main"/);
@@ -222,7 +225,7 @@ test("production hides the Spencer placeholders and keeps the public contact lin
   const previousEnv = process.env.VERCEL_ENV;
   process.env.VERCEL_ENV = "production";
   try {
-    const { container } = render(<AboutPage />);
+    const { container } = render(<AboutView page={fallbackAboutPage} />);
     assert.equal(container.querySelectorAll("[data-todo='spencer']").length, 0);
     assert.equal(screen.queryByText("TODO(spencer)"), null);
     assert.equal(screen.queryByText("Personal intro"), null);

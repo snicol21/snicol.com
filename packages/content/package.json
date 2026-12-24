@@ -6,8 +6,14 @@
   "bin": {
     "snicol": "./src/bin.ts"
   },
+  "exports": {
+    "./pages": {
+      "types": "./src/pages.ts",
+      "default": "./src/pages.ts"
+    }
+  },
   "scripts": {
-    "test": "node --import tsx --test src/cli.test.ts src/cli-bin.test.ts",
+    "test": "node --import tsx --test src/cli.test.ts src/cli-bin.test.ts src/pages.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

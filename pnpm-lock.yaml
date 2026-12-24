@@ -154,6 +154,9 @@ importers:
       '@snicol/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@snicol/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@snicol/ui':
         specifier: workspace:*
         version: link:../../packages/ui

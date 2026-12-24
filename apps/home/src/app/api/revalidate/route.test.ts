@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { aboutPageTag } from "@/content/about-page";
 import { latestWritingTag } from "@/content/latest-posts";
 import { nowPageTag } from "@/content/now-page";
 import { resumePageTag } from "@/content/resume-page";
@@ -35,5 +36,5 @@ test("the revalidate endpoint returns 200 and expires the latest writing tag", (
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(calls, [latestWritingTag, nowPageTag, usesPageTag, resumePageTag]);
+  assert.deepEqual(calls, [latestWritingTag, nowPageTag, usesPageTag, resumePageTag, aboutPageTag]);
 });

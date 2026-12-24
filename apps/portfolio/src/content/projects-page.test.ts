@@ -73,8 +73,10 @@ test("payload lists sort by sortOrder and ignore an empty collection", () => {
     mapped?.map((project) => project.slug),
     ["first", "second"],
   );
-  assert.equal(workProjectFromList("first", mapped ?? [])?.next.slug, "second");
-  assert.equal(workProjectFromList("second", mapped ?? [])?.next.slug, "first");
+  assert.equal(workProjectFromList("first", mapped ?? [])?.previous, undefined);
+  assert.equal(workProjectFromList("first", mapped ?? [])?.next?.slug, "second");
+  assert.equal(workProjectFromList("second", mapped ?? [])?.previous?.slug, "first");
+  assert.equal(workProjectFromList("second", mapped ?? [])?.next, undefined);
 });
 
 test("the loader falls back to the static seven when CMS is unreachable or empty", async () => {

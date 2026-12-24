@@ -53,7 +53,7 @@ export default async function TilPage() {
             const date = formatPublishedDate(note.publishedAt);
             return (
               <li key={note.slug}>
-                <article className="til-card">
+                <article className="til-card" id={note.slug}>
                   {date ? (
                     <p className="til-date">
                       <time dateTime={note.publishedAt ?? undefined}>{date}</time>

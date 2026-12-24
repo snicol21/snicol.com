@@ -134,9 +134,11 @@ export function workProjectFromList(slug: string, projects: readonly WorkProject
   if (index < 0) return null;
   const project = projects[index];
   if (!project) return null;
-  const next = projects[(index + 1) % projects.length];
-  if (!next) return null;
-  return { project, next };
+  return {
+    project,
+    previous: index > 0 ? projects[index - 1] : undefined,
+    next: index < projects.length - 1 ? projects[index + 1] : undefined,
+  };
 }
 
 function publishedProjectsUrl(): string {

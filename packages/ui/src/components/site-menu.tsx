@@ -36,9 +36,15 @@ function routeNavigation(): EventTarget | null {
   return isEventTarget(value) ? value : null;
 }
 
+function isShownMenuControl(node: HTMLElement): boolean {
+  const details = node.closest("details");
+  if (!(details instanceof HTMLElement) || details.hasAttribute("open")) return true;
+  return node.tagName === "SUMMARY";
+}
+
 function focusableMenuItems(menu: HTMLElement): HTMLElement[] {
-  return [...menu.querySelectorAll("a, button")].filter(
-    (node): node is HTMLElement => node instanceof HTMLElement,
+  return [...menu.querySelectorAll("a, button, summary")].filter(
+    (node): node is HTMLElement => node instanceof HTMLElement && isShownMenuControl(node),
   );
 }
 
@@ -208,11 +214,15 @@ export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenu
               onNavigate={close}
             />
           ));
-          if (group.id === "sign-out") {
+          if (signedIn && group.id === "account") {
+            const headingId = `${menuId}-account`;
             return (
-              <div className="site-shell-menu-group" key={group.id}>
-                <ul>{rows}</ul>
-              </div>
+              <details className="site-shell-menu-account" key={group.id}>
+                <summary id={headingId}>Account</summary>
+                <div className="site-shell-menu-group" role="group" aria-labelledby={headingId}>
+                  <ul>{rows}</ul>
+                </div>
+              </details>
             );
           }
           const headingId = `${menuId}-${group.id}`;

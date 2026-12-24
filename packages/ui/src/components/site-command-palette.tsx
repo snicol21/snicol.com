@@ -17,7 +17,9 @@ import {
   filterCommandItems,
   type CommandItem,
 } from "../command-items";
+import type { CommandTil } from "../command-details";
 import { loadPublishedCommandPosts, type CommandPost } from "../command-posts";
+import { loadPublishedCommandTil } from "../command-til";
 import { setThemePreference } from "../theme-preference";
 
 type SiteCommandPaletteProps = {
@@ -57,6 +59,7 @@ export function SiteCommandPalette({ signedIn }: SiteCommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [posts, setPosts] = useState<readonly CommandPost[]>([]);
+  const [tils, setTils] = useState<readonly CommandTil[]>([]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -65,7 +68,7 @@ export function SiteCommandPalette({ signedIn }: SiteCommandPaletteProps) {
   const postsLoadedRef = useRef(false);
   const listId = useId();
   const labelId = useId();
-  const items = useMemo(() => commandCatalog({ signedIn, posts }), [signedIn, posts]);
+  const items = useMemo(() => commandCatalog({ signedIn, posts, tils }), [signedIn, posts, tils]);
   const matches = useMemo(() => filterCommandItems(items, query), [items, query]);
   const activeItem = matches[activeIndex];
 
@@ -125,12 +128,16 @@ export function SiteCommandPalette({ signedIn }: SiteCommandPaletteProps) {
     if (!open || postsLoadedRef.current) return;
     postsLoadedRef.current = true;
     const controller = new AbortController();
-    void loadPublishedCommandPosts(globalThis.fetch, controller.signal).then((loaded) => {
+    void Promise.all([
+      loadPublishedCommandPosts(globalThis.fetch, controller.signal),
+      loadPublishedCommandTil(globalThis.fetch, controller.signal),
+    ]).then(([loadedPosts, loadedTil]) => {
       if (controller.signal.aborted) {
         postsLoadedRef.current = false;
         return;
       }
-      setPosts(loaded);
+      setPosts(loadedPosts);
+      setTils(loadedTil);
     });
     return () => controller.abort();
   }, [open]);

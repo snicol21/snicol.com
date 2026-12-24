@@ -59,16 +59,19 @@ test("portfolio asks Home for the session and does not verify the cookie itself"
   assert.doesNotMatch(shell, /@snicol\/auth|SNICOL_AUTH_/);
 });
 
-test("work projects keep the seven slugs, titles, and next wrap", () => {
+test("work projects keep the seven slugs, titles, and non-wrapping neighbors", () => {
   assert.deepEqual(
     workProjects.map((project) => project.slug),
     ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story"],
   );
   assert.equal(workProject("missing"), null);
-  assert.equal(workProject("snicol-com")?.next.slug, "nicol-family-story");
-  assert.equal(workProject("nicol-family-story")?.next.slug, "automated-insights");
+  assert.equal(workProject("automated-insights")?.previous, undefined);
+  assert.equal(workProject("snicol-com")?.previous?.slug, "hcposh");
+  assert.equal(workProject("snicol-com")?.next?.slug, "nicol-family-story");
+  assert.equal(workProject("nicol-family-story")?.next, undefined);
+  assert.equal(workProject("nicol-family-story")?.previous?.slug, "snicol-com");
   assert.equal(workProject("nicol-family-story")?.project.link?.href, "https://family.snicol.com");
-  assert.equal(workProject("automated-insights")?.next.title, "Mayo Clinic Platform design system");
+  assert.equal(workProject("automated-insights")?.next?.title, "Mayo Clinic Platform design system");
   const clabsi = workProject("clabsi")?.project;
   assert.ok(clabsi?.readMore);
   assert.deepEqual(
@@ -123,7 +126,7 @@ test("the portfolio pages keep the shared header and CMS fallback loader", () =>
   assert.match(detail, /notFound\(\)/);
 });
 
-test("a work detail shows its copy, chips or papers, and the next link", async () => {
+test("a work detail shows its copy, chips or papers, and project traversal", async () => {
   render(await WorkDetail({ params: Promise.resolve({ slug: "design-system" }) }));
   assert.equal(
     screen.getByRole("heading", { level: 1 }).textContent,
@@ -138,10 +141,15 @@ test("a work detail shows its copy, chips or papers, and the next link", async (
   assert.equal(trail.querySelector(".snicol-page-header__mobile-back")?.getAttribute("href"), "/portfolio");
   assert.equal(trail.querySelector("[aria-current='page']")?.textContent, "Mayo Clinic Platform design system");
   assert.equal(screen.queryByRole("link", { name: "Back to all work" }), null);
-  assert.equal(
-    screen.getByRole("link", { name: "Next: Admin Console" }).getAttribute("href"),
-    "/admin-console",
-  );
+  const traversal = screen.getByRole("navigation", { name: "Project navigation" });
+  assert.equal(traversal.querySelector(".page-traversal__previous")?.getAttribute("href"), "/portfolio/automated-insights");
+  assert.equal(screen.getByRole("link", { name: "All projects" }).getAttribute("href"), "/portfolio");
+  assert.equal(traversal.querySelector(".page-traversal__next")?.getAttribute("href"), "/portfolio/admin-console");
+
+  cleanup();
+  render(await WorkDetail({ params: Promise.resolve({ slug: "automated-insights" }) }));
+  assert.equal(screen.getByRole("navigation", { name: "Project navigation" }).querySelector(".page-traversal__previous"), null);
+  assert.equal(screen.getByRole("link", { name: "All projects" }).getAttribute("href"), "/portfolio");
 
   cleanup();
   render(await WorkDetail({ params: Promise.resolve({ slug: "clabsi" }) }));
@@ -157,10 +165,9 @@ test("a work detail shows its copy, chips or papers, and the next link", async (
     screen.getByRole("link", { name: "family.snicol.com" }).getAttribute("href"),
     "https://family.snicol.com",
   );
-  assert.equal(
-    screen.getByRole("link", { name: "Next: Automated Insights" }).getAttribute("href"),
-    "/automated-insights",
-  );
+  const last = screen.getByRole("navigation", { name: "Project navigation" });
+  assert.equal(last.querySelector(".page-traversal__previous")?.getAttribute("href"), "/portfolio/snicol-com");
+  assert.equal(last.querySelector(".page-traversal__next"), null);
 
   cleanup();
   await assert.rejects(WorkDetail({ params: Promise.resolve({ slug: "missing" }) }));

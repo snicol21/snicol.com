@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
+import { PageTraversal } from "@snicol/ui/components/page-traversal";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
 import { catalogDescription } from "@/content/catalog-descriptions";
 import { catalog, getCatalogEntry } from "@/content/catalog";
+import { designNeighbors } from "@/content/design-neighbors";
 import { ClientDemo } from "@/components/catalog-demos/client-demo";
 import { getStaticDemo } from "@/components/catalog-demos/static-demo";
 
@@ -37,6 +39,7 @@ export default async function CatalogEntryPage({ params }: { params: Promise<{ s
   if (!entry) notFound();
 
   const staticDemo = getStaticDemo(entry.slug);
+  const neighbors = designNeighbors(`/design/catalog/${entry.slug}`);
 
   return (
     <main className="frame">
@@ -80,6 +83,13 @@ export default async function CatalogEntryPage({ params }: { params: Promise<{ s
             ))}
           </ul>
         </section>
+        <PageTraversal
+          ariaLabel="Design navigation"
+          indexHref="/design"
+          indexLabel="Back to Design"
+          next={neighbors?.next}
+          previous={neighbors?.previous}
+        />
       </div>
     </main>
   );

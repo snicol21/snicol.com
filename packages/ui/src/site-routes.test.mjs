@@ -87,17 +87,15 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     }));
   assert.deepEqual(labels(false), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
+    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+    { label: "About", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
-    { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
-    { label: "Account", items: ["Admin", "Security"] },
-    { label: "Editor", items: ["CMS"] },
-    { label: "Sign out", items: ["Sign out"] },
+    { label: "Writing", items: ["Blog", "Today I Learned"] },
+    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+    { label: "About", items: ["About", "Now", "Uses", "Resume"] },
+    { label: "Account", items: ["Notes", "Journal", "Admin", "Security", "CMS", "Sign out"] },
   ]);
   const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
   assert.equal(signedOut.includes("/login"), true);
@@ -110,7 +108,7 @@ test("the grouped menu keeps public rows in order and omits private rows until s
   const signedInItems = visibleSiteMenuGroups(true).flatMap((group) => group.items);
   assert.deepEqual(signedInItems.at(-1), { kind: "sign-out", label: "Sign out", action: "/logout" });
   assert.equal(signedInItems.at(-2)?.label, "CMS");
-  assert.equal(visibleSiteMenuGroups(true).find((group) => group.label === "Account")?.items.some((item) => item.kind === "sign-out"), false);
+  assert.equal(visibleSiteMenuGroups(true).find((group) => group.label === "Account")?.items.some((item) => item.kind === "sign-out"), true);
 });
 
 test("each menu page uses the destination eyebrow as its group and the h1 as its label", () => {
@@ -119,7 +117,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       for (const item of group.items) {
         if (item.kind === "sign-out") continue;
         if (item.kind === "external") {
-          assert.equal(group.label, "Work");
+          assert.equal(group.label, "Work & Apps");
           if (item.id === "kindoo") {
             assert.equal(item.label, "Kindoo");
             assert.equal(item.href, "https://kindoo.snicol.com");
@@ -132,7 +130,15 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
         }
         const listing = pageListing(item.path);
         assert.equal(item.label, listing.subtitle, item.path);
-        assert.equal(group.label, listing.label, item.path);
+        const expectedGroup =
+          item.kind === "page" && item.audience === "signed-in"
+            ? "Account"
+            : listing.label === "Work"
+              ? "Work & Apps"
+              : listing.label === "About me"
+                ? "About"
+                : listing.label;
+        assert.equal(group.label, expectedGroup, item.path);
         assert.equal(pageHeading(item.path), listing.subtitle, item.path);
       }
     }
@@ -234,8 +240,8 @@ test("the home directory groups come from the menu", () => {
 test("the footer keeps public links only, whether signed in or signed out", () => {
   assert.deepEqual(menuLabels(visibleFooterGroups()), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
+    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+    { label: "About", items: ["Home", "About", "Now", "Uses", "Resume"] },
   ]);
   const footer = JSON.stringify(visibleFooterGroups());
   for (const token of ["/login", "/notes", "/journal", "/cms", "/admin", "/account/security", "Sign in", "Sign out", "Account", "Admin", "Security", "CMS"]) {

@@ -36,6 +36,7 @@ const { SiteShell } = await import("./site-shell");
 const { commandNavigation } = await import("./site-command-palette");
 const { themeStorageKey } = await import("../theme");
 const { publishedPostsRequestUrl } = await import("../command-posts");
+const { publishedTilRequestUrl } = await import("../command-til");
 const { commandCatalog, filterCommandItems, designSectionLinks } = await import("../command-items");
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
@@ -116,14 +117,26 @@ test("the catalog uses public routes, live design IDs, and signed-in destination
   const signedOut = commandCatalog({ signedIn: false, posts: [] });
   const signedIn = commandCatalog({ signedIn: true, posts: [{ slug: "how-rhythm-holds", title: "How rhythm holds" }] });
   assert.deepEqual(
-    signedOut.filter((item) => item.group === "Pages").map((item) => (item.kind === "link" ? item.href : "")),
+    signedOut.filter((item) => item.kind === "link" && item.group !== "Account").map((item) => (item.kind === "link" ? item.href : "")).slice(0, 12),
     ["/", "/portfolio", "/blog", "/design", "/til", "/cli", "/about", "/now", "/uses", "/resume", "https://kindoo.snicol.com", "https://family.snicol.com"],
   );
+  assert.equal(signedOut.filter((item) => item.kind === "link" && item.href.startsWith("/portfolio/")).length, 7);
+  assert.equal(signedOut.some((item) => item.kind === "link" && item.href === "/design/motion" && item.group === "Work & Apps"), true);
+  assert.equal(signedOut.some((item) => item.kind === "link" && item.href === "/design/catalog/button" && item.label === "Button"), true);
   const til = signedOut.find((item) => item.kind === "link" && item.href === "/til");
   assert.equal(til?.kind === "link" ? til.label : "", "Today I Learned");
+  assert.equal(til?.kind === "link" ? til.group : "", "Writing");
   assert.deepEqual(
     filterCommandItems(signedOut, "til").map((item) => (item.kind === "link" ? item.href : item.id)),
     ["/til"],
+  );
+  assert.deepEqual(
+    filterCommandItems(signedOut, "button").map((item) => (item.kind === "link" ? item.href : item.id)),
+    ["/design/catalog/button"],
+  );
+  assert.equal(
+    filterCommandItems(signedOut, "motion").some((item) => item.kind === "link" && item.href === "/design/motion"),
+    true,
   );
   assert.deepEqual(
     designSectionLinks.map((section) => section.href),
@@ -135,6 +148,15 @@ test("the catalog uses public routes, live design IDs, and signed-in destination
       "/design#catalog-title-2",
       "/design#registry-title",
     ],
+  );
+  const withTil = commandCatalog({
+    signedIn: false,
+    posts: [],
+    tils: [{ slug: "css-has", title: "CSS :has()" }],
+  });
+  assert.equal(
+    withTil.some((item) => item.kind === "link" && item.href === "/til#css-has" && item.group === "Writing"),
+    true,
   );
   for (const href of ["/cms", "/notes", "/journal", "/admin", "/account/security"]) {
     assert.equal(
@@ -184,8 +206,9 @@ test("Cmd+K and Ctrl+K open the palette, focus search, and do not fetch posts be
   assert.equal(document.activeElement, search);
   assert.equal(search.getAttribute("aria-expanded"), "true");
   assert.ok(search.getAttribute("aria-controls"));
-  await waitFor(() => assert.equal(fetchCalls.length, 1));
-  assert.equal(fetchCalls[0], publishedPostsRequestUrl());
+  await waitFor(() => assert.equal(fetchCalls.length, 2));
+  assert.equal(fetchCalls.includes(publishedPostsRequestUrl()), true);
+  assert.equal(fetchCalls.includes(publishedTilRequestUrl()), true);
 
   await openWithShortcut("Meta");
   assert.equal(screen.queryByRole("dialog", { name: "Command palette" }), null);
@@ -292,7 +315,7 @@ test("signed-out palettes hide private routes and signed-in palettes list them",
   render(<SiteShell pathname="/">{null}</SiteShell>);
   await user.click(screen.getByRole("button", { name: "Open command palette" }));
   for (const name of ["CMS", "Notes", "Journal", "Admin"]) {
-    assert.equal(screen.queryByRole("option", { name: new RegExp(name) }), null, name);
+    assert.equal(screen.queryByRole("option", { name: new RegExp(`^${name} /`) }), null, name);
   }
   cleanup();
 
@@ -303,27 +326,39 @@ test("signed-out palettes hide private routes and signed-in palettes list them",
   );
   await user.click(screen.getByRole("button", { name: "Open command palette" }));
   for (const name of ["CMS", "Notes", "Journal", "Admin"]) {
-    assert.ok(screen.getByRole("option", { name: new RegExp(`^${name}`) }), name);
+    assert.ok(screen.getByRole("option", { name: new RegExp(`^${name} /`) }), name);
   }
 });
 
 test("published posts load on first open and a failed feed leaves the rest of the palette", async () => {
   const user = userEvent.setup();
-  fetchImpl = async () =>
-    jsonResponse({
+  fetchImpl = async (input) => {
+    const url = String(input);
+    if (url.includes("/cms/api/til")) {
+      return jsonResponse({
+        docs: [
+          { _status: "published", slug: "css-has", title: "CSS :has()" },
+          { _status: "draft", slug: "hidden-til", title: "Hidden TIL" },
+        ],
+      });
+    }
+    return jsonResponse({
       docs: [
         { _status: "published", slug: "how-rhythm-holds", title: "How rhythm holds" },
         { _status: "draft", slug: "hidden-draft", title: "Hidden draft" },
       ],
     });
+  };
   render(<SiteShell pathname="/">{null}</SiteShell>);
   assert.equal(fetchCalls.length, 0);
   await user.click(screen.getByRole("button", { name: "Open command palette" }));
   await waitFor(() => assert.ok(screen.getByRole("option", { name: /How rhythm holds/ })));
+  await waitFor(() => assert.ok(screen.getByRole("option", { name: /CSS :has\(\)/ })));
   assert.equal(screen.queryByRole("option", { name: /Hidden draft/ }), null);
+  assert.equal(screen.queryByRole("option", { name: /Hidden TIL/ }), null);
   await user.keyboard("{Escape}");
   await user.click(screen.getByRole("button", { name: "Open command palette" }));
-  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls.length, 2);
   cleanup();
 
   fetchImpl = async () => {
@@ -331,7 +366,7 @@ test("published posts load on first open and a failed feed leaves the rest of th
   };
   render(<SiteShell pathname="/">{null}</SiteShell>);
   await user.click(screen.getByRole("button", { name: "Open command palette" }));
-  await waitFor(() => assert.equal(fetchCalls.length, 2));
+  await waitFor(() => assert.equal(fetchCalls.length, 4));
   assert.ok(screen.getByRole("option", { name: /^Home/ }));
   assert.equal(screen.queryByRole("option", { name: /How rhythm holds/ }), null);
 });

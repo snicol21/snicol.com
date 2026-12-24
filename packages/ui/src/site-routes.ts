@@ -98,29 +98,17 @@ type MenuSignOut = {
 
 type PublicMenuGroup = {
   readonly id: "writing" | "work" | "about";
-  readonly label: "Writing" | "Work" | "About me";
+  readonly label: "Writing" | "Work & Apps" | "About";
   readonly items: readonly (MenuSectionLink | MenuPageLink | ExternalPageLink)[];
 };
 
 type AccountMenuGroup = {
   readonly id: "account";
   readonly label: "Account";
-  readonly items: readonly (SignedInPageLink | SignedOutPageLink)[];
+  readonly items: readonly (SignedInPageLink | SignedOutPageLink | MenuSignOut)[];
 };
 
-type CmsMenuGroup = {
-  readonly id: "cms";
-  readonly label: "Editor";
-  readonly items: readonly SignedInPageLink[];
-};
-
-type SignOutMenuGroup = {
-  readonly id: "sign-out";
-  readonly label: "Sign out";
-  readonly items: readonly MenuSignOut[];
-};
-
-export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup | CmsMenuGroup | SignOutMenuGroup;
+export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup;
 export type SiteMenuItem = MenuSectionLink | MenuPageLink | ExternalPageLink | MenuSignOut;
 export type SiteMenuLink = Exclude<SiteMenuItem, MenuSignOut>;
 
@@ -132,13 +120,11 @@ const publicMenuGroups = [
     items: [
       { kind: "section", id: "blog", label: "Blog", path: "/blog" },
       { kind: "page", audience: "public", id: "til", label: "Today I Learned", path: "/til" },
-      { kind: "page", audience: "signed-in", id: "notes", label: "Notes", path: "/notes" },
-      { kind: "page", audience: "signed-in", id: "journal", label: "Journal", path: "/journal" },
     ],
   },
   {
     id: "work",
-    label: "Work",
+    label: "Work & Apps",
     items: [
       { kind: "section", id: "work", label: "Portfolio", path: "/portfolio" },
       { kind: "section", id: "design", label: "Design", path: "/design" },
@@ -163,7 +149,7 @@ const publicMenuGroups = [
   },
   {
     id: "about",
-    label: "About me",
+    label: "About",
     items: [
       { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
       { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
@@ -179,21 +165,15 @@ const signedInMenuGroups = [
     label: "Account",
     items: [
       { kind: "page", audience: "signed-out", id: "login", label: "Sign in", path: "/login" },
+      { kind: "page", audience: "signed-in", id: "notes", label: "Notes", path: "/notes" },
+      { kind: "page", audience: "signed-in", id: "journal", label: "Journal", path: "/journal" },
       { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
       { kind: "page", audience: "signed-in", id: "security", label: "Security", path: "/account/security" },
+      { kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" },
+      { kind: "sign-out", label: "Sign out", action: "/logout" },
     ],
   },
-  {
-    id: "cms",
-    label: "Editor",
-    items: [{ kind: "page", audience: "signed-in", id: "cms", label: "CMS", path: "/cms" }],
-  },
-  {
-    id: "sign-out",
-    label: "Sign out",
-    items: [{ kind: "sign-out", label: "Sign out", action: "/logout" }],
-  },
-] as const satisfies readonly (AccountMenuGroup | CmsMenuGroup | SignOutMenuGroup)[];
+] as const satisfies readonly AccountMenuGroup[];
 
 export const siteMenuGroups = [...publicMenuGroups, ...signedInMenuGroups] as const;
 
@@ -291,7 +271,7 @@ export function directoryListing(item: SiteMenuLink): {
   readonly description?: string;
 } {
   if (item.kind === "external") {
-    return { label: "Work", subtitle: item.label, description: item.description };
+    return { label: "Work & Apps", subtitle: item.label, description: item.description };
   }
   if (!isPageHeaderPath(item.path) || item.path === "/") {
     return { label: item.label, subtitle: item.label };
@@ -304,9 +284,14 @@ export function visibleDirectoryGroups(signedIn: boolean): readonly VisibleMenuG
   return visibleGroupsWithout(signedIn, (item) => omitsHome(item) || omitsSignOut(item) || omitsSecurity(item));
 }
 
+const footerHomeItem = { kind: "section", id: "home", label: "Home", path: "/" } as const satisfies MenuSectionLink;
+
 /** Public links for the footer. Private and account links stay in the menu. */
 export function visibleFooterGroups(): readonly VisibleMenuGroup[] {
-  return visibleGroupsWithout(false, omitsPrivateFooterItem);
+  return visibleGroupsWithout(false, omitsPrivateFooterItem).map((group) => {
+    if (group.id !== "about") return group;
+    return { ...group, items: [footerHomeItem, ...group.items] };
+  });
 }
 
 function pathMatches(path: string, pathname: string): boolean {

@@ -72,13 +72,13 @@ test("home directory and signed-in Account menu stay compact and public", async 
       ["Writing", "Work & Apps", "About"],
     );
     const signedOutHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-    assert.ok(signedOutHeight <= 1550, `signed-out 1280 height ${signedOutHeight}`);
+    assert.ok(signedOutHeight <= 1900, `signed-out 1280 height ${signedOutHeight}`);
     assert.equal(await overflowPx(page), 0);
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.waitForFunction(() => window.innerWidth === 375);
     const signedOutMobile = await page.evaluate(() => document.documentElement.scrollHeight);
-    assert.ok(signedOutMobile <= 2200, `signed-out 375 height ${signedOutMobile}`);
+    assert.ok(signedOutMobile <= 2800, `signed-out 375 height ${signedOutMobile}`);
     assert.equal(await overflowPx(page), 0);
 
     await page.route("**/api/session", async (route) => {

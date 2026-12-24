@@ -21,13 +21,14 @@ The header back chevron appears only on detail pages, where the path has two or 
 These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 
 - `.site-footer .site-frame` uses `gap: var(--snicol-space-6)`, `padding-top: var(--snicol-space-6)`, and `padding-bottom: var(--snicol-space-6)`. `--snicol-space-6` is `1.5rem`, which is 24px at a 16px root. In Home Screen app mode, when the corner rail is in the page, that bottom padding becomes `calc(var(--to-corner-block-end) + 56px)`: the 44px button plus 12px of air, so the copyright clears both circles. The 24px padding stays in a browser tab and in print.
-- `.site-footer-links` uses `gap: var(--snicol-space-4)`. `--snicol-space-4` is `1rem`, which is 16px at a 16px root.
-- At `@media (max-width: 50rem)`, `.site-footer-links` uses `column-gap: var(--snicol-space-4)` and `row-gap: 0`.
+- `.site-footer-groups` is a 2-column grid below `640px` and `repeat(3, minmax(0, 1fr))` at `640px` and wider, with `gap: 1.5rem`.
+- `.site-footer-heading` is the uppercase group label above each list.
+- `.site-footer-links a` is at least `44px` tall.
 - `.site-footer-contact` uses `gap: var(--snicol-space-2) var(--snicol-space-4)`. `--snicol-space-2` is `0.5rem`.
 
-`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link is the page name alone, the same string as the h1. The first link of each group after the first includes `<span aria-hidden="true" className="site-footer-sep" />`. `.site-footer-sep` is `width: 1px` and `background: var(--border)`.
+`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link is the page name alone, the same string as the h1. Kindoo and Family Story add a subtle `<span aria-hidden="true">↗</span>`.
 
-The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, Family Story, About, Now, Uses, and Resume. Private and account links stay in the menu.
+The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, Family Story, Home, About, Now, Uses, and Resume. Private and account links stay in the menu.
 
 ## Routes
 
@@ -41,9 +42,9 @@ First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-rout
 
 `siteMenuGroups` in `packages/ui/src/site-routes.ts` is the menu. `SiteMenu` puts Home (`/`) first, above Writing. `visibleSiteMenuGroups` keeps an item only when `itemVisible` allows it for the session. Private items are absent from the signed-out HTML. They are not hidden with CSS.
 
-Signed out, Writing lists Blog and Today I Learned. Work lists Portfolio, Design, CLI, Kindoo, and Family Story. About me lists About, Now, Uses, and Resume. Account lists Sign in.
+Signed out, Writing lists Blog and Today I Learned. Work & Apps lists Portfolio, Design, CLI, Kindoo, and Family Story. About lists About, Now, Uses, and Resume. Account lists Sign in.
 
-Signed in, Writing also lists Notes and Journal. Account lists Admin and Security. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
+Signed in, Writing stays Blog and Today I Learned. Private destinations (`Notes`, `Journal`, `Admin`, `Security`, `CMS`, `Sign out`) sit under one collapsed `<details class="site-shell-menu-account">` with `<summary>Account</summary>`.
 
 `visibleFooterGroups` keeps the public page names only. The home directory in `apps/home/src/app/home-directory.tsx` lists the signed-out public pages in three tiles: Writing, Work & Apps, and About. Each row is the page name with its 20px menu mark. Sign in, Notes, Journal, Admin, Security, and CMS stay off `/`. Signed in, those private pages sit in the header Account menu, between the theme toggle and the site menu. A footer link is the page name alone.
 

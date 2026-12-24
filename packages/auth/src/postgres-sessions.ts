@@ -1,5 +1,5 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
-import { dbSessionExpiry, mintDbSessionToken, sessionFromDbRow, type IssuedDbSession } from "./db-session";
+import { dbSessionExpiry, mintDbSessionToken, ownerEmail, sessionFromDbRow, type IssuedDbSession } from "./db-session";
 import { isAuthRole, type AuthRole } from "./grants";
 import type { Session } from "./session";
 
@@ -67,7 +67,7 @@ type SessionRow = QueryResultRow & {
   user_id: unknown;
   expires_at: unknown;
   revoked_at: unknown;
-  handle: unknown;
+  email: unknown;
   role: unknown;
   active: unknown;
   grants: unknown;
@@ -76,16 +76,16 @@ type SessionRow = QueryResultRow & {
 function sessionFromRow(row: SessionRow, nowMs: number): Session | undefined {
   const sessionId = asString(row.session_id);
   const userId = asString(row.user_id);
-  const handle = asString(row.handle);
+  const email = asString(row.email);
   const role = asRole(row.role);
   const expires = asDate(row.expires_at);
-  if (!sessionId || !userId || !handle || !role || !expires) return undefined;
+  if (!sessionId || !userId || !email || !role || !expires) return undefined;
   if (row.active !== true) return undefined;
   if (row.revoked_at !== null && row.revoked_at !== undefined) return undefined;
   if (expires.getTime() <= nowMs) return undefined;
   return sessionFromDbRow({
     userId,
-    handle,
+    email: email.toLowerCase(),
     role,
     grants: grantsFrom(row.grants),
     sessionId,
@@ -99,7 +99,7 @@ const sessionLookupSql = `
     s.user_id,
     s.expires_at,
     s.revoked_at,
-    u.handle,
+    u.email,
     u.role,
     u.active,
     COALESCE(
@@ -136,22 +136,31 @@ export async function lookupPostgresSession(
 }
 
 export async function createPostgresSession(input: {
-  readonly handle?: string;
+  readonly email?: string;
+  readonly userId?: string;
   readonly userAgent?: string | null;
   readonly nowMs: number;
   readonly env?: NodeJS.ProcessEnv;
 }): Promise<IssuedDbSession | undefined> {
   const env = input.env ?? process.env;
-  const handle = input.handle ?? "spencer";
   try {
     return await withAuthClient(env, async (client) => {
-      const user = await client.query<{ id: string; handle: string; role: string; active: boolean }>(
-        `SELECT id, handle, role, active FROM auth_users WHERE handle = $1 LIMIT 1`,
-        [handle],
-      );
+      const user = input.userId
+        ? await client.query<{ id: string; email: string; role: string; active: boolean }>(
+            `SELECT id, email, role, active FROM auth_users WHERE id = $1 LIMIT 1`,
+            [input.userId],
+          )
+        : input.email
+          ? await client.query<{ id: string; email: string; role: string; active: boolean }>(
+              `SELECT id, email, role, active FROM auth_users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+              [input.email],
+            )
+          : await client.query<{ id: string; email: string; role: string; active: boolean }>(
+              `SELECT id, email, role, active FROM auth_users WHERE role = 'owner' LIMIT 1`,
+            );
       const row = user.rows[0];
       const role = asRole(row?.role);
-      if (!row || row.active !== true || !role) return undefined;
+      if (!row || row.active !== true || !role || !row.email) return undefined;
       const minted = mintDbSessionToken();
       const expiry = dbSessionExpiry(input.nowMs);
       const inserted = await client.query<{ id: string }>(
@@ -173,7 +182,7 @@ export async function createPostgresSession(input: {
         expiresAt: expiry.expiresAt,
         session: sessionFromDbRow({
           userId: row.id,
-          handle: row.handle,
+          email: row.email.toLowerCase(),
           role,
           grants,
           sessionId,
@@ -204,15 +213,12 @@ export async function revokePostgresSession(
   }
 }
 
-export async function readOwnerPasswordHash(
-  handle: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<string | undefined> {
+export async function readOwnerPasswordHash(env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
   try {
     return await withAuthClient(env, async (client) => {
       const result = await client.query<{ password_hash: string | null; active: boolean }>(
-        `SELECT password_hash, active FROM auth_users WHERE handle = $1 LIMIT 1`,
-        [handle],
+        `SELECT password_hash, active FROM auth_users WHERE role = 'owner' OR LOWER(email) = $1 LIMIT 1`,
+        [ownerEmail],
       );
       const row = result.rows[0];
       if (!row || row.active !== true) return undefined;

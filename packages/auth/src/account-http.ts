@@ -18,7 +18,7 @@ import {
   storeRevokeOtherSessions,
   storeTouchTotp,
 } from "./credentials-store";
-import { ownerHandle } from "./db-session";
+import { ownerEmail } from "./db-session";
 import {
   clearSignInFailures,
   clientAddress,
@@ -78,8 +78,15 @@ async function requireUser(session: Session) {
     const byId = await storeLookupUser({ userId: session.userId });
     if (byId?.active) return byId;
   }
-  const byHandle = await storeLookupUser({ handle: session.subject || ownerHandle });
-  return byHandle?.active ? byHandle : undefined;
+  if (session.subject.includes("@")) {
+    const byEmail = await storeLookupUser({ email: session.subject });
+    if (byEmail?.active) return byEmail;
+  }
+  if (session.role === "owner" || session.subject === "spencer") {
+    const owner = await storeLookupUser({ email: ownerEmail });
+    return owner?.active ? owner : undefined;
+  }
+  return undefined;
 }
 
 function requestAddress(request: Request): string {
@@ -150,12 +157,13 @@ export async function passkeyLoginVerifyResponse(request: Request): Promise<Resp
   clearSignInFailures(ip);
   const next = typeof body.next === "string" ? body.next : null;
   const accepted = await issueAcceptedSession({
-    handle: verified.handle,
+    email: verified.email,
+    userId: verified.userId,
     nextPath: safeNextPath(next),
     userAgent: request.headers.get("user-agent"),
     nowMs: now,
     config: config.config,
-    allowLegacyCookie: verified.handle === "spencer",
+    allowLegacyCookie: verified.role === "owner",
   });
   if (!accepted.cookie.value) return json({ error: "unavailable" }, 503, [clear]);
   return json({ ok: true, redirectTo: accepted.location }, 200, [clear, serializeSessionCookie(accepted.cookie)]);
@@ -172,7 +180,7 @@ export async function totpSetupResponse(request: Request): Promise<Response> {
   return json(
     {
       secret,
-      uri: totpAuthUri({ handle: user.handle, secret }),
+      uri: totpAuthUri({ email: user.email, secret }),
     },
     200,
     [serializeChallengeCookie(minted.cookie)],
@@ -212,7 +220,7 @@ export async function totpLoginResponse(request: Request): Promise<Response> {
   }
   const body = await readJson(request);
   const code = typeof body?.code === "string" ? body.code.trim() : "";
-  const user = await storeLookupUser({ handle: ownerHandle });
+  const user = await storeLookupUser({ email: ownerEmail });
   const totp = user?.active ? await storeLookupTotp(user.id) : undefined;
   const secret = totp ? decryptTotpSecret(totp.secretEncrypted) : undefined;
   if (!user?.active || !totp || !secret || !verifyTotpCode(secret, code, now)) {

@@ -5,7 +5,8 @@ import { hasSectionAccess, parseMemberGrants, sectionForPath } from "./grants";
 import { authenticate } from "./http";
 import { createAdminMember, listAdminUsers, revokeAdminUserSessions, updateAdminUser } from "./postgres-admin";
 import { createPostgresSession, lookupPostgresSession } from "./postgres-sessions";
-import { dbSessionOpaque, hashDbSessionToken } from "./db-session";
+import { dbSessionOpaque, hashDbSessionToken, ownerEmail } from "./db-session";
+import { ensureEmailOnlyAuthSchema } from "./test-auth-schema";
 import { listAdminUsersResponse, createAdminUserResponse, updateAdminUserResponse } from "./admin-http";
 import { sessionCookieName, signSession } from "./session";
 import { verifiedSession } from "./verified-session";
@@ -99,68 +100,22 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
   await configuredEnv();
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
-  const handle = `member${Date.now().toString(36)}`;
+  const stamp = `member${Date.now().toString(36)}`;
+  const memberEmail = `${stamp}@example.com`;
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS auth_users (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        handle text NOT NULL UNIQUE,
-        email text UNIQUE,
-        display_name text NOT NULL,
-        role text NOT NULL,
-        password_hash text,
-        active boolean DEFAULT true NOT NULL,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        updated_at timestamptz DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS auth_sessions (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
-        token_hash text NOT NULL UNIQUE,
-        expires_at timestamptz NOT NULL,
-        revoked_at timestamptz,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        last_seen_at timestamptz DEFAULT now() NOT NULL,
-        user_agent text
-      );
-      CREATE TABLE IF NOT EXISTS auth_grants (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
-        section text NOT NULL,
-        granted_by uuid REFERENCES auth_users(id),
-        created_at timestamptz DEFAULT now() NOT NULL,
-        UNIQUE (user_id, section)
-      );
-      CREATE TABLE IF NOT EXISTS auth_credentials (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
-        type text NOT NULL,
-        credential_id text UNIQUE,
-        public_key text,
-        counter bigint DEFAULT 0 NOT NULL,
-        transports text,
-        secret_encrypted text,
-        label text,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        last_used_at timestamptz
-      );
-      INSERT INTO auth_users (handle, display_name, role, active)
-      VALUES ('spencer', 'Spencer Nicol', 'owner', true)
-      ON CONFLICT (handle) DO UPDATE SET active = true;
-    `);
+    await ensureEmailOnlyAuthSchema(pool);
 
     const rejectedAdmin = await createAdminMember({
-      handle,
       displayName: "Alex",
+      email: memberEmail,
       password: "member-password",
       grants: ["admin"],
     });
     assert.equal(rejectedAdmin.ok, false);
 
     const created = await createAdminMember({
-      handle,
       displayName: "Alex Member",
-      email: `${handle}@example.com`,
+      email: memberEmail,
       password: "member-password",
       grants: ["notes"],
     });
@@ -169,18 +124,20 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
     assert.equal(created.user.role, "member");
     assert.deepEqual(created.user.grants, ["notes"]);
     assert.equal("password_hash" in created.user, false);
+    assert.equal("handle" in created.user, false);
 
     const listed = await listAdminUsers();
-    assert.ok(listed?.some((user) => user.handle === handle));
+    assert.ok(listed?.some((user) => user.email === memberEmail));
     const listedJson = JSON.stringify(listed);
     assert.equal(listedJson.includes("password_hash"), false);
     assert.equal(listedJson.includes("secret_encrypted"), false);
+    assert.equal(listedJson.includes("handle"), false);
 
     const updated = await updateAdminUser({ id: created.user.id, grants: ["notes", "journal"] });
     assert.equal(updated.ok, true);
     if (updated.ok) assert.deepEqual([...updated.user.grants].sort(), ["journal", "notes"]);
 
-    const owner = listed?.find((user) => user.handle === "spencer");
+    const owner = listed?.find((user) => user.role === "owner" || user.email === ownerEmail);
     assert.ok(owner);
     if (!owner) return;
     const selfLock = await updateAdminUser({ id: owner.id, active: false, actorId: owner.id });
@@ -188,7 +145,7 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
     if (!selfLock.ok) assert.equal(selfLock.error, "self-lockout");
 
     const memberLogin = await authenticate({
-      handle,
+      email: memberEmail,
       password: "member-password",
       next: "/admin",
       forwardedFor: "203.0.113.81",
@@ -234,14 +191,48 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          handle: `${handle}b`,
           display_name: "Blair",
+          email: `${stamp}b@example.com`,
           grants: ["cms"],
           password: "blair-password",
         }),
       }),
     );
     assert.equal(createdViaApi.status, 201);
+    const createdViaApiBody: unknown = await createdViaApi.json();
+    assert.equal(JSON.stringify(createdViaApiBody).includes("handle"), false);
+
+    const invalidEmail = await createAdminUserResponse(
+      new Request("https://snicol.com/api/admin/users", {
+        method: "POST",
+        headers: {
+          cookie: `${sessionCookieName}=${ownerLogin.cookie.value}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          display_name: "Nope",
+          email: "spencer",
+          grants: ["notes"],
+        }),
+      }),
+    );
+    assert.equal(invalidEmail.status, 400);
+
+    const duplicateEmail = await createAdminUserResponse(
+      new Request("https://snicol.com/api/admin/users", {
+        method: "POST",
+        headers: {
+          cookie: `${sessionCookieName}=${ownerLogin.cookie.value}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          display_name: "Dup",
+          email: memberEmail,
+          grants: ["notes"],
+        }),
+      }),
+    );
+    assert.equal(duplicateEmail.status, 409);
 
     const grantAdmin = await updateAdminUserResponse(
       new Request(`https://snicol.com/api/admin/users/${created.user.id}`, {
@@ -256,7 +247,7 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
     );
     assert.equal(grantAdmin.status, 400);
 
-    const issued = await createPostgresSession({ handle, nowMs: Date.now() });
+    const issued = await createPostgresSession({ email: memberEmail, nowMs: Date.now() });
     assert.ok(issued);
     if (!issued) return;
     const opaque = dbSessionOpaque(issued.token);
@@ -270,7 +261,7 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
     assert.equal(await lookupPostgresSession(tokenHash, Date.now()), undefined);
 
     await updateAdminUser({ id: created.user.id, active: true });
-    const again = await createPostgresSession({ handle, nowMs: Date.now() });
+    const again = await createPostgresSession({ email: memberEmail, nowMs: Date.now() });
     assert.ok(again);
     if (!again) return;
     const againOpaque = dbSessionOpaque(again.token);
@@ -280,8 +271,8 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
     assert.equal(revoked.ok, true);
     assert.equal(await lookupPostgresSession(hashDbSessionToken(againOpaque), Date.now()), undefined);
   } finally {
-    await pool.query(`DELETE FROM auth_users WHERE handle LIKE $1`, [`${handle}%`]).catch(() => undefined);
-    await pool.query(`UPDATE auth_users SET active = true WHERE handle = 'spencer'`).catch(() => undefined);
+    await pool.query(`DELETE FROM auth_users WHERE email LIKE $1`, [`${stamp}%`]).catch(() => undefined);
+    await pool.query(`UPDATE auth_users SET active = true WHERE role = 'owner'`).catch(() => undefined);
     await pool.end();
   }
 });

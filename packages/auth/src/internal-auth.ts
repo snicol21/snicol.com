@@ -79,7 +79,8 @@ async function postInternal(
 }
 
 export async function createRemoteSession(input: {
-  readonly handle?: string;
+  readonly email?: string;
+  readonly userId?: string;
   readonly userAgent?: string | null;
   readonly env?: NodeJS.ProcessEnv;
   readonly fetchImpl?: typeof fetch;
@@ -87,7 +88,11 @@ export async function createRemoteSession(input: {
   const env = input.env ?? process.env;
   const response = await postInternal(
     "/cms/api/internal/auth/sessions",
-    { handle: input.handle && input.handle.length > 0 ? input.handle : "spencer", userAgent: input.userAgent ?? null },
+    {
+      email: input.email && input.email.length > 0 ? input.email : undefined,
+      userId: input.userId && input.userId.length > 0 ? input.userId : undefined,
+      userAgent: input.userAgent ?? null,
+    },
     env,
     input.fetchImpl ?? globalThis.fetch,
   );
@@ -164,24 +169,23 @@ function asUser(
 ):
   | {
       id: string;
-      handle: string;
       displayName: string;
       active: boolean;
-      email: string | null;
+      email: string;
       role: "owner" | "member";
     }
   | undefined {
   if (!isRecord(value)) return undefined;
-  if (typeof value.id !== "string" || typeof value.handle !== "string" || typeof value.displayName !== "string") {
+  if (typeof value.id !== "string" || typeof value.displayName !== "string" || typeof value.email !== "string") {
     return undefined;
   }
   if (value.role !== "owner" && value.role !== "member") return undefined;
+  if (value.email.length === 0) return undefined;
   return {
     id: value.id,
-    handle: value.handle,
     displayName: value.displayName,
     active: value.active === true,
-    email: typeof value.email === "string" && value.email.length > 0 ? value.email : null,
+    email: value.email,
     role: value.role,
   };
 }
@@ -198,7 +202,8 @@ function asPasskey(value: unknown):
       createdAt: string;
       lastUsedAt: string | null;
       userActive?: boolean;
-      handle?: string;
+      email?: string;
+      role?: "owner" | "member";
     }
   | undefined {
   if (!isRecord(value)) return undefined;
@@ -219,12 +224,13 @@ function asPasskey(value: unknown):
     createdAt: value.createdAt,
     lastUsedAt: typeof value.lastUsedAt === "string" ? value.lastUsedAt : null,
     userActive: value.userActive === true,
-    handle: typeof value.handle === "string" ? value.handle : undefined,
+    email: typeof value.email === "string" ? value.email : undefined,
+    role: value.role === "owner" || value.role === "member" ? value.role : undefined,
   };
 }
 
 export async function remoteLookupUser(
-  input: { readonly handle?: string; readonly identifier?: string; readonly userId?: string },
+  input: { readonly email?: string; readonly userId?: string },
   env: NodeJS.ProcessEnv = process.env,
 ) {
   return asUser(await postInternalJson("/cms/api/internal/auth/credentials", { op: "lookup-user", ...input }, env));
@@ -243,8 +249,10 @@ export async function remoteLookupPasskey(credentialId: string, env: NodeJS.Proc
   const passkey = asPasskey(
     await postInternalJson("/cms/api/internal/auth/credentials", { op: "lookup-passkey", credentialId }, env),
   );
-  if (!passkey || typeof passkey.handle !== "string") return undefined;
-  return { ...passkey, userActive: passkey.userActive === true, handle: passkey.handle };
+  if (!passkey || typeof passkey.email !== "string" || (passkey.role !== "owner" && passkey.role !== "member")) {
+    return undefined;
+  }
+  return { ...passkey, userActive: passkey.userActive === true, email: passkey.email, role: passkey.role };
 }
 
 export async function remoteInsertPasskey(
@@ -334,13 +342,13 @@ export async function remoteListAccountSessions(
 }
 
 export async function remoteVerifyPassword(
-  input: { readonly handle?: string; readonly identifier?: string; readonly password: string },
+  input: { readonly email: string; readonly password: string },
   env: NodeJS.ProcessEnv = process.env,
-): Promise<{ readonly handle: string; readonly role: "owner" | "member" } | undefined> {
+): Promise<{ readonly email: string; readonly role: "owner" | "member" } | undefined> {
   const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "verify-password", ...input }, env);
   if (!isRecord(payload) || payload.ok !== true) return undefined;
-  if (typeof payload.handle !== "string" || (payload.role !== "owner" && payload.role !== "member")) return undefined;
-  return { handle: payload.handle, role: payload.role };
+  if (typeof payload.email !== "string" || (payload.role !== "owner" && payload.role !== "member")) return undefined;
+  return { email: payload.email, role: payload.role };
 }
 
 export async function remoteAdminRequest(

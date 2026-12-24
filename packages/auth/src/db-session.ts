@@ -3,7 +3,6 @@ import { ownerSections, type AuthRole } from "./grants";
 import { sessionMaxAgeSeconds, type Session } from "./session";
 
 export const dbSessionPrefix = "v2.";
-export const ownerHandle = "spencer";
 export const ownerEmail = "spencer.nicol@gmail.com";
 
 export type IssuedDbSession = {
@@ -39,7 +38,7 @@ export function dbSessionExpiry(nowMs: number): { readonly expiresAtMs: number; 
 
 export function sessionFromDbRow(input: {
   readonly userId: string;
-  readonly handle: string;
+  readonly email: string;
   readonly role: AuthRole;
   readonly grants: readonly string[];
   readonly sessionId: string;
@@ -47,7 +46,7 @@ export function sessionFromDbRow(input: {
 }): Session {
   const grants = input.role === "owner" ? [...ownerSections] : input.grants.filter((section) => section !== "admin");
   return {
-    subject: input.handle,
+    subject: input.email,
     expiresAt: input.expiresAt,
     userId: input.userId,
     role: input.role,

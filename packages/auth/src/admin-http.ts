@@ -72,7 +72,6 @@ export async function createAdminUserResponse(request: Request): Promise<Respons
   if (!body) return json({ error: "invalid" }, 400);
   const payload = {
     op: "create-user",
-    handle: body.handle,
     display_name: body.display_name ?? body.displayName,
     email: body.email,
     password: body.password,
@@ -81,7 +80,6 @@ export async function createAdminUserResponse(request: Request): Promise<Respons
   };
   return localOrRemote(payload, async () => {
     const created = await createAdminMember({
-      handle: payload.handle,
       displayName: payload.display_name,
       email: payload.email,
       password: payload.password,

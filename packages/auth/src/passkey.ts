@@ -20,7 +20,7 @@ import {
   storeLookupUser,
   storeUpdatePasskeyUse,
 } from "./credentials-store";
-import { ownerHandle } from "./db-session";
+import { ownerEmail } from "./db-session";
 import type { Session } from "./session";
 import { relyingPartyFromRequest } from "./webauthn-origin";
 
@@ -49,7 +49,14 @@ async function userForSession(session: Session) {
     const byId = await storeLookupUser({ userId: session.userId });
     if (byId) return byId;
   }
-  return storeLookupUser({ handle: session.subject || ownerHandle });
+  if (session.subject.includes("@")) {
+    const byEmail = await storeLookupUser({ email: session.subject });
+    if (byEmail) return byEmail;
+  }
+  if (session.role === "owner" || session.subject === "spencer") {
+    return storeLookupUser({ email: ownerEmail });
+  }
+  return undefined;
 }
 
 export async function passkeyRegisterOptions(input: {
@@ -64,7 +71,7 @@ export async function passkeyRegisterOptions(input: {
   const options = await generateRegistrationOptions({
     rpName: rp.rpName,
     rpID: rp.rpID,
-    userName: user.handle,
+    userName: user.email,
     userDisplayName: user.displayName,
     userID: new TextEncoder().encode(user.id),
     attestationType: "none",
@@ -193,5 +200,5 @@ export async function passkeyLoginVerify(input: {
   const nextCounter = verification.authenticationInfo.newCounter;
   if (!counterAccepted(stored.counter, nextCounter)) return { ok: false as const, reason: "counter" };
   await storeUpdatePasskeyUse({ id: stored.id, counter: nextCounter });
-  return { ok: true as const, handle: stored.handle, userId: stored.userId };
+  return { ok: true as const, email: stored.email, userId: stored.userId, role: stored.role };
 }

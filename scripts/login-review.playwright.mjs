@@ -27,6 +27,10 @@ async function tapHeight(page, label) {
   return box.height;
 }
 
+function handleCount(text) {
+  return (text.toLowerCase().match(/\bhandle\b/g) ?? []).length;
+}
+
 mkdirSync(artifacts, { recursive: true });
 
 const browser = await chromium.launch();
@@ -34,6 +38,8 @@ const measurements = {
   overflow: {},
   tapTargets: {},
   autocomplete: {},
+  input: {},
+  handleMentions: {},
 };
 
 try {
@@ -46,23 +52,31 @@ try {
       const extra = await overflow(page);
       measurements.overflow[`${width}-${theme}`] = extra;
       assert.equal(extra, 0, `${width} ${theme} overflow`);
-      const identifierHeight = await tapHeight(page, "Email or handle");
+      const emailHeight = await tapHeight(page, "Email");
       const passwordHeight = await tapHeight(page, "Password");
       measurements.tapTargets[`${width}-${theme}`] = {
-        identifier: identifierHeight,
+        email: emailHeight,
         password: passwordHeight,
       };
       if (width === 375) {
-        assert.ok(identifierHeight >= 44, `${width} identifier tap target`);
+        assert.ok(emailHeight >= 44, `${width} email tap target`);
         assert.ok(passwordHeight >= 44, `${width} password tap target`);
       }
-      const identifierAutocomplete = await page.getByLabel("Email or handle").getAttribute("autocomplete");
+      const emailField = page.getByLabel("Email");
+      const emailAutocomplete = await emailField.getAttribute("autocomplete");
       const passwordAutocomplete = await page.getByLabel("Password").getAttribute("autocomplete");
-      measurements.autocomplete.identifier = identifierAutocomplete;
+      measurements.autocomplete.email = emailAutocomplete;
       measurements.autocomplete.password = passwordAutocomplete;
-      assert.equal(identifierAutocomplete, "username");
+      measurements.input.type = await emailField.getAttribute("type");
+      measurements.input.name = await emailField.getAttribute("name");
+      measurements.input.inputMode = await emailField.getAttribute("inputmode");
+      assert.equal(emailAutocomplete, "username");
       assert.equal(passwordAutocomplete, "current-password");
-      assert.equal(await page.getByLabel("Email or handle").getAttribute("name"), "identifier");
+      assert.equal(await emailField.getAttribute("name"), "email");
+      assert.equal(await emailField.getAttribute("type"), "email");
+      const loginText = await page.locator("main").innerText();
+      measurements.handleMentions[`login-${width}-${theme}`] = handleCount(loginText);
+      assert.equal(handleCount(loginText), 0, `${width} ${theme} login mentions handle`);
 
       const shot =
         width === 1280 && theme === "light"
@@ -86,8 +100,14 @@ try {
   await adminLight.getByLabel("Password").fill(password);
   await adminLight.getByRole("button", { name: "Sign in", exact: true }).click();
   await adminLight.waitForFunction(() => document.querySelector("h1")?.textContent === "Admin");
-  await adminLight.waitForFunction(() => (document.querySelector(".admin-user-list")?.textContent ?? "").includes("spencer"));
+  await adminLight.waitForFunction(() =>
+    (document.querySelector(".admin-user-list")?.textContent ?? "").includes("spencer.nicol@gmail.com"),
+  );
   assert.equal(await overflow(adminLight), 0, "admin 1280 overflow");
+  const adminLightText = await adminLight.locator("main").innerText();
+  measurements.handleMentions["admin-1280-light"] = handleCount(adminLightText);
+  assert.equal(handleCount(adminLightText), 0, "admin 1280 mentions handle");
+  measurements.overflow["admin-1280-light"] = 0;
   await adminLight.screenshot({ path: `${artifacts}/admin-1280-light.png`, fullPage: true });
   await adminLight.close();
 
@@ -98,11 +118,16 @@ try {
   await adminDark.getByLabel("Password").fill(password);
   await adminDark.getByRole("button", { name: "Sign in", exact: true }).click();
   await adminDark.waitForFunction(() => document.querySelector("h1")?.textContent === "Admin");
-  await adminDark.waitForFunction(() => (document.querySelector(".admin-user-list")?.textContent ?? "").includes("spencer"));
+  await adminDark.waitForFunction(() =>
+    (document.querySelector(".admin-user-list")?.textContent ?? "").includes("spencer.nicol@gmail.com"),
+  );
   await setTheme(adminDark, "dark");
   const adminOverflow = await overflow(adminDark);
   measurements.overflow["admin-375-dark"] = adminOverflow;
   assert.equal(adminOverflow, 0, "admin 375 overflow");
+  const adminDarkText = await adminDark.locator("main").innerText();
+  measurements.handleMentions["admin-375-dark"] = handleCount(adminDarkText);
+  assert.equal(handleCount(adminDarkText), 0, "admin 375 mentions handle");
   await adminDark.screenshot({ path: `${artifacts}/admin-375-dark.png`, fullPage: true });
   await adminDark.close();
 

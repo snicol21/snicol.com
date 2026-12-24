@@ -12,8 +12,7 @@ export async function signIn(formData: FormData): Promise<void> {
   const headerList = await headers();
   const result = await authenticate({
     password: textField(formData.get("password")) ?? "",
-    identifier: textField(formData.get("identifier")),
-    handle: textField(formData.get("handle")),
+    email: textField(formData.get("email")),
     next: textField(formData.get("next")),
     forwardedFor: headerList.get("x-forwarded-for"),
     realIp: headerList.get("x-real-ip"),

@@ -52,9 +52,9 @@ test("the Payload session strategy follows cms access, revocation, and API keys"
   const payload = await getPayload({ config });
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
-  const handle = `cms${Date.now().toString(36)}`;
+  const stamp = `cms${Date.now().toString(36)}`;
   try {
-    const owner = await pool.query<{ email: string | null }>(`SELECT email FROM auth_users WHERE handle = 'spencer'`);
+    const owner = await pool.query<{ email: string | null }>(`SELECT email FROM auth_users WHERE role = 'owner'`);
     assert.equal(owner.rows[0]?.email, "spencer.nicol@gmail.com");
 
     const v1 = signSession(Buffer.from(secretHex, "hex"), Date.now());
@@ -74,34 +74,34 @@ test("the Payload session strategy follows cms access, revocation, and API keys"
 
     const passwordHash = await hashPassword("member-password");
     const notesMember = await pool.query<{ id: string }>(
-      `INSERT INTO auth_users (handle, email, display_name, role, password_hash, active)
-       VALUES ($1, $2, 'Notes Member', 'member', $3, true)
+      `INSERT INTO auth_users (email, display_name, role, password_hash, active)
+       VALUES ($1, 'Notes Member', 'member', $2, true)
        RETURNING id`,
-      [`${handle}n`, `${handle}n@example.com`, passwordHash],
+      [`${stamp}n@example.com`, passwordHash],
     );
     const notesId = notesMember.rows[0]?.id;
     assert.ok(notesId);
     await pool.query(`INSERT INTO auth_grants (user_id, section) VALUES ($1, 'notes')`, [notesId]);
-    const notesSession = await createPostgresSession({ handle: `${handle}n`, nowMs: Date.now() });
+    const notesSession = await createPostgresSession({ email: `${stamp}n@example.com`, nowMs: Date.now() });
     assert.ok(notesSession);
     if (!notesSession) return;
     assert.equal(await userForSession(payload, `snicol_session=${notesSession.token}`), null);
 
     const cmsMember = await pool.query<{ id: string }>(
-      `INSERT INTO auth_users (handle, email, display_name, role, password_hash, active)
-       VALUES ($1, $2, 'CMS Member', 'member', $3, true)
+      `INSERT INTO auth_users (email, display_name, role, password_hash, active)
+       VALUES ($1, 'CMS Member', 'member', $2, true)
        RETURNING id`,
-      [`${handle}c`, `${handle}c@example.com`, passwordHash],
+      [`${stamp}c@example.com`, passwordHash],
     );
     const cmsId = cmsMember.rows[0]?.id;
     assert.ok(cmsId);
     await pool.query(`INSERT INTO auth_grants (user_id, section) VALUES ($1, 'cms')`, [cmsId]);
-    const cmsSession = await createPostgresSession({ handle: `${handle}c`, nowMs: Date.now() });
+    const cmsSession = await createPostgresSession({ email: `${stamp}c@example.com`, nowMs: Date.now() });
     assert.ok(cmsSession);
     if (!cmsSession) return;
     const cmsUser = await userForSession(payload, `snicol_session=${cmsSession.token}`);
     assert.ok(cmsUser);
-    assert.equal(cmsUser.email.toLowerCase(), `${handle}c@example.com`);
+    assert.equal(cmsUser.email.toLowerCase(), `${stamp}c@example.com`);
 
     const opaque = dbSessionOpaque(cmsSession.token);
     assert.ok(opaque);
@@ -122,7 +122,7 @@ test("the Payload session strategy follows cms access, revocation, and API keys"
       params: Promise.resolve({ slug: ["notes"] }),
     });
     assert.equal(notesAnon.status === 401 || notesAnon.status === 403, true);
-    const notesMemberSession = await createPostgresSession({ handle: `${handle}n`, nowMs: Date.now() });
+    const notesMemberSession = await createPostgresSession({ email: `${stamp}n@example.com`, nowMs: Date.now() });
     assert.ok(notesMemberSession);
     if (!notesMemberSession) return;
     const notesDenied = await GET(
@@ -133,7 +133,7 @@ test("the Payload session strategy follows cms access, revocation, and API keys"
     );
     assert.equal(notesDenied.status, 403);
   } finally {
-    await pool.query(`DELETE FROM auth_users WHERE handle LIKE $1`, [`${handle}%`]).catch(() => undefined);
+    await pool.query(`DELETE FROM auth_users WHERE email LIKE $1`, [`${stamp}%`]).catch(() => undefined);
     await pool.end();
   }
 });

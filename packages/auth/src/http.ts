@@ -1,9 +1,9 @@
 import { readAuthConfig, readEnvValue, parseCookieDomain } from "./config";
 import { loginRedirect, safeNextPath } from "./next-path";
 import { parsePasswordHash, verifyPassword } from "./password";
-import { ownerEmail, ownerHandle } from "./db-session";
+import { ownerEmail } from "./db-session";
 import { storeLookupUser, storeVerifyPassword } from "./credentials-store";
-import { identifierLooksLikeEmail, normalizeHandle, normalizeIdentifier } from "./postgres-admin";
+import { normalizeEmail } from "./postgres-admin";
 import { readOwnerPasswordHash, postgresAuthConfigured } from "./postgres-sessions";
 import {
   serializeSessionCookie,
@@ -35,8 +35,7 @@ export type AuthAttempt =
 
 export type AttemptInput = {
   readonly password: string;
-  readonly handle?: string | null;
-  readonly identifier?: string | null;
+  readonly email?: string | null;
   readonly next: string | null;
   readonly forwardedFor: string | null;
   readonly realIp: string | null;
@@ -44,16 +43,13 @@ export type AttemptInput = {
   readonly nowMs?: number;
 };
 
-function readIdentifier(input: AttemptInput): string {
-  const identifier = normalizeIdentifier(input.identifier ?? "");
-  if (identifier) return identifier;
-  return normalizeIdentifier(input.handle ?? "") ?? "";
+function readEmail(input: AttemptInput): string {
+  return typeof input.email === "string" ? input.email.trim() : "";
 }
 
-function isOwnerIdentifier(identifier: string): boolean {
-  if (identifier.length === 0) return true;
-  const lowered = identifier.toLowerCase();
-  return lowered === ownerHandle || lowered === ownerEmail;
+function isOwnerEmail(email: string): boolean {
+  if (email.length === 0) return true;
+  return email.toLowerCase() === ownerEmail;
 }
 
 export function clientAddress(forwardedFor: string | null, realIp: string | null): string {
@@ -124,19 +120,20 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  const identifier = readIdentifier(input);
-  const lookedUp = identifier.length > 0 ? await storeLookupUser({ identifier }) : undefined;
-  const ownerAttempt = isOwnerIdentifier(identifier) || lookedUp?.role === "owner";
-
-  if (!ownerAttempt && identifier.length > 0 && !identifierLooksLikeEmail(identifier) && !normalizeHandle(identifier)) {
+  const rawEmail = readEmail(input);
+  const email = rawEmail.length === 0 ? "" : (normalizeEmail(rawEmail) ?? "");
+  if (rawEmail.length > 0 && email.length === 0) {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
+  const lookedUp = email.length > 0 ? await storeLookupUser({ email }) : undefined;
+  const ownerAttempt = isOwnerEmail(email) || lookedUp?.role === "owner";
+
   if (ownerAttempt) {
     const envMatches = await verifyPassword(input.password, config.config.passwordHash);
-    const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash(ownerHandle) : undefined;
+    const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash() : undefined;
     const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
     const dbMatches = dbHash ? await verifyPassword(input.password, dbHash) : false;
     if (!envMatches && !dbMatches) {
@@ -146,7 +143,7 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     }
     clearSignInFailures(ip);
     return issueAcceptedSession({
-      handle: ownerHandle,
+      email: ownerEmail,
       nextPath,
       userAgent: input.userAgent,
       nowMs: now,
@@ -154,7 +151,7 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     });
   }
 
-  const member = await storeVerifyPassword({ identifier, password: input.password });
+  const member = await storeVerifyPassword({ email, password: input.password });
   if (!member || member.role !== "member") {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
@@ -163,7 +160,7 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
 
   clearSignInFailures(ip);
   const accepted = await issueAcceptedSession({
-    handle: member.handle,
+    email: member.email,
     nextPath: memberDestination(nextPath),
     userAgent: input.userAgent,
     nowMs: now,
@@ -182,15 +179,23 @@ function memberDestination(nextPath: string): string {
 }
 
 export async function issueAcceptedSession(input: {
-  readonly handle?: string;
+  readonly email?: string;
+  readonly userId?: string;
   readonly nextPath: string;
   readonly userAgent?: string | null;
   readonly nowMs: number;
   readonly config: { readonly secret: Uint8Array; readonly cookieDomain: string | undefined };
   readonly allowLegacyCookie?: boolean;
 }): Promise<Extract<AuthAttempt, { kind: "accepted" }>> {
-  const issued = await issueDbSession({ handle: input.handle, userAgent: input.userAgent, nowMs: input.nowMs });
-  const allowLegacy = input.allowLegacyCookie !== false && (input.handle ?? ownerHandle) === ownerHandle;
+  const issued = await issueDbSession({
+    email: input.email,
+    userId: input.userId,
+    userAgent: input.userAgent,
+    nowMs: input.nowMs,
+  });
+  const allowLegacy =
+    input.allowLegacyCookie !== false &&
+    (input.email === undefined || input.email.toLowerCase() === ownerEmail);
   return {
     kind: "accepted",
     location: input.nextPath,

@@ -3,9 +3,8 @@ import {
   insertPasskey,
   listAccountSessions,
   listPasskeys,
-  lookupAuthUserByHandle,
+  lookupAuthUserByEmail,
   lookupAuthUserById,
-  lookupAuthUserByIdentifier,
   lookupPasskeyByCredentialId,
   lookupTotp,
   replaceTotp,
@@ -36,21 +35,20 @@ import {
 } from "./internal-auth";
 
 export async function storeVerifyPassword(
-  input: { readonly handle?: string; readonly identifier?: string; readonly password: string },
+  input: { readonly email: string; readonly password: string },
   env: NodeJS.ProcessEnv = process.env,
-): Promise<{ readonly handle: string; readonly role: AuthRole } | undefined> {
+): Promise<{ readonly email: string; readonly role: AuthRole } | undefined> {
   if (postgresAuthConfigured(env)) return verifyUserPassword(input, env);
   return remoteVerifyPassword(input, env);
 }
 
 export async function storeLookupUser(
-  input: { readonly handle?: string; readonly identifier?: string; readonly userId?: string },
+  input: { readonly email?: string; readonly userId?: string },
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<AuthUserRecord | undefined> {
   if (postgresAuthConfigured(env)) {
     if (input.userId) return lookupAuthUserById(input.userId, env);
-    if (input.identifier) return lookupAuthUserByIdentifier(input.identifier, env);
-    if (input.handle) return lookupAuthUserByHandle(input.handle, env);
+    if (input.email) return lookupAuthUserByEmail(input.email, env);
     return undefined;
   }
   return remoteLookupUser(input, env);
@@ -64,7 +62,7 @@ export async function storeListPasskeys(userId: string, env: NodeJS.ProcessEnv =
 export async function storeLookupPasskey(
   credentialId: string,
   env: NodeJS.ProcessEnv = process.env,
-): Promise<(PasskeyRecord & { readonly userActive: boolean; readonly handle: string }) | undefined> {
+): Promise<(PasskeyRecord & { readonly userActive: boolean; readonly email: string; readonly role: "owner" | "member" }) | undefined> {
   if (postgresAuthConfigured(env)) return lookupPasskeyByCredentialId(credentialId, env);
   return remoteLookupPasskey(credentialId, env);
 }

@@ -23,9 +23,10 @@ export function identityFromSession(session: Session): ContentIdentity {
     };
   }
   if (session.role === "member") {
+    const email = session.subject.includes("@") ? session.subject : `${session.subject}@members.snicol.com`;
     return {
       sub: session.subject,
-      email: `${session.subject}@members.snicol.com`,
+      email,
       name: session.subject,
       roles: hasSectionAccess(session, "cms") ? ["editor"] : ["viewer"],
       authRole: "member",

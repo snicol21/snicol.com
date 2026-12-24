@@ -100,10 +100,12 @@ export interface Config {
   globals: {
     now: Now;
     uses: Use;
+    resume: Resume;
   };
   globalsSelect: {
     now: NowSelect<false> | NowSelect<true>;
     uses: UsesSelect<false> | UsesSelect<true>;
+    resume: ResumeSelect<false> | ResumeSelect<true>;
   };
   locale: null;
   widgets: {
@@ -638,6 +640,70 @@ export interface Use {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resume".
+ */
+export interface Resume {
+  id: number;
+  tagline: string;
+  summary: string;
+  /**
+   * Leave blank to use /resume.pdf.
+   */
+  pdfUrl?: string | null;
+  skills: string;
+  experience?:
+    | {
+        title: string;
+        company: string;
+        meta: string;
+        bullets?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  education?:
+    | {
+        line: string;
+        id?: string | null;
+      }[]
+    | null;
+  publications?:
+    | {
+        title: string;
+        venue: string;
+        url: string;
+        bullets?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  volunteering?:
+    | {
+        title: string;
+        company: string;
+        meta: string;
+        bullets?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "now_select".
  */
 export interface NowSelect<T extends boolean = true> {
@@ -674,6 +740,67 @@ export interface UsesSelect<T extends boolean = true> {
               name?: T;
               description?: T;
               href?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resume_select".
+ */
+export interface ResumeSelect<T extends boolean = true> {
+  tagline?: T;
+  summary?: T;
+  pdfUrl?: T;
+  skills?: T;
+  experience?:
+    | T
+    | {
+        title?: T;
+        company?: T;
+        meta?: T;
+        bullets?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  education?:
+    | T
+    | {
+        line?: T;
+        id?: T;
+      };
+  publications?:
+    | T
+    | {
+        title?: T;
+        venue?: T;
+        url?: T;
+        bullets?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  volunteering?:
+    | T
+    | {
+        title?: T;
+        company?: T;
+        meta?: T;
+        bullets?:
+          | T
+          | {
+              text?: T;
               id?: T;
             };
         id?: T;

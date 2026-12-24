@@ -161,6 +161,15 @@ export function usesUpdateAccess(user: unknown): boolean {
   return canUpdatePosts(user);
 }
 
+/** Public Resume reads stay open. Updates follow the same blog write rules as Posts. */
+export function resumeReadAccess(): true {
+  return true;
+}
+
+export function resumeUpdateAccess(user: unknown): boolean {
+  return canUpdatePosts(user);
+}
+
 /** Public TIL reads see published notes only. Writes follow Posts. */
 export function tilReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
   return postsReadAccess(user);

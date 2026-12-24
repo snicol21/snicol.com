@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 import { nowSeed } from "./now-seed";
 import type { Post } from "./payload-types";
+import { resumeSeed } from "./resume-seed";
 import { usesSeed } from "./uses-seed";
 
 const publishedSlug = "fake-demo-quick-brown-fox";
@@ -102,6 +103,50 @@ export async function seedUsesGlobal(payload: Payload): Promise<void> {
   } catch (error: unknown) {
     // Some tests boot Payload before migrate. Production migrates first, then seeds.
     console.error({ source: "seed-uses", reason: error instanceof Error ? error.name : "Error" });
+  }
+}
+
+function resumeExperienceEmpty(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || !("experience" in value)) return true;
+  return !Array.isArray(value.experience) || value.experience.length === 0;
+}
+
+export async function seedResumeGlobal(payload: Payload): Promise<void> {
+  try {
+    const current = await payload.findGlobal({ slug: "resume", depth: 0, overrideAccess: true });
+    if (!resumeExperienceEmpty(current)) return;
+    await payload.updateGlobal({
+      slug: "resume",
+      overrideAccess: true,
+      data: {
+        tagline: resumeSeed.tagline,
+        summary: resumeSeed.summary,
+        pdfUrl: resumeSeed.pdfUrl,
+        skills: resumeSeed.skills,
+        experience: resumeSeed.experience.map((role) => ({
+          title: role.title,
+          company: role.company,
+          meta: role.meta,
+          bullets: role.bullets.map((bullet) => ({ text: bullet.text })),
+        })),
+        education: resumeSeed.education.map((entry) => ({ line: entry.line })),
+        publications: resumeSeed.publications.map((publication) => ({
+          title: publication.title,
+          venue: publication.venue,
+          url: publication.url,
+          bullets: publication.bullets.map((bullet) => ({ text: bullet.text })),
+        })),
+        volunteering: resumeSeed.volunteering.map((role) => ({
+          title: role.title,
+          company: role.company,
+          meta: role.meta,
+          bullets: role.bullets.map((bullet) => ({ text: bullet.text })),
+        })),
+      },
+    });
+  } catch (error: unknown) {
+    // Some tests boot Payload before migrate. Production migrates first, then seeds.
+    console.error({ source: "seed-resume", reason: error instanceof Error ? error.name : "Error" });
   }
 }
 

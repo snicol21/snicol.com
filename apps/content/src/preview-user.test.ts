@@ -53,7 +53,7 @@ test("a preview session creates the CMS user on an empty database", async () => 
   const cookie = `snicol_session=${token}`;
   const user = await userForSession(payload, cookie);
   assert.ok(user);
-  assert.equal(user.email, "spencer@snicol.com");
+  assert.equal(user.email, "spencer.nicol@gmail.com");
   assert.equal(user.sub, "spencer");
   assert.equal(user.name, "Spencer Nicol");
   assert.deepEqual(user.roles, ["admin"]);

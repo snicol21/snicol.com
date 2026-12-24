@@ -159,12 +159,31 @@ async function postInternalJson(
   }
 }
 
-function asUser(value: unknown): { id: string; handle: string; displayName: string; active: boolean } | undefined {
+function asUser(
+  value: unknown,
+):
+  | {
+      id: string;
+      handle: string;
+      displayName: string;
+      active: boolean;
+      email: string | null;
+      role: "owner" | "member";
+    }
+  | undefined {
   if (!isRecord(value)) return undefined;
   if (typeof value.id !== "string" || typeof value.handle !== "string" || typeof value.displayName !== "string") {
     return undefined;
   }
-  return { id: value.id, handle: value.handle, displayName: value.displayName, active: value.active === true };
+  if (value.role !== "owner" && value.role !== "member") return undefined;
+  return {
+    id: value.id,
+    handle: value.handle,
+    displayName: value.displayName,
+    active: value.active === true,
+    email: typeof value.email === "string" && value.email.length > 0 ? value.email : null,
+    role: value.role,
+  };
 }
 
 function asPasskey(value: unknown):
@@ -205,7 +224,7 @@ function asPasskey(value: unknown):
 }
 
 export async function remoteLookupUser(
-  input: { readonly handle?: string; readonly userId?: string },
+  input: { readonly handle?: string; readonly identifier?: string; readonly userId?: string },
   env: NodeJS.ProcessEnv = process.env,
 ) {
   return asUser(await postInternalJson("/cms/api/internal/auth/credentials", { op: "lookup-user", ...input }, env));
@@ -315,7 +334,7 @@ export async function remoteListAccountSessions(
 }
 
 export async function remoteVerifyPassword(
-  input: { readonly handle: string; readonly password: string },
+  input: { readonly handle?: string; readonly identifier?: string; readonly password: string },
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ readonly handle: string; readonly role: "owner" | "member" } | undefined> {
   const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "verify-password", ...input }, env);

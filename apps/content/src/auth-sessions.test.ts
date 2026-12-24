@@ -92,11 +92,14 @@ test("v2 sessions persist as hashes, verify, and revoke", async () => {
     const after = await verifyInternalSession(authed("/cms/api/internal/auth/verify", { token: payload.token }));
     assert.equal(after.status, 401);
 
-    const owner = await pool.query<{ handle: string; role: string; display_name: string }>(
-      `SELECT handle, role, display_name FROM auth_users WHERE handle = 'spencer'`,
+    const owner = await pool.query<{ handle: string; role: string; display_name: string; email: string | null }>(
+      `SELECT handle, role, display_name, email FROM auth_users WHERE handle = 'spencer'`,
     );
     assert.equal(owner.rows[0]?.role, "owner");
     assert.equal(owner.rows[0]?.display_name, "Spencer Nicol");
+    assert.equal(owner.rows[0]?.email, "spencer.nicol@gmail.com");
+    const index = await pool.query(`SELECT 1 FROM pg_indexes WHERE indexname = 'auth_users_email_lower_unique'`);
+    assert.equal(index.rowCount, 1);
   } finally {
     await pool.end();
   }

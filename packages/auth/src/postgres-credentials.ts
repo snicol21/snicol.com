@@ -1,3 +1,5 @@
+import { isAuthRole } from "./grants";
+import { identifierLooksLikeEmail, normalizeIdentifier } from "./postgres-admin";
 import { postgresAuthConfigured, withAuthClient } from "./postgres-sessions";
 
 export type AuthUserRecord = {
@@ -5,6 +7,8 @@ export type AuthUserRecord = {
   readonly handle: string;
   readonly displayName: string;
   readonly active: boolean;
+  readonly email: string | null;
+  readonly role: "owner" | "member";
 };
 
 export type PasskeyRecord = {
@@ -66,20 +70,57 @@ function parseTransports(value: unknown): string[] {
   }
 }
 
+function asAuthUser(row: {
+  id: string;
+  handle: string;
+  display_name: string;
+  active: boolean;
+  email: string | null;
+  role: string;
+}): AuthUserRecord | undefined {
+  if (!isAuthRole(row.role)) return undefined;
+  return {
+    id: row.id,
+    handle: row.handle,
+    displayName: row.display_name,
+    active: row.active === true,
+    email: typeof row.email === "string" && row.email.length > 0 ? row.email : null,
+    role: row.role,
+  };
+}
+
 export async function lookupAuthUserByHandle(
   handle: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<AuthUserRecord | undefined> {
+  return lookupAuthUserByIdentifier(handle, env);
+}
+
+export async function lookupAuthUserByIdentifier(
+  identifier: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<AuthUserRecord | undefined> {
   if (!postgresAuthConfigured(env)) return undefined;
+  const normalized = normalizeIdentifier(identifier);
+  if (!normalized) return undefined;
   try {
     return await withAuthClient(env, async (client) => {
-      const result = await client.query<{ id: string; handle: string; display_name: string; active: boolean }>(
-        `SELECT id, handle, display_name, active FROM auth_users WHERE handle = $1 LIMIT 1`,
-        [handle],
+      const byEmail = identifierLooksLikeEmail(normalized);
+      const result = await client.query<{
+        id: string;
+        handle: string;
+        display_name: string;
+        active: boolean;
+        email: string | null;
+        role: string;
+      }>(
+        byEmail
+          ? `SELECT id, handle, display_name, active, email, role FROM auth_users WHERE email IS NOT NULL AND LOWER(email) = LOWER($1) LIMIT 1`
+          : `SELECT id, handle, display_name, active, email, role FROM auth_users WHERE handle = $1 LIMIT 1`,
+        [byEmail ? normalized : normalized.toLowerCase()],
       );
       const row = result.rows[0];
-      if (!row) return undefined;
-      return { id: row.id, handle: row.handle, displayName: row.display_name, active: row.active === true };
+      return row ? asAuthUser(row) : undefined;
     });
   } catch {
     return undefined;
@@ -93,13 +134,16 @@ export async function lookupAuthUserById(
   if (!postgresAuthConfigured(env)) return undefined;
   try {
     return await withAuthClient(env, async (client) => {
-      const result = await client.query<{ id: string; handle: string; display_name: string; active: boolean }>(
-        `SELECT id, handle, display_name, active FROM auth_users WHERE id = $1 LIMIT 1`,
-        [userId],
-      );
+      const result = await client.query<{
+        id: string;
+        handle: string;
+        display_name: string;
+        active: boolean;
+        email: string | null;
+        role: string;
+      }>(`SELECT id, handle, display_name, active, email, role FROM auth_users WHERE id = $1 LIMIT 1`, [userId]);
       const row = result.rows[0];
-      if (!row) return undefined;
-      return { id: row.id, handle: row.handle, displayName: row.display_name, active: row.active === true };
+      return row ? asAuthUser(row) : undefined;
     });
   } catch {
     return undefined;

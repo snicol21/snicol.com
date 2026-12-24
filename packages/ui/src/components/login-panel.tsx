@@ -49,13 +49,13 @@ function LoginForm({
           That sign-in is not right.
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Enter the password. Members also enter a handle.</p>
+        <p className="text-sm text-muted-foreground">Enter your email or handle and your password.</p>
       )}
-      <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="handle">
-        Handle
+      <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="identifier">
+        Email or handle
         <input
-          id="handle"
-          name="handle"
+          id="identifier"
+          name="identifier"
           type="text"
           autoComplete="username"
           autoCapitalize="none"

@@ -212,6 +212,9 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
       }),
     );
     assert.equal(response.status, 303);
+    const cleared = response.headers.getSetCookie();
+    assert.equal(cleared.some((cookie) => cookie.startsWith(`${sessionCookieName}=`) && cookie.includes("Max-Age=0")), true);
+    assert.equal(cleared.some((cookie) => cookie.startsWith("payload-token=") && cookie.includes("Max-Age=0")), true);
     const revoked = await pool.query<{ revoked_at: Date | null }>(
       `SELECT revoked_at FROM auth_sessions WHERE token_hash = $1`,
       [logoutHash],

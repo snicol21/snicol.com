@@ -5,8 +5,8 @@ import {
   insertPasskey,
   listAccountSessions,
   listPasskeys,
-  lookupAuthUserByHandle,
   lookupAuthUserById,
+  lookupAuthUserByIdentifier,
   lookupPasskeyByCredentialId,
   lookupTotp,
   replaceTotp,
@@ -94,8 +94,12 @@ export async function credentialsInternal(request: Request): Promise<Response> {
 
   if (op === "lookup-user") {
     const userId = text(body?.userId);
-    const handle = text(body?.handle);
-    const user = userId ? await lookupAuthUserById(userId) : handle ? await lookupAuthUserByHandle(handle) : undefined;
+    const identifier = text(body?.identifier) ?? text(body?.handle);
+    const user = userId
+      ? await lookupAuthUserById(userId)
+      : identifier
+        ? await lookupAuthUserByIdentifier(identifier)
+        : undefined;
     if (!user) return json({ error: "missing" }, 404);
     return json(user);
   }
@@ -171,10 +175,10 @@ export async function credentialsInternal(request: Request): Promise<Response> {
     return json({ revoked: await revokeOtherAccountSessions({ userId, currentSessionId }) });
   }
   if (op === "verify-password") {
-    const handle = text(body?.handle);
+    const identifier = text(body?.identifier) ?? text(body?.handle);
     const password = typeof body?.password === "string" ? body.password : "";
-    if (!handle || password.length === 0) return json({ error: "invalid" }, 400);
-    const verified = await verifyUserPassword({ handle, password });
+    if (!identifier || password.length === 0) return json({ error: "invalid" }, 400);
+    const verified = await verifyUserPassword({ identifier, password });
     if (!verified) return json({ ok: false }, 401);
     return json({ ok: true, handle: verified.handle, role: verified.role });
   }

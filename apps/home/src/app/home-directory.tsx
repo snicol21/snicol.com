@@ -69,6 +69,7 @@ function directoryEntries(signedIn: boolean): DirectoryEntry[] {
     group.items.flatMap((item) => {
       if (!isDirectoryLink(item)) return [];
       if (item.kind === "section" && item.id === "home") return [];
+      if (item.kind === "page" && item.id === "security") return [];
       return [{ item }];
     }),
   );

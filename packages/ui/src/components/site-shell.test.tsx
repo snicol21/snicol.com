@@ -97,7 +97,7 @@ function routeLamp(label: string) {
   return { link, lamp };
 }
 
-const privateMenuHrefs = ["/notes", "/journal", "/cms", "/admin"] as const;
+const privateMenuHrefs = ["/notes", "/journal", "/cms", "/admin", "/account/security"] as const;
 
 function menuGroups(menu: ParentNode) {
   return [...menu.querySelectorAll('[role="group"]')].map((group) => {
@@ -547,7 +547,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.ok(signedInMenu instanceof HTMLElement);
   assert.deepEqual(
     [...signedInMenu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "CMS", "Sign out"],
+    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "Security", "CMS", "Sign out"],
   );
   cleanup();
 });
@@ -840,7 +840,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
       { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
       { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
       { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
-      { label: "Account", items: ["Admin"] },
+      { label: "Account", items: ["Admin", "Security"] },
       { label: "Editor", items: ["CMS"] },
     ]);
     assert.equal(closed.querySelector('a[href="/cms"]')?.getAttribute("aria-current"), "page");
@@ -851,7 +851,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "CMS", "Sign out"],
+      ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "Security", "CMS", "Sign out"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
@@ -933,7 +933,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
     assertNoAccount();
     const menu = screen.getByRole("navigation", { name: "Site menu" });
     assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work", "About me", "Account", "Editor"]);
-    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin"]);
+    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin", "Security"]);
     assert.deepEqual(menuGroups(menu).find((group) => group.label === "Editor")?.items, ["CMS"]);
     const discovered = [...menu.querySelectorAll("a, button")].map((node) => node.textContent);
     assert.equal(discovered.at(-1), "Sign out");

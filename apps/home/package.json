@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@snicol/auth": "workspace:*",
     "@snicol/content": "workspace:*",
     "@snicol/ui": "workspace:*",

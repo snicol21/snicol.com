@@ -172,6 +172,7 @@ const signedInMenuGroups = [
     items: [
       { kind: "page", audience: "signed-out", id: "login", label: "Sign in", path: "/login" },
       { kind: "page", audience: "signed-in", id: "admin", label: "Admin", path: "/admin" },
+      { kind: "page", audience: "signed-in", id: "security", label: "Security", path: "/account/security" },
     ],
   },
   {
@@ -255,6 +256,10 @@ function omitsSignOut(item: SiteMenuItem): boolean {
   return item.kind === "sign-out";
 }
 
+function omitsSecurity(item: SiteMenuItem): boolean {
+  return item.kind === "page" && item.id === "security";
+}
+
 function omitsPrivateFooterItem(item: SiteMenuItem): boolean {
   if (item.kind === "sign-out") return true;
   if (item.kind === "external") return item.audience !== "public";
@@ -288,7 +293,7 @@ export function directoryListing(item: SiteMenuLink): {
 
 /** Menu groups for the Home directory. Home and Sign out stay out. */
 export function visibleDirectoryGroups(signedIn: boolean): readonly VisibleMenuGroup[] {
-  return visibleGroupsWithout(signedIn, (item) => omitsHome(item) || omitsSignOut(item));
+  return visibleGroupsWithout(signedIn, (item) => omitsHome(item) || omitsSignOut(item) || omitsSecurity(item));
 }
 
 /** Public links for the footer. Private and account links stay in the menu. */
@@ -320,6 +325,7 @@ export type PageHeaderPath =
   | "/resume"
   | "/login"
   | "/admin"
+  | "/account/security"
   | "/cms";
 
 /** Pink header label. It is not the page title. The CMS eyebrow is Editor; its crumb stays CMS. */
@@ -343,6 +349,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
       return "About me";
     case "/login":
     case "/admin":
+    case "/account/security":
       return "Account";
     case "/cms":
       return "Editor";
@@ -369,6 +376,7 @@ const routeCrumbLabels = {
   "/resume": "Resume",
   "/login": "Sign in",
   "/admin": "Admin",
+  "/account/security": "Security",
   "/cms": "CMS",
 } as const satisfies Record<PageHeaderPath, string>;
 
@@ -395,6 +403,7 @@ const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>
   "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
   "/login": "Sign in to see notes, journal, and the CMS.",
   "/admin": "Shortcuts to my notes, journal, and the CMS.",
+  "/account/security": "Passkeys, authenticator backup, and sessions.",
   "/cms": "Write posts, notes, and journal entries.",
 };
 
@@ -426,6 +435,7 @@ export function isPageHeaderPath(path: string): path is PageHeaderPath {
     case "/resume":
     case "/login":
     case "/admin":
+    case "/account/security":
     case "/cms":
       return true;
     default:
@@ -466,7 +476,7 @@ export function crumbTrail(
   return [routeCrumb("/", "ancestor"), ...ancestors, current];
 }
 
-const skippedParentSegments = new Set<string>(["catalog", "collections"]);
+const skippedParentSegments = new Set<string>(["catalog", "collections", "account"]);
 
 /**
  * Parent of a public pathname. Drop the last segment, then drop segments that are not pages

@@ -1101,3 +1101,7 @@ html[data-theme-switch]::view-transition-new(root) {
 .login-form :is(input:not([type="hidden"]), button) {
   min-block-size: 2.75rem;
 }
+
+.login-methods :is(input:not([type="hidden"]), button) {
+  min-block-size: 2.75rem;
+}

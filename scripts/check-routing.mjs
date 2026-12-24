@@ -187,7 +187,7 @@ assert.equal(robots.status, 200, `/robots.txt returned ${robots.status}`);
 assert.match(robots.headers.get("content-type") ?? "", /^text\/plain\b/, "/robots.txt");
 assert.equal(
   await robots.text(),
-  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /cms\nDisallow: /notes\nDisallow: /journal\nDisallow: /api\nSitemap: https://snicol.com/sitemap.xml\nSitemap: https://snicol.com/blog/sitemap.xml\n",
+  "User-Agent: *\nAllow: /\nDisallow: /login\nDisallow: /admin\nDisallow: /account\nDisallow: /cms\nDisallow: /notes\nDisallow: /journal\nDisallow: /api\nSitemap: https://snicol.com/sitemap.xml\nSitemap: https://snicol.com/blog/sitemap.xml\n",
 );
 console.log("200 /robots.txt");
 

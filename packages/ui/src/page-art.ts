@@ -23,6 +23,7 @@ export type MenuArtId = (typeof menuArtIds)[number];
 export type NavArtId = MenuArtId | "home";
 
 export function pageArtIdFromPath(path: string): MenuArtId | undefined {
+  if (path === "/account" || path.startsWith("/account/")) return "admin";
   for (const id of menuArtIds) {
     const prefix = `/${id}`;
     if (path === prefix || path.startsWith(`${prefix}/`)) return id;

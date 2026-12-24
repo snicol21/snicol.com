@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { dbSessionOpaque, hashDbSessionToken } from "../../../packages/auth/src/db-session";
 import { internalAuthHeader } from "../../../packages/auth/src/internal-auth";
-import { createInternalSession, revokeInternalSession, verifyInternalSession } from "./internal-auth";
+import { createInternalSession, credentialsInternal, revokeInternalSession, verifyInternalSession } from "./internal-auth";
 import { testDatabaseUrl } from "./test-database";
 
 const database = "payload_auth_sessions";
@@ -56,6 +56,7 @@ test("internal auth endpoints reject missing and bad secrets", async () => {
   assert.equal((await createInternalSession(naked)).status, 401);
   assert.equal((await verifyInternalSession(authed("/cms/api/internal/auth/verify", { token: "v2.abc" }, "cd".repeat(32)))).status, 401);
   assert.equal((await revokeInternalSession(new Request("https://snicol.com/cms/api/internal/auth/revoke", { method: "POST" }))).status, 401);
+  assert.equal((await credentialsInternal(new Request("https://snicol.com/cms/api/internal/auth/credentials", { method: "POST" }))).status, 401);
 });
 
 test("v2 sessions persist as hashes, verify, and revoke", async () => {

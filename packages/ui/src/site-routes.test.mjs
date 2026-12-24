@@ -94,14 +94,14 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
     { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
     { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
-    { label: "Account", items: ["Admin"] },
+    { label: "Account", items: ["Admin", "Security"] },
     { label: "Editor", items: ["CMS"] },
     { label: "Sign out", items: ["Sign out"] },
   ]);
   const signedOut = JSON.stringify(visibleSiteMenuGroups(false));
   assert.equal(signedOut.includes("/login"), true);
   assert.equal(signedOut.includes("Account"), true);
-  for (const token of ["/notes", "/journal", "/cms", "/admin", "Sign out"]) {
+  for (const token of ["/notes", "/journal", "/cms", "/admin", "/account/security", "Sign out"]) {
     assert.equal(signedOut.includes(token), false, token);
   }
   const signedIn = JSON.stringify(visibleSiteMenuGroups(true));
@@ -150,6 +150,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/resume": pageListing("/resume").description,
       "/login": pageListing("/login").description,
       "/admin": pageListing("/admin").description,
+      "/account/security": pageListing("/account/security").description,
     },
     {
       "/blog": "Longer articles on software and engineering.",
@@ -165,6 +166,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
       "/login": "Sign in to see notes, journal, and the CMS.",
       "/admin": "Shortcuts to my notes, journal, and the CMS.",
+      "/account/security": "Passkeys, authenticator backup, and sessions.",
     },
   );
   assert.notEqual(pageListing("/cms").subtitle, "Edit blog posts in Payload.");
@@ -191,7 +193,7 @@ test("the page header label is the route group and it is not the page name", () 
   for (const path of ["/blog", "/til", "/notes", "/journal"]) assert.equal(pageHeaderLabel(path), "Writing");
   for (const path of ["/portfolio", "/design", "/cli"]) assert.equal(pageHeaderLabel(path), "Work");
   for (const path of ["/about", "/now", "/uses", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
-  for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
+  for (const path of ["/login", "/admin", "/account/security"]) assert.equal(pageHeaderLabel(path), "Account");
   assert.equal(pageHeaderLabel("/cms"), "Editor");
   assert.notEqual(pageHeaderLabel("/cms"), routeCrumb("/cms", "current").label);
   assert.notEqual(pageHeaderLabel("/cli"), "CLI");
@@ -217,7 +219,7 @@ function withoutLabels(groups, omitted) {
 test("the home directory groups come from the menu", () => {
   for (const signedIn of [false, true]) {
     const menu = visibleSiteMenuGroups(signedIn);
-    assert.deepEqual(menuLabels(visibleDirectoryGroups(signedIn)), withoutLabels(menu, ["Home", "Sign out"]));
+    assert.deepEqual(menuLabels(visibleDirectoryGroups(signedIn)), withoutLabels(menu, ["Home", "Sign out", "Security"]));
   }
   assert.equal(visibleDirectoryGroups(true).some((group) => group.items.some((item) => item.label === "Home")), false);
 });
@@ -229,7 +231,7 @@ test("the footer keeps public links only, whether signed in or signed out", () =
     { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
   ]);
   const footer = JSON.stringify(visibleFooterGroups());
-  for (const token of ["/login", "/notes", "/journal", "/cms", "/admin", "Sign in", "Sign out", "Account", "Admin", "CMS"]) {
+  for (const token of ["/login", "/notes", "/journal", "/cms", "/admin", "/account/security", "Sign in", "Sign out", "Account", "Admin", "Security", "CMS"]) {
     assert.equal(footer.includes(token), false, token);
   }
   assert.equal(visibleFooterGroups().some((group) => group.items.some((item) => item.kind === "sign-out")), false);
@@ -251,6 +253,7 @@ test("crumb labels name the route, and Home is not the page title", () => {
     "/resume": "Resume",
     "/login": "Sign in",
     "/admin": "Admin",
+    "/account/security": "Security",
     "/cms": "CMS",
   };
   for (const [path, label] of Object.entries(labels)) {
@@ -304,6 +307,7 @@ test("parent paths follow the spec examples", () => {
     "/cli": "/",
     "/login": "/",
     "/admin": "/",
+    "/account/security": "/",
     "/blog": "/",
     "/notes": "/",
     "/journal": "/",

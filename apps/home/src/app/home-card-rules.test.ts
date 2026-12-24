@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { homeCardSpeculationRule, homeCardSpeculationRules } from "./home-card-rules";
 
-const privatePaths = ["/login", "/cms", "/admin", "/notes", "/journal"] as const;
+const privatePaths = ["/login", "/cms", "/admin", "/notes", "/journal", "/account"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -11,7 +11,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 test("home card rules are inline speculation JSON for public directory cards", () => {
   assert.equal(homeCardSpeculationRules, JSON.stringify(homeCardSpeculationRule));
   const bytes = Buffer.byteLength(homeCardSpeculationRules);
-  assert.equal(bytes, 470);
+  assert.equal(bytes, 544);
   const parsed: unknown = JSON.parse(homeCardSpeculationRules);
   assert.equal(isRecord(parsed), true);
   if (!isRecord(parsed)) return;

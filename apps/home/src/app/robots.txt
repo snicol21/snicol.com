@@ -2,6 +2,7 @@ User-Agent: *
 Allow: /
 Disallow: /login
 Disallow: /admin
+Disallow: /account
 Disallow: /cms
 Disallow: /notes
 Disallow: /journal

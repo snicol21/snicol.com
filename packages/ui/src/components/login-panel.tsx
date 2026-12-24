@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PageHeaderMark } from "./page-marks";
 import { SitePageHeader } from "./site-page-header";
 import { crumbTrail, pageHeaderLabel, routeCrumb } from "../site-routes";
+import { LoginMethods } from "./login-methods";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 
@@ -79,6 +80,7 @@ export function LoginPanel(props: LoginPanelProps) {
   return (
     <LoginFrame>
       <LoginForm status={props.status} nextPath={props.nextPath} signIn={props.signIn} />
+      <LoginMethods nextPath={props.nextPath} />
     </LoginFrame>
   );
 }

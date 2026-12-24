@@ -247,7 +247,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
     expected.map(({ label, href }) => ({ label, href })),
     menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items),
   );
-  const privateHrefs = ["/notes", "/journal", "/cms", "/admin", "/logout"];
+  const privateHrefs = ["/notes", "/journal", "/cms", "/admin", "/account/security", "/logout"];
   for (const href of privateHrefs) {
     assert.equal(directory.innerHTML.includes(`href="${href}"`), false, href);
   }

@@ -140,3 +140,183 @@ export function tokenHashFromCookie(token: string): string | undefined {
   if (!opaque) return undefined;
   return hashDbSessionToken(opaque);
 }
+
+async function postInternalJson(
+  path: string,
+  body: unknown,
+  env: NodeJS.ProcessEnv,
+): Promise<unknown> {
+  const response = await postInternal(path, body, env, globalThis.fetch);
+  if (!response?.ok) {
+    await response?.body?.cancel();
+    return undefined;
+  }
+  try {
+    return await response.json();
+  } catch {
+    return undefined;
+  }
+}
+
+function asUser(value: unknown): { id: string; handle: string; displayName: string; active: boolean } | undefined {
+  if (!isRecord(value)) return undefined;
+  if (typeof value.id !== "string" || typeof value.handle !== "string" || typeof value.displayName !== "string") {
+    return undefined;
+  }
+  return { id: value.id, handle: value.handle, displayName: value.displayName, active: value.active === true };
+}
+
+function asPasskey(value: unknown):
+  | {
+      id: string;
+      userId: string;
+      credentialId: string;
+      publicKey: string;
+      counter: number;
+      transports: string[];
+      label: string | null;
+      createdAt: string;
+      lastUsedAt: string | null;
+      userActive?: boolean;
+      handle?: string;
+    }
+  | undefined {
+  if (!isRecord(value)) return undefined;
+  if (typeof value.id !== "string" || typeof value.userId !== "string") return undefined;
+  if (typeof value.credentialId !== "string" || typeof value.publicKey !== "string") return undefined;
+  if (typeof value.counter !== "number" || typeof value.createdAt !== "string") return undefined;
+  const transports = Array.isArray(value.transports)
+    ? value.transports.filter((item): item is string => typeof item === "string")
+    : [];
+  return {
+    id: value.id,
+    userId: value.userId,
+    credentialId: value.credentialId,
+    publicKey: value.publicKey,
+    counter: value.counter,
+    transports,
+    label: typeof value.label === "string" ? value.label : null,
+    createdAt: value.createdAt,
+    lastUsedAt: typeof value.lastUsedAt === "string" ? value.lastUsedAt : null,
+    userActive: value.userActive === true,
+    handle: typeof value.handle === "string" ? value.handle : undefined,
+  };
+}
+
+export async function remoteLookupUser(
+  input: { readonly handle?: string; readonly userId?: string },
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return asUser(await postInternalJson("/cms/api/internal/auth/credentials", { op: "lookup-user", ...input }, env));
+}
+
+export async function remoteListPasskeys(userId: string, env: NodeJS.ProcessEnv = process.env) {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "list-passkeys", userId }, env);
+  if (!isRecord(payload) || !Array.isArray(payload.passkeys)) return [];
+  return payload.passkeys.flatMap((item) => {
+    const passkey = asPasskey(item);
+    return passkey ? [passkey] : [];
+  });
+}
+
+export async function remoteLookupPasskey(credentialId: string, env: NodeJS.ProcessEnv = process.env) {
+  const passkey = asPasskey(
+    await postInternalJson("/cms/api/internal/auth/credentials", { op: "lookup-passkey", credentialId }, env),
+  );
+  if (!passkey || typeof passkey.handle !== "string") return undefined;
+  return { ...passkey, userActive: passkey.userActive === true, handle: passkey.handle };
+}
+
+export async function remoteInsertPasskey(
+  input: {
+    readonly userId: string;
+    readonly credentialId: string;
+    readonly publicKey: string;
+    readonly counter: number;
+    readonly transports: readonly string[];
+    readonly label: string;
+  },
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return asPasskey(await postInternalJson("/cms/api/internal/auth/credentials", { op: "insert-passkey", ...input }, env));
+}
+
+export async function remoteUpdatePasskeyUse(
+  input: { readonly id: string; readonly counter: number },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "update-passkey", ...input }, env);
+  return isRecord(payload) && payload.ok === true;
+}
+
+export async function remoteLookupTotp(userId: string, env: NodeJS.ProcessEnv = process.env) {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "lookup-totp", userId }, env);
+  if (!isRecord(payload)) return undefined;
+  if (typeof payload.id !== "string" || typeof payload.userId !== "string") return undefined;
+  if (typeof payload.secretEncrypted !== "string" || typeof payload.createdAt !== "string") return undefined;
+  return {
+    id: payload.id,
+    userId: payload.userId,
+    secretEncrypted: payload.secretEncrypted,
+    createdAt: payload.createdAt,
+    lastUsedAt: typeof payload.lastUsedAt === "string" ? payload.lastUsedAt : null,
+  };
+}
+
+export async function remoteReplaceTotp(
+  input: { readonly userId: string; readonly secretEncrypted: string },
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "replace-totp", ...input }, env);
+  if (!isRecord(payload)) return undefined;
+  if (typeof payload.id !== "string" || typeof payload.userId !== "string") return undefined;
+  if (typeof payload.secretEncrypted !== "string" || typeof payload.createdAt !== "string") return undefined;
+  return {
+    id: payload.id,
+    userId: payload.userId,
+    secretEncrypted: payload.secretEncrypted,
+    createdAt: payload.createdAt,
+    lastUsedAt: typeof payload.lastUsedAt === "string" ? payload.lastUsedAt : null,
+  };
+}
+
+export async function remoteTouchTotp(id: string, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  await postInternalJson("/cms/api/internal/auth/credentials", { op: "touch-totp", id }, env);
+}
+
+export async function remoteDeleteCredential(
+  input: { readonly userId: string; readonly credentialRowId: string },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "delete-credential", ...input }, env);
+  return isRecord(payload) && payload.ok === true;
+}
+
+export async function remoteListAccountSessions(
+  input: { readonly userId: string; readonly currentSessionId?: string },
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "list-sessions", ...input }, env);
+  if (!isRecord(payload) || !Array.isArray(payload.sessions)) return [];
+  return payload.sessions.flatMap((item) => {
+    if (!isRecord(item) || typeof item.id !== "string") return [];
+    if (typeof item.createdAt !== "string" || typeof item.lastSeenAt !== "string") return [];
+    return [
+      {
+        id: item.id,
+        createdAt: item.createdAt,
+        lastSeenAt: item.lastSeenAt,
+        userAgent: typeof item.userAgent === "string" ? item.userAgent : null,
+        current: item.current === true,
+      },
+    ];
+  });
+}
+
+export async function remoteRevokeOtherSessions(
+  input: { readonly userId: string; readonly currentSessionId?: string },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<number> {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "revoke-others", ...input }, env);
+  return isRecord(payload) && typeof payload.revoked === "number" ? payload.revoked : 0;
+}

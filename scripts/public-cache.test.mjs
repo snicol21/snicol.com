@@ -58,6 +58,9 @@ test("private routes stay dynamic and server-checked", () => {
   assert.match(login, /export const dynamic = "force-dynamic"/);
   assert.match(admin, /export const dynamic = "force-dynamic"/);
   assert.match(admin, /requireSession\("\/admin"\)/);
+  const security = read("apps/home/src/app/account/security/page.tsx");
+  assert.match(security, /export const dynamic = "force-dynamic"/);
+  assert.match(security, /requireSession\("\/account\/security"\)/);
   assert.match(read("apps/home/src/app/api/session/route.ts"), /export const dynamic = "force-dynamic"/);
   assert.match(read("apps/content/src/app/api/session/route.ts"), /export const dynamic = "force-dynamic"/);
   assert.match(read("apps/home/src/app/page.tsx"), /export const revalidate = 600;/);

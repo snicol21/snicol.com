@@ -33,7 +33,7 @@ test("sitemap lists the public pages and omits lastmod", () => {
   assert.ok(urls.includes(`${siteOrigin}/design/motion`));
   assert.ok(urls.includes(`${siteOrigin}/design/registry-proof`));
 
-  const blocked = [signInRoute.path, "/admin", "/api", "/logout", "/work", "/resume.pdf"];
+  const blocked = [signInRoute.path, "/admin", "/account", "/api", "/logout", "/work", "/resume.pdf"];
   for (const url of urls) {
     const path = new URL(url).pathname;
     const hidden = blocked.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));

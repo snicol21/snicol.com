@@ -1077,8 +1077,10 @@ try {
   for (const width of widths) {
     await measure(page, "/portfolio/clabsi", width);
   }
-  const gated = pageHeaderRoutes.filter((route) => route.access === "gated" && route.path.split("/").length <= 2);
-  for (const path of ["/notes", "/journal", "/admin"]) {
+  const gated = pageHeaderRoutes.filter(
+    (route) => route.access === "gated" && (route.path.split("/").length <= 2 || route.path === "/account/security"),
+  );
+  for (const path of ["/notes", "/journal", "/admin", "/account/security"]) {
     assert.equal(
       gated.some((route) => route.path === path),
       true,

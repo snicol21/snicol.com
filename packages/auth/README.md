@@ -2,7 +2,7 @@
 
 Shared sign-in for snicol.com suite apps. Spencer is the only account. There is no sign-up.
 
-The package checks a scrypt password hash, signs a session cookie with HMAC-SHA256, and exposes helpers that Next apps import. Apps do not copy the checks.
+The package checks a scrypt password hash, signs a session cookie with HMAC-SHA256, and exposes helpers that Next apps import. Apps do not copy the checks. Passkeys and a TOTP backup can also open a session. The legacy password hash and `v1` HMAC cookies stay active.
 
 ## Hash format
 

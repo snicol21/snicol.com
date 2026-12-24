@@ -1,4 +1,4 @@
-const privateCardPaths = ["/login", "/cms", "/admin", "/notes", "/journal"] as const;
+const privateCardPaths = ["/login", "/cms", "/admin", "/notes", "/journal", "/account"] as const;
 
 type RuleClause =
   | { readonly selector_matches: "a.directory-card" }

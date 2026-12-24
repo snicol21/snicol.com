@@ -31,7 +31,7 @@ The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-r
 
 First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-routes.ts`:
 
-`/`, `/blog`, `/til`, `/notes`, `/journal`, `/portfolio`, `/design`, `/cli`, `/about`, `/now`, `/uses`, `/resume`, `/login`, `/admin`, `/cms`.
+`/`, `/blog`, `/til`, `/notes`, `/journal`, `/portfolio`, `/design`, `/cli`, `/about`, `/now`, `/uses`, `/resume`, `/login`, `/admin`, `/cms`. `/account/security` uses the same header and stays off the public footer.
 
 `scripts/routes.mjs` exports that same set as `firstLevelRoutes`. `scripts/routes.test.mjs` locks the list. `pnpm check:routes` is `scripts/check-routing.mjs`. It requests the public pages, and the signed-out redirects for `/admin`, `/cms`, `/notes`, and `/journal`, on a running proxy.
 
@@ -41,7 +41,7 @@ First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-rout
 
 Signed out, Writing lists Blog and Today I Learned. Work lists Portfolio, Design, CLI, and Kindoo. About me lists About, Now, Uses, and Resume. Account lists Sign in.
 
-Signed in, Writing also lists Notes and Journal. Account lists Admin. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
+Signed in, Writing also lists Notes and Journal. Account lists Admin and Security. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
 
 `visibleFooterGroups` keeps the public page names only. `visibleDirectoryGroups` drops Home and Sign out. The home directory in `apps/home/src/app/home-directory.tsx` calls `visibleSiteMenuGroups`, then drops Sign out. A card title is the page h1. Its kicker is the pink eyebrow. `pageListing` may include `description`. The card prints that sentence under the kicker when the field is set, and leaves no gap when it is absent. CMS is Editor, then CMS. A footer link is the page name alone.
 

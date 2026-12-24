@@ -27,6 +27,7 @@ test("the page header list is the first-level routes plus the CMS collection lis
       "/cms/collections/notes",
       "/cms/collections/journal",
       "/cms/collections/til",
+      "/account/security",
     ],
   );
   assert.equal(pageHeaderRoutes.some((route) => route.path === "/work"), false);
@@ -81,6 +82,8 @@ test("design and portfolio own their base paths and descendants; home owns every
   assert.equal(owner("/logout").name, "home");
   assert.equal(owner("/admin").name, "home");
   assert.equal(owner("/admin/notes").name, "home");
+  assert.equal(owner("/account/security").name, "home");
+  assert.equal(owner("/api/auth/passkey/login/options").name, "home");
   assert.equal(owner("/api").name, "home");
   assert.equal(owner("/api/session").name, "home");
   assert.equal(owner("/api/revalidate").name, "home");

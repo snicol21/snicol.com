@@ -1,6 +1,20 @@
 import { internalAuthAllowed, internalAuthDenied, tokenHashFromCookie } from "@snicol/auth/internal-auth";
 import { isDbSessionToken } from "@snicol/auth/db-session";
 import {
+  deleteCredentialForUser,
+  insertPasskey,
+  listAccountSessions,
+  listPasskeys,
+  lookupAuthUserByHandle,
+  lookupAuthUserById,
+  lookupPasskeyByCredentialId,
+  lookupTotp,
+  replaceTotp,
+  revokeOtherAccountSessions,
+  touchTotp,
+  updatePasskeyUse,
+} from "@snicol/auth/postgres-credentials";
+import {
   createPostgresSession,
   lookupPostgresSession,
   revokePostgresSession,
@@ -59,4 +73,95 @@ export async function revokeInternalSession(request: Request): Promise<Response>
   const tokenHash = tokenHashFromCookie(token);
   if (tokenHash) await revokePostgresSession(tokenHash);
   return new Response(null, { status: 204, headers: privateHeaders });
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+export async function credentialsInternal(request: Request): Promise<Response> {
+  if (!internalAuthAllowed(request)) return internalAuthDenied();
+  const body = await readBody(request);
+  const op = text(body?.op);
+  if (!op) return json({ error: "invalid" }, 400);
+
+  if (op === "lookup-user") {
+    const userId = text(body?.userId);
+    const handle = text(body?.handle);
+    const user = userId ? await lookupAuthUserById(userId) : handle ? await lookupAuthUserByHandle(handle) : undefined;
+    if (!user) return json({ error: "missing" }, 404);
+    return json(user);
+  }
+  if (op === "list-passkeys") {
+    const userId = text(body?.userId);
+    if (!userId) return json({ error: "invalid" }, 400);
+    return json({ passkeys: await listPasskeys(userId) });
+  }
+  if (op === "lookup-passkey") {
+    const credentialId = text(body?.credentialId);
+    if (!credentialId) return json({ error: "invalid" }, 400);
+    const passkey = await lookupPasskeyByCredentialId(credentialId);
+    if (!passkey) return json({ error: "missing" }, 404);
+    return json(passkey);
+  }
+  if (op === "insert-passkey") {
+    const userId = text(body?.userId);
+    const credentialId = text(body?.credentialId);
+    const publicKey = text(body?.publicKey);
+    const label = text(body?.label) ?? "Passkey";
+    const counter = typeof body?.counter === "number" ? body.counter : 0;
+    const transports = Array.isArray(body?.transports)
+      ? body.transports.filter((item): item is string => typeof item === "string")
+      : [];
+    if (!userId || !credentialId || !publicKey) return json({ error: "invalid" }, 400);
+    const stored = await insertPasskey({ userId, credentialId, publicKey, counter, transports, label });
+    if (!stored) return json({ error: "unavailable" }, 503);
+    return json(stored);
+  }
+  if (op === "update-passkey") {
+    const id = text(body?.id);
+    const counter = typeof body?.counter === "number" ? body.counter : undefined;
+    if (!id || counter === undefined) return json({ error: "invalid" }, 400);
+    return json({ ok: await updatePasskeyUse({ id, counter }) });
+  }
+  if (op === "lookup-totp") {
+    const userId = text(body?.userId);
+    if (!userId) return json({ error: "invalid" }, 400);
+    const totp = await lookupTotp(userId);
+    if (!totp) return json({ error: "missing" }, 404);
+    return json(totp);
+  }
+  if (op === "replace-totp") {
+    const userId = text(body?.userId);
+    const secretEncrypted = text(body?.secretEncrypted);
+    if (!userId || !secretEncrypted) return json({ error: "invalid" }, 400);
+    const stored = await replaceTotp({ userId, secretEncrypted });
+    if (!stored) return json({ error: "unavailable" }, 503);
+    return json(stored);
+  }
+  if (op === "touch-totp") {
+    const id = text(body?.id);
+    if (!id) return json({ error: "invalid" }, 400);
+    await touchTotp(id);
+    return json({ ok: true });
+  }
+  if (op === "delete-credential") {
+    const userId = text(body?.userId);
+    const credentialRowId = text(body?.credentialRowId);
+    if (!userId || !credentialRowId) return json({ error: "invalid" }, 400);
+    return json({ ok: await deleteCredentialForUser({ userId, credentialRowId }) });
+  }
+  if (op === "list-sessions") {
+    const userId = text(body?.userId);
+    if (!userId) return json({ error: "invalid" }, 400);
+    const currentSessionId = text(body?.currentSessionId);
+    return json({ sessions: await listAccountSessions({ userId, currentSessionId }) });
+  }
+  if (op === "revoke-others") {
+    const userId = text(body?.userId);
+    if (!userId) return json({ error: "invalid" }, 400);
+    const currentSessionId = text(body?.currentSessionId);
+    return json({ revoked: await revokeOtherAccountSessions({ userId, currentSessionId }) });
+  }
+  return json({ error: "invalid" }, 400);
 }

@@ -37,6 +37,7 @@ const signedInLinks = [
   { id: "notes", label: "Notes", href: "/notes" },
   { id: "journal", label: "Journal", href: "/journal" },
   { id: "admin", label: "Admin", href: "/admin" },
+  { id: "security", label: "Security", href: "/account/security" },
 ] as const;
 
 const themeActions = [

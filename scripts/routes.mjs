@@ -35,6 +35,7 @@ export const pageHeaderRoutes = [
   { path: "/cms/collections/notes", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
   { path: "/cms/collections/journal", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
   { path: "/cms/collections/til", access: "gated", source: "apps/content/src/admin/collection-list.tsx" },
+  { path: "/account/security", access: "gated", source: "apps/home/src/app/account/security/page.tsx" },
 ];
 
 export const firstLevelRoutes = pageHeaderRoutes.filter((route) => route.path.split("/").length <= 2);

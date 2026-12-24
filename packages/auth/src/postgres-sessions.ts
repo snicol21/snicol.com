@@ -29,7 +29,7 @@ function poolFor(env: NodeJS.ProcessEnv = process.env): Pool | undefined {
   return pool;
 }
 
-async function withClient<T>(env: NodeJS.ProcessEnv, run: (client: PoolClient) => Promise<T>): Promise<T | undefined> {
+export async function withAuthClient<T>(env: NodeJS.ProcessEnv, run: (client: PoolClient) => Promise<T>): Promise<T | undefined> {
   const pool = poolFor(env);
   if (!pool) return undefined;
   const client = await pool.connect();
@@ -119,7 +119,7 @@ export async function lookupPostgresSession(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<Session | undefined> {
   try {
-    return await withClient(env, async (client) => {
+    return await withAuthClient(env, async (client) => {
       const result = await client.query<SessionRow>(sessionLookupSql, [tokenHash]);
       const row = result.rows[0];
       if (!row) return undefined;
@@ -144,7 +144,7 @@ export async function createPostgresSession(input: {
   const env = input.env ?? process.env;
   const handle = input.handle ?? "spencer";
   try {
-    return await withClient(env, async (client) => {
+    return await withAuthClient(env, async (client) => {
       const user = await client.query<{ id: string; handle: string; role: string; active: boolean }>(
         `SELECT id, handle, role, active FROM auth_users WHERE handle = $1 LIMIT 1`,
         [handle],
@@ -191,7 +191,7 @@ export async function revokePostgresSession(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<boolean> {
   try {
-    const updated = await withClient(env, async (client) => {
+    const updated = await withAuthClient(env, async (client) => {
       const result = await client.query(
         `UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL`,
         [tokenHash],
@@ -209,7 +209,7 @@ export async function readOwnerPasswordHash(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string | undefined> {
   try {
-    return await withClient(env, async (client) => {
+    return await withAuthClient(env, async (client) => {
       const result = await client.query<{ password_hash: string | null; active: boolean }>(
         `SELECT password_hash, active FROM auth_users WHERE handle = $1 LIMIT 1`,
         [handle],

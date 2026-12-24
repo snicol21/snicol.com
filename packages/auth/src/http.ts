@@ -39,7 +39,7 @@ export type AttemptInput = {
   readonly nowMs?: number;
 };
 
-function clientAddress(forwardedFor: string | null, realIp: string | null): string {
+export function clientAddress(forwardedFor: string | null, realIp: string | null): string {
   const forwarded = forwardedFor?.split(",")[0]?.trim();
   if (forwarded) return forwarded.slice(0, 200);
   const real = realIp?.trim();
@@ -47,14 +47,14 @@ function clientAddress(forwardedFor: string | null, realIp: string | null): stri
   return "unknown";
 }
 
-function limited(ip: string, now: number): boolean {
+export function signInLimited(ip: string, now: number): boolean {
   const bucket = attempts.get(ip);
   if (!bucket) return false;
   if (now - bucket.windowStart >= attemptWindowMs) return false;
   return bucket.failures >= attemptLimit;
 }
 
-function recordFailure(ip: string, now: number) {
+export function recordSignInFailure(ip: string, now: number) {
   if (attempts.size >= attemptMapLimit) attempts.clear();
   const bucket = attempts.get(ip);
   if (!bucket || now - bucket.windowStart >= attemptWindowMs) {
@@ -64,7 +64,7 @@ function recordFailure(ip: string, now: number) {
   bucket.failures += 1;
 }
 
-function delay(ms: number) {
+export function signInDelay(ms: number) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
@@ -102,8 +102,8 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
 
   const now = input.nowMs ?? Date.now();
   const ip = clientAddress(input.forwardedFor, input.realIp);
-  if (limited(ip, now)) {
-    await delay(failureDelayMs);
+  if (signInLimited(ip, now)) {
+    await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
@@ -112,22 +112,35 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
   const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
   const dbMatches = dbHash ? await verifyPassword(input.password, dbHash) : false;
   if (!envMatches && !dbMatches) {
-    recordFailure(ip, now);
-    await delay(failureDelayMs);
+    recordSignInFailure(ip, now);
+    await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  attempts.delete(ip);
-  const issued = await issueDbSession({ userAgent: input.userAgent, nowMs: now });
+  clearSignInFailures(ip);
+  return issueAcceptedSession({ nextPath, userAgent: input.userAgent, nowMs: now, config: config.config });
+}
+
+export async function issueAcceptedSession(input: {
+  readonly nextPath: string;
+  readonly userAgent?: string | null;
+  readonly nowMs: number;
+  readonly config: { readonly secret: Uint8Array; readonly cookieDomain: string | undefined };
+}): Promise<Extract<AuthAttempt, { kind: "accepted" }>> {
+  const issued = await issueDbSession({ userAgent: input.userAgent, nowMs: input.nowMs });
   return {
     kind: "accepted",
-    location: nextPath,
+    location: input.nextPath,
     cookie: {
       name: sessionCookieName,
-      value: issued?.token ?? signSession(config.config.secret, now),
-      options: sessionCookieOptions(sessionMaxAgeSeconds, sessionCookieDomain(process.env, config.config.cookieDomain)),
+      value: issued?.token ?? signSession(input.config.secret, input.nowMs),
+      options: sessionCookieOptions(sessionMaxAgeSeconds, sessionCookieDomain(process.env, input.config.cookieDomain)),
     },
   };
+}
+
+export function clearSignInFailures(ip: string) {
+  attempts.delete(ip);
 }
 
 /** Payload's default token cookie. Clearing it here keeps one sign-out for both sessions. */

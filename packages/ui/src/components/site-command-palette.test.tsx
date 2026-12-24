@@ -136,7 +136,7 @@ test("the catalog uses public routes, live design IDs, and signed-in destination
       "/design#registry-title",
     ],
   );
-  for (const href of ["/cms", "/notes", "/journal", "/admin"]) {
+  for (const href of ["/cms", "/notes", "/journal", "/admin", "/account/security"]) {
     assert.equal(
       signedOut.some((item) => item.kind === "link" && item.href === href),
       false,

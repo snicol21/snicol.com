@@ -15,7 +15,8 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { parseAuthSecret } from "../../../packages/auth/src/config";
-import { sessionCookieName, signSession } from "../../../packages/auth/src/session";
+import { createPostgresSession } from "../../../packages/auth/src/postgres-sessions";
+import { sessionCookieName } from "../../../packages/auth/src/session";
 
 const databaseUrl = process.env.DATABASE_URL ?? "";
 const database = new URL(databaseUrl);
@@ -33,7 +34,7 @@ const payloadSecret = randomBytes(32).toString("hex");
 const revalidateSecret = randomBytes(32).toString("hex");
 const secret = parseAuthSecret(authSecret);
 if (!secret) throw new Error("minted auth secret did not parse");
-const cookie = `${sessionCookieName}=${signSession(secret, Date.now())}`;
+let cookie = "";
 const origin = `http://127.0.0.1:${contentPort}`;
 
 function editor(text: string) {
@@ -211,6 +212,10 @@ const migrated = spawnSync("pnpm", ["exec", "payload", "migrate"], {
   stdio: "inherit",
 });
 if (migrated.status !== 0) process.exit(migrated.status ?? 1);
+process.env.DATABASE_URL = databaseUrl;
+const issued = await createPostgresSession({ nowMs: Date.now() });
+if (!issued) throw new Error("could not issue an owner session");
+cookie = `${sessionCookieName}=${issued.token}`;
 
 const home = await listen(homePort, delayMs);
 const content = startNext();

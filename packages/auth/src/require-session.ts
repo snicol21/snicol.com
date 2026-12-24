@@ -12,7 +12,6 @@ export async function readCurrentSession(): Promise<Session | undefined> {
   const config = readAuthConfig();
   if (!config.ok) return undefined;
   return readAuthSession({
-    secret: config.config.secret,
     token,
     nowMs: Date.now(),
   });

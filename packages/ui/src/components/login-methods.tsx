@@ -4,10 +4,8 @@ import { startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from 
 import { useState } from "react";
 import { Button } from "./ui/button";
 
-export function LoginMethods({ nextPath }: { readonly nextPath: string }) {
+export function LoginPasskey({ nextPath }: { readonly nextPath: string }) {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
-  const [totpOpen, setTotpOpen] = useState(false);
-  const [totpError, setTotpError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function signInWithPasskey() {
@@ -53,6 +51,25 @@ export function LoginMethods({ nextPath }: { readonly nextPath: string }) {
     }
   }
 
+  return (
+    <div className="login-methods grid gap-4">
+      <Button type="button" disabled={busy} onClick={() => void signInWithPasskey()}>
+        Sign in with passkey
+      </Button>
+      {passkeyError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {passkeyError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function LoginTotp({ nextPath }: { readonly nextPath: string }) {
+  const [totpOpen, setTotpOpen] = useState(false);
+  const [totpError, setTotpError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
   async function signInWithTotp(formData: FormData) {
     setTotpError(null);
     setBusy(true);
@@ -87,14 +104,6 @@ export function LoginMethods({ nextPath }: { readonly nextPath: string }) {
 
   return (
     <div className="login-methods grid gap-4">
-      <Button type="button" variant="outline" disabled={busy} onClick={() => void signInWithPasskey()}>
-        Sign in with passkey
-      </Button>
-      {passkeyError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {passkeyError}
-        </p>
-      ) : null}
       {totpOpen ? (
         <form action={signInWithTotp} className="login-form grid gap-3">
           <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="totp">
@@ -107,7 +116,7 @@ export function LoginMethods({ nextPath }: { readonly nextPath: string }) {
               pattern="[0-9]{6}"
               maxLength={6}
               required
-              className="h-10 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-11 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
           </label>
           {totpError ? (

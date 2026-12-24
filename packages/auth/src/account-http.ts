@@ -67,7 +67,6 @@ export async function sessionFromRequest(request: Request): Promise<Session | un
   const config = readAuthConfig();
   if (!config.ok) return undefined;
   return readAuthSession({
-    secret: config.config.secret,
     token: cookieValue(request.headers.get("cookie"), sessionCookieName),
     nowMs: Date.now(),
   });
@@ -163,7 +162,6 @@ export async function passkeyLoginVerifyResponse(request: Request): Promise<Resp
     userAgent: request.headers.get("user-agent"),
     nowMs: now,
     config: config.config,
-    allowLegacyCookie: verified.role === "owner",
   });
   if (!accepted.cookie.value) return json({ error: "unavailable" }, 503, [clear]);
   return json({ ok: true, redirectTo: accepted.location }, 200, [clear, serializeSessionCookie(accepted.cookie)]);
@@ -232,11 +230,14 @@ export async function totpLoginResponse(request: Request): Promise<Response> {
   clearSignInFailures(ip);
   const next = typeof body?.next === "string" ? body.next : null;
   const accepted = await issueAcceptedSession({
+    email: user.email,
+    userId: user.id,
     nextPath: safeNextPath(next),
     userAgent: request.headers.get("user-agent"),
     nowMs: now,
     config: config.config,
   });
+  if (!accepted.cookie.value) return json({ error: "unavailable" }, 503);
   return json({ ok: true, redirectTo: accepted.location }, 200, [serializeSessionCookie(accepted.cookie)]);
 }
 

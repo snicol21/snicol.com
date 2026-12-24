@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseAuthSecret } from "../../../packages/auth/src/config";
-import { sessionCookieName, signSession } from "../../../packages/auth/src/session";
 import { testDatabaseUrl } from "./test-database";
+import { ownerSessionCookie } from "./test-session";
 
 process.env.DATABASE_URL = testDatabaseUrl("payload_test");
 process.env.PAYLOAD_SECRET = "test-only-payload-secret-not-for-production";
@@ -17,10 +16,8 @@ function isIssuedUpload(value: unknown): value is { readonly filename: string; r
   return typeof value.filename === "string" && typeof value.pathname === "string";
 }
 
-function sessionCookie(): string {
-  const secret = parseAuthSecret(process.env.SNICOL_AUTH_SECRET);
-  if (!secret) throw new Error("test auth secret did not parse");
-  return `${sessionCookieName}=${signSession(secret, Date.now())}`;
+async function sessionCookie(): Promise<string> {
+  return ownerSessionCookie();
 }
 
 function uploadRequest(cookie?: string): Request {
@@ -72,7 +69,7 @@ test("a fake blob token can issue a client upload once the storage columns exist
     const anonymous = await POST(uploadRequest(), params);
     assert.equal(anonymous.status, 403, await anonymous.text());
 
-    const issued = await POST(uploadRequest(sessionCookie()), params);
+    const issued = await POST(uploadRequest(await sessionCookie()), params);
     const issuedText = await issued.text();
     assert.equal(issued.status, 200, issuedText);
     assert.equal(issuedText.includes("vercel_blob_rw_"), false);
@@ -85,7 +82,7 @@ test("a fake blob token can issue a client upload once the storage columns exist
     assert.equal(Array.isArray(found.docs), true);
 
     await payload.db.pool.query(`ALTER TABLE "media" DROP COLUMN "_objectkey"`);
-    const failed = await POST(uploadRequest(sessionCookie()), params);
+    const failed = await POST(uploadRequest(await sessionCookie()), params);
     const failedText = await failed.text();
     assert.equal(failed.status, 500, failedText);
     assert.equal(failedText, '{"errors":[{"message":"Something went wrong."}]}');

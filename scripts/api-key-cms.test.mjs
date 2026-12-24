@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { chromium } from "playwright";
 import { withContentDevServer } from "./content-dev-lock.mjs";
+import { issueOwnerSessionToken } from "./owner-session.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const database = "payload_api_key_ui";
@@ -15,13 +16,6 @@ const port = 3018;
 const origin = `http://127.0.0.1:${port}`;
 const payloadSecret = "api-key-ui-not-production";
 const authSecret = randomBytes(32).toString("hex");
-
-function signSession(secretHex, nowMs) {
-  const exp = Math.floor(nowMs / 1000) + 60 * 60;
-  const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp })).toString("base64url");
-  const mac = createHmac("sha256", Buffer.from(secretHex, "hex")).update(payload).digest("base64url");
-  return `${payload}.${mac}`;
-}
 
 function databasePort() {
   const value = process.env.SNICOL_TEST_DB_PORT ?? "5432";
@@ -104,7 +98,7 @@ async function showApiKeyOnce() {
 
   try {
     await waitForServer();
-    const cookie = signSession(authSecret, Date.now());
+    const cookie = await issueOwnerSessionToken(env.DATABASE_URL);
     const browser = await chromium.launch();
     try {
       for (const theme of ["light", "dark"]) {

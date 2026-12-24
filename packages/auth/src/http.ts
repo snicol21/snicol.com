@@ -1,16 +1,12 @@
 import { readAuthConfig, readEnvValue, parseCookieDomain } from "./config";
 import { loginRedirect, safeNextPath } from "./next-path";
-import { parsePasswordHash, verifyPassword } from "./password";
-import { ownerEmail } from "./db-session";
-import { storeLookupUser, storeVerifyPassword } from "./credentials-store";
+import { storeVerifyPassword } from "./credentials-store";
 import { normalizeEmail } from "./postgres-admin";
-import { readOwnerPasswordHash, postgresAuthConfigured } from "./postgres-sessions";
 import {
   serializeSessionCookie,
   sessionCookieName,
   sessionCookieOptions,
   sessionMaxAgeSeconds,
-  signSession,
   type SessionCookie,
 } from "./session";
 import { issueDbSession, revokeDbSession } from "./session-lookup";
@@ -45,11 +41,6 @@ export type AttemptInput = {
 
 function readEmail(input: AttemptInput): string {
   return typeof input.email === "string" ? input.email.trim() : "";
-}
-
-function isOwnerEmail(email: string): boolean {
-  if (email.length === 0) return true;
-  return email.toLowerCase() === ownerEmail;
 }
 
 export function clientAddress(forwardedFor: string | null, realIp: string | null): string {
@@ -122,37 +113,14 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
 
   const rawEmail = readEmail(input);
   const email = rawEmail.length === 0 ? "" : (normalizeEmail(rawEmail) ?? "");
-  if (rawEmail.length > 0 && email.length === 0) {
+  if (email.length === 0) {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  const lookedUp = email.length > 0 ? await storeLookupUser({ email }) : undefined;
-  const ownerAttempt = isOwnerEmail(email) || lookedUp?.role === "owner";
-
-  if (ownerAttempt) {
-    const envMatches = await verifyPassword(input.password, config.config.passwordHash);
-    const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash() : undefined;
-    const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
-    const dbMatches = dbHash ? await verifyPassword(input.password, dbHash) : false;
-    if (!envMatches && !dbMatches) {
-      recordSignInFailure(ip, now);
-      await signInDelay(failureDelayMs);
-      return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
-    }
-    clearSignInFailures(ip);
-    return issueAcceptedSession({
-      email: ownerEmail,
-      nextPath,
-      userAgent: input.userAgent,
-      nowMs: now,
-      config: config.config,
-    });
-  }
-
-  const member = await storeVerifyPassword({ email, password: input.password });
-  if (!member || member.role !== "member") {
+  const verified = await storeVerifyPassword({ email, password: input.password });
+  if (!verified) {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
@@ -160,12 +128,11 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
 
   clearSignInFailures(ip);
   const accepted = await issueAcceptedSession({
-    email: member.email,
-    nextPath: memberDestination(nextPath),
+    email: verified.email,
+    nextPath: verified.role === "member" ? memberDestination(nextPath) : nextPath,
     userAgent: input.userAgent,
     nowMs: now,
     config: config.config,
-    allowLegacyCookie: false,
   });
   if (!accepted.cookie.value) {
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
@@ -185,7 +152,6 @@ export async function issueAcceptedSession(input: {
   readonly userAgent?: string | null;
   readonly nowMs: number;
   readonly config: { readonly secret: Uint8Array; readonly cookieDomain: string | undefined };
-  readonly allowLegacyCookie?: boolean;
 }): Promise<Extract<AuthAttempt, { kind: "accepted" }>> {
   const issued = await issueDbSession({
     email: input.email,
@@ -193,17 +159,14 @@ export async function issueAcceptedSession(input: {
     userAgent: input.userAgent,
     nowMs: input.nowMs,
   });
-  const allowLegacy =
-    input.allowLegacyCookie !== false &&
-    (input.email === undefined || input.email.toLowerCase() === ownerEmail);
   return {
     kind: "accepted",
     location: input.nextPath,
     cookie: {
       name: sessionCookieName,
-      value: issued?.token ?? (allowLegacy ? signSession(input.config.secret, input.nowMs) : ""),
+      value: issued?.token ?? "",
       options: sessionCookieOptions(
-        issued || allowLegacy ? sessionMaxAgeSeconds : 0,
+        issued ? sessionMaxAgeSeconds : 0,
         sessionCookieDomain(process.env, input.config.cookieDomain),
       ),
     },

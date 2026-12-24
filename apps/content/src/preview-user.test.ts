@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { signSession } from "../../../packages/auth/src/session";
 import { testDatabaseUrl } from "./test-database";
+import { ownerSessionCookie } from "./test-session";
 
 const database = "payload_preview_user";
 const secretHex = "cd".repeat(32);
@@ -49,8 +49,7 @@ test("a preview session creates the CMS user on an empty database", async () => 
   const { userForSession } = await import("./auth/strategy");
   const payload = await getPayload({ config });
 
-  const token = signSession(Buffer.from(secretHex, "hex"), Date.now());
-  const cookie = `snicol_session=${token}`;
+  const cookie = await ownerSessionCookie();
   const user = await userForSession(payload, cookie);
   assert.ok(user);
   assert.equal(user.email, "spencer.nicol@gmail.com");

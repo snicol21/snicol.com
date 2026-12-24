@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { hashPassword } from "./password";
 import { hasSectionAccess, parseMemberGrants, sectionForPath } from "./grants";
 import { authenticate } from "./http";
 import { createAdminMember, listAdminUsers, revokeAdminUserSessions, updateAdminUser } from "./postgres-admin";
@@ -8,8 +7,10 @@ import { createPostgresSession, lookupPostgresSession } from "./postgres-session
 import { dbSessionOpaque, hashDbSessionToken, ownerEmail } from "./db-session";
 import { ensureEmailOnlyAuthSchema } from "./test-auth-schema";
 import { listAdminUsersResponse, createAdminUserResponse, updateAdminUserResponse } from "./admin-http";
-import { sessionCookieName, signSession } from "./session";
+import { sessionCookieName } from "./session";
 import { verifiedSession } from "./verified-session";
+import { ensureOwnerPassword, resolveDatabaseUrl as resolveAuthDatabaseUrl } from "./test-db";
+import { legacyHmacSessionToken } from "./test-legacy-token";
 
 const secretHex = "ab".repeat(32);
 const envKeys = ["SNICOL_AUTH_PASSWORD_HASH", "SNICOL_AUTH_SECRET", "DATABASE_URL", "CONTENT_ORIGIN"] as const;
@@ -27,24 +28,12 @@ afterEach(() => {
 });
 
 async function configuredEnv() {
-  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   process.env.SNICOL_AUTH_SECRET = secretHex;
 }
 
 async function resolveDatabaseUrl(): Promise<string | undefined> {
-  const configured = process.env.DATABASE_URL?.trim() || process.env.SNICOL_AUTH_TEST_DATABASE_URL?.trim();
-  if (configured) return configured;
-  const fallback = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
-  const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: fallback, max: 1, connectionTimeoutMillis: 1000 });
-  try {
-    await pool.query("SELECT 1");
-    return fallback;
-  } catch {
-    return undefined;
-  } finally {
-    await pool.end().catch(() => undefined);
-  }
+  return resolveAuthDatabaseUrl();
 }
 
 test("member grants reject admin and unknown sections", () => {
@@ -60,34 +49,34 @@ test("member grants reject admin and unknown sections", () => {
   assert.equal(hasSectionAccess({ role: "member", grants: ["notes"] }, "cms"), false);
 });
 
-test("legacy owner password login still issues a session", async () => {
+test("legacy owner password login and v1 cookies no longer issue or accept a session", async () => {
   await configuredEnv();
   delete process.env.DATABASE_URL;
   process.env.CONTENT_ORIGIN = "http://127.0.0.1:9";
   const accepted = await authenticate({
     password: "right-password",
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.80",
     realIp: null,
   });
-  assert.equal(accepted.kind, "accepted");
-  const v1 = signSession(Buffer.from(secretHex, "hex"), Date.now());
-  assert.equal((await verifiedSession({ token: v1 }))?.role, "owner");
+  assert.equal(accepted.kind, "rejected");
+  const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), Date.now());
+  assert.equal(await verifiedSession({ token: v1 }), undefined);
 });
 
-test("admin APIs reject anonymous and member sessions", async () => {
+test("admin APIs reject anonymous and v1 sessions", async () => {
   await configuredEnv();
   const anonymous = await listAdminUsersResponse(new Request("https://snicol.com/api/admin/users"));
   assert.equal(anonymous.status, 401);
 
-  const memberToken = signSession(Buffer.from(secretHex, "hex"), Date.now());
-  // v1 cookies are owner sessions. Member checks need a database session.
-  const owner = await listAdminUsersResponse(
+  const v1 = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), Date.now());
+  const legacy = await listAdminUsersResponse(
     new Request("https://snicol.com/api/admin/users", {
-      headers: { cookie: `${sessionCookieName}=${memberToken}` },
+      headers: { cookie: `${sessionCookieName}=${v1}` },
     }),
   );
-  assert.notEqual(owner.status, 401);
+  assert.equal(legacy.status, 401);
 });
 
 test("admin user create, grants, self-lockout, and session revoke", async (t) => {
@@ -98,6 +87,7 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
   }
   process.env.DATABASE_URL = databaseUrl;
   await configuredEnv();
+  await ensureOwnerPassword(databaseUrl, "right-password");
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   const stamp = `member${Date.now().toString(36)}`;
@@ -168,6 +158,7 @@ test("admin user create, grants, self-lockout, and session revoke", async (t) =>
 
     const ownerLogin = await authenticate({
       password: "right-password",
+      email: ownerEmail,
       next: "/admin",
       forwardedFor: "203.0.113.82",
       realIp: null,

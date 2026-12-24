@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { signSession } from "../../../packages/auth/src/session";
+import { ownerSessionToken } from "./test-session";
 import { testDatabaseUrl } from "./test-database";
 
 const database = "payload_agent";
@@ -116,7 +116,7 @@ test("a key with the blog scope and blog update off gets 403 on media update", a
   let filename: string | undefined;
   try {
     await payload.db.migrate();
-    const session = signSession(Buffer.from(secretHex, "hex"), Date.now());
+    const session = await ownerSessionToken();
     const { userForSession } = await import("./auth/strategy");
     const admin = await userForSession(payload, `snicol_session=${session}`);
     assert.ok(admin);
@@ -160,7 +160,7 @@ test("a new blog-only key gets 403 on note list, get and update", async () => {
   const payload = await getPayload({ config });
   try {
     await payload.db.migrate();
-    const session = signSession(Buffer.from(secretHex, "hex"), Date.now());
+    const session = await ownerSessionToken();
     const admin = await userForSession(payload, `snicol_session=${session}`);
     assert.ok(admin);
     const stamp = `${process.pid}-blog-only`;
@@ -326,7 +326,7 @@ test("agent keys hash, scope, journal create, and revocation", async () => {
 
   try {
     await payload.db.migrate();
-    const session = signSession(Buffer.from(secretHex, "hex"), Date.now());
+    const session = await ownerSessionToken();
     const admin = await userForSession(payload, `snicol_session=${session}`);
     assert.ok(admin);
 

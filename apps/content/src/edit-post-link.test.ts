@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { signSession } from "../../../packages/auth/src/session";
+import { ownerSessionToken } from "./test-session";
 import { loadLatestPosts } from "../../home/src/content/latest-posts";
 import { latestWritingRevalidateResponse } from "../../home/src/app/api/revalidate/route";
 import { EditPostLink, isPayloadAdmin } from "./app/(site)/blog/edit-post-link";
@@ -289,7 +289,7 @@ test("unpublish after a saved draft posts once and the next home load drops the 
     });
     assert.equal(before.some((post) => post.slug === slug), true);
     statuses.length = 0;
-    const token = signSession(Buffer.from("ab".repeat(32), "hex"), Date.now());
+    const token = await ownerSessionToken();
     const unpublished = await patch(
       new Request(`http://localhost/cms/api/posts/${created.id}`, {
         method: "PATCH",
@@ -349,7 +349,7 @@ async function trackRevalidate(
     statuses.push(response.status);
     return response;
   };
-  const token = signSession(Buffer.from("ab".repeat(32), "hex"), Date.now());
+  const token = await ownerSessionToken();
   const unpublish = async (id: number) => {
     const response = await patch(
       new Request(`http://localhost/cms/api/posts/${id}`, {

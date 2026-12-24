@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { hashPassword } from "./password";
 import { hasSectionAccess } from "./grants";
 import { authenticate, logoutResponse } from "./http";
 import { internalAuthAllowed, internalAuthHeader } from "./internal-auth";
@@ -11,9 +10,11 @@ import {
 } from "./postgres-sessions";
 import { dbSessionOpaque, hashDbSessionToken, isDbSessionToken, ownerEmail } from "./db-session";
 import { ensureEmailOnlyAuthSchema } from "./test-auth-schema";
-import { readSession, sessionCookieName, signSession } from "./session";
+import { sessionCookieName } from "./session";
 import { verifiedSession } from "./verified-session";
 import { readAuthSession } from "./session-lookup";
+import { ensureOwnerPassword, resolveDatabaseUrl as resolveAuthDatabaseUrl } from "./test-db";
+import { legacyHmacSessionToken } from "./test-legacy-token";
 
 const secretHex = "ab".repeat(32);
 const envKeys = [
@@ -37,7 +38,7 @@ afterEach(() => {
 });
 
 async function configuredEnv() {
-  process.env.SNICOL_AUTH_PASSWORD_HASH = await hashPassword("right-password");
+  delete process.env.SNICOL_AUTH_PASSWORD_HASH;
   process.env.SNICOL_AUTH_SECRET = secretHex;
 }
 
@@ -51,30 +52,27 @@ test("hasSectionAccess lets owners into every section and never lets members int
   assert.equal(hasSectionAccess(undefined, "notes"), false);
 });
 
-test("legacy v1 HMAC sessions stay valid", async () => {
+test("legacy v1 HMAC sessions are rejected", async () => {
   await configuredEnv();
   delete process.env.DATABASE_URL;
   const now = Date.now();
-  const token = signSession(Buffer.from(secretHex, "hex"), now);
-  assert.equal(readSession(Buffer.from(secretHex, "hex"), token, now)?.subject, "spencer");
-  assert.equal((await verifiedSession({ token, nowMs: now }))?.role, "owner");
-  assert.equal((await readAuthSession({ secret: Buffer.from(secretHex, "hex"), token, nowMs: now }))?.subject, "spencer");
+  const token = legacyHmacSessionToken(Buffer.from(secretHex, "hex"), now);
+  assert.equal(await verifiedSession({ token, nowMs: now }), undefined);
+  assert.equal(await readAuthSession({ token, nowMs: now }), undefined);
 });
 
-test("login falls back to a v1 cookie when the database is unset", async () => {
+test("login does not fall back to a v1 cookie when the database is unset", async () => {
   await configuredEnv();
   delete process.env.DATABASE_URL;
   process.env.CONTENT_ORIGIN = "http://127.0.0.1:9";
   const accepted = await authenticate({
     password: "right-password",
+    email: ownerEmail,
     next: "/admin",
     forwardedFor: "203.0.113.50",
     realIp: null,
   });
-  assert.equal(accepted.kind, "accepted");
-  if (accepted.kind !== "accepted") return;
-  assert.equal(isDbSessionToken(accepted.cookie.value), false);
-  assert.equal(readSession(Buffer.from(secretHex, "hex"), accepted.cookie.value, Date.now())?.subject, "spencer");
+  assert.equal(accepted.kind, "rejected");
 });
 
 test("internal auth rejects a missing or wrong secret", () => {
@@ -94,19 +92,7 @@ test("internal auth rejects a missing or wrong secret", () => {
 });
 
 async function resolveDatabaseUrl(): Promise<string | undefined> {
-  const configured = process.env.DATABASE_URL?.trim() || process.env.SNICOL_AUTH_TEST_DATABASE_URL?.trim();
-  if (configured) return configured;
-  const fallback = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
-  const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: fallback, max: 1, connectionTimeoutMillis: 1000 });
-  try {
-    await pool.query("SELECT 1");
-    return fallback;
-  } catch {
-    return undefined;
-  } finally {
-    await pool.end().catch(() => undefined);
-  }
+  return resolveAuthDatabaseUrl();
 }
 
 test("v2 database sessions issue, verify, expire, reject inactive users, and revoke", async (t) => {
@@ -117,6 +103,7 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
   }
   process.env.DATABASE_URL = databaseUrl;
   await configuredEnv();
+  await ensureOwnerPassword(databaseUrl, "right-password");
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
@@ -145,6 +132,7 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
 
     const accepted = await authenticate({
       password: "right-password",
+      email: ownerEmail,
       next: "/admin",
       forwardedFor: "203.0.113.51",
       realIp: null,

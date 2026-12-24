@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PageHeaderMark } from "./page-marks";
 import { SitePageHeader } from "./site-page-header";
 import { crumbTrail, pageHeaderLabel, routeCrumb } from "../site-routes";
-import { LoginMethods } from "./login-methods";
+import { LoginPasskey, LoginTotp } from "./login-methods";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 
@@ -61,6 +61,7 @@ function LoginForm({
           inputMode="email"
           autoCapitalize="none"
           spellCheck={false}
+          required
           className="h-11 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
       </label>
@@ -76,7 +77,9 @@ function LoginForm({
           className="h-11 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
       </label>
-      <Button type="submit">Sign in</Button>
+      <Button type="submit" variant="outline">
+        Sign in
+      </Button>
     </form>
   );
 }
@@ -92,8 +95,14 @@ export function LoginPanel(props: LoginPanelProps) {
 
   return (
     <LoginFrame>
+      <LoginPasskey nextPath={props.nextPath} />
+      <div className="flex items-center gap-3" role="separator" aria-label="or">
+        <span className="h-px flex-1 bg-border" />
+        <span className="text-sm text-muted-foreground">or</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
       <LoginForm status={props.status} nextPath={props.nextPath} signIn={props.signIn} />
-      <LoginMethods nextPath={props.nextPath} />
+      <LoginTotp nextPath={props.nextPath} />
     </LoginFrame>
   );
 }

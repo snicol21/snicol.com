@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac, randomBytes, scryptSync } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { chromium } from "playwright";
 import { withContentDevServer } from "./content-dev-lock.mjs";
+import { databaseUrlFromEnv, issueOwnerSessionToken } from "./owner-session.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const png = Buffer.from(
@@ -100,13 +101,6 @@ function ensurePostgres() {
   process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
 }
 
-function passwordHashOk(value) {
-  if (!value || value.includes("\\")) return false;
-  const parts = value.split("$");
-  if (parts.length !== 7 || parts[0] !== "snicol-scrypt-v1") return false;
-  return Buffer.from(parts[5] ?? "", "base64url").length === 16 && Buffer.from(parts[6] ?? "", "base64url").length === 32;
-}
-
 function ensureEnv() {
   const contentEnv = resolve(root, "apps/content/.env.local");
   const existing = readEnvFile(contentEnv);
@@ -114,19 +108,6 @@ function ensureEnv() {
   if (!process.env.PAYLOAD_SECRET) process.env.PAYLOAD_SECRET = existing.PAYLOAD_SECRET ?? randomBytes(24).toString("hex");
   if (!process.env.SNICOL_AUTH_SECRET) {
     process.env.SNICOL_AUTH_SECRET = existing.SNICOL_AUTH_SECRET ?? randomBytes(32).toString("hex");
-  }
-  if (!passwordHashOk(process.env.SNICOL_AUTH_PASSWORD_HASH)) {
-    const salt = Buffer.from("snicol-drawer-ok");
-    const digest = scryptSync("throwaway-local-only", salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-    process.env.SNICOL_AUTH_PASSWORD_HASH = [
-      "snicol-scrypt-v1",
-      16384,
-      8,
-      1,
-      32,
-      salt.toString("base64url"),
-      digest.toString("base64url"),
-    ].join("$");
   }
   if (!existsSync(contentEnv)) {
     writeFileSync(
@@ -136,25 +117,14 @@ function ensureEnv() {
         `DATABASE_URL_UNPOOLED=${process.env.DATABASE_URL}`,
         `PAYLOAD_SECRET=${process.env.PAYLOAD_SECRET}`,
         `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}`,
-        `SNICOL_AUTH_PASSWORD_HASH=${process.env.SNICOL_AUTH_PASSWORD_HASH.replaceAll("$", "\\$")}`,
         "",
       ].join("\n"),
     );
   }
   const homeEnv = resolve(root, "apps/home/.env.local");
   if (!existsSync(homeEnv)) {
-    writeFileSync(
-      homeEnv,
-      `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\nSNICOL_AUTH_PASSWORD_HASH=${process.env.SNICOL_AUTH_PASSWORD_HASH.replaceAll("$", "\\$")}\n`,
-    );
+    writeFileSync(homeEnv, `SNICOL_AUTH_SECRET=${process.env.SNICOL_AUTH_SECRET}\n`);
   }
-}
-
-function signSession(secretHex, nowMs) {
-  const exp = Math.floor(nowMs / 1000) + 7 * 24 * 60 * 60;
-  const payload = Buffer.from(JSON.stringify({ v: 1, sub: "spencer", exp })).toString("base64url");
-  const mac = createHmac("sha256", Buffer.from(secretHex, "hex")).update(payload).digest("base64url");
-  return `${payload}.${mac}`;
 }
 
 async function expectRowSelectNames(scope) {
@@ -211,9 +181,6 @@ async function checkDrawers() {
   if (!(await originUp(origin))) {
     ensurePostgres();
     ensureEnv();
-    // Next expands $ inside an env value that is already set, which breaks the scrypt hash.
-    // The file stores the hash with escaped dollars. Leave the variable unset so Next reads the file.
-    delete process.env.SNICOL_AUTH_PASSWORD_HASH;
     // 43100-43104 sit in the kernel ephemeral range, so an outbound socket can own one and next exits EADDRINUSE.
     const [home, portfolio, proxy, design, content] = await reservePorts(5);
     runId = `drawers-${process.pid}`;
@@ -241,7 +208,7 @@ async function checkDrawers() {
     ...readEnvFile(resolve(root, "apps/content/.env.local")),
     ...process.env,
   };
-  const token = signSession(env.SNICOL_AUTH_SECRET, Date.now());
+  const token = await issueOwnerSessionToken(databaseUrlFromEnv(env) ?? env.DATABASE_URL);
   const cookie = `snicol_session=${token}`;
   let mediaId;
 
@@ -495,8 +462,9 @@ async function checkDrawers() {
       const signedOut = await browser.newContext();
       const signedOutPage = await signedOut.newPage({ viewport: { width: 1280, height: 900 } });
       async function signIn() {
+        const nextToken = await issueOwnerSessionToken(databaseUrlFromEnv(env) ?? env.DATABASE_URL);
         await signedOut.addCookies([
-          { name: "snicol_session", value: token, url: origin, httpOnly: true, sameSite: "Lax" },
+          { name: "snicol_session", value: nextToken, url: origin, httpOnly: true, sameSite: "Lax" },
           { name: "payload-token", value: "throwaway-payload-session", url: origin, httpOnly: true, sameSite: "Lax" },
         ]);
       }
@@ -534,7 +502,11 @@ async function checkDrawers() {
   } finally {
     try {
       if (mediaId !== undefined) {
-        const removed = await fetch(new URL(`/cms/api/media/${mediaId}`, origin), { method: "DELETE", headers: { cookie } });
+        const cleanupToken = await issueOwnerSessionToken(databaseUrlFromEnv(env) ?? env.DATABASE_URL);
+        const removed = await fetch(new URL(`/cms/api/media/${mediaId}`, origin), {
+          method: "DELETE",
+          headers: { cookie: `snicol_session=${cleanupToken}` },
+        });
         assert.ok(removed.ok, `media delete returned ${removed.status}`);
       }
     } finally {

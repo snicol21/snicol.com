@@ -51,6 +51,10 @@ test("the ready sign-in form names the password field and hides sign-out", () =>
   assert.equal(document.body.textContent?.toLowerCase().includes("handle"), false);
   assert.equal(screen.getByRole("button", { name: "Sign in" }).getAttribute("type"), "submit");
   assert.equal(screen.getByRole("button", { name: "Sign in with passkey" }).getAttribute("type"), "button");
+  const passkey = screen.getByRole("button", { name: "Sign in with passkey" });
+  const passwordForm = document.querySelector("form.login-form");
+  assert.ok(passwordForm);
+  assert.equal(passkey.compareDocumentPosition(passwordForm) & Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING);
   assert.equal(screen.getByRole("button", { name: "Use a backup code" }).getAttribute("type"), "button");
   assert.equal(document.querySelector("main")?.classList.contains("login-panel"), true);
   assert.equal(document.querySelector("form")?.classList.contains("login-form"), true);

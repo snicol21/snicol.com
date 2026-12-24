@@ -1,17 +1,9 @@
-import { parsePasswordHash, type PasswordHash } from "./password";
-
 export type AuthConfig = {
-  readonly passwordHash: PasswordHash;
   readonly secret: Uint8Array;
   readonly cookieDomain: string | undefined;
 };
 
-export type AuthConfigFailure =
-  | "missing-password-hash"
-  | "missing-secret"
-  | "invalid-password-hash"
-  | "invalid-secret"
-  | "invalid-cookie-domain";
+export type AuthConfigFailure = "missing-secret" | "invalid-secret" | "invalid-cookie-domain";
 
 export type AuthConfigResult =
   | { readonly ok: true; readonly config: AuthConfig }
@@ -42,16 +34,12 @@ export function parseAuthSecret(value: string | undefined): Uint8Array | undefin
 }
 
 export function readAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfigResult {
-  const passwordHashText = readEnvValue(env, "SNICOL_AUTH_PASSWORD_HASH");
   const secretText = readEnvValue(env, "SNICOL_AUTH_SECRET");
   const domainText = readEnvValue(env, "SNICOL_AUTH_COOKIE_DOMAIN");
-  if (!passwordHashText) return { ok: false, reason: "missing-password-hash" };
   if (!secretText) return { ok: false, reason: "missing-secret" };
-  const passwordHash = parsePasswordHash(passwordHashText);
-  if (!passwordHash) return { ok: false, reason: "invalid-password-hash" };
   const secret = parseAuthSecret(secretText);
   if (!secret || secret.byteLength < 32) return { ok: false, reason: "invalid-secret" };
   const domain = parseCookieDomain(domainText);
   if (!domain.ok) return { ok: false, reason: "invalid-cookie-domain" };
-  return { ok: true, config: { passwordHash, secret, cookieDomain: domain.domain } };
+  return { ok: true, config: { secret, cookieDomain: domain.domain } };
 }

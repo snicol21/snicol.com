@@ -34,8 +34,14 @@ function CrumbBody({ crumb, current }: { readonly crumb: BreadcrumbCrumb; readon
 
 function Breadcrumb({ crumbs }: { readonly crumbs: BreadcrumbTrail }) {
   const collapseMiddle = crumbs.length > 2;
+  const parent = crumbs.length >= 2 ? crumbs[crumbs.length - 2] : undefined;
   return (
     <nav aria-label="Breadcrumb">
+      {parent?.href ? (
+        <a className="snicol-page-header__mobile-back" href={parent.href}>
+          ‹ {parent.label}
+        </a>
+      ) : null}
       <ol className="snicol-page-header__crumbs">
         {crumbs.map((crumb, index) => {
           const current = index === crumbs.length - 1;

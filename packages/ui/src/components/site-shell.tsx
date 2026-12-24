@@ -16,6 +16,7 @@ import {
   backTarget,
   initialInAppDepth,
   navigationBack,
+  backControlAriaLabel,
   parentPath,
   readInAppDepth,
   showsBackControl,
@@ -359,9 +360,9 @@ function stampDepth(depth: number) {
   window.history.replaceState(stateWithDepth(window.history.state, depth), "");
 }
 
-function SiteBack({ onBack }: { readonly onBack: () => void }) {
+function SiteBack({ href, label }: { readonly href: string; readonly label: string }) {
   return (
-    <button aria-label="Back" className="site-shell-back snicol-bar" type="button" onClick={onBack}>
+    <a aria-label={label} className="site-shell-back snicol-bar" href={href}>
       <svg aria-hidden="true" viewBox="0 0 16 16">
         <path
           d="M10 3.5 5.5 8 10 12.5"
@@ -372,7 +373,7 @@ function SiteBack({ onBack }: { readonly onBack: () => void }) {
           strokeWidth="1.5"
         />
       </svg>
-    </button>
+    </a>
   );
 }
 
@@ -477,7 +478,9 @@ export function SiteShell({
       <header className="site-shell-bar" ref={barRef}>
         <div className="site-frame">
           <div className="site-shell-brand">
-            {showsBackControl(pathname) ? <SiteBack onBack={goBack} /> : null}
+            {showsBackControl(pathname) ? (
+              <SiteBack href={parentPath(pathname)} label={backControlAriaLabel(pathname)} />
+            ) : null}
             <SiteWordmark />
           </div>
           <SiteNav activeSection={activeSection} />

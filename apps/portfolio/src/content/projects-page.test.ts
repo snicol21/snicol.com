@@ -4,6 +4,7 @@ import { workProjects } from "./projects";
 import {
   loadPortfolioProjects,
   motifForProject,
+  withSeedProjects,
   workProjectFromList,
   workProjectFromPayload,
   workProjectsFromPayload,
@@ -115,9 +116,34 @@ test("the loader falls back to the static seven when CMS is unreachable or empty
       );
     },
   });
-  assert.equal(live.length, 1);
+  assert.equal(live.length, workProjects.length);
   assert.equal(live[0]?.slug, "automated-insights");
+  assert.equal(live.at(-1)?.slug, "nicol-family-story");
   assert.match(requested, /\/cms\/api\/projects/);
+});
+
+test("seed fill keeps CMS copy and adds any missing public project", () => {
+  const filled = withSeedProjects([
+    {
+      slug: "automated-insights",
+      title: "Automated Insights from CMS",
+      label: "Mayo Clinic Platform, 2024 to now",
+      summary: "A research app that turns plain-language requests into patient cohorts.",
+      did: "I lead a team of three engineers building it.",
+      motif: "automated-insights",
+    },
+    {
+      slug: "later-work",
+      title: "Later work",
+      label: "Studio, 2026",
+      summary: "A later project.",
+      did: "Built it.",
+      motif: "automated-insights",
+    },
+  ]);
+  assert.equal(filled[0]?.title, "Automated Insights from CMS");
+  assert.equal(filled.some((project) => project.slug === "nicol-family-story"), true);
+  assert.equal(filled.at(-1)?.slug, "later-work");
 });
 
 test("the projects loader reads CONTENT_ORIGIN when it is set", async () => {

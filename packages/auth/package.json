@@ -35,14 +35,31 @@
     "./session-status": {
       "types": "./src/session-status.ts",
       "default": "./src/session-status.ts"
+    },
+    "./grants": {
+      "types": "./src/grants.ts",
+      "default": "./src/grants.ts"
+    },
+    "./internal-auth": {
+      "types": "./src/internal-auth.ts",
+      "default": "./src/internal-auth.ts"
+    },
+    "./db-session": {
+      "types": "./src/db-session.ts",
+      "default": "./src/db-session.ts"
+    },
+    "./postgres-sessions": {
+      "types": "./src/postgres-sessions.ts",
+      "default": "./src/postgres-sessions.ts"
     }
   },
   "scripts": {
-    "test": "node --test-concurrency=1 --import tsx --test src/auth.test.ts",
+    "test": "node --test-concurrency=1 --import tsx --test src/auth.test.ts src/db-session.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@snicol/ui": "workspace:*"
+    "@snicol/ui": "workspace:*",
+    "pg": "^8.23.1"
   },
   "peerDependencies": {
     "next": "^16",
@@ -51,6 +68,7 @@
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "next": "16.4.6",

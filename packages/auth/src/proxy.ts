@@ -6,9 +6,9 @@ function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export function protectPrefixes(request: NextRequest, prefixes: readonly string[]): NextResponse {
+export async function protectPrefixes(request: NextRequest, prefixes: readonly string[]): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
-  const decision = sessionGate({
+  const decision = await sessionGate({
     pathname,
     token: request.cookies.get(sessionCookieName)?.value,
     nowMs: Date.now(),

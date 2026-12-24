@@ -26,7 +26,7 @@ function restore(saved: Map<string, string | undefined>) {
   }
 }
 
-test("the content proxy reads process.env and sends signed-out cms paths to the proxy branch", () => {
+test("the content proxy reads process.env and sends signed-out cms paths to the proxy branch", async () => {
   const saved = new Map(touched.map((key) => [key, process.env[key]]));
   process.env.VERCEL_ENV = "preview";
   process.env.VERCEL_GIT_COMMIT_REF = "cursor/preview-cms-signin-6c56";
@@ -36,12 +36,12 @@ test("the content proxy reads process.env and sends signed-out cms paths to the 
   delete process.env.SNICOL_AUTH_SECRET;
 
   try {
-    const cms = proxy(new NextRequest(`${contentHost}/cms`));
+    const cms = await proxy(new NextRequest(`${contentHost}/cms`));
     assert.equal(cms.status, 307);
     assert.equal(cms.headers.get("location"), `${proxyLogin}/login?next=%2Fcms`);
     assert.equal(cms.headers.get("cache-control"), "private, no-store");
 
-    const posts = proxy(new NextRequest(`${contentHost}/cms/collections/posts`));
+    const posts = await proxy(new NextRequest(`${contentHost}/cms/collections/posts`));
     assert.equal(posts.status, 307);
     assert.equal(posts.headers.get("location"), `${proxyLogin}/login?next=%2Fcms%2Fcollections%2Fposts`);
   } finally {
@@ -49,7 +49,7 @@ test("the content proxy reads process.env and sends signed-out cms paths to the 
   }
 });
 
-test("the content proxy keeps a production redirect on the request host", () => {
+test("the content proxy keeps a production redirect on the request host", async () => {
   const saved = new Map(touched.map((key) => [key, process.env[key]]));
   process.env.VERCEL_ENV = "production";
   process.env.VERCEL_GIT_COMMIT_REF = "main";
@@ -58,17 +58,17 @@ test("the content proxy keeps a production redirect on the request host", () => 
   delete process.env.VERCEL_RELATED_PROJECTS;
 
   try {
-    const response = proxy(new NextRequest("https://snicol.com/cms"));
+    const response = await proxy(new NextRequest("https://snicol.com/cms"));
     assert.equal(response.status, 307);
     assert.equal(response.headers.get("location"), "https://snicol.com/login?next=%2Fcms");
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
-    const notes = proxy(new NextRequest("https://snicol.com/notes/field"));
+    const notes = await proxy(new NextRequest("https://snicol.com/notes/field"));
     assert.equal(notes.status, 307);
     assert.equal(notes.headers.get("location"), "https://snicol.com/login?next=%2Fnotes%2Ffield");
     assert.equal(notes.headers.get("cache-control"), "private, no-store");
     assert.match(notes.headers.get("x-robots-tag") ?? "", /noindex/);
-    const journal = proxy(new NextRequest("https://snicol.com/journal"));
+    const journal = await proxy(new NextRequest("https://snicol.com/journal"));
     assert.equal(journal.headers.get("cache-control"), "private, no-store");
     assert.match(journal.headers.get("x-robots-tag") ?? "", /noindex/);
   } finally {
@@ -76,21 +76,21 @@ test("the content proxy keeps a production redirect on the request host", () => 
   }
 });
 
-test("the content proxy leaves cms api responses unstamped", () => {
-  const media = proxy(new NextRequest("https://snicol.com/cms/api/media/file/cover.png"));
+test("the content proxy leaves cms api responses unstamped", async () => {
+  const media = await proxy(new NextRequest("https://snicol.com/cms/api/media/file/cover.png"));
   assert.equal(media.status, 200);
   assert.equal(media.headers.get("cache-control"), null);
   assert.equal(media.headers.get("x-robots-tag"), null);
 });
 
-test("blog routes stay out of the content proxy matcher", () => {
+test("blog routes stay out of the content proxy matcher", async () => {
   assert.equal(
     config.matcher.some((pattern) => pattern.includes("blog")),
     false,
   );
 });
 
-test("private routes stay uncached for no cookie, a bad cookie, and a valid cookie", () => {
+test("private routes stay uncached for no cookie, a bad cookie, and a valid cookie", async () => {
   const saved = new Map(touched.map((key) => [key, process.env[key]]));
   const secretText = "ab".repeat(32);
   process.env.VERCEL_ENV = "production";
@@ -104,16 +104,16 @@ test("private routes stay uncached for no cookie, a bad cookie, and a valid cook
   const nowMs = Date.now();
   const valid = signSession(secret, nowMs);
   try {
-    assert.equal(verifiedSession({ env: process.env, nowMs }), undefined);
-    assert.equal(verifiedSession({ token: "not-a-session", env: process.env, nowMs }), undefined);
-    assert.equal(verifiedSession({ token: valid, env: process.env, nowMs })?.subject, "spencer");
+    assert.equal(await verifiedSession({ env: process.env, nowMs }), undefined);
+    assert.equal(await verifiedSession({ token: "not-a-session", env: process.env, nowMs }), undefined);
+    assert.equal((await verifiedSession({ token: valid, env: process.env, nowMs }))?.subject, "spencer");
 
     const cookies = [undefined, "not-a-session", valid] as const;
     for (const token of cookies) {
       for (const path of ["/notes", "/journal/entry"]) {
         const headers = new Headers();
         if (token !== undefined) headers.set("cookie", `${sessionCookieName}=${token}`);
-        const response = proxy(new NextRequest(`https://snicol.com${path}`, { headers }));
+        const response = await proxy(new NextRequest(`https://snicol.com${path}`, { headers }));
         assert.equal(response.headers.get("cache-control"), "private, no-store", path);
         assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
         if (token === valid) assert.equal(response.status, 200);

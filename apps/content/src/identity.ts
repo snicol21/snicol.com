@@ -9,7 +9,7 @@ export type ContentIdentity = {
 };
 
 export function identityFromSession(session: Session): ContentIdentity {
-  if (session.subject === "spencer") {
+  if (session.subject === "spencer" || session.role === "owner") {
     return {
       sub: "spencer",
       email: "spencer@snicol.com",
@@ -17,6 +17,5 @@ export function identityFromSession(session: Session): ContentIdentity {
       roles: ["admin"],
     };
   }
-  const unknown: never = session.subject;
-  throw new Error(`Unknown session subject: ${String(unknown)}`);
+  throw new Error(`Unknown session subject: ${session.subject}`);
 }

@@ -2,14 +2,19 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { readAuthConfig } from "./config";
 import { loginRedirect, safeNextPath } from "./next-path";
-import { readSession, sessionCookieName, type Session } from "./session";
+import { sessionCookieName, type Session } from "./session";
+import { readAuthSession } from "./session-lookup";
 import { verifiedSession } from "./verified-session";
 
 export async function readCurrentSession(): Promise<Session | undefined> {
   const token = (await cookies()).get(sessionCookieName)?.value;
   const config = readAuthConfig();
   if (!config.ok) return undefined;
-  return readSession(config.config.secret, token, Date.now());
+  return readAuthSession({
+    secret: config.config.secret,
+    token,
+    nowMs: Date.now(),
+  });
 }
 
 export async function requireSession(nextPath: string): Promise<Session> {

@@ -24,7 +24,7 @@ If either required variable is missing or invalid, sign-in does not grant a sess
 
 ## Cookie
 
-The cookie name is `snicol_session`. It is `HttpOnly`, `SameSite=Lax`, `Path=/`, and has a 7-day max age. `Secure` is set when `NODE_ENV` is `production`. The value is `payload.hmac`, both unpadded base64url. The payload is JSON with `v` 1, `sub` `spencer`, and `exp` as a unix second. The HMAC is SHA-256 over the payload text. Comparisons use `timingSafeEqual`.
+The cookie name is `snicol_session`. It is `HttpOnly`, `SameSite=Lax`, `Path=/`, and has a 7-day max age. `Secure` is set when `NODE_ENV` is `production`. A successful sign-in prefers a revocable `v2.<token>` value. The database stores only the SHA-256 hex of that token. Legacy `payload.hmac` cookies stay valid: both parts are unpadded base64url, the payload is JSON with `v` 1, `sub` `spencer`, and `exp` as a unix second, and the HMAC is SHA-256 over the payload text. Comparisons use `timingSafeEqual`. If the database session store is unset or unreachable, sign-in falls back to the legacy cookie so the owner is not locked out.
 
 ## What an app imports
 

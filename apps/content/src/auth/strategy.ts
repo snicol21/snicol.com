@@ -3,7 +3,7 @@ import type { AuthStrategy, Payload } from "payload";
 import { identityFromSession } from "../identity";
 
 export async function userForSession(payload: Payload, cookieHeader: string | null) {
-  const session = verifiedSession({ cookieHeader });
+  const session = await verifiedSession({ cookieHeader });
   if (!session) return null;
   const identity = identityFromSession(session);
   const existing = await payload.find({

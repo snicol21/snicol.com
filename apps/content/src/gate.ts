@@ -15,14 +15,14 @@ function usesCmsHomeNext(pathname: string): boolean {
   return cmsHomeNextPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-export function contentRequestDecision(input: {
+export async function contentRequestDecision(input: {
   readonly pathname: string;
   readonly token: string | undefined;
   readonly nowMs: number;
   readonly env?: NodeJS.ProcessEnv;
-}): SessionGateResult {
+}): Promise<SessionGateResult> {
   if (input.pathname === "/cms/api" || input.pathname.startsWith("/cms/api/")) return { kind: "allow" };
-  const decision = verifiedSessionGate({ ...input, prefixes: protectedPrefixes });
+  const decision = await verifiedSessionGate({ ...input, prefixes: protectedPrefixes });
   if (decision.kind === "allow") return decision;
   const location = usesCmsHomeNext(input.pathname)
     ? `/login?${new URLSearchParams({ next: "/cms" }).toString()}`

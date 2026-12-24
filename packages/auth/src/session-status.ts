@@ -1,5 +1,6 @@
 import { readAuthConfig } from "./config";
-import { readSession, sessionCookieName } from "./session";
+import { sessionCookieName } from "./session";
+import { readAuthSession } from "./session-lookup";
 
 function cookieValue(header: string | null, name: string): string | undefined {
   if (!header) return undefined;
@@ -14,10 +15,16 @@ function cookieValue(header: string | null, name: string): string | undefined {
   return undefined;
 }
 
-export function sessionStatusResponse(request: Request, nowMs = Date.now()): Response {
+export async function sessionStatusResponse(request: Request, nowMs = Date.now()): Promise<Response> {
   const config = readAuthConfig();
   const token = cookieValue(request.headers.get("cookie"), sessionCookieName);
-  const signedIn = config.ok && readSession(config.config.secret, token, nowMs) !== undefined;
+  const signedIn =
+    config.ok &&
+    (await readAuthSession({
+      secret: config.config.secret,
+      token,
+      nowMs,
+    })) !== undefined;
   return Response.json(
     { signedIn },
     { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } },

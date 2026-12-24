@@ -28,7 +28,7 @@ async function sample(reduced) {
   });
   await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
-    const card = document.querySelector('a.directory-card[href="/about"]');
+    const card = document.querySelector('a.directory-link[href="/about"]');
     card.addEventListener(
       "click",
       () => {
@@ -62,7 +62,7 @@ async function sample(reduced) {
       true,
     );
   });
-  const click = page.locator('a.directory-card[href="/about"]').click({ noWaitAfter: true });
+  const click = page.locator('a.directory-link[href="/about"]').click({ noWaitAfter: true });
   await sleep(holdMs);
   await click.catch(() => undefined);
   await context.close();

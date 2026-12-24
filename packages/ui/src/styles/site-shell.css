@@ -357,7 +357,9 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 .site-shell-route:focus-visible,
 .site-shell-icon-button:focus-visible,
 .site-shell-menu a:focus-visible,
-.site-shell-menu button:focus-visible {
+.site-shell-menu button:focus-visible,
+.site-shell-account-menu a:focus-visible,
+.site-shell-account-menu button:focus-visible {
   background: var(--muted);
   color: var(--foreground);
 }
@@ -399,6 +401,83 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.site-shell-account {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.site-shell-account-button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.site-shell-account-menu {
+  position: absolute;
+  top: calc(100% + var(--snicol-space-2));
+  right: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  min-width: 13rem;
+  max-width: calc(100vw - 2 * var(--site-frame-pad));
+  padding: var(--snicol-space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--snicol-radius-md);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-family: var(--font-sans);
+  box-shadow: var(--snicol-shadow-raised);
+}
+
+.site-shell-account-menu[hidden] {
+  display: none;
+}
+
+.site-shell-account-menu ul {
+  display: grid;
+  gap: var(--snicol-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-shell-account-menu a,
+.site-shell-account-menu button {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--snicol-space-2) var(--snicol-space-3);
+  border: 0;
+  border-radius: var(--snicol-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--snicol-text-sm);
+  line-height: var(--snicol-line-height-normal);
+  font-weight: var(--snicol-font-weight-medium);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-shell-account-menu a:focus-visible,
+.site-shell-account-menu button:focus-visible {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.site-shell-account-sign-out {
+  margin-top: var(--snicol-space-2);
+  padding-top: var(--snicol-space-2);
+  border-top: 1px solid var(--border);
+}
+
+.site-shell-account-sign-out form {
+  margin: 0;
 }
 
 .site-shell-menu {
@@ -1063,7 +1142,7 @@ html[data-theme-switch]::view-transition-new(root) {
   position: relative;
 }
 
-/* The command, theme, and menu buttons sit 8px apart, so each 36px box grows 4px on every side. All three stay 44px and neighbouring hit areas meet without overlapping. */
+/* The command, theme, and menu buttons sit 8px apart, so each 36px box grows 4px on every side. All three stay 44px and neighbouring hit areas meet without overlapping. The signed-in Account button is already 44px. */
 .site-shell-command-button::after,
 .site-shell-theme-toggle::after,
 .site-shell-menu-button::after {

@@ -117,7 +117,33 @@ function menuGroups(menu: ParentNode) {
 
 function assertNoAccount() {
   assert.equal(document.querySelector(".site-shell-account"), null);
+  assert.equal(screen.queryByRole("button", { name: "Account menu" }), null);
   assert.equal(screen.queryByRole("link", { name: "Account" }), null);
+}
+
+function assertSignedInAccount() {
+  const trigger = screen.getByRole("button", { name: "Account menu" });
+  assert.equal(trigger.classList.contains("site-shell-account-button"), true);
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  const menuId = trigger.getAttribute("aria-controls");
+  assert.ok(menuId);
+  const menu = document.getElementById(menuId);
+  assert.ok(menu instanceof HTMLElement);
+  assert.equal(menu.hidden, true);
+  assert.deepEqual(
+    [...menu.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]),
+    [
+      ["Notes", "/notes"],
+      ["Journal", "/journal"],
+      ["Admin", "/admin"],
+      ["Security", "/account/security"],
+      ["CMS", "/cms"],
+    ],
+  );
+  const signOut = menu.querySelector("form");
+  assert.equal(signOut?.getAttribute("action"), "/logout");
+  assert.equal(signOut?.getAttribute("method"), "post");
+  assert.equal(signOut?.querySelector("button")?.textContent, "Sign out");
 }
 
 function assertSignedOutMenu(menu: HTMLElement) {
@@ -297,7 +323,7 @@ test("exactly one primary route carries aria-current for each valid activeSectio
         {null}
       </SiteShell>,
     );
-    assertNoAccount();
+    assertSignedInAccount();
     const menu = document.querySelector(".site-shell-menu");
     assert.ok(menu instanceof HTMLElement);
     const current = [...menu.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
@@ -313,7 +339,7 @@ test("exactly one primary route carries aria-current for each valid activeSectio
         {null}
       </SiteShell>,
     );
-    assertNoAccount();
+    assertSignedInAccount();
     const menu = document.querySelector(".site-shell-menu");
     assert.ok(menu instanceof HTMLElement);
     const current = [...menu.querySelectorAll("a")].filter((link) => link.getAttribute("aria-current") === "page");
@@ -655,7 +681,7 @@ test("the bar is sticky and the inline links hide below 50rem", () => {
   assert.match(shellCss, /@media \(max-width: 50rem\)[\s\S]*\.site-shell-nav\s*\{[^}]*display:\s*none;/);
   const narrow = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
   assert.doesNotMatch(narrow, /\.site-shell-menu-button\s*\{[^}]*display:\s*none/);
-  assert.doesNotMatch(shellCss, /site-shell-account/);
+  assert.match(shellCss, /\.site-shell-account-button\s*\{[^}]*height:\s*2\.75rem;/);
   assert.doesNotMatch(motionCss, /site-shell-account/);
 });
 
@@ -837,7 +863,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
 
   try {
     render(<SiteShell session={{ kind: "known", signedIn: true }} pathname="/cms/collections/posts">{null}</SiteShell>);
-    assertNoAccount();
+    assertSignedInAccount();
     const theme = screen.getByRole("button", { name: /theme/i });
     assert.equal(theme.classList.contains("site-shell-icon-button"), true);
     const closed = document.querySelector(".site-shell-menu");
@@ -883,6 +909,41 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     globalThis.fetch = originalFetch;
     cleanup();
   }
+});
+
+test("the signed-in Account menu sits between theme and the site menu", async () => {
+  const user = userEvent.setup();
+  render(<SiteShell session={{ kind: "known", signedIn: true }} pathname="/">{null}</SiteShell>);
+  const tools = document.querySelector(".site-shell-tools");
+  assert.ok(tools instanceof HTMLElement);
+  const command = tools.querySelector(".site-shell-command-button");
+  const theme = tools.querySelector(".site-shell-theme-toggle");
+  const account = tools.querySelector(".site-shell-account");
+  const menuButton = tools.querySelector(".site-shell-menu-button");
+  assert.ok(command instanceof HTMLElement && theme instanceof HTMLElement);
+  assert.ok(account instanceof HTMLElement && menuButton instanceof HTMLElement);
+  assert.equal(command.nextElementSibling, theme);
+  assert.equal(theme.nextElementSibling, account);
+  assert.equal(account.nextElementSibling, menuButton);
+  const trigger = screen.getByRole("button", { name: "Account menu" });
+  await user.click(trigger);
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+  assert.ok(menu instanceof HTMLElement);
+  assert.equal(menu.hidden, false);
+  assert.equal(document.activeElement?.textContent, "Notes");
+  await user.keyboard("{Escape}");
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  assert.equal(document.activeElement, trigger);
+  await user.click(trigger);
+  await user.click(document.body);
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  assert.match(shellCss, /\.site-shell-account-button\s*\{[^}]*width:\s*2\.75rem;/);
+  assert.match(shellCss, /\.site-shell-account-button\s*\{[^}]*height:\s*2\.75rem;/);
+  assert.match(shellCss, /\.site-shell-account-menu\s*\{[^}]*min-width:\s*13rem;/);
+  assert.match(shellCss, /\.site-shell-account-menu\s*\{[^}]*max-width:\s*calc\(100vw - 2 \* var\(--site-frame-pad\)\);/);
+  assert.match(shellCss, /\.site-shell-account-menu a,\s*\.site-shell-account-menu button\s*\{[^}]*min-height:\s*2\.75rem;/);
+  cleanup();
 });
 
 test("discovering a session leaves the public bar until the endpoint says signed in", async () => {
@@ -939,7 +1000,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
       respond(Response.json({ signedIn: true }));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    assertNoAccount();
+    assertSignedInAccount();
     const menu = screen.getByRole("navigation", { name: "Site menu" });
     assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work", "About me", "Account", "Editor"]);
     assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin", "Security"]);

@@ -44,13 +44,7 @@ function LatestWriting({ posts }: { readonly posts: readonly LatestPost[] }) {
   );
 }
 
-export function HomeContent({
-  posts,
-  signedIn,
-}: {
-  readonly posts: readonly LatestPost[];
-  readonly signedIn?: boolean;
-}) {
+export function HomeContent({ posts }: { readonly posts: readonly LatestPost[] }) {
   return (
     <main className="home-content">
       <script type="speculationrules" dangerouslySetInnerHTML={{ __html: homeCardSpeculationRules }} />
@@ -83,9 +77,9 @@ export function HomeContent({
           />
           <aside className="font-hand home-aside">From Salt Lake City.</aside>
         </div>
-        <HomeDirectory signedIn={signedIn} />
       </section>
       <LatestWriting posts={posts} />
+      <HomeDirectory />
     </main>
   );
 }

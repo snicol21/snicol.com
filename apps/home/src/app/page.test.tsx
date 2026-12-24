@@ -31,7 +31,7 @@ const { cleanup, render, screen } = await import("@testing-library/react");
 const { HomeContent } = await import("./page");
 const { homeCardSpeculationRules } = await import("./home-card-rules");
 const { loadLatestPosts } = await import("../content/latest-posts");
-const { directoryListing, menuItemHref, visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
+const { visibleSiteMenuGroups } = await import("@snicol/ui/site-routes");
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
   return async () =>
@@ -41,36 +41,48 @@ function jsonFetch(body: unknown, status = 200): typeof fetch {
     });
 }
 
-async function renderHome(fetchImpl: typeof fetch, signedIn = false) {
+async function renderHome(fetchImpl: typeof fetch) {
   const previous = globalThis.fetch;
   globalThis.fetch = fetchImpl;
   try {
     cleanup();
     const posts = await loadLatestPosts();
-    render(<HomeContent posts={posts} signedIn={signedIn} />);
+    render(<HomeContent posts={posts} />);
   } finally {
     globalThis.fetch = previous;
   }
 }
 
-const directoryHrefs = [
-  "/blog",
-  "/til",
-  "/notes",
-  "/journal",
-  "/design",
-  "/portfolio",
-  "/cli",
-  "https://kindoo.snicol.com",
-  "https://family.snicol.com",
-  "/about",
-  "/now",
-  "/uses",
-  "/resume",
-  "/login",
-  "/admin",
-  "/cms",
+const directoryGroups = [
+  {
+    label: "Writing",
+    items: [
+      { label: "Blog", href: "/blog" },
+      { label: "Today I Learned", href: "/til" },
+    ],
+  },
+  {
+    label: "Work & Apps",
+    items: [
+      { label: "Portfolio", href: "/portfolio" },
+      { label: "Design", href: "/design" },
+      { label: "CLI", href: "/cli" },
+      { label: "Kindoo", href: "https://kindoo.snicol.com" },
+      { label: "Family Story", href: "https://family.snicol.com" },
+    ],
+  },
+  {
+    label: "About",
+    items: [
+      { label: "About", href: "/about" },
+      { label: "Now", href: "/now" },
+      { label: "Uses", href: "/uses" },
+      { label: "Resume", href: "/resume" },
+    ],
+  },
 ] as const;
+
+const directoryHrefs = directoryGroups.flatMap((group) => group.items.map((item) => item.href));
 
 function directoryArtId(href: string): string {
   if (href === "https://kindoo.snicol.com") return "kindoo";
@@ -78,111 +90,46 @@ function directoryArtId(href: string): string {
   return href.slice(1);
 }
 
-function listingForHref(href: string) {
-  const item = [...visibleSiteMenuGroups(false), ...visibleSiteMenuGroups(true)]
-    .flatMap((group) => group.items)
-    .find((entry) => entry.kind !== "sign-out" && menuItemHref(entry) === href);
-  assert.ok(item && item.kind !== "sign-out", href);
-  return directoryListing(item);
-}
-
-function assertDirectoryCard(link: Element, href: string) {
+function assertDirectoryLink(link: Element, href: string, label: string) {
   assert.equal(directoryHrefs.includes(href as (typeof directoryHrefs)[number]), true, href);
   assert.ok(link instanceof HTMLElement, href);
   assert.equal(link.tagName, "A");
   assert.equal(link.parentElement?.tagName, "LI");
-  assert.match(link.className, /snicol-lift/);
-  assert.match(link.className, /snicol-press/);
-  assert.match(link.className, /snicol-card-lift/);
-  assert.equal(link.getAttribute("data-variant"), null);
-  const frame = link.querySelector(".directory-card-frame");
-  assert.ok(frame instanceof HTMLElement, href);
-  assert.match(frame.className, /rounded-xl/);
-  assert.match(frame.className, /border-border/);
-  assert.match(frame.className, /shadow-sm/);
-  const title = link.querySelector("[data-slot='card-title']");
-  assert.ok(title instanceof HTMLElement, href);
-  assert.match(title.className, /font-semibold/);
-  assert.match(title.className, /leading-none/);
-  assert.equal(link.getAttribute("aria-labelledby"), title.id);
-  const kicker = link.querySelector(".directory-card-kicker");
-  assert.ok(kicker instanceof HTMLElement, href);
-  const listing = listingForHref(href);
-  assert.equal(title.textContent, listing.subtitle, href);
-  assert.equal(kicker.textContent, listing.label, href);
-  const description = link.querySelector(".directory-card-description");
-  assert.ok(description instanceof HTMLElement, href);
-  assert.equal(description.textContent, listing.description, href);
-  assert.equal(link.getAttribute("aria-describedby"), description.id, href);
-  const mark = link.querySelector(".directory-card-mark");
-  assert.ok(mark instanceof HTMLElement, href);
-  assert.match(mark.className, /snicol-boop/);
-  assert.equal(mark.getAttribute("data-booped"), "false");
-  const image = mark.querySelector("img");
+  assert.equal(link.className, "directory-link");
+  assert.equal(link.querySelector(".directory-link-label")?.textContent, label, href);
+  const image = link.querySelector(".site-shell-glyph img");
   assert.ok(image instanceof HTMLElement, href);
   assert.equal(image.getAttribute("alt"), "");
   assert.equal(image.getAttribute("aria-hidden"), "true");
-  assert.equal(image.getAttribute("width"), "160");
-  assert.equal(image.getAttribute("height"), "160");
-  assert.match(image.getAttribute("src") ?? "", new RegExp(`/icons/${directoryArtId(href)}-160\\.png$`));
-  assert.equal(link.querySelector("svg, .directory-mark, [data-fallback]"), null, href);
-}
-const inventedDirectoryCopy = [
-  "Work, education, volunteering, and how to reach me.",
-  "A short list of what has my attention right now.",
-  "Principal Platform Engineer, Salt Lake City, Utah",
-  "Six pieces, shaped around people, not process.",
-  "Tokens, type scale, motion, and component states for @snicol/ui.",
-  "Private notes, with pins and tags.",
-  "Private journal, grouped by date.",
-];
-
-function menuPageGroups(signedIn: boolean, omitted: readonly string[]) {
-  return visibleSiteMenuGroups(signedIn)
-    .map((group) => ({
-      label: group.label,
-      items: group.items.flatMap((item) => {
-        if (item.kind === "sign-out" || omitted.includes(item.label)) return [];
-        return [{ label: item.label, href: menuItemHref(item) }];
-      }),
-    }))
-    .filter((group) => group.items.length > 0);
+  assert.match(image.getAttribute("src") ?? "", new RegExp(`/icons/${directoryArtId(href)}-16\\.png$`));
+  const external = href.startsWith("https://");
+  const mark = link.querySelector(".directory-link-external");
+  if (external) {
+    assert.equal(mark?.textContent, "↗", href);
+    assert.equal(mark?.getAttribute("aria-hidden"), "true", href);
+  } else {
+    assert.equal(mark, null, href);
+  }
 }
 
-function expectedCards(signedIn: boolean) {
-  return visibleSiteMenuGroups(signedIn).flatMap((group) =>
-    group.items.flatMap((item) => {
-      if (item.kind === "sign-out" || (item.kind === "section" && item.id === "home")) return [];
-      const href = menuItemHref(item);
-      if (!directoryHrefs.includes(href as (typeof directoryHrefs)[number])) return [];
-      const listing = directoryListing(item);
-      return [{ label: listing.subtitle, href, section: listing.label }];
-    }),
-  );
-}
-
-function renderedCards() {
+function renderedDirectory() {
   const directory = document.querySelector(".directory");
   assert.ok(directory instanceof HTMLElement);
-  assert.equal(directory.tagName, "UL");
-  assert.equal(directory.querySelector(".directory-heading, [role='group']"), null);
-  return [...directory.querySelectorAll(":scope > li > a")].map((link) => ({
-    label: link.querySelector("[data-slot='card-title']")?.textContent,
-    href: link.getAttribute("href"),
-    section: link.querySelector(".directory-card-kicker")?.textContent,
-    name: link.getAttribute("aria-labelledby")
-      ? document.getElementById(link.getAttribute("aria-labelledby") ?? "")?.textContent
-      : null,
+  return [...directory.querySelectorAll(".directory-tile")].map((tile) => ({
+    label: tile.querySelector("h2")?.textContent,
+    items: [...tile.querySelectorAll("a")].map((link) => ({
+      label: link.querySelector(".directory-link-label")?.textContent,
+      href: link.getAttribute("href"),
+    })),
   }));
 }
 
-test("the home card boops from a mouse pointer and from keyboard focus", () => {
+test("the home directory stays a public server list with no session cards", () => {
   const source = readFileSync(new URL("./home-directory.tsx", import.meta.url), "utf8");
-  assert.match(source, /if \(event\.pointerType === "mouse"\) boop\.trigger\(\)/);
-  assert.match(source, /if \(event\.currentTarget\.matches\(":focus-visible"\)\) boop\.trigger\(\)/);
-  assert.doesNotMatch(source, /onMouseEnter|pointerType === "touch"/);
-  assert.match(source, /data-booped=\{boop\.dataBooped\}/);
-  assert.doesNotMatch(source, /CardTitle|from "@snicol\/ui\/components\/ui\/card"/);
+  assert.doesNotMatch(source, /use client|useDiscoveredSignedIn|useLayoutEffect|signedIn|Sign in|\/login|\/notes|\/journal|\/admin|\/cms/);
+  assert.match(source, /visibleSiteMenuGroups\(false\)/);
+  assert.match(source, /MenuArt/);
+  assert.match(source, /Work & Apps/);
 });
 
 after(() => {
@@ -194,15 +141,11 @@ after(() => {
   dom.window.close();
 });
 
-test("home renders one speculationrules script for the directory cards", async () => {
+test("home renders one speculationrules script for the directory links", async () => {
   await renderHome(jsonFetch({ docs: [] }));
   const scripts = [...document.querySelectorAll('script[type="speculationrules"]')];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0]?.textContent, homeCardSpeculationRules);
-  await renderHome(jsonFetch({ docs: [] }), true);
-  const signedInScripts = [...document.querySelectorAll('script[type="speculationrules"]')];
-  assert.equal(signedInScripts.length, 1);
-  assert.equal(signedInScripts[0]?.textContent, homeCardSpeculationRules);
 });
 
 test("the home layout is cacheable and the shell discovers the session", () => {
@@ -214,7 +157,7 @@ test("the home layout is cacheable and the shell discovers the session", () => {
   assert.doesNotMatch(shell, /signedIn/);
 });
 
-test("Home opens with Spencer's intro and a menu directory, without page-level shell controls", async () => {
+test("Home opens with Spencer's intro and a public three-tile directory, without page-level shell controls", async () => {
   await renderHome(jsonFetch({ docs: [] }));
   assert.equal(screen.queryByRole("heading", { name: "Latest writing" }), null);
   assert.equal(document.querySelector(".latest-writing"), null);
@@ -243,49 +186,34 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
 
   const directory = document.querySelector(".directory");
   assert.ok(directory instanceof HTMLElement);
-  const rendered = renderedCards();
-  const expected = expectedCards(false);
-  assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
-  assert.deepEqual(
-    expected.map(({ label, href }) => ({ label, href })),
-    menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items),
-  );
-  const privateHrefs = ["/notes", "/journal", "/cms", "/admin", "/account/security", "/logout"];
+  assert.deepEqual(renderedDirectory(), directoryGroups);
+  const privateHrefs = ["/login", "/notes", "/journal", "/cms", "/admin", "/account/security", "/logout"];
   for (const href of privateHrefs) {
     assert.equal(directory.innerHTML.includes(`href="${href}"`), false, href);
   }
-  assert.equal(directory.textContent?.includes("Account"), true);
-  assert.equal(rendered.some((card) => card.label === "CMS" || card.label === "Admin"), false);
-  assert.equal(
-    directory.querySelector('a[href="/login"] .directory-card-description')?.textContent,
-    "Sign in to see notes, journal, and the CMS.",
-  );
-  assert.equal(
-    directory.querySelector('a[href="/cli"] .directory-card-description')?.textContent,
-    "My terminal command for posts, notes, and journal.",
-  );
+  assert.equal(directory.textContent?.includes("Sign in"), false);
+  assert.equal(directory.textContent?.includes("Notes"), false);
+  assert.equal(directory.textContent?.includes("Journal"), false);
+  assert.equal(directory.textContent?.includes("Admin"), false);
+  assert.equal(directory.textContent?.includes("CMS"), false);
   const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
   assert.deepEqual(
     work?.items.map((item) => ("label" in item ? item.label : "")),
     ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"],
   );
   assert.equal(document.querySelector(".portal"), null);
-  assert.equal(directory.querySelector(".directory-hint, .directory-heading, [data-fallback]"), null);
-  for (const copy of inventedDirectoryCopy) {
-    assert.equal(directory.textContent?.includes(copy), false, copy);
-  }
-  assert.equal(directory.innerHTML.includes("cartoon_v4"), false);
+  assert.equal(directory.querySelector(".directory-card, .directory-hint, .directory-heading, [data-fallback]"), null);
   const seen = new Set<string>();
-  for (const item of rendered) {
-    const href = item.href ?? "";
-    const link: Element | null = directory.querySelector(`a[href="${href}"]`);
-    assert.ok(link instanceof HTMLElement, href);
-    assert.equal(item.name, item.label);
-    assertDirectoryCard(link, href);
-    const signature: string = link.querySelector(".directory-card-mark img")?.getAttribute("src") ?? "";
-    assert.equal(signature.length > 0, true, href);
-    assert.equal(seen.has(signature), false, href);
-    seen.add(signature);
+  for (const group of directoryGroups) {
+    for (const item of group.items) {
+      const link: Element | null = directory.querySelector(`a[href="${item.href}"]`);
+      assert.ok(link instanceof HTMLElement, item.href);
+      assertDirectoryLink(link, item.href, item.label);
+      const signature: string = link.querySelector(".site-shell-glyph img")?.getAttribute("src") ?? "";
+      assert.equal(signature.length > 0, true, item.href);
+      assert.equal(seen.has(signature), false, item.href);
+      seen.add(signature);
+    }
   }
 
   const avatar = screen.getByRole("img", {
@@ -305,57 +233,25 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   assert.match(css, /\.hero-avatar\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
   assert.match(css, /\.hero-avatar img\s*\{[^}]*object-fit:\s*cover/);
   assert.match(css, /\.hero-avatar img\s*\{[^}]*transform:\s*scale\(1\.06\)/);
+  assert.match(css, /\.hero\s*\{[^}]*padding-bottom:\s*1\.5rem/);
+  assert.match(css, /\.lede\s*\{[^}]*text-wrap:\s*pretty/);
   assert.match(css, /\.directory\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-  assert.match(css, /\.directory\s*\{[^}]*gap:\s*var\(--snicol-space-6\)/);
-  assert.match(css, /\.directory-card-frame\s*\{[^}]*align-items:\s*center/);
-  assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*min-height:/);
-  assert.match(css, /\.directory-card-frame\s*\{[^}]*overflow:\s*hidden/);
-  assert.match(css, /\.directory-card-frame\s*\{[^}]*padding:\s*var\(--snicol-space-6\)/);
-  assert.match(css, /\.directory-card-frame\s*\{[^}]*gap:\s*var\(--snicol-space-4\)/);
-  assert.match(css, /\.directory-card-kicker\s*\{[^}]*font-size:\s*11px/);
-  assert.match(css, /\.directory-card-kicker\s*\{[^}]*letter-spacing:\s*0\.08em/);
-  assert.match(css, /\.directory-card-kicker\s*\{[^}]*font-weight:\s*var\(--snicol-font-weight-semibold\)/);
-  assert.match(css, /\.directory-card-kicker\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
-  assert.match(css, /\.directory-card-kicker\s*\{[^}]*text-transform:\s*uppercase/);
-  assert.match(css, /\.directory-card-kicker\s*\{[^}]*margin:\s*var\(--snicol-space-1\)/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*margin:\s*var\(--snicol-space-2\)/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*overflow:\s*hidden/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*color:\s*var\(--muted-foreground\)/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*font-size:\s*var\(--snicol-text-sm\)/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*line-clamp:\s*2/);
-  assert.match(css, /\.directory-card-description\s*\{[^}]*text-overflow:\s*ellipsis/);
-  assert.match(css, /\.directory-card-mark\s*\{[^}]*width:\s*96px/);
-  assert.match(css, /\.directory-card-mark\s*\{[^}]*height:\s*96px/);
-  assert.match(css, /\.directory-card-mark\s*\{[^}]*background:\s*var\(--muted\)/);
-  assert.match(css, /\.directory-card-mark\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--border\)/);
-  assert.match(css, /\.directory-card-mark\s*\{[^}]*border-radius:\s*var\(--snicol-radius-pill\)/);
-  assert.match(css, /\.directory-card-mark img\s*\{[^}]*object-fit:\s*contain/);
-  assert.match(css, /\.directory-card-mark img\s*\{[^}]*width:\s*100%/);
-  assert.match(css, /\.directory-card-mark img\s*\{[^}]*height:\s*100%/);
-  assert.doesNotMatch(css, /directory-card-image|mask-image/);
-  assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
-  assert.match(css, /\.directory-card:focus-visible\s*\{[^}]*outline-offset:\s*3px/);
-  assert.doesNotMatch(css, /\.directory-card-frame\s*\{[^}]*outline:/);
-  assert.doesNotMatch(css, /directory-card-mark\s*\{[^}]*(?:128|160)px/);
-  assert.match(css, /@media \(min-width: 900px\)\s*\{\s*\.directory\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-  assert.doesNotMatch(css, /\.directory\s*\{[^}]*repeat\(3/);
-  const hoverAt = css.indexOf(".directory-card:hover .directory-card-frame");
-  const reduceAt = css.indexOf("@media (prefers-reduced-motion: reduce)");
-  assert.ok(hoverAt > 0 && reduceAt > hoverAt);
-  const hover = css.slice(hoverAt, css.indexOf("}", hoverAt));
-  assert.match(hover, /border-color:\s*color-mix\(in srgb, var\(--ring\) 40%, var\(--border\)\)/);
-  assert.doesNotMatch(hover, /box-shadow:/);
-  assert.doesNotMatch(hover, /transform:/);
-  const reduce = css.slice(reduceAt, css.indexOf("}", css.indexOf("transform: none", reduceAt)) + 1);
-  assert.match(reduce, /\.directory-card:hover,\s*\n\s*\.directory-card:hover \.directory-card-frame\s*\{[^}]*transform:\s*none/);
-  assert.doesNotMatch(reduce, /box-shadow|border-color/);
-  assert.doesNotMatch(css, /\.directory-mark|\.directory-heading|\.directory-link\[data-variant="text"\]|data-fallback|translateY\(/);
+  assert.match(css, /\.directory\s*\{[^}]*gap:\s*0\.875rem/);
+  assert.match(css, /\.directory-tile\s*\{[^}]*padding:\s*1\.25rem/);
+  assert.match(css, /\.directory-link\s*\{[^}]*display:\s*flex/);
+  assert.match(css, /\.directory-link\s*\{[^}]*align-items:\s*center/);
+  assert.match(css, /\.directory-link\s*\{[^}]*gap:\s*0\.625rem/);
+  assert.match(css, /\.directory-link\s*\{[^}]*min-block-size:\s*2\.75rem/);
+  assert.match(css, /\.directory-link \.site-shell-glyph img\s*\{[^}]*width:\s*20px/);
+  assert.match(css, /\.directory-link:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.directory\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.directory\s*\{[^}]*gap:\s*1rem/);
+  assert.doesNotMatch(css, /\.directory-card|\.directory-mark|\.directory-heading|data-fallback|translateY\(/);
   const pageSource = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
   const directorySource = readFileSync(new URL("./home-directory.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(pageSource, /readCurrentSession|cookies\(/);
   assert.doesNotMatch(pageSource, /signedIn=\{false\}/);
   assert.match(pageSource, /<HomeContent posts=\{posts\} \/>/);
-  assert.match(directorySource, /useDiscoveredSignedIn/);
   assert.match(pageSource, /HomeDirectory/);
   assert.match(directorySource, /visibleSiteMenuGroups/);
   assert.doesNotMatch(directorySource, /visibleDirectoryGroups|directory-hint|data-fallback|data-crop|faviconGlyph|TODO:/);
@@ -370,36 +266,11 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   );
 });
 
-test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu", async () => {
-  await renderHome(jsonFetch({ docs: [] }), true);
-  const rendered = renderedCards();
-  const expected = expectedCards(true);
-  assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
-  assert.deepEqual(
-    rendered.map(({ label }) => label),
-    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Admin", "CMS"],
-  );
-  assert.deepEqual(
-    rendered.map(({ section }) => section),
-    ["Writing", "Writing", "Writing", "Writing", "Work", "Work", "Work", "Work", "Work", "About me", "About me", "About me", "About me", "Account", "Editor"],
-  );
+test("the home directory stays identical for a signed-in visitor", async () => {
+  await renderHome(jsonFetch({ docs: [] }));
+  assert.deepEqual(renderedDirectory(), directoryGroups);
   assert.equal(document.querySelector('a[href="/login"]'), null);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);
-  const seen = new Set<string>();
-  for (const item of rendered) {
-    const href = item.href ?? "";
-    const link: Element | null = document.querySelector(`a[href="${href}"]`);
-    assert.ok(link instanceof HTMLElement, href);
-    assert.equal(item.name, item.label);
-    assertDirectoryCard(link, href);
-    const signature: string = link.querySelector(".directory-card-mark img")?.getAttribute("src") ?? "";
-    assert.equal(signature.length > 0, true, href);
-    assert.equal(seen.has(signature), false, href);
-    seen.add(signature);
-  }
-  for (const copy of inventedDirectoryCopy) {
-    assert.equal(document.querySelector(".directory")?.textContent?.includes(copy), false, copy);
-  }
 });
 
 test("Home hides Latest writing when the content source fails", async () => {
@@ -417,7 +288,7 @@ test("Home hides Latest writing when the content source fails", async () => {
       screen.getByRole("heading", { level: 1 }).textContent,
       "I build design systems and front-end platforms at Mayo Clinic Platform.",
     );
-    assert.equal(screen.getAllByRole("link").length, menuPageGroups(false, ["Home", "Sign out"]).flatMap((group) => group.items).length);
+    assert.equal(screen.getAllByRole("link").length, directoryHrefs.length);
   } finally {
     console.error = previousError;
   }
@@ -466,11 +337,14 @@ test("Home lists the newest published posts and links each title to its post", a
 
   const hero = document.querySelector(".hero");
   const section = document.querySelector(".latest-writing");
+  const directory = document.querySelector(".directory");
   assert.ok(hero);
   assert.ok(section);
+  assert.ok(directory);
   assert.notEqual(hero.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING, 0);
   assert.equal(section.parentElement, hero.parentElement);
-  assert.equal(section.nextElementSibling, null);
+  assert.equal(section.nextElementSibling, directory);
+  assert.equal(directory.nextElementSibling, null);
   assert.equal(section.getAttribute("aria-labelledby"), "latest-writing-title");
   assert.equal(section.querySelector("h2")?.id, "latest-writing-title");
   assert.equal(section.querySelector("h2")?.textContent, "Latest writing");
@@ -511,10 +385,8 @@ test("Home lists the newest published posts and links each title to its post", a
   const rowCss = readFileSync(new URL("../../../../packages/ui/src/styles/post-row.css", import.meta.url), "utf8");
   const themeCss = readFileSync(new URL("../../../../packages/ui/src/styles/theme.css", import.meta.url), "utf8");
   assert.match(themeCss, /@import "\.\/post-row\.css";/);
-  assert.match(css, /\.latest-writing\s*\{[^}]*margin-top:\s*var\(--snicol-space-12\)/);
+  assert.match(css, /\.latest-writing\s*\{[^}]*margin-block:\s*2rem 2\.25rem/);
   assert.match(css, /\.latest-writing\s*\{[^}]*max-width:\s*var\(--snicol-measure\)/);
-  assert.match(css, /\.latest-writing\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)/);
-  assert.match(css, /min-width:\s*80rem\)\s*\{[^}]*\.latest-writing\s*\{[^}]*margin-top:\s*var\(--snicol-space-16\)/);
   assert.match(css, /\.latest-writing h2\s*\{[^}]*font-size:\s*var\(--snicol-text-xl\)/);
   assert.match(css, /\.latest-writing h2\s*\{[^}]*font-size:\s*var\(--snicol-text-2xl\)/);
   assert.doesNotMatch(css, /\.latest-writing-row|\.latest-writing-list/);

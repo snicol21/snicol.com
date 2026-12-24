@@ -125,7 +125,7 @@ function statuses(cdp) {
 async function hover(cdp, sessionId, path) {
   const point = await cdp.evaluate(
     sessionId,
-    `(() => { const link = document.querySelector('a.directory-card[href="${path}"]'); if (!link) return null; link.scrollIntoView({block:'center'}); const rect = link.getBoundingClientRect(); return { x: rect.x + 20, y: rect.y + 20 }; })()`,
+    `(() => { const link = document.querySelector('a.directory-link[href="${path}"]'); if (!link) return null; link.scrollIntoView({block:'center'}); const rect = link.getBoundingClientRect(); return { x: rect.x + 20, y: rect.y + 20 }; })()`,
   );
   assert.ok(point, path);
   await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y }, sessionId);
@@ -198,7 +198,7 @@ async function main() {
     assert.ok(rulesText.length > 0, "missing speculation rules");
     const rules = JSON.parse(rulesText);
     assert.equal(rules.prerender[0].eagerness, "moderate");
-    assert.equal(rules.prerender[0].where.and[0].selector_matches, "a.directory-card");
+    assert.equal(rules.prerender[0].where.and[0].selector_matches, "a.directory-link");
     console.log(JSON.stringify({ rulesBytes: Buffer.byteLength(rulesText) }));
 
     await sleep(400);
@@ -214,7 +214,7 @@ async function main() {
     );
 
     const beforeLogin = statuses(cdp).length;
-    await hover(cdp, sessionId, "/login");
+    await hover(cdp, sessionId, "/about");
     await sleep(700);
     assert.equal(
       statuses(cdp).slice(beforeLogin).some((entry) => new URL(entry.url).pathname === "/login"),
@@ -226,7 +226,7 @@ async function main() {
       const before = statuses(cdp).length;
       await cdp.evaluate(
         sessionId,
-        `(() => { const link = document.createElement('a'); link.setAttribute('href', ${JSON.stringify(path)}); link.className = 'directory-card'; link.dataset.probe = 'true'; link.textContent = 'probe'; document.body.append(link); link.scrollIntoView({block:'center'}); })()`,
+        `(() => { const link = document.createElement('a'); link.setAttribute('href', ${JSON.stringify(path)}); link.className = 'directory-link'; link.dataset.probe = 'true'; link.textContent = 'probe'; document.body.append(link); link.scrollIntoView({block:'center'}); })()`,
       );
       const point = await cdp.evaluate(
         sessionId,

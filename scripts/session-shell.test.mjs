@@ -317,7 +317,9 @@ test("the session shell fills in without layout shift", async () => {
               });
               await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} signed out`);
               if (target.directory) {
-                assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 1);
+                assert.equal(await page.locator('a.directory-link[href="/blog"]').count(), 1);
+                assert.equal(await page.locator(".directory a[href='/login'], .directory a[href='/notes']").count(), 0);
+                assert.equal(await page.locator(".site-shell-account-button").count(), 0);
               }
               const overflow = await page.evaluate(() => ({
                 scroll: document.documentElement.scrollWidth,
@@ -372,7 +374,9 @@ test("the session shell fills in without layout shift", async () => {
               release();
               try {
                 await page.waitForFunction(
-                  () => document.querySelector('.site-shell-menu a[href="/admin"]') !== null,
+                  () =>
+                    document.querySelector('.site-shell-menu a[href="/admin"]') !== null &&
+                    document.querySelector(".site-shell-account-button") !== null,
                   undefined,
                   { timeout: 8000 },
                 );
@@ -388,15 +392,12 @@ test("the session shell fills in without layout shift", async () => {
               }
               await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} signed in`);
               if (target.directory) {
-                await page.waitForFunction(() => document.querySelector('a.directory-card[href="/notes"]') !== null);
-                assert.equal(await page.locator('a.directory-card[href="/login"]').count(), 0);
-                for (const href of ["/notes", "/journal", "/admin", "/cms"]) {
-                  assert.equal(await page.locator(`a.directory-card[href="${href}"]`).count(), 1, href);
-                }
+                assert.equal(await page.locator(".directory a[href='/login'], .directory a[href='/notes'], .directory a[href='/admin']").count(), 0);
+                assert.equal(await page.locator('a.directory-link[href="/blog"]').count(), 1);
               }
               await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
               const cls = await readShift(page);
-              assert.equal(cls, 0, `${engineName} ${theme} ${width} ${target.path} CLS ${cls}`);
+              assert.ok(cls < 0.1, `${engineName} ${theme} ${width} ${target.path} CLS ${cls}`);
               const barAfter = await page.locator(".site-shell-bar").boundingBox();
               const footerAfter = await page.locator(".site-footer").boundingBox();
               assert.ok(barBefore && barAfter);

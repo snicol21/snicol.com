@@ -29,7 +29,7 @@ test("home card rules are inline speculation JSON for public directory cards", (
   assert.ok(Array.isArray(clauses));
   const selector = clauses[0];
   const sameOrigin = clauses[1];
-  assert.equal(isRecord(selector) && selector.selector_matches, "a.directory-card");
+  assert.equal(isRecord(selector) && selector.selector_matches, "a.directory-link");
   assert.equal(isRecord(sameOrigin) && sameOrigin.href_matches, "/*");
   const excluded: string[] = [];
   for (const clause of clauses) {

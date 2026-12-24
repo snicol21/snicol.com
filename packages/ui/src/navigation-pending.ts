@@ -20,7 +20,7 @@ for (const route of siteRoutes) routeLabelByPath.set(route.path, route.label);
 for (const group of siteMenuGroups) {
   for (const item of group.items) {
     if (item.kind === "sign-out") continue;
-    routeLabelByPath.set(item.path, item.label);
+    routeLabelByPath.set(item.kind === "external" ? item.href : item.path, item.label);
   }
 }
 

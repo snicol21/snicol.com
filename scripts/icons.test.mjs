@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
-import { pageArtIds } from "../packages/ui/src/page-art.ts";
+import { menuArtIds, pageArtIds } from "../packages/ui/src/page-art.ts";
 
 const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/home/public");
 const CREAM = [0xfb, 0xfa, 0xf7];
@@ -79,7 +79,7 @@ test("each page ships the approved raster sizes and a cream favicon pair", async
   const home32 = decodePng(await readFile(resolve(publicDir, "icons/home-32.png")));
   assert.equal(home32.width, 32);
   assert.equal(home32.height, 32);
-  for (const id of pageArtIds) {
+  for (const id of menuArtIds) {
     for (const [name, size] of [
       [`${id}-16.png`, 16],
       [`${id}-32.png`, 32],
@@ -123,6 +123,7 @@ test("page icon metadata points at the generated files", async () => {
     cli: ["apps/home/src/app/cli/page.tsx"],
     about: ["apps/home/src/app/about/page.tsx"],
     now: ["apps/home/src/app/now/page.tsx"],
+    uses: ["apps/home/src/app/uses/page.tsx"],
     resume: ["apps/home/src/app/resume/page.tsx"],
     login: ["apps/home/src/app/login/page.tsx"],
     admin: ["apps/home/src/app/admin/page.tsx"],

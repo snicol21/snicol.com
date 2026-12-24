@@ -5,48 +5,26 @@ import { useDiscoveredSignedIn } from "@snicol/ui/components/site-session";
 import { DirectoryArt } from "@snicol/ui/components/page-marks";
 import { useBoop } from "@snicol/ui/use-boop";
 import {
-  pageListing,
+  directoryListing,
+  menuItemArtPath,
+  menuItemHref,
   visibleSiteMenuGroups,
-  type PageHeaderPath,
   type SiteMenuItem,
+  type SiteMenuLink,
 } from "@snicol/ui/site-routes";
 
-type DirectoryPath = Exclude<PageHeaderPath, "/">;
-
-type DirectoryLinkItem = Exclude<SiteMenuItem, { readonly kind: "sign-out" }>;
-
 type DirectoryEntry = {
-  readonly item: DirectoryLinkItem;
+  readonly item: SiteMenuLink;
 };
 
-const directoryPaths = [
-  "/blog",
-  "/til",
-  "/notes",
-  "/journal",
-  "/design",
-  "/portfolio",
-  "/cli",
-  "/about",
-  "/now",
-  "/resume",
-  "/login",
-  "/admin",
-  "/cms",
-] as const satisfies readonly DirectoryPath[];
-
-function isDirectoryPath(path: string): path is DirectoryPath {
-  return (directoryPaths as readonly string[]).includes(path);
-}
-
-function isDirectoryLink(item: SiteMenuItem): item is DirectoryLinkItem {
+function isDirectoryLink(item: SiteMenuItem): item is SiteMenuLink {
   return item.kind !== "sign-out";
 }
 
 function DirectoryCard({ item }: DirectoryEntry) {
   const boop = useBoop();
-  if (!isDirectoryPath(item.path)) throw new Error(`No directory mark for ${item.path}`);
-  const listing = pageListing(item.path);
+  const listing = directoryListing(item);
+  const href = menuItemHref(item);
   const titleId = `home-directory-${item.id}-title`;
   const descriptionId = `home-directory-${item.id}-description`;
   const description = listing.description;
@@ -56,7 +34,7 @@ function DirectoryCard({ item }: DirectoryEntry) {
       aria-describedby={description === undefined ? undefined : descriptionId}
       aria-labelledby={titleId}
       className="directory-card snicol-lift snicol-press snicol-card-lift"
-      href={item.path}
+      href={href}
       onFocus={(event) => {
         if (event.currentTarget.matches(":focus-visible")) boop.trigger();
       }}
@@ -78,7 +56,7 @@ function DirectoryCard({ item }: DirectoryEntry) {
         </span>
         <span className="directory-card-art">
           <span className={`directory-card-mark ${boop.className}`} data-booped={boop.dataBooped} style={boop.style}>
-            <DirectoryArt path={item.path} />
+            <DirectoryArt path={menuItemArtPath(item)} />
           </span>
         </span>
       </span>
@@ -89,7 +67,8 @@ function DirectoryCard({ item }: DirectoryEntry) {
 function directoryEntries(signedIn: boolean): DirectoryEntry[] {
   return visibleSiteMenuGroups(signedIn).flatMap((group) =>
     group.items.flatMap((item) => {
-      if (!isDirectoryLink(item) || !isDirectoryPath(item.path)) return [];
+      if (!isDirectoryLink(item)) return [];
+      if (item.kind === "section" && item.id === "home") return [];
       return [{ item }];
     }),
   );
@@ -107,19 +86,19 @@ function cardVisible(link: Element): boolean {
  */
 function stableSignedInEntries(list: HTMLUListElement): DirectoryEntry[] {
   const signedIn = directoryEntries(true);
-  const byPath = new Map(signedIn.map((entry) => [entry.item.path, entry]));
-  const visiblePaths: string[] = [];
+  const byHref = new Map(signedIn.map((entry) => [menuItemHref(entry.item), entry]));
+  const visibleHrefs: string[] = [];
   for (const link of list.querySelectorAll(":scope > li > a")) {
     const href = link.getAttribute("href");
-    if (!href || href === "/login" || !byPath.has(href) || !cardVisible(link)) continue;
-    visiblePaths.push(href);
+    if (!href || href === "/login" || !byHref.has(href) || !cardVisible(link)) continue;
+    visibleHrefs.push(href);
   }
-  const kept = visiblePaths.flatMap((path) => {
-    const entry = byPath.get(path);
+  const kept = visibleHrefs.flatMap((href) => {
+    const entry = byHref.get(href);
     return entry ? [entry] : [];
   });
-  const used = new Set(visiblePaths);
-  return [...kept, ...signedIn.filter((entry) => !used.has(entry.item.path))];
+  const used = new Set(visibleHrefs);
+  return [...kept, ...signedIn.filter((entry) => !used.has(menuItemHref(entry.item)))];
 }
 
 export function HomeDirectory({ signedIn }: { readonly signedIn?: boolean }) {

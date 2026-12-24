@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 import { nowSeed } from "./now-seed";
 import type { Post } from "./payload-types";
+import { usesSeed } from "./uses-seed";
 
 const publishedSlug = "fake-demo-quick-brown-fox";
 const draftSlug = "fake-demo-draft-unsent";
@@ -74,6 +75,33 @@ export async function seedNowGlobal(payload: Payload): Promise<void> {
   } catch (error: unknown) {
     // Some tests boot Payload before migrate. Production migrates first, then seeds.
     console.error({ source: "seed-now", reason: error instanceof Error ? error.name : "Error" });
+  }
+}
+
+function usesGroupsEmpty(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || !("groups" in value)) return true;
+  return !Array.isArray(value.groups) || value.groups.length === 0;
+}
+
+export async function seedUsesGlobal(payload: Payload): Promise<void> {
+  try {
+    const current = await payload.findGlobal({ slug: "uses", depth: 0, overrideAccess: true });
+    if (!usesGroupsEmpty(current)) return;
+    await payload.updateGlobal({
+      slug: "uses",
+      overrideAccess: true,
+      data: {
+        lede: usesSeed.lede,
+        updatedAtLabel: usesSeed.updatedAtLabel,
+        groups: usesSeed.groups.map((group) => ({
+          title: group.title,
+          items: group.items.map((item) => ({ ...item })),
+        })),
+      },
+    });
+  } catch (error: unknown) {
+    // Some tests boot Payload before migrate. Production migrates first, then seeds.
+    console.error({ source: "seed-uses", reason: error instanceof Error ? error.name : "Error" });
   }
 }
 

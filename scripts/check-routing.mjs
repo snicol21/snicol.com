@@ -72,6 +72,7 @@ async function checkRedirect(path, status, location) {
 
 await check("/", 200, /snicol\.com/, /text\/html/);
 await check("/now", 200, /What I(?:'|&#39;|&#x27;)m building/, /text\/html/);
+await check("/uses", 200, /software, stack, and workflow/, /text\/html/);
 const about = await fetch(new URL("/about", base));
 assert.equal(about.status, 200, `/about returned ${about.status}`);
 assert.match(about.headers.get("content-type") ?? "", /text\/html/, "/about");
@@ -194,11 +195,12 @@ const sitemapPaths = [
   "/",
   "/portfolio",
   "/blog",
-  "/til",
   "/design",
+  "/til",
   "/cli",
   "/about",
   "/now",
+  "/uses",
   "/resume",
   "/portfolio/automated-insights",
   "/portfolio/design-system",
@@ -477,6 +479,8 @@ assert.doesNotMatch(portfolio, /href="\/work(?:\/|")/);
 assert.doesNotMatch(design, /href="\/work(?:\/|")/);
 assert.match(home, /href="\/about"/);
 assert.match(home, /href="\/now"/);
+assert.match(home, /href="\/uses"/);
+assert.match(home, /href="https:\/\/kindoo\.snicol\.com"/);
 assert.match(home, /href="\/login"/);
 assert.doesNotMatch(home, /href="\/admin"/);
 assert.match(portfolio, /href="\/login"/);
@@ -496,8 +500,10 @@ console.log("Cross-app anchors, project link, and next/image asset path verified
 const pageTitles = [
   ["/", "Spencer Nicol | snicol.com"],
   ["/blog", "Blog | snicol.com"],
+  ["/til", "Today I Learned | snicol.com"],
   ["/about", "About | snicol.com"],
   ["/now", "Now | snicol.com"],
+  ["/uses", "Uses | snicol.com"],
   ["/resume", "Resume | snicol.com"],
   ["/login", "Sign in | snicol.com"],
   ["/portfolio", "Portfolio | snicol.com"],
@@ -522,12 +528,14 @@ const pageTitles = [
 
 const pageDescriptions = new Map([
   ["/", "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City."],
-  ["/blog", "Posts by Spencer Nicol."],
+  ["/blog", "Posts by Spencer Nicol, who builds design systems and front-end platforms at Mayo Clinic Platform."],
+  ["/til", "Short engineering notes, links, and things I just learned."],
   ["/portfolio", "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it."],
   ["/design", "The design catalog for @snicol/ui. Tokens, type scale, motion, component states, and accessibility notes for the components behind snicol.com."],
   ["/cli", "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com."],
   ["/about", "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering."],
   ["/now", "What Spencer Nicol is building now: snicol.com and its design system, @snicol/ui, plus Automated Insights, a research app at Mayo Clinic Platform."],
+  ["/uses", "The software, stack, and workflow Spencer Nicol uses to build snicol.com."],
   ["/resume", "Spencer Nicol's resume. Principal Platform Engineer in Salt Lake City, with roles at Mayo Clinic Platform, b.well Connected Health, and Health Catalyst."],
   ["/portfolio/automated-insights", "A Mayo Clinic Platform research app that turns plain-language requests into patient cohorts. Spencer leads three engineers and owns the front-end design."],
   ["/portfolio/design-system", "A design system Spencer built from the ground up on React, Material UI, and Style Dictionary. Almost every Mayo Clinic Platform front end now uses it."],

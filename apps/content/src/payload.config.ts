@@ -15,8 +15,9 @@ import { Posts } from "./collections/Posts";
 import { Til } from "./collections/Til";
 import { Users } from "./collections/Users";
 import { Now } from "./globals/Now";
+import { Uses } from "./globals/Uses";
 import { proxyPreviewOrigin } from "../../../scripts/preview-host";
-import { seedDemoContent, seedNowGlobal } from "./seed";
+import { seedDemoContent, seedNowGlobal, seedUsesGlobal } from "./seed";
 import { shouldSeedContent } from "./seed-policy";
 import { ensureViewPostColumnHook } from "./view-post-column";
 
@@ -98,7 +99,7 @@ export default buildConfig({
     user: Users.slug,
   },
   collections: [Users, Media, Posts, Notes, Journal, Til, ApiKeys],
-  globals: [Now],
+  globals: [Now, Uses],
   cors: origins,
   csrf: origins,
   db: postgresAdapter({
@@ -115,6 +116,7 @@ export default buildConfig({
   onInit: async (payload) => {
     ensureViewPostColumnHook(payload);
     await seedNowGlobal(payload);
+    await seedUsesGlobal(payload);
     if (!shouldSeedContent(process.env)) return;
     await seedDemoContent(payload);
   },

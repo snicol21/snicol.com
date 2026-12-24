@@ -152,6 +152,15 @@ export function nowUpdateAccess(user: unknown): boolean {
   return canUpdatePosts(user);
 }
 
+/** Public Uses reads stay open. Updates follow the same blog write rules as Posts. */
+export function usesReadAccess(): true {
+  return true;
+}
+
+export function usesUpdateAccess(user: unknown): boolean {
+  return canUpdatePosts(user);
+}
+
 /** Public TIL reads see published notes only. Writes follow Posts. */
 export function tilReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
   return postsReadAccess(user);

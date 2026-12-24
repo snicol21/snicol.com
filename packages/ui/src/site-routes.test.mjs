@@ -55,7 +55,7 @@ test("siteRoutes ids and paths are unique", () => {
   assert.equal(new Set(siteRoutes.map((route) => route.path)).size, siteRoutes.length);
 });
 
-test("the site menu keeps the primary routes, then About, Now, and Resume, with Sign in separate", () => {
+test("the site menu keeps the primary routes, then About, Now, Uses, and Resume, with Sign in separate", () => {
   assert.deepEqual(
     siteMenuRoutes.map(({ id, label, path }) => ({ id, label, path })),
     [
@@ -67,6 +67,7 @@ test("the site menu keeps the primary routes, then About, Now, and Resume, with 
       { id: "cli", label: "CLI", path: "/cli" },
       { id: "about", label: "About", path: "/about" },
       { id: "now", label: "Now", path: "/now" },
+      { id: "uses", label: "Uses", path: "/uses" },
       { id: "resume", label: "Resume", path: "/resume" },
     ],
   );
@@ -85,14 +86,14 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     }));
   assert.deepEqual(labels(false), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
     { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Admin"] },
     { label: "Editor", items: ["CMS"] },
     { label: "Sign out", items: ["Sign out"] },
@@ -116,6 +117,12 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
     for (const group of visibleSiteMenuGroups(signedIn)) {
       for (const item of group.items) {
         if (item.kind === "sign-out") continue;
+        if (item.kind === "external") {
+          assert.equal(item.label, "Kindoo");
+          assert.equal(item.href, "https://kindoo.snicol.com");
+          assert.equal(group.label, "Work");
+          continue;
+        }
         const listing = pageListing(item.path);
         assert.equal(item.label, listing.subtitle, item.path);
         assert.equal(group.label, listing.label, item.path);
@@ -139,6 +146,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/cli": pageListing("/cli").description,
       "/about": pageListing("/about").description,
       "/now": pageListing("/now").description,
+      "/uses": pageListing("/uses").description,
       "/resume": pageListing("/resume").description,
       "/login": pageListing("/login").description,
       "/admin": pageListing("/admin").description,
@@ -153,6 +161,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/cli": "My terminal command for posts, notes, and journal.",
       "/about": "Who I am, where I live, how to reach me.",
       "/now": "What I'm building and focused on right now.",
+      "/uses": "The software, stack, and workflow behind this site.",
       "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
       "/login": "Sign in to see notes, journal, and the CMS.",
       "/admin": "Shortcuts to my notes, journal, and the CMS.",
@@ -181,7 +190,7 @@ test("the page header label is the route group and it is not the page name", () 
   assert.equal(pageHeaderLabel("/"), "Spencer Nicol");
   for (const path of ["/blog", "/til", "/notes", "/journal"]) assert.equal(pageHeaderLabel(path), "Writing");
   for (const path of ["/portfolio", "/design", "/cli"]) assert.equal(pageHeaderLabel(path), "Work");
-  for (const path of ["/about", "/now", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
+  for (const path of ["/about", "/now", "/uses", "/resume"]) assert.equal(pageHeaderLabel(path), "About me");
   for (const path of ["/login", "/admin"]) assert.equal(pageHeaderLabel(path), "Account");
   assert.equal(pageHeaderLabel("/cms"), "Editor");
   assert.notEqual(pageHeaderLabel("/cms"), routeCrumb("/cms", "current").label);
@@ -216,8 +225,8 @@ test("the home directory groups come from the menu", () => {
 test("the footer keeps public links only, whether signed in or signed out", () => {
   assert.deepEqual(menuLabels(visibleFooterGroups()), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
   ]);
   const footer = JSON.stringify(visibleFooterGroups());
   for (const token of ["/login", "/notes", "/journal", "/cms", "/admin", "Sign in", "Sign out", "Account", "Admin", "CMS"]) {
@@ -238,6 +247,7 @@ test("crumb labels name the route, and Home is not the page title", () => {
     "/cli": "CLI",
     "/about": "About",
     "/now": "Now",
+    "/uses": "Uses",
     "/resume": "Resume",
     "/login": "Sign in",
     "/admin": "Admin",
@@ -289,6 +299,7 @@ test("parent paths follow the spec examples", () => {
     "/cms/collections/slug": "/cms",
     "/about": "/",
     "/now": "/",
+    "/uses": "/",
     "/resume": "/",
     "/cli": "/",
     "/login": "/",
@@ -495,7 +506,7 @@ test("the footer keeps the published contacts and copyright", () => {
 });
 
 test("the standalone corner Back follows the top bar Back, except in the CMS", () => {
-  for (const pathname of ["/blog", "/blog/a", "/portfolio", "/design/motion", "/notes", "/journal", "/admin", "/login", "/cli"]) {
+  for (const pathname of ["/blog", "/blog/a", "/portfolio", "/design/motion", "/notes", "/journal", "/admin", "/login", "/cli", "/uses"]) {
     assert.equal(showsStandaloneBack(pathname), true, pathname);
   }
   for (const pathname of ["/", "", undefined, "/cms", "/cms/", "/cms/collections/posts", "/cms/login"]) {

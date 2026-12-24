@@ -1,13 +1,15 @@
 import {
+  menuItemHref,
   menuLinkIsCurrent,
   siteContacts,
   siteCopyright,
   visibleFooterGroups,
   type SiteMenuItem,
+  type SiteMenuLink,
   type SiteSection,
 } from "../site-routes";
 
-function isFooterLink(item: SiteMenuItem): item is Exclude<SiteMenuItem, { readonly kind: "sign-out" }> {
+function isFooterLink(item: SiteMenuItem): item is SiteMenuLink {
   return item.kind !== "sign-out";
 }
 
@@ -31,7 +33,7 @@ export function SiteFooter({
                 return (
                   <li key={item.id}>
                     {groupIndex > 0 && itemIndex === 0 ? <span aria-hidden="true" className="site-footer-sep" /> : null}
-                    <a className="snicol-link" href={item.path} aria-current={current ? "page" : undefined}>
+                    <a className="snicol-link" href={menuItemHref(item)} aria-current={current ? "page" : undefined}>
                       {item.label}
                     </a>
                   </li>

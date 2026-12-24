@@ -275,8 +275,10 @@ async function assertFooterBlogLink() {
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
     ["CLI", "/cli"],
+    ["Kindoo", "https://kindoo.snicol.com"],
     ["About", "/about"],
     ["Now", "/now"],
+    ["Uses", "/uses"],
     ["Resume", "/resume"],
   ]);
 }
@@ -985,6 +987,8 @@ async function driveHomePortfolio() {
   assert.equal(await directory.getByRole("link", { name: "Portfolio", exact: true }).getAttribute("href"), "/portfolio");
   assert.equal(await directory.getByRole("link", { name: "Design", exact: true }).getAttribute("href"), "/design");
   assert.equal(await directory.getByRole("link", { name: "Now", exact: true }).getAttribute("href"), "/now");
+  assert.equal(await directory.getByRole("link", { name: "Uses", exact: true }).getAttribute("href"), "/uses");
+  assert.equal(await directory.getByRole("link", { name: "Kindoo", exact: true }).getAttribute("href"), "https://kindoo.snicol.com");
   assert.equal(await directory.getByRole("link", { name: "About", exact: true }).getAttribute("href"), "/about");
   assert.equal(await directory.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"]').count(), 0);
 
@@ -1067,6 +1071,8 @@ async function driveHomePortfolio() {
     ["Design", "/design"],
     ["About", "/about"],
     ["Now", "/now"],
+    ["Uses", "/uses"],
+    ["Kindoo", "https://kindoo.snicol.com"],
     ["Resume", "/resume"],
     ["Sign in", "/login"],
   ]) {
@@ -1080,8 +1086,8 @@ async function driveHomePortfolio() {
   );
   assert.deepEqual(groups, [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.equal(await menu.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"], button').count(), 0);
@@ -1545,7 +1551,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Sign in"]);
     const groups = await menu.getByRole("group").evaluateAll((nodes) =>
       nodes.map((node) => ({
         label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
@@ -1554,8 +1560,8 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     );
     assert.deepEqual(groups, [
       { label: "Writing", items: ["Blog", "Today I Learned"] },
-      { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-      { label: "About me", items: ["About", "Now", "Resume"] },
+      { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+      { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
       { label: "Account", items: ["Sign in"] },
     ]);
     assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);

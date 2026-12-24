@@ -123,8 +123,8 @@ function assertNoAccount() {
 function assertSignedOutMenu(menu: HTMLElement) {
   assert.deepEqual(menuGroups(menu), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-    { label: "About me", items: ["About", "Now", "Resume"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   const signIn = menu.querySelector('a[href="/login"]');
@@ -143,7 +143,7 @@ function assertSignedOutMenu(menu: HTMLElement) {
   assert.equal(menu.textContent?.includes("Admin"), false);
   assert.deepEqual(
     [...menu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Sign in"],
+    ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Sign in"],
   );
 }
 
@@ -434,15 +434,17 @@ test("the footer lists the site routes, published contacts, and copyright inside
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
     ["CLI", "/cli"],
+    ["Kindoo", "https://kindoo.snicol.com"],
     ["About", "/about"],
     ["Now", "/now"],
+    ["Uses", "/uses"],
     ["Resume", "/resume"],
   ];
   const menuLinks = () =>
     visibleFooterGroups().flatMap((group) =>
       group.items.flatMap((item) => {
-        if (item.kind === "sign-out" || !("path" in item)) return [];
-        return [[item.label, item.path]];
+        if (item.kind === "sign-out") return [];
+        return [[item.label, item.kind === "external" ? item.href : item.path]];
       }),
     );
   const footerLinks = (root: ParentNode) =>
@@ -545,7 +547,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.ok(signedInMenu instanceof HTMLElement);
   assert.deepEqual(
     [...signedInMenu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
+    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "CMS", "Sign out"],
   );
   cleanup();
 });
@@ -836,8 +838,8 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     assert.equal(closed.querySelector('a[href="/login"]'), null);
     assert.deepEqual(menuGroups(closed), [
       { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
-      { label: "Work", items: ["Portfolio", "Design", "CLI"] },
-      { label: "About me", items: ["About", "Now", "Resume"] },
+      { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+      { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
       { label: "Account", items: ["Admin"] },
       { label: "Editor", items: ["CMS"] },
     ]);
@@ -849,7 +851,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "About", "Now", "Resume", "Admin", "CMS", "Sign out"],
+      ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "CMS", "Sign out"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
@@ -905,8 +907,10 @@ test("discovering a session leaves the public bar until the endpoint says signed
         ["Portfolio", "/portfolio"],
         ["Design", "/design"],
         ["CLI", "/cli"],
+        ["Kindoo", "https://kindoo.snicol.com"],
         ["About", "/about"],
         ["Now", "/now"],
+        ["Uses", "/uses"],
         ["Resume", "/resume"],
       ],
     );
@@ -946,8 +950,10 @@ test("discovering a session leaves the public bar until the endpoint says signed
         ["Portfolio", "/portfolio"],
         ["Design", "/design"],
         ["CLI", "/cli"],
+        ["Kindoo", "https://kindoo.snicol.com"],
         ["About", "/about"],
         ["Now", "/now"],
+        ["Uses", "/uses"],
         ["Resume", "/resume"],
       ],
     );

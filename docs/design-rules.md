@@ -25,13 +25,13 @@ These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 
 `SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link is the page name alone, the same string as the h1. The first link of each group after the first includes `<span aria-hidden="true" className="site-footer-sep" />`. `.site-footer-sep` is `width: 1px` and `background: var(--border)`.
 
-The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Today I Learned, Portfolio, Design, CLI, About, Now, and Resume. Private and account links stay in the menu.
+The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, About, Now, Uses, and Resume. Private and account links stay in the menu.
 
 ## Routes
 
 First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-routes.ts`:
 
-`/`, `/blog`, `/til`, `/notes`, `/journal`, `/portfolio`, `/design`, `/cli`, `/about`, `/now`, `/resume`, `/login`, `/admin`, `/cms`.
+`/`, `/blog`, `/til`, `/notes`, `/journal`, `/portfolio`, `/design`, `/cli`, `/about`, `/now`, `/uses`, `/resume`, `/login`, `/admin`, `/cms`.
 
 `scripts/routes.mjs` exports that same set as `firstLevelRoutes`. `scripts/routes.test.mjs` locks the list. `pnpm check:routes` is `scripts/check-routing.mjs`. It requests the public pages, and the signed-out redirects for `/admin`, `/cms`, `/notes`, and `/journal`, on a running proxy.
 
@@ -39,7 +39,7 @@ First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-rout
 
 `siteMenuGroups` in `packages/ui/src/site-routes.ts` is the menu. `visibleSiteMenuGroups` keeps an item only when `itemVisible` allows it for the session. Private items are absent from the signed-out HTML. They are not hidden with CSS.
 
-Signed out, Writing lists Blog and Today I Learned. Work lists Portfolio, Design, and CLI. About me lists About, Now, and Resume. Account lists Sign in.
+Signed out, Writing lists Blog and Today I Learned. Work lists Portfolio, Design, CLI, and Kindoo. About me lists About, Now, Uses, and Resume. Account lists Sign in.
 
 Signed in, Writing also lists Notes and Journal. Account lists Admin. Editor lists CMS. Sign out is the last item, under CMS, and it has no heading.
 

@@ -99,9 +99,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     now: Now;
+    uses: Use;
   };
   globalsSelect: {
     now: NowSelect<false> | NowSelect<true>;
+    uses: UsesSelect<false> | UsesSelect<true>;
   };
   locale: null;
   widgets: {
@@ -605,6 +607,37 @@ export interface Now {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "uses".
+ */
+export interface Use {
+  id: number;
+  lede: string;
+  /**
+   * Shown as the "Last updated" line. Leave blank to use the save date.
+   */
+  updatedAtLabel?: string | null;
+  groups?:
+    | {
+        /**
+         * Group heading, such as Software & Stack or Workflow.
+         */
+        title: string;
+        items?:
+          | {
+              name: string;
+              description: string;
+              href?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "now_select".
  */
 export interface NowSelect<T extends boolean = true> {
@@ -618,6 +651,31 @@ export interface NowSelect<T extends boolean = true> {
         body?: T;
         href?: T;
         linkLabel?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "uses_select".
+ */
+export interface UsesSelect<T extends boolean = true> {
+  lede?: T;
+  updatedAtLabel?: T;
+  groups?:
+    | T
+    | {
+        title?: T;
+        items?:
+          | T
+          | {
+              name?: T;
+              description?: T;
+              href?: T;
+              id?: T;
+            };
         id?: T;
       };
   updatedAt?: T;

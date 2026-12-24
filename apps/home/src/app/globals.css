@@ -404,8 +404,27 @@ body {
   text-wrap: balance;
 }
 
-.now-layout {
+.now-layout,
+.uses-layout {
   max-width: var(--snicol-measure);
+}
+
+.uses-layout,
+.uses-group {
+  display: grid;
+  min-width: 0;
+  gap: var(--snicol-space-4);
+}
+
+.uses-group h2 {
+  margin: 0;
+}
+
+.uses-page .now-card h3 {
+  margin: 0;
+  font-size: var(--snicol-text-xl);
+  font-weight: var(--snicol-font-weight-medium);
+  line-height: var(--snicol-line-height-tight);
 }
 
 .now-photos {

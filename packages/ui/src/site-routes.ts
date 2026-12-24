@@ -23,6 +23,7 @@ export const siteMenuRoutes = [
   { id: "cli", label: "CLI", path: "/cli" },
   { id: "about", label: "About", path: "/about" },
   { id: "now", label: "Now", path: "/now" },
+  { id: "uses", label: "Uses", path: "/uses" },
   { id: "resume", label: "Resume", path: "/resume" },
 ] as const satisfies ReadonlyArray<{
   readonly id: string;
@@ -80,6 +81,15 @@ type SignedOutPageLink = {
 
 type MenuPageLink = PublicPageLink | SignedInPageLink | SignedOutPageLink;
 
+type ExternalPageLink = {
+  readonly kind: "external";
+  readonly audience: "public";
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+  readonly description: string;
+};
+
 type MenuSignOut = {
   readonly kind: "sign-out";
   readonly label: "Sign out";
@@ -89,7 +99,7 @@ type MenuSignOut = {
 type PublicMenuGroup = {
   readonly id: "writing" | "work" | "about";
   readonly label: "Writing" | "Work" | "About me";
-  readonly items: readonly (MenuSectionLink | MenuPageLink)[];
+  readonly items: readonly (MenuSectionLink | MenuPageLink | ExternalPageLink)[];
 };
 
 type AccountMenuGroup = {
@@ -111,7 +121,8 @@ type SignOutMenuGroup = {
 };
 
 export type SiteMenuGroup = PublicMenuGroup | AccountMenuGroup | CmsMenuGroup | SignOutMenuGroup;
-export type SiteMenuItem = MenuSectionLink | MenuPageLink | MenuSignOut;
+export type SiteMenuItem = MenuSectionLink | MenuPageLink | ExternalPageLink | MenuSignOut;
+export type SiteMenuLink = Exclude<SiteMenuItem, MenuSignOut>;
 
 /** One menu for every app. Private rows stay out until the session is known. */
 const publicMenuGroups = [
@@ -132,6 +143,14 @@ const publicMenuGroups = [
       { kind: "section", id: "work", label: "Portfolio", path: "/portfolio" },
       { kind: "section", id: "design", label: "Design", path: "/design" },
       { kind: "page", audience: "public", id: "cli", label: "CLI", path: "/cli" },
+      {
+        kind: "external",
+        audience: "public",
+        id: "kindoo",
+        label: "Kindoo",
+        href: "https://kindoo.snicol.com",
+        description: "Family routines and chores app.",
+      },
     ],
   },
   {
@@ -140,6 +159,7 @@ const publicMenuGroups = [
     items: [
       { kind: "page", audience: "public", id: "about", label: "About", path: "/about" },
       { kind: "page", audience: "public", id: "now", label: "Now", path: "/now" },
+      { kind: "page", audience: "public", id: "uses", label: "Uses", path: "/uses" },
       { kind: "page", audience: "public", id: "resume", label: "Resume", path: "/resume" },
     ],
   },
@@ -193,6 +213,8 @@ function itemVisible(item: SiteMenuItem, signedIn: boolean): boolean {
         }
       }
     }
+    case "external":
+      return item.audience === "public";
     case "sign-out":
       return signedIn;
     default: {
@@ -235,7 +257,33 @@ function omitsSignOut(item: SiteMenuItem): boolean {
 
 function omitsPrivateFooterItem(item: SiteMenuItem): boolean {
   if (item.kind === "sign-out") return true;
+  if (item.kind === "external") return item.audience !== "public";
   return item.kind === "page" && item.audience !== "public";
+}
+
+/** Destination for a menu, footer, or directory link. External rows use an absolute URL. */
+export function menuItemHref(item: SiteMenuLink): string {
+  return item.kind === "external" ? item.href : item.path;
+}
+
+/** Path used to pick directory and menu art. External rows use `/{id}`. */
+export function menuItemArtPath(item: SiteMenuLink): string {
+  return item.kind === "external" ? `/${item.id}` : item.path;
+}
+
+/** Eyebrow, title, and description for a directory card. */
+export function directoryListing(item: SiteMenuLink): {
+  readonly label: string;
+  readonly subtitle: string;
+  readonly description?: string;
+} {
+  if (item.kind === "external") {
+    return { label: "Work", subtitle: item.label, description: item.description };
+  }
+  if (!isPageHeaderPath(item.path) || item.path === "/") {
+    return { label: item.label, subtitle: item.label };
+  }
+  return pageListing(item.path);
 }
 
 /** Menu groups for the Home directory. Home and Sign out stay out. */
@@ -268,6 +316,7 @@ export type PageHeaderPath =
   | "/cli"
   | "/about"
   | "/now"
+  | "/uses"
   | "/resume"
   | "/login"
   | "/admin"
@@ -289,6 +338,7 @@ export function pageHeaderLabel(path: PageHeaderPath): string {
       return "Work";
     case "/about":
     case "/now":
+    case "/uses":
     case "/resume":
       return "About me";
     case "/login":
@@ -315,6 +365,7 @@ const routeCrumbLabels = {
   "/cli": "CLI",
   "/about": "About",
   "/now": "Now",
+  "/uses": "Uses",
   "/resume": "Resume",
   "/login": "Sign in",
   "/admin": "Admin",
@@ -340,6 +391,7 @@ const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>
   "/cli": "My terminal command for posts, notes, and journal.",
   "/about": "Who I am, where I live, how to reach me.",
   "/now": "What I'm building and focused on right now.",
+  "/uses": "The software, stack, and workflow behind this site.",
   "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
   "/login": "Sign in to see notes, journal, and the CMS.",
   "/admin": "Shortcuts to my notes, journal, and the CMS.",
@@ -370,6 +422,7 @@ export function isPageHeaderPath(path: string): path is PageHeaderPath {
     case "/cli":
     case "/about":
     case "/now":
+    case "/uses":
     case "/resume":
     case "/login":
     case "/admin":
@@ -567,10 +620,11 @@ export function showsStandaloneBack(pathname: string | undefined): pathname is s
 }
 
 export function menuLinkIsCurrent(
-  item: MenuSectionLink | MenuPageLink,
+  item: SiteMenuLink,
   input: { readonly activeSection?: SiteSection; readonly pathname?: string },
 ): boolean {
   if (item.kind === "section") return item.id === input.activeSection;
+  if (item.kind === "external") return false;
   if (input.pathname === undefined) return false;
   return pathMatches(item.path, input.pathname);
 }

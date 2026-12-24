@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { chromium } from "playwright";
 import { withContentDevServer } from "./content-dev-lock.mjs";
 import { databaseUrlFromEnv, issueOwnerSessionToken } from "./owner-session.mjs";
+import { canConnect, ensureDatabase } from "./pg-admin.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const png = Buffer.from(
@@ -79,24 +80,16 @@ function readEnvFile(path) {
   );
 }
 
-function ensurePostgres() {
+async function ensurePostgres() {
   if (process.env.DATABASE_URL) return;
   const port = databasePort();
   const admin = `postgresql://payload:payload_local_test@127.0.0.1:${port}/payload_test`;
-  const probe = spawnSync("psql", [admin, "-tAc", "SELECT 1"], { encoding: "utf8" });
-  if (probe.status !== 0) {
+  if (!(await canConnect(admin))) {
     throw new Error(
       `DATABASE_URL is unset and Postgres on 127.0.0.1:${port} is not accepting connections. Set DATABASE_URL to a local database. This test does not start Postgres.`,
     );
   }
-  const listed = spawnSync(
-    "psql",
-    [admin, "-tAc", "SELECT 1 FROM pg_database WHERE datname = 'snicol_headers'"],
-    { encoding: "utf8" },
-  );
-  if (!listed.stdout?.includes("1")) {
-    assert.equal(spawnSync("psql", [admin, "-c", "CREATE DATABASE snicol_headers"], { encoding: "utf8" }).status, 0, "createdb failed");
-  }
+  await ensureDatabase("snicol_headers", admin);
   process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:${port}/snicol_headers`;
   process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
 }
@@ -179,7 +172,7 @@ async function checkDrawers() {
   let runId = "";
   let onExit = () => {};
   if (!(await originUp(origin))) {
-    ensurePostgres();
+    await ensurePostgres();
     ensureEnv();
     // 43100-43104 sit in the kernel ephemeral range, so an outbound socket can own one and next exits EADDRINUSE.
     const [home, portfolio, proxy, design, content] = await reservePorts(5);

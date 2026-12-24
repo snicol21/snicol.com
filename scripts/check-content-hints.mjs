@@ -1,9 +1,10 @@
 // The content production build must answer /blog with Accept-CH and without Critical-CH.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { canConnect, ensureDatabase as ensureNamedDatabase } from "./pg-admin.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const port = "43219";
@@ -20,11 +21,7 @@ function assertLocalDatabase(url) {
   assert.ok(host === "127.0.0.1" || host === "localhost", `content hint check refuses host ${host}`);
 }
 
-function psql(args, env = process.env) {
-  return spawnSync("psql", args, { encoding: "utf8", env });
-}
-
-function ensureDatabase() {
+async function ensureDatabase() {
   if (!process.env.PAYLOAD_SECRET) {
     process.env.PAYLOAD_SECRET = "test-only-payload-secret-not-for-production";
   }
@@ -35,16 +32,12 @@ function ensureDatabase() {
   }
 
   const admin = "postgresql://payload:payload_local_test@127.0.0.1:5432/payload_test";
-  const probe = psql([admin, "-tAc", "SELECT 1"]);
-  if (probe.status !== 0) {
+  if (!(await canConnect(admin))) {
     throw new Error(
       "DATABASE_URL is unset and Postgres on 127.0.0.1:5432 is not accepting connections. Set DATABASE_URL to a local database. This check does not start Postgres.",
     );
   }
-  const listed = psql([admin, "-tAc", `SELECT 1 FROM pg_database WHERE datname = '${databaseName}'`]);
-  if (!listed.stdout?.includes("1")) {
-    assert.equal(psql([admin, "-c", `CREATE DATABASE ${databaseName}`]).status, 0, "createdb failed");
-  }
+  await ensureNamedDatabase(databaseName, admin);
   process.env.DATABASE_URL = `postgresql://payload:payload_local_test@127.0.0.1:5432/${databaseName}`;
   process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
 }
@@ -107,8 +100,12 @@ async function stop(child) {
   }
 }
 
-ensureDatabase();
-assert.equal(command("pnpm", ["--filter", "content", "build"]).status, 0, "content build failed");
+const hadDatabaseUrl = Boolean(process.env.DATABASE_URL);
+await ensureDatabase();
+const built = existsSync(resolve(root, "apps/content/.next/BUILD_ID"));
+if (!built || process.env.CONTENT_HINTS_REBUILD === "1" || !hadDatabaseUrl) {
+  assert.equal(command("pnpm", ["--filter", "content", "build"]).status, 0, "content build failed");
+}
 readManifest();
 
 const child = spawn("pnpm", ["--filter", "content", "exec", "next", "start", "-p", port], {

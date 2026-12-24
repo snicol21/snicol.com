@@ -19,11 +19,12 @@ export type WorkLink = {
 };
 
 export type WorkProject = {
-  readonly slug: ProjectMotifId;
+  readonly slug: string;
   readonly title: string;
   readonly label: string;
   readonly summary: string;
   readonly did: string;
+  readonly motif: ProjectMotifId;
   readonly builtWith?: readonly string[];
   readonly readMore?: readonly WorkLink[];
   readonly link?: WorkLink;
@@ -36,6 +37,7 @@ export const workProjects = [
     label: "Mayo Clinic Platform, 2024 to now",
     summary: "A research app that turns plain-language requests into patient cohorts.",
     did: "I lead a team of three engineers building it. I own the front-end design, including real-time streaming responses and rich, interactive cohort views for researchers.",
+    motif: "automated-insights",
   },
   {
     slug: "design-system",
@@ -43,6 +45,7 @@ export const workProjects = [
     label: "Mayo Clinic Platform, 2023 to 2024",
     summary: "A design system I built from the ground up, now used by almost every platform front end.",
     did: "It's a monorepo with a React component library on Material UI, design tokens in Style Dictionary, fonts, and an icon library. It's now backed by dedicated engineering and design teams.",
+    motif: "design-system",
     builtWith: ["React", "Material UI", "Style Dictionary"],
   },
   {
@@ -51,6 +54,7 @@ export const workProjects = [
     label: "Mayo Clinic Platform, 2023 to 2024",
     summary: "The core app for managing users, organizations, groups, applications, and access.",
     did: "I built it with flexible admin roles for client administrators. I also built the shared auth utilities on NextAuth and a custom access-control system backed by SpiceDB.",
+    motif: "admin-console",
     builtWith: ["NextAuth", "SpiceDB"],
   },
   {
@@ -59,6 +63,7 @@ export const workProjects = [
     label: "Health Catalyst, 2012 to 2015",
     summary: "Data work that helped hospitals find and prevent central line infections.",
     did: "I helped build an automated infection surveillance algorithm for Stanford Health Care that cut nurses' manual chart reviews by 90 to 95 percent. I worked with the data science team at Indiana University Health on a predictive model that helped reduce bloodstream infection rates by 30 percent.",
+    motif: "clabsi",
     readMore: clabsiPapers,
   },
   {
@@ -67,6 +72,7 @@ export const workProjects = [
     label: "Health Catalyst, 2016 to 2018",
     summary: "A PowerShell module that writes the documentation for you.",
     did: "I created HCPosh to generate data documentation and diagrams and to support source control for data marts.",
+    motif: "hcposh",
     builtWith: ["PowerShell"],
   },
   {
@@ -75,16 +81,17 @@ export const workProjects = [
     label: "snicol.com, 2026",
     summary: "Three small apps and one shared design system.",
     did: `${siteRouteLabel("home")}, ${siteRouteLabel("work")} and ${siteRouteLabel("design")} share @snicol/ui for their colors, type, motion and top bar, so a new site can take on the whole look by installing one package.`,
+    motif: "snicol-com",
     link: { title: "Design catalog", href: "/design" },
   },
 ] as const satisfies readonly WorkProject[];
 
-export function workProject(slug: string) {
-  const index = workProjects.findIndex((project) => project.slug === slug);
+export function workProject(slug: string, projects: readonly WorkProject[] = workProjects) {
+  const index = projects.findIndex((project) => project.slug === slug);
   if (index < 0) return null;
-  const project = workProjects[index];
+  const project = projects[index];
   if (!project) return null;
-  const next = workProjects[(index + 1) % workProjects.length];
+  const next = projects[(index + 1) % projects.length];
   if (!next) return null;
   return { project, next };
 }

@@ -1,7 +1,7 @@
 import { cn } from "cn";
-import { ProjectMotif, type ProjectMotifId } from "./project-motifs";
+import { ProjectMotif, projectMotifIds, type ProjectMotifId } from "./project-motifs";
 
-export type { ProjectMotifId };
+export { projectMotifIds, type ProjectMotifId };
 
 export type MediaFramePhoto = {
   readonly kind: "photo";

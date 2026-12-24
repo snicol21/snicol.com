@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     posts: Post;
+    projects: Project;
     notes: Note;
     journal: Journal;
     til: Til;
@@ -84,6 +85,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
     notes: NotesSelect<false> | NotesSelect<true>;
     journal: JournalSelect<false> | JournalSelect<true>;
     til: TilSelect<false> | TilSelect<true>;
@@ -198,6 +200,35 @@ export interface Post {
   publishedAt?: string | null;
   tags?: string[] | null;
   cover?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  title: string;
+  slug: string;
+  sortOrder?: number | null;
+  label: string;
+  summary: string;
+  did: string;
+  motif?: ('automated-insights' | 'design-system' | 'admin-console' | 'clabsi' | 'hcposh' | 'snicol-com') | null;
+  builtWith?: string[] | null;
+  readMore?:
+    | {
+        title: string;
+        href: string;
+        id?: string | null;
+      }[]
+    | null;
+  link?: {
+    title?: string | null;
+    href?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -370,6 +401,10 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'projects';
+        value: number | Project;
+      } | null)
+    | ({
         relationTo: 'notes';
         value: number | Note;
       } | null)
@@ -472,6 +507,36 @@ export interface PostsSelect<T extends boolean = true> {
   publishedAt?: T;
   tags?: T;
   cover?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  sortOrder?: T;
+  label?: T;
+  summary?: T;
+  did?: T;
+  motif?: T;
+  builtWith?: T;
+  readMore?:
+    | T
+    | {
+        title?: T;
+        href?: T;
+        id?: T;
+      };
+  link?:
+    | T
+    | {
+        title?: T;
+        href?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

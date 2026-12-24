@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 import { nowSeed } from "./now-seed";
 import type { Post } from "./payload-types";
+import { projectsSeed } from "./projects-seed";
 import { resumeSeed } from "./resume-seed";
 import { usesSeed } from "./uses-seed";
 
@@ -147,6 +148,42 @@ export async function seedResumeGlobal(payload: Payload): Promise<void> {
   } catch (error: unknown) {
     // Some tests boot Payload before migrate. Production migrates first, then seeds.
     console.error({ source: "seed-resume", reason: error instanceof Error ? error.name : "Error" });
+  }
+}
+
+export async function seedProjectsCollection(payload: Payload): Promise<void> {
+  try {
+    const existing = await payload.find({
+      collection: "projects",
+      depth: 0,
+      draft: true,
+      limit: 1,
+      overrideAccess: true,
+    });
+    if (existing.docs.length > 0) return;
+    for (const project of projectsSeed) {
+      await payload.create({
+        collection: "projects",
+        overrideAccess: true,
+        draft: false,
+        data: {
+          title: project.title,
+          slug: project.slug,
+          sortOrder: project.sortOrder,
+          label: project.label,
+          summary: project.summary,
+          did: project.did,
+          motif: project.motif,
+          builtWith: "builtWith" in project ? [...project.builtWith] : undefined,
+          readMore: "readMore" in project ? project.readMore.map((item) => ({ ...item })) : undefined,
+          link: "link" in project ? { ...project.link } : undefined,
+          _status: "published",
+        },
+      });
+    }
+  } catch (error: unknown) {
+    // Some tests boot Payload before migrate. Production migrates first, then seeds.
+    console.error({ source: "seed-projects", reason: error instanceof Error ? error.name : "Error" });
   }
 }
 

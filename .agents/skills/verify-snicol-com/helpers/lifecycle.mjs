@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
@@ -24,6 +24,18 @@ assert(
   portfolioMode === "development" || portfolioMode === "production",
   'SNICOL_PORTFOLIO_MODE must be "development" or "production"',
 );
+const serverMode = process.env.SNICOL_SERVER_MODE ?? (process.env.CI === "true" ? "production" : "development");
+assert(
+  serverMode === "development" || serverMode === "production",
+  'SNICOL_SERVER_MODE must be "development" or "production"',
+);
+
+function nextCommand(app) {
+  if (app === "portfolio" && portfolioMode === "production") return "start";
+  if (serverMode !== "production") return "dev";
+  assert.equal(existsSync(resolve(root, "apps", app, ".next/BUILD_ID")), true, `${app} production server needs a build`);
+  return "start";
+}
 
 function readPort(name, fallback) {
   const value = Number(process.env[name] ?? fallback);
@@ -146,20 +158,19 @@ async function launch() {
     launchedAt: new Date().toISOString(),
   };
   try {
-    processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", "dev", "-p", String(ports.home)], {
+    processes.push(start("home", "pnpm", ["--filter", "home", "exec", "next", nextCommand("home"), "-p", String(ports.home)], {
       CONTENT_ORIGIN: `http://127.0.0.1:${ports.content}`,
       SNICOL_CONTENT_PORT: String(ports.content),
     }));
-    const portfolioCommand = portfolioMode === "production" ? "start" : "dev";
-    processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", portfolioCommand, "-p", String(ports.portfolio)]));
-    processes.push(start("design", "pnpm", ["--filter", "design", "exec", "next", "dev", "-p", String(ports.design)]));
+    processes.push(start("portfolio", "pnpm", ["--filter", "portfolio", "exec", "next", nextCommand("portfolio"), "-p", String(ports.portfolio)]));
+    processes.push(start("design", "pnpm", ["--filter", "design", "exec", "next", nextCommand("design"), "-p", String(ports.design)]));
     const migrated = spawnSync("pnpm", ["--filter", "content", "exec", "payload", "migrate"], {
       cwd: root,
       env: process.env,
       stdio: "inherit",
     });
     assert.equal(migrated.status, 0, "content payload migrate failed");
-    processes.push(start("content", "pnpm", ["--filter", "content", "exec", "next", "dev", "-p", String(ports.content)]));
+    processes.push(start("content", "pnpm", ["--filter", "content", "exec", "next", nextCommand("content"), "-p", String(ports.content)]));
     processes.push(start("proxy", "node", ["scripts/proxy.mjs"], {
       HOME_PORT: String(ports.home),
       PORTFOLIO_PORT: String(ports.portfolio),

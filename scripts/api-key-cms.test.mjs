@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { chromium } from "playwright";
 import { withContentDevServer } from "./content-dev-lock.mjs";
 import { issueOwnerSessionToken } from "./owner-session.mjs";
+import { ensureDatabase as ensureNamedDatabase } from "./pg-admin.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const database = "payload_api_key_ui";
@@ -23,21 +24,11 @@ function databasePort() {
   return value;
 }
 
-function ensureDatabase() {
-  const result = spawnSync(
-    "psql",
-    [
-      `postgresql://payload:payload_local_test@127.0.0.1:${databasePort()}/payload_test`,
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-c",
-      `CREATE DATABASE ${database}`,
-    ],
-    { encoding: "utf8" },
+async function ensureDatabase() {
+  await ensureNamedDatabase(
+    database,
+    `postgresql://payload:payload_local_test@127.0.0.1:${databasePort()}/payload_test`,
   );
-  if (result.status === 0) return;
-  if (`${result.stderr}${result.stdout}`.includes("already exists")) return;
-  throw new Error("CREATE DATABASE failed");
 }
 
 async function waitForServer() {
@@ -70,7 +61,7 @@ test("the cms shows a new API key once", { timeout: 480_000 }, async () => {
 });
 
 async function showApiKeyOnce() {
-  ensureDatabase();
+  await ensureDatabase();
   const env = {
     ...process.env,
     DATABASE_URL: `postgresql://payload:payload_local_test@127.0.0.1:${databasePort()}/${database}`,
@@ -88,7 +79,8 @@ async function showApiKeyOnce() {
     encoding: "utf8",
   });
   assert.equal(migrated.status, 0, "payload migrate failed");
-  const server = spawn("pnpm", ["--filter", "content", "exec", "next", "dev", "-p", String(port)], {
+  const production = existsSync(resolve(root, "apps/content/.next/BUILD_ID"));
+  const server = spawn("pnpm", ["--filter", "content", "exec", "next", production ? "start" : "dev", "-p", String(port)], {
     cwd: root,
     env,
     stdio: "ignore",

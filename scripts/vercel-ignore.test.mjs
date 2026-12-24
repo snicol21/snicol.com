@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -117,12 +117,22 @@ test("home watches the auth package and the other apps do not", () => {
 });
 
 test("a design catalog edit fails the home ignore diff", () => {
-  const log = spawnSync("git", ["log", "-1", "--format=%H", "--", "apps/design/src/content/catalog.ts"], {
-    encoding: "utf8",
-  });
-  assert.equal(log.status, 0, log.stderr);
-  const commit = log.stdout.trim();
-  const parent = git(undefined, ["rev-parse", `${commit}^`], process.env);
+  const env = gitEnv();
+  const repo = mkdtempSync(join(tmpdir(), "vercel-ignore-catalog-"));
+  git(repo, ["init", "-b", "main"], env);
+  git(repo, ["config", "user.name", "vercel-ignore"], env);
+  git(repo, ["config", "user.email", "vercel-ignore@example.com"], env);
+  spawnSync("mkdir", ["-p", "apps/design/src/content"], { cwd: repo });
+  spawnSync("mkdir", ["-p", "apps/home"], { cwd: repo });
+  writeFileSync(join(repo, "apps/design/src/content/catalog.ts"), "export const catalog = 1;\n");
+  writeFileSync(join(repo, "apps/home/readme.txt"), "home\n");
+  git(repo, ["add", "."], env);
+  git(repo, ["commit", "-m", "base"], env);
+  const parent = git(repo, ["rev-parse", "HEAD"], env);
+  writeFileSync(join(repo, "apps/design/src/content/catalog.ts"), "export const catalog = 2;\n");
+  git(repo, ["add", "apps/design/src/content/catalog.ts"], env);
+  git(repo, ["commit", "-m", "catalog"], env);
+  const commit = git(repo, ["rev-parse", "HEAD"], env);
   const fileDiff = spawnSync("git", [
     "diff",
     "--quiet",
@@ -130,8 +140,8 @@ test("a design catalog edit fails the home ignore diff", () => {
     commit,
     "--",
     "apps/design/src/content/catalog.ts",
-  ]);
+  ], { cwd: repo });
   assert.equal(fileDiff.status, 1);
-  const watched = spawnSync("git", ["diff", "--quiet", parent, commit, "--", ...watchPaths("apps/home")]);
+  const watched = spawnSync("git", ["diff", "--quiet", parent, commit, "--", ...watchPaths("apps/home")], { cwd: repo });
   assert.equal(watched.status, 1);
 });

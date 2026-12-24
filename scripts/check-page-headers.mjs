@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import { installCreatedEnvCleanup, writeEnvFileIfMissing } from "./header-env-files.mjs";
 import { databaseUrlFromEnv, issueOwnerSessionToken } from "./owner-session.mjs";
 import { pageHeaderRoutes } from "./routes.mjs";
+import { seedWritingSamples } from "./pg-admin.mjs";
 
 const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "../packages/ui/package.json"));
 const { ModuleKind, ScriptTarget, transpileModule } = require("typescript");
@@ -990,31 +991,9 @@ async function assertContrast(page, path, width, theme) {
   );
 }
 
-function ensureWritingSamples() {
+async function ensureWritingSamples() {
   if (!process.env.DATABASE_URL) return;
-  const content =
-    '{"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"FAKE DEMO.","version":1}],"direction":"ltr","format":"","indent":0,"version":1}],"direction":"ltr","format":"","indent":0,"version":1}}';
-  const excerpt = "The lede sits under the title and must stay clear of the mark.";
-  const rows = [
-    ["notes", "fake-demo-note-mark", "Field notes from the late train home"],
-    ["journal", "fake-demo-journal-mark", "A journal entry about the long walk back"],
-  ];
-  for (const [table, slug, title] of rows) {
-    const inserted = spawnSync(
-      "psql",
-      [
-        process.env.DATABASE_URL,
-        "-v",
-        "ON_ERROR_STOP=1",
-        "-c",
-        `INSERT INTO ${table} (title, slug, excerpt, content, date, updated_at, created_at)
-         VALUES ('${title}', '${slug}', '${excerpt}', '${content}'::jsonb, now(), now(), now())
-         ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, excerpt = EXCLUDED.excerpt, content = EXCLUDED.content`,
-      ],
-      { encoding: "utf8" },
-    );
-    assert.equal(inserted.status, 0, `${table} sample insert failed: ${inserted.stderr}`);
-  }
+  await seedWritingSamples(process.env.DATABASE_URL);
 }
 
 function boxesOverlap(left, right) {
@@ -1134,7 +1113,7 @@ try {
       await measure(page, route.path, width);
     }
   }
-  ensureWritingSamples();
+  await ensureWritingSamples();
   assertSharedTitleDelta();
   for (const width of widths) {
     await measurePost(page, width);

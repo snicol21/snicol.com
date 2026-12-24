@@ -71,6 +71,10 @@
     "./admin-http": {
       "types": "./src/admin-http.ts",
       "default": "./src/admin-http.ts"
+    },
+    "./content-origin": {
+      "types": "./src/content-origin.ts",
+      "default": "./src/content-origin.ts"
     }
   },
   "scripts": {

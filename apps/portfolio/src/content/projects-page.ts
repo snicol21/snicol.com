@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { contentApiOrigin } from "@snicol/auth/content-origin";
 import { projectMotifIds, type ProjectMotifId } from "@snicol/ui/components/media-frame";
 import { siteOrigin } from "@snicol/ui/site-title";
 import { workProjects, type WorkLink, type WorkProject } from "./projects";
@@ -129,7 +130,7 @@ export function workProjectFromList(slug: string, projects: readonly WorkProject
 }
 
 function publishedProjectsUrl(): string {
-  const url = new URL("/cms/api/projects", siteOrigin);
+  const url = new URL("/cms/api/projects", contentApiOrigin() ?? siteOrigin);
   url.searchParams.set("depth", "0");
   url.searchParams.set("draft", "false");
   url.searchParams.set("limit", "100");

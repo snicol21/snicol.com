@@ -92,9 +92,11 @@ test("the loader falls back to the static seven when CMS is unreachable or empty
   });
   assert.equal(empty[0]?.title, "Automated Insights");
 
+  let requested = "";
   const live = await loadPortfolioProjects({
-    fetchImpl: async () =>
-      new Response(
+    fetchImpl: async (input) => {
+      requested = String(input);
+      return new Response(
         JSON.stringify({
           docs: [
             {
@@ -110,8 +112,28 @@ test("the loader falls back to the static seven when CMS is unreachable or empty
           ],
         }),
         { status: 200 },
-      ),
+      );
+    },
   });
   assert.equal(live.length, 1);
   assert.equal(live[0]?.slug, "automated-insights");
+  assert.match(requested, /\/cms\/api\/projects/);
+});
+
+test("the projects loader reads CONTENT_ORIGIN when it is set", async () => {
+  const previous = process.env.CONTENT_ORIGIN;
+  process.env.CONTENT_ORIGIN = "https://content.example.org";
+  try {
+    let requested = "";
+    await loadPortfolioProjects({
+      fetchImpl: async (input) => {
+        requested = String(input);
+        return new Response(JSON.stringify({ docs: [] }), { status: 200 });
+      },
+    });
+    assert.equal(new URL(requested).origin, "https://content.example.org");
+  } finally {
+    if (previous === undefined) delete process.env.CONTENT_ORIGIN;
+    else process.env.CONTENT_ORIGIN = previous;
+  }
 });

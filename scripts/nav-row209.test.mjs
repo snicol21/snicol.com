@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { chromium } from "playwright";
 
 const root = new URL("..", import.meta.url).pathname;
-const artifactDir = process.env.NAV_ROW209_ARTIFACTS ?? "/cursor/stores/bot/nav-row209";
+const artifactDir =
+  process.env.NAV_ROW209_ARTIFACTS ?? (existsSync("/cursor/stores/bot") ? "/cursor/stores/bot/nav-row209" : null);
 const routes = [
   "/",
   "/about",
@@ -173,6 +174,7 @@ async function measureRouteGap(page) {
 }
 
 async function capture(page, name) {
+  if (!artifactDir) return;
   mkdirSync(artifactDir, { recursive: true });
   await page.screenshot({ path: `${artifactDir}/${name}`, fullPage: false });
 }
@@ -325,8 +327,10 @@ test("row 209 packs the mobile footer and keeps 32px above it", async () => {
       latestWritingPresent,
       withinPhase2: homeHeights[1280] <= 1550 && homeHeights[375] <= 2200,
     };
-    mkdirSync(artifactDir, { recursive: true });
-    writeFileSync(`${artifactDir}/measured.json`, `${JSON.stringify(measured, null, 2)}\n`);
+    if (artifactDir) {
+      mkdirSync(artifactDir, { recursive: true });
+      writeFileSync(`${artifactDir}/measured.json`, `${JSON.stringify(measured, null, 2)}\n`);
+    }
     // Phase 2 measured 1543/2057 with the compact footer. Main already exceeds
     // that budget with the Phase 3 grouped footer plus Latest writing
     // (production 1765 at 1280 and 2437 at 375). This row adds the 32px footer

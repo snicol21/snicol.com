@@ -56,13 +56,25 @@
       "types": "./src/postgres-credentials.ts",
       "default": "./src/postgres-credentials.ts"
     },
+    "./postgres-admin": {
+      "types": "./src/postgres-admin.ts",
+      "default": "./src/postgres-admin.ts"
+    },
+    "./password": {
+      "types": "./src/password.ts",
+      "default": "./src/password.ts"
+    },
     "./account-http": {
       "types": "./src/account-http.ts",
       "default": "./src/account-http.ts"
+    },
+    "./admin-http": {
+      "types": "./src/admin-http.ts",
+      "default": "./src/admin-http.ts"
     }
   },
   "scripts": {
-    "test": "node --test-concurrency=1 --import tsx --test src/auth.test.ts src/db-session.test.ts src/passkey-totp.test.ts",
+    "test": "node --test-concurrency=1 --import tsx --test src/auth.test.ts src/db-session.test.ts src/passkey-totp.test.ts src/admin.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

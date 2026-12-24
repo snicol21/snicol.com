@@ -46,6 +46,14 @@
       "types": "./src/components/login-panel.tsx",
       "default": "./src/components/login-panel.tsx"
     },
+    "./components/access-denied": {
+      "types": "./src/components/access-denied.tsx",
+      "default": "./src/components/access-denied.tsx"
+    },
+    "./components/admin-panel": {
+      "types": "./src/components/admin-panel.tsx",
+      "default": "./src/components/admin-panel.tsx"
+    },
     "./components/security-panel": {
       "types": "./src/components/security-panel.tsx",
       "default": "./src/components/security-panel.tsx"

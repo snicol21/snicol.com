@@ -57,7 +57,7 @@ test("private routes stay dynamic and server-checked", () => {
   const admin = read("apps/home/src/app/admin/page.tsx");
   assert.match(login, /export const dynamic = "force-dynamic"/);
   assert.match(admin, /export const dynamic = "force-dynamic"/);
-  assert.match(admin, /requireSession\("\/admin"\)/);
+  assert.match(admin, /requireOwnerSession\("\/admin"\)/);
   const security = read("apps/home/src/app/account/security/page.tsx");
   assert.match(security, /export const dynamic = "force-dynamic"/);
   assert.match(security, /requireSession\("\/account\/security"\)/);
@@ -70,9 +70,9 @@ test("private routes stay dynamic and server-checked", () => {
     const index = read(`apps/content/src/app/(site)/${path}/page.tsx`);
     const detail = read(`apps/content/src/app/(site)/${path}/[slug]/page.tsx`);
     assert.match(index, /export const dynamic = "force-dynamic"/, path);
-    assert.match(index, /requireVerifiedSession/, path);
+    assert.match(index, /requireSectionSession/, path);
     assert.match(detail, /export const dynamic = "force-dynamic"/, `${path} detail`);
-    assert.match(detail, /requireVerifiedSession/, `${path} detail`);
+    assert.match(detail, /requireSectionSession/, `${path} detail`);
   }
   assert.match(read("apps/content/src/proxy.ts"), /isCmsDocument/);
   assert.match(read("apps/home/src/proxy.ts"), /protectPrefixes/);

@@ -1,6 +1,9 @@
 import { readAuthConfig, readEnvValue, parseCookieDomain } from "./config";
 import { loginRedirect, safeNextPath } from "./next-path";
 import { parsePasswordHash, verifyPassword } from "./password";
+import { ownerHandle } from "./db-session";
+import { storeVerifyPassword } from "./credentials-store";
+import { normalizeHandle } from "./postgres-admin";
 import { readOwnerPasswordHash, postgresAuthConfigured } from "./postgres-sessions";
 import {
   serializeSessionCookie,
@@ -32,6 +35,7 @@ export type AuthAttempt =
 
 export type AttemptInput = {
   readonly password: string;
+  readonly handle?: string | null;
   readonly next: string | null;
   readonly forwardedFor: string | null;
   readonly realIp: string | null;
@@ -107,34 +111,80 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  const envMatches = await verifyPassword(input.password, config.config.passwordHash);
-  const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash("spencer") : undefined;
-  const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
-  const dbMatches = dbHash ? await verifyPassword(input.password, dbHash) : false;
-  if (!envMatches && !dbMatches) {
+  const handle = normalizeHandle(input.handle ?? "") ?? (input.handle?.trim() ? undefined : ownerHandle);
+  if (input.handle?.trim() && !handle) {
+    recordSignInFailure(ip, now);
+    await signInDelay(failureDelayMs);
+    return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
+  }
+
+  if (!handle || handle === ownerHandle) {
+    const envMatches = await verifyPassword(input.password, config.config.passwordHash);
+    const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash(ownerHandle) : undefined;
+    const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
+    const dbMatches = dbHash ? await verifyPassword(input.password, dbHash) : false;
+    if (!envMatches && !dbMatches) {
+      recordSignInFailure(ip, now);
+      await signInDelay(failureDelayMs);
+      return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
+    }
+    clearSignInFailures(ip);
+    return issueAcceptedSession({
+      handle: ownerHandle,
+      nextPath,
+      userAgent: input.userAgent,
+      nowMs: now,
+      config: config.config,
+    });
+  }
+
+  const member = await storeVerifyPassword({ handle, password: input.password });
+  if (!member || member.role !== "member") {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
   clearSignInFailures(ip);
-  return issueAcceptedSession({ nextPath, userAgent: input.userAgent, nowMs: now, config: config.config });
+  const accepted = await issueAcceptedSession({
+    handle: member.handle,
+    nextPath: memberDestination(nextPath),
+    userAgent: input.userAgent,
+    nowMs: now,
+    config: config.config,
+    allowLegacyCookie: false,
+  });
+  if (!accepted.cookie.value) {
+    return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
+  }
+  return accepted;
+}
+
+function memberDestination(nextPath: string): string {
+  if (nextPath === "/admin" || nextPath.startsWith("/admin/")) return "/account/security";
+  return nextPath;
 }
 
 export async function issueAcceptedSession(input: {
+  readonly handle?: string;
   readonly nextPath: string;
   readonly userAgent?: string | null;
   readonly nowMs: number;
   readonly config: { readonly secret: Uint8Array; readonly cookieDomain: string | undefined };
+  readonly allowLegacyCookie?: boolean;
 }): Promise<Extract<AuthAttempt, { kind: "accepted" }>> {
-  const issued = await issueDbSession({ userAgent: input.userAgent, nowMs: input.nowMs });
+  const issued = await issueDbSession({ handle: input.handle, userAgent: input.userAgent, nowMs: input.nowMs });
+  const allowLegacy = input.allowLegacyCookie !== false && (input.handle ?? ownerHandle) === ownerHandle;
   return {
     kind: "accepted",
     location: input.nextPath,
     cookie: {
       name: sessionCookieName,
-      value: issued?.token ?? signSession(input.config.secret, input.nowMs),
-      options: sessionCookieOptions(sessionMaxAgeSeconds, sessionCookieDomain(process.env, input.config.cookieDomain)),
+      value: issued?.token ?? (allowLegacy ? signSession(input.config.secret, input.nowMs) : ""),
+      options: sessionCookieOptions(
+        issued || allowLegacy ? sessionMaxAgeSeconds : 0,
+        sessionCookieDomain(process.env, input.config.cookieDomain),
+      ),
     },
   };
 }

@@ -9,6 +9,9 @@ const privateHeaders = [
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  experimental: {
+    authInterrupts: true,
+  },
   assetPrefix: "/content-static",
   async headers() {
     return ["/notes", "/notes/:path*", "/journal", "/journal/:path*"].map((source) => ({
@@ -25,7 +28,10 @@ const nextConfig: NextConfig = {
 
 const allowedOrigins = previewServerActionOrigins(process.env);
 if (allowedOrigins) {
-  nextConfig.experimental = { serverActions: { allowedOrigins: [...allowedOrigins] } };
+  nextConfig.experimental = {
+    ...nextConfig.experimental,
+    serverActions: { allowedOrigins: [...allowedOrigins] },
+  };
 }
 
 // Chrome throws away the first document and requests it again when Critical-CH

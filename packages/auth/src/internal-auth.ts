@@ -79,6 +79,7 @@ async function postInternal(
 }
 
 export async function createRemoteSession(input: {
+  readonly handle?: string;
   readonly userAgent?: string | null;
   readonly env?: NodeJS.ProcessEnv;
   readonly fetchImpl?: typeof fetch;
@@ -86,7 +87,7 @@ export async function createRemoteSession(input: {
   const env = input.env ?? process.env;
   const response = await postInternal(
     "/cms/api/internal/auth/sessions",
-    { handle: "spencer", userAgent: input.userAgent ?? null },
+    { handle: input.handle && input.handle.length > 0 ? input.handle : "spencer", userAgent: input.userAgent ?? null },
     env,
     input.fetchImpl ?? globalThis.fetch,
   );
@@ -311,6 +312,30 @@ export async function remoteListAccountSessions(
       },
     ];
   });
+}
+
+export async function remoteVerifyPassword(
+  input: { readonly handle: string; readonly password: string },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ readonly handle: string; readonly role: "owner" | "member" } | undefined> {
+  const payload = await postInternalJson("/cms/api/internal/auth/credentials", { op: "verify-password", ...input }, env);
+  if (!isRecord(payload) || payload.ok !== true) return undefined;
+  if (typeof payload.handle !== "string" || (payload.role !== "owner" && payload.role !== "member")) return undefined;
+  return { handle: payload.handle, role: payload.role };
+}
+
+export async function remoteAdminRequest(
+  body: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ readonly status: number; readonly payload: unknown } | undefined> {
+  const response = await postInternal("/cms/api/internal/admin", body, env, globalThis.fetch);
+  if (!response) return undefined;
+  try {
+    const payload: unknown = await response.json();
+    return { status: response.status, payload };
+  } catch {
+    return { status: response.status, payload: undefined };
+  }
 }
 
 export async function remoteRevokeOtherSessions(

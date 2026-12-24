@@ -43,14 +43,19 @@ for (const page of ["notes", "journal"]) {
   const source = read(`apps/content/src/app/(site)/${page}/page.tsx`);
   const detail = read(`apps/content/src/app/(site)/${page}/[slug]/page.tsx`);
   assert.match(source, /export const dynamic = "force-dynamic"/, page);
-  assert.match(source, /requireVerifiedSession/, page);
+  assert.match(source, new RegExp(`requireSectionSession\\("/${page}", "${page}"\\)`), page);
+  assert.doesNotMatch(source, /requireVerifiedSession/, page);
   assert.match(source, /index:\s*false/, page);
   assert.doesNotMatch(source, /generateStaticParams/, page);
   assert.match(detail, /export const dynamic = "force-dynamic"/, `${page} detail`);
-  assert.match(detail, /requireVerifiedSession/, `${page} detail`);
+  assert.match(detail, new RegExp(`requireSectionSession\\(\`/${page}/\\$\\{slug\\}\`, "${page}"\\)`), `${page} detail`);
+  assert.doesNotMatch(detail, /requireVerifiedSession/, `${page} detail`);
   assert.match(detail, /index:\s*false/, `${page} detail`);
   assert.doesNotMatch(detail, /generateStaticParams/, `${page} detail`);
 }
+assert.match(read("apps/home/src/app/admin/page.tsx"), /requireOwnerSession\("\/admin"\)/);
+assert.doesNotMatch(read("apps/home/src/app/admin/page.tsx"), /requireVerifiedSession|requireSession\(/);
+assert.match(read("apps/home/src/app/account/security/page.tsx"), /requireSession\("\/account\/security"\)/);
 assert.match(read("apps/content/src/payload.config.ts"), /\/admin\/account#CmsAccountView/);
 assert.match(read("apps/content/src/payload.config.ts"), /beforeDashboard:\s*\["\/admin\/intro#CmsIntro"\]/);
 for (const collection of ["Posts.ts", "Projects.ts", "Media.ts", "Users.ts", "private-writing.ts", "Til.ts", "ApiKeys.ts"]) {

@@ -25,15 +25,16 @@ export async function lookupDbSession(input: {
 }
 
 export async function issueDbSession(input: {
+  readonly handle?: string;
   readonly userAgent?: string | null;
   readonly nowMs: number;
   readonly env?: NodeJS.ProcessEnv;
 }): Promise<IssuedDbSession | undefined> {
   const env = input.env ?? process.env;
   if (postgresAuthConfigured(env)) {
-    return createPostgresSession({ userAgent: input.userAgent, nowMs: input.nowMs, env });
+    return createPostgresSession({ handle: input.handle, userAgent: input.userAgent, nowMs: input.nowMs, env });
   }
-  return createRemoteSession({ userAgent: input.userAgent, env });
+  return createRemoteSession({ handle: input.handle, userAgent: input.userAgent, env });
 }
 
 export async function revokeDbSession(input: {

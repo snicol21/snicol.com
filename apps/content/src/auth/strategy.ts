@@ -20,11 +20,16 @@ export async function userForSession(payload: Payload, cookieHeader: string | nu
     roles: [...identity.roles],
   };
   if (!current) {
-    return payload.create({
+    const created = await payload.create({
       collection: "users",
       overrideAccess: true,
       data: { ...data, sub: identity.sub },
     });
+    return {
+      ...created,
+      authRole: identity.authRole,
+      grants: identity.grants,
+    };
   }
   const roles = current.roles ?? [];
   const same =
@@ -32,13 +37,19 @@ export async function userForSession(payload: Payload, cookieHeader: string | nu
     current.name === identity.name &&
     roles.length === identity.roles.length &&
     identity.roles.every((role) => roles.includes(role));
-  if (same) return current;
-  return payload.update({
-    collection: "users",
-    id: current.id,
-    overrideAccess: true,
-    data,
-  });
+  const user = same
+    ? current
+    : await payload.update({
+        collection: "users",
+        id: current.id,
+        overrideAccess: true,
+        data,
+      });
+  return {
+    ...user,
+    authRole: identity.authRole,
+    grants: identity.grants,
+  };
 }
 
 export const snicolSessionStrategy: AuthStrategy = {

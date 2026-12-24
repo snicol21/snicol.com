@@ -1,4 +1,6 @@
 import { verifiedSessionGate, type SessionGateResult } from "@snicol/auth/gate";
+import { hasSectionAccess, sectionForPath } from "@snicol/auth/grants";
+import { verifiedSession } from "@snicol/auth/session";
 import { absolutePreviewLogin } from "../../../scripts/preview-host";
 
 const protectedPrefixes = ["/cms", "/notes", "/journal"] as const;
@@ -20,12 +22,19 @@ export async function contentRequestDecision(input: {
   readonly token: string | undefined;
   readonly nowMs: number;
   readonly env?: NodeJS.ProcessEnv;
-}): Promise<SessionGateResult> {
+}): Promise<SessionGateResult | { readonly kind: "forbid" }> {
   if (input.pathname === "/cms/api" || input.pathname.startsWith("/cms/api/")) return { kind: "allow" };
   const decision = await verifiedSessionGate({ ...input, prefixes: protectedPrefixes });
-  if (decision.kind === "allow") return decision;
-  const location = usesCmsHomeNext(input.pathname)
-    ? `/login?${new URLSearchParams({ next: "/cms" }).toString()}`
-    : decision.location;
-  return { kind: "redirect", location: absolutePreviewLogin(location, input.env) };
+  if (decision.kind !== "allow") {
+    const location = usesCmsHomeNext(input.pathname)
+      ? `/login?${new URLSearchParams({ next: "/cms" }).toString()}`
+      : decision.location;
+    return { kind: "redirect", location: absolutePreviewLogin(location, input.env) };
+  }
+  const section = sectionForPath(input.pathname);
+  if (!section || section === "admin") return decision;
+  const session = await verifiedSession({ token: input.token, nowMs: input.nowMs, env: input.env });
+  if (!session) return decision;
+  if (!hasSectionAccess(session, section)) return { kind: "forbid" };
+  return decision;
 }

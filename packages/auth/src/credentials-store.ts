@@ -17,6 +17,8 @@ import {
   type TotpRecord,
 } from "./postgres-credentials";
 import { postgresAuthConfigured } from "./postgres-sessions";
+import { verifyUserPassword } from "./postgres-admin";
+import type { AuthRole } from "./grants";
 import {
   remoteDeleteCredential,
   remoteInsertPasskey,
@@ -29,7 +31,16 @@ import {
   remoteRevokeOtherSessions,
   remoteTouchTotp,
   remoteUpdatePasskeyUse,
+  remoteVerifyPassword,
 } from "./internal-auth";
+
+export async function storeVerifyPassword(
+  input: { readonly handle: string; readonly password: string },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ readonly handle: string; readonly role: AuthRole } | undefined> {
+  if (postgresAuthConfigured(env)) return verifyUserPassword(input, env);
+  return remoteVerifyPassword(input, env);
+}
 
 export async function storeLookupUser(
   input: { readonly handle?: string; readonly userId?: string },

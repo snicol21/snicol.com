@@ -378,7 +378,7 @@ const loginFixture = `<!doctype html>
           <main class="login-panel">
             <div id="card">
               <form class="login-form">
-                <p>Enter the password for Spencer.</p>
+                <p>Enter the password. Members also enter a handle.</p>
                 <label for="password">Password</label>
                 <input id="password" name="password" type="password" />
                 <button type="submit">Sign in</button>

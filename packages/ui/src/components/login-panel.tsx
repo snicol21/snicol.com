@@ -46,11 +46,23 @@ function LoginForm({
       <input type="hidden" name="next" value={nextPath} />
       {status === "invalid" ? (
         <p role="alert" className="text-sm text-destructive">
-          That password is not right.
+          That sign-in is not right.
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Enter the password for Spencer.</p>
+        <p className="text-sm text-muted-foreground">Enter the password. Members also enter a handle.</p>
       )}
+      <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="handle">
+        Handle
+        <input
+          id="handle"
+          name="handle"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="h-10 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        />
+      </label>
       <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="password">
         Password
         <input

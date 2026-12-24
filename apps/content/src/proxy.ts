@@ -34,6 +34,10 @@ export async function proxy(request: NextRequest) {
     const response = NextResponse.next();
     return sealed ? privatePage(response) : response;
   }
+  if (decision.kind === "forbid") {
+    const response = new NextResponse("Access denied", { status: 403 });
+    return sealed ? privatePage(response) : response;
+  }
   const response = NextResponse.redirect(new URL(decision.location, request.url), 307);
   return sealed ? privatePage(response) : response;
 }

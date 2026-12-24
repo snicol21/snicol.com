@@ -19,6 +19,13 @@ import {
   lookupPostgresSession,
   revokePostgresSession,
 } from "@snicol/auth/postgres-sessions";
+import {
+  createAdminMember,
+  listAdminUsers,
+  revokeAdminUserSessions,
+  updateAdminUser,
+  verifyUserPassword,
+} from "@snicol/auth/postgres-admin";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -162,6 +169,59 @@ export async function credentialsInternal(request: Request): Promise<Response> {
     if (!userId) return json({ error: "invalid" }, 400);
     const currentSessionId = text(body?.currentSessionId);
     return json({ revoked: await revokeOtherAccountSessions({ userId, currentSessionId }) });
+  }
+  if (op === "verify-password") {
+    const handle = text(body?.handle);
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (!handle || password.length === 0) return json({ error: "invalid" }, 400);
+    const verified = await verifyUserPassword({ handle, password });
+    if (!verified) return json({ ok: false }, 401);
+    return json({ ok: true, handle: verified.handle, role: verified.role });
+  }
+  return json({ error: "invalid" }, 400);
+}
+
+export async function adminInternal(request: Request): Promise<Response> {
+  if (!internalAuthAllowed(request)) return internalAuthDenied();
+  const body = await readBody(request);
+  const op = text(body?.op);
+  if (!op) return json({ error: "invalid" }, 400);
+
+  if (op === "list-users") {
+    const users = await listAdminUsers();
+    if (!users) return json({ error: "unavailable" }, 503);
+    return json({ users });
+  }
+  if (op === "create-user") {
+    const created = await createAdminMember({
+      handle: body?.handle,
+      displayName: body?.display_name ?? body?.displayName,
+      email: body?.email,
+      password: body?.password,
+      grants: body?.grants,
+      grantedBy: text(body?.grantedBy),
+    });
+    if (!created.ok) return json({ error: created.error }, created.status);
+    return json({ user: created.user }, 201);
+  }
+  if (op === "update-user") {
+    const updated = await updateAdminUser({
+      id: body?.id,
+      displayName: body?.display_name ?? body?.displayName,
+      email: body?.email,
+      active: body?.active,
+      password: body?.password,
+      grants: body?.grants,
+      actorId: text(body?.actorId),
+      grantedBy: text(body?.grantedBy),
+    });
+    if (!updated.ok) return json({ error: updated.error }, updated.status);
+    return json({ user: updated.user });
+  }
+  if (op === "revoke-sessions") {
+    const revoked = await revokeAdminUserSessions(body?.id);
+    if (!revoked.ok) return json({ error: revoked.error }, revoked.status);
+    return json({ ok: true, revoked: revoked.revoked });
   }
   return json({ error: "invalid" }, 400);
 }

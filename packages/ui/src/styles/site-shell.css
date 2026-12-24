@@ -1105,3 +1105,22 @@ html[data-theme-switch]::view-transition-new(root) {
 .login-methods :is(input:not([type="hidden"]), button) {
   min-block-size: 2.75rem;
 }
+
+.admin-page,
+.admin-people,
+.admin-user-list,
+.admin-add-form {
+  min-width: 0;
+}
+
+.admin-user-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-add-form :is(input:not([type="hidden"]), button),
+.admin-user-actions button,
+.admin-grant {
+  min-block-size: 2.75rem;
+}

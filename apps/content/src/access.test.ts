@@ -141,6 +141,19 @@ test("anonymous post reads are published only", () => {
   assert.equal(usersReadAccess(null), false);
 });
 
+test("member grants open notes and journal without opening admin", () => {
+  const notesMember = { id: "4", roles: ["viewer"], authRole: "member", grants: ["notes"] };
+  const journalMember = { id: "5", roles: ["viewer"], authRole: "member", grants: ["journal"] };
+  const cmsMember = { id: "6", roles: ["editor"], authRole: "member", grants: ["cms"] };
+  assert.equal(notesReadAccess(notesMember), true);
+  assert.equal(notesReadAccess(journalMember), false);
+  assert.equal(journalReadAccess(journalMember), true);
+  assert.equal(journalReadAccess(notesMember), false);
+  assert.equal(canAccessAdmin(cmsMember), true);
+  assert.equal(canAccessAdmin(notesMember), false);
+  assert.equal(notesDeleteAccess(notesMember), false);
+});
+
 test("roles grant post access and keep viewers from writing", () => {
   assert.equal(postsReadAccess(admin), true);
   assert.equal(postsReadAccess(editor), true);

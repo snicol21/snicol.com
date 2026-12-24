@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { readVerifiedSession, requireVerifiedSession } from "@snicol/auth/require-session";
+import { readVerifiedSession, requireSectionSession } from "@snicol/auth/require-session";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { privateEntryBySlug } from "@/private-entries";
 import { PrivateWritingArticle } from "../../private-writing-view";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
 
 export default async function NotePage({ params }: Args) {
   const { slug } = await params;
-  await requireVerifiedSession(`/notes/${slug}`);
+  await requireSectionSession(`/notes/${slug}`, "notes");
   const entry = await privateEntryBySlug("notes", slug);
   if (!entry) notFound();
   return <PrivateWritingArticle collection="notes" entry={entry} />;

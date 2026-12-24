@@ -3,6 +3,9 @@ import { previewServerActionOrigins } from "../../scripts/preview-host";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  experimental: {
+    authInterrupts: true,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
   },
@@ -12,7 +15,10 @@ const nextConfig: NextConfig = {
 
 const allowedOrigins = previewServerActionOrigins(process.env);
 if (allowedOrigins) {
-  nextConfig.experimental = { serverActions: { allowedOrigins: [...allowedOrigins] } };
+  nextConfig.experimental = {
+    ...nextConfig.experimental,
+    serverActions: { allowedOrigins: [...allowedOrigins] },
+  };
 }
 
 export default nextConfig;

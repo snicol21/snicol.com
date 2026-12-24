@@ -55,7 +55,7 @@ test("the ready sign-in form names the password field and hides sign-out", () =>
 
 test("a rejected password shows an alert and an unconfigured sign-in has no password field", () => {
   const { unmount } = render(<LoginPanel status="invalid" nextPath="/admin" signIn={signIn} />);
-  assert.equal(screen.getByRole("alert").textContent, "That password is not right.");
+  assert.equal(screen.getByRole("alert").textContent, "That sign-in is not right.");
   assert.equal(screen.getByLabelText("Password").getAttribute("aria-invalid"), "true");
   assert.equal(screen.queryByRole("button", { name: "Sign out" }), null);
   unmount();

@@ -402,7 +402,7 @@ const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>
   "/uses": "The software, stack, and workflow behind this site.",
   "/resume": "Roles at Mayo Clinic, b.well, and Health Catalyst.",
   "/login": "Sign in to see notes, journal, and the CMS.",
-  "/admin": "Shortcuts to my notes, journal, and the CMS.",
+  "/admin": "People, section access, and sessions.",
   "/account/security": "Passkeys, authenticator backup, and sessions.",
   "/cms": "Write posts, notes, and journal entries.",
 };

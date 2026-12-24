@@ -150,11 +150,14 @@ export async function passkeyLoginVerifyResponse(request: Request): Promise<Resp
   clearSignInFailures(ip);
   const next = typeof body.next === "string" ? body.next : null;
   const accepted = await issueAcceptedSession({
+    handle: verified.handle,
     nextPath: safeNextPath(next),
     userAgent: request.headers.get("user-agent"),
     nowMs: now,
     config: config.config,
+    allowLegacyCookie: verified.handle === "spencer",
   });
+  if (!accepted.cookie.value) return json({ error: "unavailable" }, 503, [clear]);
   return json({ ok: true, redirectTo: accepted.location }, 200, [clear, serializeSessionCookie(accepted.cookie)]);
 }
 

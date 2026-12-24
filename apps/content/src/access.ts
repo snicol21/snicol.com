@@ -50,19 +50,26 @@ export function accessPrincipal(user: unknown): AccessPrincipal {
   return { kind: "none" };
 }
 
+function memberGrant(user: unknown, section: string): boolean {
+  if (typeof user !== "object" || user === null) return false;
+  if (!("authRole" in user) || user.authRole !== "member") return false;
+  if (!("grants" in user) || !Array.isArray(user.grants)) return false;
+  return user.grants.some((item) => item === section);
+}
+
 export function notesCreateAccess(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyAllows(user, "note");
-  return accessPrincipal(user).kind === "admin";
+  return accessPrincipal(user).kind === "admin" || memberGrant(user, "notes");
 }
 
 export function notesReadAccess(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "note", "read");
-  return accessPrincipal(user).kind === "admin";
+  return accessPrincipal(user).kind === "admin" || memberGrant(user, "notes");
 }
 
 export function notesUpdateAccess(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "note", "update");
-  return accessPrincipal(user).kind === "admin";
+  return accessPrincipal(user).kind === "admin" || memberGrant(user, "notes");
 }
 
 export function notesDeleteAccess(user: unknown): boolean {
@@ -77,7 +84,7 @@ export function journalCreateAccess(user: unknown): boolean {
     case "api-key":
       return apiKeyAllows(user, "journal");
     case "none":
-      return false;
+      return memberGrant(user, "journal");
     default: {
       const unreachable: never = kind;
       return unreachable;
@@ -91,12 +98,12 @@ export function journalAdminAccess(user: unknown): boolean {
 
 export function journalReadAccess(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "journal", "read");
-  return accessPrincipal(user).kind === "admin";
+  return accessPrincipal(user).kind === "admin" || memberGrant(user, "journal");
 }
 
 export function journalUpdateAccess(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return apiKeyPermits(user, "journal", "update");
-  return accessPrincipal(user).kind === "admin";
+  return accessPrincipal(user).kind === "admin" || memberGrant(user, "journal");
 }
 
 export async function mediaReadAccess(args: {
@@ -192,6 +199,9 @@ export function adminOnly(user: unknown): boolean {
 
 export function canAccessAdmin(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return false;
+  if (typeof user === "object" && user !== null && "authRole" in user && user.authRole === "member") {
+    return memberGrant(user, "cms");
+  }
   return hasContentRole(user, contentRoles);
 }
 

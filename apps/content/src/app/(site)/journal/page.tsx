@@ -1,4 +1,4 @@
-import { requireVerifiedSession } from "@snicol/auth/require-session";
+import { requireSectionSession } from "@snicol/auth/require-session";
 import { pageIcons } from "@snicol/ui/site-icons";
 import { siteMetadata } from "@/site-metadata";
 import { listPrivateEntries } from "@/private-entries";
@@ -16,7 +16,7 @@ export const metadata = {
 };
 
 export default async function JournalPage() {
-  await requireVerifiedSession("/journal");
+  await requireSectionSession("/journal", "journal");
   const entries = await listPrivateEntries("journal");
   return <PrivateWritingList collection="journal" entries={entries} />;
 }

@@ -1,5 +1,6 @@
 import type { Payload } from "payload";
 import { nowSeed } from "./now-seed";
+import { aboutPageSeed } from "./pages-seed";
 import type { Post } from "./payload-types";
 import { projectsSeed } from "./projects-seed";
 import { resumeSeed } from "./resume-seed";
@@ -184,6 +185,61 @@ export async function seedProjectsCollection(payload: Payload): Promise<void> {
   } catch (error: unknown) {
     // Some tests boot Payload before migrate. Production migrates first, then seeds.
     console.error({ source: "seed-projects", reason: error instanceof Error ? error.name : "Error" });
+  }
+}
+
+export async function seedPagesCollection(payload: Payload): Promise<void> {
+  try {
+    const existing = await payload.find({
+      collection: "pages",
+      depth: 0,
+      draft: true,
+      limit: 1,
+      overrideAccess: true,
+      where: { slug: { equals: aboutPageSeed.slug } },
+    });
+    if (existing.docs.length > 0) return;
+    await payload.create({
+      collection: "pages",
+      overrideAccess: true,
+      draft: false,
+      data: {
+        title: aboutPageSeed.title,
+        slug: aboutPageSeed.slug,
+        subtitle: aboutPageSeed.subtitle,
+        metaDescription: aboutPageSeed.metaDescription,
+        leadPhoto: { ...aboutPageSeed.leadPhoto },
+        sidebarPhoto: { ...aboutPageSeed.sidebarPhoto },
+        sections: aboutPageSeed.sections.map((section) => {
+          if (section.blockType === "text") {
+            return {
+              blockType: "text" as const,
+              aside: "aside" in section ? section.aside : undefined,
+              heading: "heading" in section ? section.heading : undefined,
+              subtitle: "subtitle" in section ? section.subtitle : undefined,
+              meta: "meta" in section ? section.meta : undefined,
+              paragraphs: "paragraphs" in section ? section.paragraphs.map((text) => ({ text })) : undefined,
+              bullets: "bullets" in section ? section.bullets.map((text) => ({ text })) : undefined,
+              entries: "entries" in section ? section.entries.map((entry) => ({ ...entry })) : undefined,
+            };
+          }
+          if (section.blockType === "image") {
+            return {
+              blockType: "image" as const,
+              images: section.images.map((image) => ({ ...image })),
+            };
+          }
+          return {
+            blockType: "cta" as const,
+            links: section.links.map((link) => ({ ...link })),
+          };
+        }),
+        _status: "published",
+      },
+    });
+  } catch (error: unknown) {
+    // Some tests boot Payload before migrate. Production migrates first, then seeds.
+    console.error({ source: "seed-pages", reason: error instanceof Error ? error.name : "Error" });
   }
 }
 

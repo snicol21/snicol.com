@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     posts: Post;
     projects: Project;
+    pages: Page;
     notes: Note;
     journal: Journal;
     til: Til;
@@ -86,6 +87,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     notes: NotesSelect<false> | NotesSelect<true>;
     journal: JournalSelect<false> | JournalSelect<true>;
     til: TilSelect<false> | TilSelect<true>;
@@ -229,6 +231,132 @@ export interface Project {
     title?: string | null;
     href?: string | null;
   };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  slug: string;
+  /**
+   * Rendered as the page lede.
+   */
+  subtitle?: string | null;
+  metaDescription?: string | null;
+  leadPhoto?: {
+    /**
+     * A static portrait already on the site.
+     */
+    portrait?:
+      ('profile' | 'couple' | 'gym' | 'family' | 'stadium' | 'fishing' | 'cardshow' | 'pumpkin' | 'desk') | null;
+    /**
+     * Used when no portrait key is set.
+     */
+    media?: (number | null) | Media;
+    alt?: string | null;
+  };
+  sidebarPhoto?: {
+    /**
+     * A static portrait already on the site.
+     */
+    portrait?:
+      ('profile' | 'couple' | 'gym' | 'family' | 'stadium' | 'fishing' | 'cardshow' | 'pumpkin' | 'desk') | null;
+    /**
+     * Used when no portrait key is set.
+     */
+    media?: (number | null) | Media;
+    alt?: string | null;
+  };
+  sections?:
+    | (
+        | {
+            heading?: string | null;
+            /**
+             * Handwritten note above the body.
+             */
+            aside?: string | null;
+            subtitle?: string | null;
+            meta?: string | null;
+            paragraphs?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            bullets?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            entries?:
+              | {
+                  title: string;
+                  organization: string;
+                  meta?: string | null;
+                  body?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            images?:
+              | {
+                  /**
+                   * A static portrait already on the site.
+                   */
+                  portrait?:
+                    | (
+                        | 'profile'
+                        | 'couple'
+                        | 'gym'
+                        | 'family'
+                        | 'stadium'
+                        | 'fishing'
+                        | 'cardshow'
+                        | 'pumpkin'
+                        | 'desk'
+                      )
+                    | null;
+                  /**
+                   * Used when no portrait key is set.
+                   */
+                  media?: (number | null) | Media;
+                  alt?: string | null;
+                  caption?: string | null;
+                  framed?: boolean | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            heading?: string | null;
+            body?: string | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  external?: boolean | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'cta';
+          }
+      )[]
+    | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -405,6 +533,10 @@ export interface PayloadLockedDocument {
         value: number | Project;
       } | null)
     | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
         relationTo: 'notes';
         value: number | Note;
       } | null)
@@ -536,6 +668,100 @@ export interface ProjectsSelect<T extends boolean = true> {
     | {
         title?: T;
         href?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  subtitle?: T;
+  metaDescription?: T;
+  leadPhoto?:
+    | T
+    | {
+        portrait?: T;
+        media?: T;
+        alt?: T;
+      };
+  sidebarPhoto?:
+    | T
+    | {
+        portrait?: T;
+        media?: T;
+        alt?: T;
+      };
+  sections?:
+    | T
+    | {
+        text?:
+          | T
+          | {
+              heading?: T;
+              aside?: T;
+              subtitle?: T;
+              meta?: T;
+              paragraphs?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              bullets?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              entries?:
+                | T
+                | {
+                    title?: T;
+                    organization?: T;
+                    meta?: T;
+                    body?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              images?:
+                | T
+                | {
+                    portrait?: T;
+                    media?: T;
+                    alt?: T;
+                    caption?: T;
+                    framed?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        cta?:
+          | T
+          | {
+              heading?: T;
+              body?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    external?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;

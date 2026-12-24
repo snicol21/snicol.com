@@ -70,6 +70,15 @@ async function checkRedirect(path, status, location) {
   console.log(`${response.status} ${path} -> ${location}`);
 }
 
+{
+  const family = await fetch(new URL("/family", base), { redirect: "manual" });
+  assert.equal(family.status, 308, `/family returned ${family.status}`);
+  assert.equal(family.headers.get("location"), "https://family.snicol.com/", "/family");
+  const familyPath = await fetch(new URL("/family/slides", base), { redirect: "manual" });
+  assert.equal(familyPath.status, 308, `/family/slides returned ${familyPath.status}`);
+  assert.equal(familyPath.headers.get("location"), "https://family.snicol.com/slides", "/family/slides");
+}
+
 await check("/", 200, /snicol\.com/, /text\/html/);
 await check("/now", 200, /What I(?:'|&#39;|&#x27;)m building/, /text\/html/);
 await check("/uses", 200, /software, stack, and workflow/, /text\/html/);
@@ -166,6 +175,7 @@ await checkPage("/portfolio/admin-console", /Admin Console/);
 await checkPage("/portfolio/clabsi", /Catching bloodstream infections sooner/);
 await checkPage("/portfolio/hcposh", /HCPosh/);
 await checkPage("/portfolio/snicol-com", /This site/);
+await checkPage("/portfolio/nicol-family-story", /The Nicol Family Story/);
 await checkNotFound("/portfolio/not-a-project");
 await checkNotFound("/portfolio/not-a-slug");
 await checkNotFound("/portfolio/not-found");
@@ -481,6 +491,7 @@ assert.match(home, /href="\/about"/);
 assert.match(home, /href="\/now"/);
 assert.match(home, /href="\/uses"/);
 assert.match(home, /href="https:\/\/kindoo\.snicol\.com"/);
+assert.match(home, /href="https:\/\/family\.snicol\.com"/);
 assert.match(home, /href="\/login"/);
 assert.doesNotMatch(home, /href="\/admin"/);
 assert.match(portfolio, /href="\/login"/);
@@ -513,6 +524,7 @@ const pageTitles = [
   ["/portfolio/clabsi", "Catching bloodstream infections sooner | snicol.com"],
   ["/portfolio/hcposh", "HCPosh | snicol.com"],
   ["/portfolio/snicol-com", "This site | snicol.com"],
+  ["/portfolio/nicol-family-story", "The Nicol Family Story | snicol.com"],
   ["/design", "Design | snicol.com"],
   ["/cli", "CLI | snicol.com"],
   ["/design/motion", "Motion | snicol.com"],
@@ -530,7 +542,7 @@ const pageDescriptions = new Map([
   ["/", "Spencer Nicol builds design systems and front-end platforms at Mayo Clinic Platform. He is a softball dad and ballet chauffeur in Salt Lake City."],
   ["/blog", "Posts by Spencer Nicol, who builds design systems and front-end platforms at Mayo Clinic Platform."],
   ["/til", "Short engineering notes, links, and things I just learned."],
-  ["/portfolio", "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it."],
+  ["/portfolio", "Seven projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, snicol.com, and the Nicol family story. Each page covers what the project is and what he did on it."],
   ["/design", "The design catalog for @snicol/ui. Tokens, type scale, motion, component states, and accessibility notes for the components behind snicol.com."],
   ["/cli", "snicol creates, updates, lists, and gets blog posts, notes, journal entries, the Now page, and Today I Learned notes on snicol.com."],
   ["/about", "Spencer Nicol is a software engineer in Salt Lake City with more than a decade in healthcare software. Contact details, education, and volunteering."],
@@ -543,6 +555,7 @@ const pageDescriptions = new Map([
   ["/portfolio/clabsi", "Health Catalyst work on central line infections. An algorithm cut manual chart reviews 90 to 95 percent, and a model helped cut infection rates 30 percent."],
   ["/portfolio/hcposh", "HCPosh is a PowerShell module Spencer created at Health Catalyst. It generates data documentation and diagrams and supports source control for data marts."],
   ["/portfolio/snicol-com", "How snicol.com is built. Home, Portfolio and Design are three small apps that share @snicol/ui for their colors, type, motion and top bar."],
+  ["/portfolio/nicol-family-story", "Interactive 28-slide family history presentation featuring an animated Golden-Hour Twilight Oak family tree and video, plus a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations."],
   ["/design/motion", "Motion in @snicol/ui: a 450ms spring, lift, a 34ms press, and the useBoop hook. Under reduced motion, transforms turn off and color changes stay."],
   ["/design/registry-proof", "The packaged @snicol/ui Button next to a local copy made by the shadcn CLI. Check that both behave the same before changing registry output."],
   ["/design/catalog/button", "The @snicol/ui Button. Default, secondary, outline, ghost, link, and destructive variants share one sizing and focus contract, with accessibility notes."],

@@ -276,6 +276,7 @@ async function assertFooterBlogLink() {
     ["Design", "/design"],
     ["CLI", "/cli"],
     ["Kindoo", "https://kindoo.snicol.com"],
+    ["Family Story", "https://family.snicol.com"],
     ["About", "/about"],
     ["Now", "/now"],
     ["Uses", "/uses"],
@@ -599,7 +600,7 @@ async function drivePortfolio() {
     "Useful things, made with care.",
     "A small selection of digital products and systems shaped around people, not process.",
     "Projects",
-    "Six pieces",
+    "Seven pieces",
     "Automated Insights",
     "A research app that turns plain-language requests into patient cohorts.",
     "Portfolio",
@@ -613,7 +614,7 @@ async function drivePortfolio() {
   assert.equal(await page.title(), "Portfolio | snicol.com");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
-    "Six projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, and snicol.com. Each page covers what the project is and what he did on it.",
+    "Seven projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, snicol.com, and the Nicol family story. Each page covers what the project is and what he did on it.",
   );
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   assert.equal(await page.getByRole("navigation").count(), 2, "Expected the primary nav and the footer nav");
@@ -989,6 +990,7 @@ async function driveHomePortfolio() {
   assert.equal(await directory.getByRole("link", { name: "Now", exact: true }).getAttribute("href"), "/now");
   assert.equal(await directory.getByRole("link", { name: "Uses", exact: true }).getAttribute("href"), "/uses");
   assert.equal(await directory.getByRole("link", { name: "Kindoo", exact: true }).getAttribute("href"), "https://kindoo.snicol.com");
+  assert.equal(await directory.getByRole("link", { name: "Family Story", exact: true }).getAttribute("href"), "https://family.snicol.com");
   assert.equal(await directory.getByRole("link", { name: "About", exact: true }).getAttribute("href"), "/about");
   assert.equal(await directory.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"]').count(), 0);
 
@@ -1073,6 +1075,7 @@ async function driveHomePortfolio() {
     ["Now", "/now"],
     ["Uses", "/uses"],
     ["Kindoo", "https://kindoo.snicol.com"],
+    ["Family Story", "https://family.snicol.com"],
     ["Resume", "/resume"],
     ["Sign in", "/login"],
   ]) {
@@ -1086,7 +1089,7 @@ async function driveHomePortfolio() {
   );
   assert.deepEqual(groups, [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
     { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
@@ -1551,7 +1554,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Sign in"]);
     const groups = await menu.getByRole("group").evaluateAll((nodes) =>
       nodes.map((node) => ({
         label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",
@@ -1560,7 +1563,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     );
     assert.deepEqual(groups, [
       { label: "Writing", items: ["Blog", "Today I Learned"] },
-      { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+      { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
       { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
       { label: "Account", items: ["Sign in"] },
     ]);

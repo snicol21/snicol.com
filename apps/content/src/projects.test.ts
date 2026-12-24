@@ -51,10 +51,10 @@ test("project motifs fall back to the slug or a safe default", () => {
   assert.equal(motifForProject("nope", "custom-work"), "automated-insights");
 });
 
-test("the Projects seed keeps the six public projects in order", () => {
+test("the Projects seed keeps the seven public projects in order", () => {
   assert.deepEqual(
     projectsSeed.map((project) => project.slug),
-    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com"],
+    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story"],
   );
   assert.equal(projectsSeed[0]?.title, "Automated Insights");
   assert.equal(projectsSeed[0]?.label, "Mayo Clinic Platform, 2024 to now");
@@ -65,4 +65,10 @@ test("the Projects seed keeps the six public projects in order", () => {
   assert.deepEqual(projectsSeed[1]?.builtWith, ["React", "Material UI", "Style Dictionary"]);
   assert.equal(projectsSeed[3]?.readMore?.[0]?.href, "https://www.ncbi.nlm.nih.gov/pubmed/29661634");
   assert.deepEqual(projectsSeed[5]?.link, { title: "Design catalog", href: "/design" });
+  assert.equal(projectsSeed[6]?.title, "The Nicol Family Story");
+  assert.deepEqual(projectsSeed[6]?.link, { title: "family.snicol.com", href: "https://family.snicol.com" });
+  assert.equal(
+    projectsSeed[6]?.summary,
+    "Interactive 28-slide family history presentation featuring an animated Golden-Hour Twilight Oak family tree and video, plus a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations.",
+  );
 });

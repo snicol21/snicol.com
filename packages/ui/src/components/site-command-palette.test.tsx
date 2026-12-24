@@ -117,7 +117,7 @@ test("the catalog uses public routes, live design IDs, and signed-in destination
   const signedIn = commandCatalog({ signedIn: true, posts: [{ slug: "how-rhythm-holds", title: "How rhythm holds" }] });
   assert.deepEqual(
     signedOut.filter((item) => item.group === "Pages").map((item) => (item.kind === "link" ? item.href : "")),
-    ["/", "/portfolio", "/blog", "/design", "/til", "/cli", "/about", "/now", "/uses", "/resume", "https://kindoo.snicol.com"],
+    ["/", "/portfolio", "/blog", "/design", "/til", "/cli", "/about", "/now", "/uses", "/resume", "https://kindoo.snicol.com", "https://family.snicol.com"],
   );
   const til = signedOut.find((item) => item.kind === "link" && item.href === "/til");
   assert.equal(til?.kind === "link" ? til.label : "", "Today I Learned");

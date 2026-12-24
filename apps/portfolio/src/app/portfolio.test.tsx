@@ -59,13 +59,15 @@ test("portfolio asks Home for the session and does not verify the cookie itself"
   assert.doesNotMatch(shell, /@snicol\/auth|SNICOL_AUTH_/);
 });
 
-test("work projects keep the six slugs, titles, and next wrap", () => {
+test("work projects keep the seven slugs, titles, and next wrap", () => {
   assert.deepEqual(
     workProjects.map((project) => project.slug),
-    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com"],
+    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story"],
   );
   assert.equal(workProject("missing"), null);
-  assert.equal(workProject("snicol-com")?.next.slug, "automated-insights");
+  assert.equal(workProject("snicol-com")?.next.slug, "nicol-family-story");
+  assert.equal(workProject("nicol-family-story")?.next.slug, "automated-insights");
+  assert.equal(workProject("nicol-family-story")?.project.link?.href, "https://family.snicol.com");
   assert.equal(workProject("automated-insights")?.next.title, "Mayo Clinic Platform design system");
   const clabsi = workProject("clabsi")?.project;
   assert.ok(clabsi?.readMore);
@@ -78,7 +80,7 @@ test("work projects keep the six slugs, titles, and next wrap", () => {
   );
 });
 
-test("the portfolio lists the six cards and drops the seed mark", async () => {
+test("the portfolio lists the seven cards and drops the seed mark", async () => {
   render(
     <SiteShell activeSection="work">
       {await Portfolio()}
@@ -92,7 +94,11 @@ test("the portfolio lists the six cards and drops the seed mark", async () => {
     screen.getByRole("link", { name: /Automated Insights/ }).getAttribute("href"),
     "/automated-insights",
   );
-  assert.equal(screen.getByText("Six pieces").textContent, "Six pieces");
+  assert.equal(screen.getByText("Seven pieces").textContent, "Seven pieces");
+  assert.equal(
+    screen.getByRole("link", { name: /The Nicol Family Story/ }).getAttribute("href"),
+    "/nicol-family-story",
+  );
   assert.equal(document.querySelector("img[src*='seed-mark']"), null);
   const suit = screen.getByRole("img", {
     name: "Illustration of Spencer winking in a suit, jacket over his shoulder",
@@ -141,6 +147,18 @@ test("a work detail shows its copy, chips or papers, and the next link", async (
   assert.equal(
     screen.getByRole("link", { name: /Assessing patient risk/ }).getAttribute("href"),
     "https://www.ncbi.nlm.nih.gov/pubmed/29661634",
+  );
+
+  cleanup();
+  render(await WorkDetail({ params: Promise.resolve({ slug: "nicol-family-story" }) }));
+  assert.equal(screen.getByRole("heading", { level: 1 }).textContent, "The Nicol Family Story");
+  assert.equal(
+    screen.getByRole("link", { name: "family.snicol.com" }).getAttribute("href"),
+    "https://family.snicol.com",
+  );
+  assert.equal(
+    screen.getByRole("link", { name: "Next: Automated Insights" }).getAttribute("href"),
+    "/automated-insights",
   );
 
   cleanup();

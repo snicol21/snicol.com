@@ -62,6 +62,7 @@ const directoryHrefs = [
   "/portfolio",
   "/cli",
   "https://kindoo.snicol.com",
+  "https://family.snicol.com",
   "/about",
   "/now",
   "/uses",
@@ -72,7 +73,9 @@ const directoryHrefs = [
 ] as const;
 
 function directoryArtId(href: string): string {
-  return href === "https://kindoo.snicol.com" ? "kindoo" : href.slice(1);
+  if (href === "https://kindoo.snicol.com") return "kindoo";
+  if (href === "https://family.snicol.com") return "family-story";
+  return href.slice(1);
 }
 
 function listingForHref(href: string) {
@@ -264,7 +267,7 @@ test("Home opens with Spencer's intro and a menu directory, without page-level s
   const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
   assert.deepEqual(
     work?.items.map((item) => ("label" in item ? item.label : "")),
-    ["Portfolio", "Design", "CLI", "Kindoo"],
+    ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"],
   );
   assert.equal(document.querySelector(".portal"), null);
   assert.equal(directory.querySelector(".directory-hint, .directory-heading, [data-fallback]"), null);
@@ -374,11 +377,11 @@ test("the signed-in directory adds Notes, Journal, CMS, and Admin from the menu"
   assert.deepEqual(rendered.map(({ label, href, section }) => ({ label, href, section })), expected);
   assert.deepEqual(
     rendered.map(({ label }) => label),
-    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume", "Admin", "CMS"],
+    ["Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Admin", "CMS"],
   );
   assert.deepEqual(
     rendered.map(({ section }) => section),
-    ["Writing", "Writing", "Writing", "Writing", "Work", "Work", "Work", "Work", "About me", "About me", "About me", "About me", "Account", "Editor"],
+    ["Writing", "Writing", "Writing", "Writing", "Work", "Work", "Work", "Work", "Work", "About me", "About me", "About me", "About me", "Account", "Editor"],
   );
   assert.equal(document.querySelector('a[href="/login"]'), null);
   assert.equal(document.querySelector(".directory")?.textContent?.includes("Sign out"), false);

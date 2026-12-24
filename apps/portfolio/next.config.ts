@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   reactCompiler: true,
-  transpilePackages: ["@snicol/ui"],
+  transpilePackages: ["@snicol/auth", "@snicol/ui"],
 };
 
 export default nextConfig;

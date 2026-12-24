@@ -215,3 +215,20 @@ test("the middleware response is a pass-through outside preview and a rewrite in
   assert.equal(preview.headers.get("x-middleware-rewrite"), `https://${home}/login?next=%2Fcms`);
   assert.equal(preview.headers.get("x-middleware-next"), null);
 });
+
+test("family story paths redirect to the standalone family site", () => {
+  const production = previewRoutingResponse(new Request("https://snicol.com/family"), {
+    VERCEL_ENV: "production",
+  });
+  assert.equal(production.status, 308);
+  assert.equal(production.headers.get("location"), "https://family.snicol.com/");
+
+  const nested = previewRoutingResponse(new Request(`https://${proxy}/family/slides?from=home`), {
+    VERCEL_ENV: "preview",
+    VERCEL_RELATED_PROJECTS: related,
+    VERCEL_URL: deployment,
+    VERCEL_BRANCH_URL: proxy,
+  });
+  assert.equal(nested.status, 308);
+  assert.equal(nested.headers.get("location"), "https://family.snicol.com/slides?from=home");
+});

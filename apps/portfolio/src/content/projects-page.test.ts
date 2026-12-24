@@ -4,6 +4,7 @@ import { workProjects } from "./projects";
 import {
   loadPortfolioProjects,
   motifForProject,
+  withSeedProjects,
   workProjectFromList,
   workProjectFromPayload,
   workProjectsFromPayload,
@@ -76,7 +77,7 @@ test("payload lists sort by sortOrder and ignore an empty collection", () => {
   assert.equal(workProjectFromList("second", mapped ?? [])?.next.slug, "first");
 });
 
-test("the loader falls back to the static six when CMS is unreachable or empty", async () => {
+test("the loader falls back to the static seven when CMS is unreachable or empty", async () => {
   const unreachable = await loadPortfolioProjects({
     fetchImpl: async () => {
       throw new Error("offline");
@@ -92,9 +93,11 @@ test("the loader falls back to the static six when CMS is unreachable or empty",
   });
   assert.equal(empty[0]?.title, "Automated Insights");
 
+  let requested = "";
   const live = await loadPortfolioProjects({
-    fetchImpl: async () =>
-      new Response(
+    fetchImpl: async (input) => {
+      requested = String(input);
+      return new Response(
         JSON.stringify({
           docs: [
             {
@@ -110,8 +113,53 @@ test("the loader falls back to the static six when CMS is unreachable or empty",
           ],
         }),
         { status: 200 },
-      ),
+      );
+    },
   });
-  assert.equal(live.length, 1);
+  assert.equal(live.length, workProjects.length);
   assert.equal(live[0]?.slug, "automated-insights");
+  assert.equal(live.at(-1)?.slug, "nicol-family-story");
+  assert.match(requested, /\/cms\/api\/projects/);
+});
+
+test("seed fill keeps CMS copy and adds any missing public project", () => {
+  const filled = withSeedProjects([
+    {
+      slug: "automated-insights",
+      title: "Automated Insights from CMS",
+      label: "Mayo Clinic Platform, 2024 to now",
+      summary: "A research app that turns plain-language requests into patient cohorts.",
+      did: "I lead a team of three engineers building it.",
+      motif: "automated-insights",
+    },
+    {
+      slug: "later-work",
+      title: "Later work",
+      label: "Studio, 2026",
+      summary: "A later project.",
+      did: "Built it.",
+      motif: "automated-insights",
+    },
+  ]);
+  assert.equal(filled[0]?.title, "Automated Insights from CMS");
+  assert.equal(filled.some((project) => project.slug === "nicol-family-story"), true);
+  assert.equal(filled.at(-1)?.slug, "later-work");
+});
+
+test("the projects loader reads CONTENT_ORIGIN when it is set", async () => {
+  const previous = process.env.CONTENT_ORIGIN;
+  process.env.CONTENT_ORIGIN = "https://content.example.org";
+  try {
+    let requested = "";
+    await loadPortfolioProjects({
+      fetchImpl: async (input) => {
+        requested = String(input);
+        return new Response(JSON.stringify({ docs: [] }), { status: 200 });
+      },
+    });
+    assert.equal(new URL(requested).origin, "https://content.example.org");
+  } finally {
+    if (previous === undefined) delete process.env.CONTENT_ORIGIN;
+    else process.env.CONTENT_ORIGIN = previous;
+  }
 });

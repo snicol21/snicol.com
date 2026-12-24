@@ -15,7 +15,7 @@ const appWatchPaths = {
     "scripts/preview-host.ts",
     ...shared,
   ],
-  "apps/portfolio": ["apps/portfolio", "packages/ui", ...shared],
+  "apps/portfolio": ["apps/portfolio", "packages/ui", "packages/auth", ...shared],
   "apps/design": ["apps/design", "packages/ui", ...shared],
   "apps/content": ["apps/content", "packages/ui", "packages/auth", "scripts/preview-host.ts", ...shared],
   "apps/proxy": ["apps/proxy", "scripts/preview-host.ts", ...shared],

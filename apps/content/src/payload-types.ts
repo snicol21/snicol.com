@@ -218,7 +218,17 @@ export interface Project {
   label: string;
   summary: string;
   did: string;
-  motif?: ('automated-insights' | 'design-system' | 'admin-console' | 'clabsi' | 'hcposh' | 'snicol-com') | null;
+  motif?:
+    | (
+        | 'automated-insights'
+        | 'design-system'
+        | 'admin-console'
+        | 'clabsi'
+        | 'hcposh'
+        | 'snicol-com'
+        | 'nicol-family-story'
+      )
+    | null;
   builtWith?: string[] | null;
   readMore?:
     | {

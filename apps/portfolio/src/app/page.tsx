@@ -52,7 +52,7 @@ export default async function Portfolio() {
         <Separator className="portfolio-divider" />
         <div className="section-heading">
           <h2 id="projects-title">Projects</h2>
-          <span>Six pieces</span>
+          <span>Seven pieces</span>
         </div>
         <div className="work-grid">
           {workProjects.map((project) => (

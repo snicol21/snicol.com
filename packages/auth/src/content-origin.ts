@@ -1,4 +1,5 @@
 import { siteOrigin } from "@snicol/ui/site-title";
+import { derivedPreviewHost, relatedPreviewHost } from "../../../scripts/preview-host";
 
 const contentProjectName = "snicol-com-content";
 const platformHostPattern = /^snicol-com-[a-z0-9-]+\.vercel\.app$/;
@@ -61,7 +62,11 @@ export function contentApiOrigin(env: NodeJS.ProcessEnv = process.env): string |
   const configured = readEnv(env, "CONTENT_ORIGIN");
   if (configured) return originFrom(configured);
   if (env.VERCEL_ENV === "preview") {
-    const related = relatedContentHost(readEnv(env, "VERCEL_RELATED_PROJECTS"));
+    const derived = derivedPreviewHost(env, contentProjectName);
+    if (derived) return `https://${derived}`;
+    const related =
+      relatedPreviewHost(readEnv(env, "VERCEL_RELATED_PROJECTS"), contentProjectName) ??
+      relatedContentHost(readEnv(env, "VERCEL_RELATED_PROJECTS"));
     if (related) return `https://${related}`;
   }
   if (!readEnv(env, "VERCEL")) {

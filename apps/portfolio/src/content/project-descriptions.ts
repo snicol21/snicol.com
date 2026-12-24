@@ -13,4 +13,6 @@ export const projectDescriptions = {
     "HCPosh is a PowerShell module Spencer created at Health Catalyst. It generates data documentation and diagrams and supports source control for data marts.",
   "snicol-com":
     "How snicol.com is built. Home, Portfolio and Design are three small apps that share @snicol/ui for their colors, type, motion and top bar.",
+  "nicol-family-story":
+    "Interactive 28-slide family history presentation featuring an animated Golden-Hour Twilight Oak family tree and video, plus a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations.",
 } as const satisfies Record<(typeof workProjects)[number]["slug"], string>;

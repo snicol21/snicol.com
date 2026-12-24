@@ -13,7 +13,7 @@ const engines = [
 const widths = [375, 1280];
 const themes = ["light", "dark"];
 const privateHrefs = ["/admin", "/notes", "/journal", "/cms"];
-const publicFooterLabels = ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "About", "Now", "Uses", "Resume"];
+const publicFooterLabels = ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume"];
 
 async function footerLabels(page) {
   return page.locator(".site-footer-links a").evaluateAll((nodes) => nodes.map((node) => node.textContent));
@@ -317,7 +317,7 @@ test("the session shell fills in without layout shift", async () => {
               await page.evaluate(() => document.fonts.ready);
               await page.waitForFunction(() => {
                 const labels = [...document.querySelectorAll(".site-footer-links a")].map((link) => link.textContent);
-                return labels.join("|") === "Blog|Today I Learned|Portfolio|Design|CLI|Kindoo|About|Now|Uses|Resume";
+                return labels.join("|") === "Blog|Today I Learned|Portfolio|Design|CLI|Kindoo|Family Story|About|Now|Uses|Resume";
               });
               await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} signed out`);
               if (target.directory) {
@@ -367,7 +367,7 @@ test("the session shell fills in without layout shift", async () => {
               await page.evaluate(() => document.fonts.ready);
               await page.waitForFunction(() => {
                 const labels = [...document.querySelectorAll(".site-footer-links a")].map((link) => link.textContent);
-                return labels.join("|") === "Blog|Today I Learned|Portfolio|Design|CLI|Kindoo|About|Now|Uses|Resume";
+                return labels.join("|") === "Blog|Today I Learned|Portfolio|Design|CLI|Kindoo|Family Story|About|Now|Uses|Resume";
               });
               await assertPublicFooter(page, `${engineName} ${theme} ${width} ${target.path} before session`);
               const barBefore = await page.locator(".site-shell-bar").boundingBox();

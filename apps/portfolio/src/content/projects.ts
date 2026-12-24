@@ -84,6 +84,16 @@ export const workProjects = [
     motif: "snicol-com",
     link: { title: "Design catalog", href: "/design" },
   },
+  {
+    slug: "nicol-family-story",
+    title: "The Nicol Family Story",
+    label: "family.snicol.com",
+    summary:
+      "Interactive 28-slide family history presentation featuring an animated Golden-Hour Twilight Oak family tree and video, plus a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations.",
+    did: "An interactive 28-slide family history presentation with an animated Golden-Hour Twilight Oak family tree and video, and a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations.",
+    motif: "nicol-family-story",
+    link: { title: "family.snicol.com", href: "https://family.snicol.com" },
+  },
 ] as const satisfies readonly WorkProject[];
 
 export function workProject(slug: string, projects: readonly WorkProject[] = workProjects) {

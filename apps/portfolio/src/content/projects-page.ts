@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { contentApiOrigin } from "@snicol/auth/content-origin";
 import { projectMotifIds, type ProjectMotifId } from "@snicol/ui/components/media-frame";
 import { siteOrigin } from "@snicol/ui/site-title";
 import { workProjects, type WorkLink, type WorkProject } from "./projects";
@@ -118,6 +119,16 @@ export function workProjectsFromPayload(payload: unknown): readonly WorkProject[
   }));
 }
 
+/** Keep CMS copy when it is present, and fill any missing public seed project. */
+export function withSeedProjects(live: readonly WorkProject[]): readonly WorkProject[] {
+  const bySlug = new Map(live.map((project) => [project.slug, project]));
+  const merged = workProjects.map((seed) => bySlug.get(seed.slug) ?? seed);
+  for (const project of live) {
+    if (!workProjects.some((seed) => seed.slug === project.slug)) merged.push(project);
+  }
+  return merged;
+}
+
 export function workProjectFromList(slug: string, projects: readonly WorkProject[]) {
   const index = projects.findIndex((project) => project.slug === slug);
   if (index < 0) return null;
@@ -129,7 +140,7 @@ export function workProjectFromList(slug: string, projects: readonly WorkProject
 }
 
 function publishedProjectsUrl(): string {
-  const url = new URL("/cms/api/projects", siteOrigin);
+  const url = new URL("/cms/api/projects", contentApiOrigin() ?? siteOrigin);
   url.searchParams.set("depth", "0");
   url.searchParams.set("draft", "false");
   url.searchParams.set("limit", "100");
@@ -160,7 +171,7 @@ export async function loadPortfolioProjects(options?: LoadPortfolioProjectsOptio
       logFailure({ reason: "unexpected-payload" });
       return workProjects;
     }
-    return projects;
+    return withSeedProjects(projects);
   } catch (error) {
     logFailure({ reason: error instanceof Error ? error.name : "Error" });
     return workProjects;

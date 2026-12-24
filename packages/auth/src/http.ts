@@ -1,6 +1,7 @@
 import { readAuthConfig, readEnvValue, parseCookieDomain } from "./config";
 import { loginRedirect, safeNextPath } from "./next-path";
-import { verifyPassword } from "./password";
+import { parsePasswordHash, verifyPassword } from "./password";
+import { readOwnerPasswordHash, postgresAuthConfigured } from "./postgres-sessions";
 import {
   serializeSessionCookie,
   sessionCookieName,
@@ -9,6 +10,8 @@ import {
   signSession,
   type SessionCookie,
 } from "./session";
+import { issueDbSession, revokeDbSession } from "./session-lookup";
+import { cookieValue } from "./verified-session";
 
 export const failureDelayMs = 400;
 const attemptLimit = 8;
@@ -32,6 +35,7 @@ export type AttemptInput = {
   readonly next: string | null;
   readonly forwardedFor: string | null;
   readonly realIp: string | null;
+  readonly userAgent?: string | null;
   readonly nowMs?: number;
 };
 
@@ -103,20 +107,24 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  const matches = await verifyPassword(input.password, config.config.passwordHash);
-  if (!matches) {
+  const envMatches = await verifyPassword(input.password, config.config.passwordHash);
+  const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash("spencer") : undefined;
+  const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
+  const dbMatches = dbHash ? await verifyPassword(input.password, dbHash) : false;
+  if (!envMatches && !dbMatches) {
     recordFailure(ip, now);
     await delay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
   attempts.delete(ip);
+  const issued = await issueDbSession({ userAgent: input.userAgent, nowMs: now });
   return {
     kind: "accepted",
     location: nextPath,
     cookie: {
       name: sessionCookieName,
-      value: signSession(config.config.secret, now),
+      value: issued?.token ?? signSession(config.config.secret, now),
       options: sessionCookieOptions(sessionMaxAgeSeconds, sessionCookieDomain(process.env, config.config.cookieDomain)),
     },
   };
@@ -131,7 +139,8 @@ function clearPayloadSessionCookie(): string {
   return parts.join("; ");
 }
 
-export function logoutResponse(request: Request): Response {
+export async function logoutResponse(request: Request): Promise<Response> {
+  await revokeDbSession({ token: cookieValue(request.headers.get("cookie"), sessionCookieName) });
   const location = new URL("/login", request.url);
   const headers = new Headers();
   headers.set("Location", `${location.pathname}${location.search}`);

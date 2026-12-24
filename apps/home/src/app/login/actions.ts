@@ -15,6 +15,7 @@ export async function signIn(formData: FormData): Promise<void> {
     next: textField(formData.get("next")),
     forwardedFor: headerList.get("x-forwarded-for"),
     realIp: headerList.get("x-real-ip"),
+    userAgent: headerList.get("user-agent"),
   });
   if (result.kind === "accepted") {
     const jar = await cookies();

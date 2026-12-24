@@ -1,5 +1,6 @@
 import { parseAuthSecret, readEnvValue } from "./config";
 import { readSession, sessionCookieName, type Session } from "./session";
+import { readAuthSession } from "./session-lookup";
 
 export { sessionCookieName };
 export type { Session };
@@ -26,7 +27,26 @@ export function cookieValue(header: string | null | undefined, name: string): st
   return undefined;
 }
 
-export function verifiedSession(input: {
+export async function verifiedSession(input: {
+  readonly token?: string | undefined;
+  readonly cookieHeader?: string | null;
+  readonly nowMs?: number;
+  readonly env?: NodeJS.ProcessEnv;
+}): Promise<Session | undefined> {
+  const env = input.env ?? process.env;
+  const secret = authSecret(env);
+  if (!secret) return undefined;
+  const token = input.token ?? cookieValue(input.cookieHeader, sessionCookieName);
+  return readAuthSession({
+    secret,
+    token,
+    nowMs: input.nowMs ?? Date.now(),
+    env,
+  });
+}
+
+/** HMAC-only v1 check. Dual-accept callers should use `verifiedSession`. */
+export function verifiedLegacySession(input: {
   readonly token?: string | undefined;
   readonly cookieHeader?: string | null;
   readonly nowMs?: number;

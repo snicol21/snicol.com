@@ -2,6 +2,6 @@ import { sessionStatusResponse } from "@snicol/auth/session-status";
 
 export const dynamic = "force-dynamic";
 
-export function GET(request: Request): Response {
+export async function GET(request: Request): Promise<Response> {
   return sessionStatusResponse(request);
 }

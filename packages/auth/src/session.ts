@@ -5,8 +5,12 @@ export const sessionMaxAgeSeconds = 7 * 24 * 60 * 60;
 const clockSkewSeconds = 300;
 
 export type Session = {
-  readonly subject: "spencer";
+  readonly subject: string;
   readonly expiresAt: number;
+  readonly userId?: string;
+  readonly role?: "owner" | "member";
+  readonly grants?: readonly string[];
+  readonly sessionId?: string;
 };
 
 export type SessionCookieOptions = {
@@ -89,5 +93,10 @@ export function readSession(secret: Uint8Array, token: string | undefined, nowMs
   const nowSeconds = Math.floor(nowMs / 1000);
   if (parsed.exp <= nowSeconds) return undefined;
   if (parsed.exp > nowSeconds + sessionMaxAgeSeconds + clockSkewSeconds) return undefined;
-  return { subject: "spencer", expiresAt: parsed.exp };
+  return {
+    subject: "spencer",
+    expiresAt: parsed.exp,
+    role: "owner",
+    grants: ["notes", "journal", "cms", "admin"],
+  };
 }

@@ -21,8 +21,8 @@ function privatePage(response: NextResponse): NextResponse {
   return response;
 }
 
-export function proxy(request: NextRequest) {
-  const decision = contentRequestDecision({
+export async function proxy(request: NextRequest) {
+  const decision = await contentRequestDecision({
     pathname: request.nextUrl.pathname,
     token: request.cookies.get(sessionCookieName)?.value,
     nowMs: Date.now(),

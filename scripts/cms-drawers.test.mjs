@@ -445,6 +445,16 @@ async function checkDrawers() {
       for (const width of [1280, 375]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(new URL("/cms", origin).href, { waitUntil: "networkidle" });
+        const expected = width === 1280 ? 104 : 16;
+        await page.waitForFunction((want) => {
+          const title = document.querySelector("[data-snicol-page-header] h1");
+          const collections = document.querySelector("[class~='collections']");
+          if (!(title instanceof HTMLElement) || !(collections instanceof HTMLElement)) return false;
+          return (
+            Math.round(title.getBoundingClientRect().x) === want &&
+            Math.round(collections.getBoundingClientRect().x) === want
+          );
+        }, expected);
         const columns = await page.evaluate(() => {
           const titleBox = document.querySelector("[data-snicol-page-header] h1")?.getBoundingClientRect();
           const collections = document.querySelector("[class~='collections']")?.getBoundingClientRect();
@@ -453,7 +463,6 @@ async function checkDrawers() {
             collections: collections ? Math.round(collections.x) : null,
           };
         });
-        const expected = width === 1280 ? 104 : 16;
         assert.equal(columns.collections, expected, `${width} collections x ${columns.collections}`);
         assert.equal(columns.title, expected, `${width} dashboard title x ${columns.title}`);
         console.log(`collections ${width} x=${columns.collections}`);

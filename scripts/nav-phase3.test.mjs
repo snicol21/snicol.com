@@ -75,10 +75,16 @@ async function overflowPx(page) {
 
 async function setTheme(page, theme) {
   await page.evaluate((next) => {
-    document.documentElement.setAttribute("data-theme", next);
+    window.localStorage.setItem("snicol-design-theme", next);
+    document.documentElement.dataset.theme = next;
     document.documentElement.style.colorScheme = next;
   }, theme);
-  await page.waitForFunction((next) => document.documentElement.getAttribute("data-theme") === next, theme);
+  await page.waitForFunction(
+    (next) =>
+      document.documentElement.getAttribute("data-theme") === next &&
+      window.localStorage.getItem("snicol-design-theme") === next,
+    theme,
+  );
 }
 
 test("phase 3 navigation covers traversal, menu, command palette, and footer", async () => {
@@ -216,6 +222,56 @@ test("phase 3 navigation covers traversal, menu, command palette, and footer", a
     assert.equal(catalog.groups.includes("Writing"), true);
     assert.equal(catalog.groups.includes("Work & Apps"), true);
     assert.equal(catalog.groups.includes("About"), true);
+
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.querySelector(".site-command-dialog") === null);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.waitForFunction(() => window.innerWidth === 375);
+    await page.getByRole("button", { name: "Open command palette" }).click();
+    await page.waitForFunction(() => document.querySelector(".site-command-dialog") !== null);
+    await page.waitForFunction(() => document.querySelectorAll(".site-command-option-hint").length > 0);
+    const hintClearance = await page.evaluate(() => {
+      const dialog = document.querySelector(".site-command-dialog");
+      if (!(dialog instanceof HTMLElement)) {
+        return { ok: false, count: 0, minDelta: 0, maxDelta: 0, reason: "missing dialog" };
+      }
+      const dialogRect = dialog.getBoundingClientRect();
+      const hints = [...document.querySelectorAll(".site-command-option-hint")].filter((node) => {
+        if (!(node instanceof HTMLElement)) return false;
+        const style = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        return (
+          style.visibility !== "hidden" &&
+          style.display !== "none" &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.bottom > dialogRect.top &&
+          rect.top < dialogRect.bottom
+        );
+      });
+      let minDelta = Number.POSITIVE_INFINITY;
+      let maxDelta = Number.NEGATIVE_INFINITY;
+      for (const hint of hints) {
+        const hintRect = hint.getBoundingClientRect();
+        const delta = dialogRect.right - hintRect.right;
+        minDelta = Math.min(minDelta, delta);
+        maxDelta = Math.max(maxDelta, delta);
+        if (!(hintRect.right <= dialogRect.right - 8)) {
+          return {
+            ok: false,
+            count: hints.length,
+            minDelta,
+            maxDelta,
+            hint: hint.textContent,
+            hintRight: hintRect.right,
+            dialogRight: dialogRect.right,
+          };
+        }
+      }
+      return { ok: hints.length > 0, count: hints.length, minDelta, maxDelta };
+    });
+    assert.equal(hintClearance.ok, true, JSON.stringify(hintClearance));
+    assert.ok(hintClearance.minDelta >= 8, `hint inset ${hintClearance.minDelta}`);
 
     await page.keyboard.press("Escape");
     await setTheme(page, "light");

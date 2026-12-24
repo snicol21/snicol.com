@@ -1,3 +1,4 @@
+import { commandDesignPages, commandPortfolioProjects, type CommandTil } from "./command-details";
 import { siteMenuGroups, siteMenuRoutes } from "./site-routes";
 import type { CommandPost } from "./command-posts";
 import type { DisplayPreference } from "./theme-preference";
@@ -26,7 +27,7 @@ export type CommandItem = CommandLink | CommandTheme;
 export const designSectionLinks = [
   { id: "design-tokens", label: "Token palette", href: "/design#tokens-title" },
   { id: "design-type", label: "Type scale", href: "/design#type-title" },
-  { id: "design-motion", label: "Motion", href: "/design#motion-title" },
+  { id: "design-motion", label: "Motion section", href: "/design#motion-title" },
   { id: "design-components", label: "Component states", href: "/design#components-title" },
   { id: "design-catalog", label: "Catalog", href: "/design#catalog-title-2" },
   { id: "design-registry", label: "Registry proof", href: "/design#registry-title" },
@@ -46,20 +47,32 @@ const themeActions = [
   { id: "theme-system", label: "System", preference: "system" },
 ] as const;
 
+const writingPaths = new Set(["/blog", "/til"]);
+const workPaths = new Set(["/portfolio", "/design", "/cli"]);
+const aboutPaths = new Set(["/", "/about", "/now", "/uses", "/resume"]);
+
 function pageKeywords(label: string, path: string): string {
   return `${label} ${path} page`;
+}
+
+function pageGroup(path: string): "Writing" | "Work & Apps" | "About" {
+  if (writingPaths.has(path)) return "Writing";
+  if (workPaths.has(path)) return "Work & Apps";
+  if (aboutPaths.has(path)) return "About";
+  return "About";
 }
 
 export function commandCatalog(input: {
   readonly signedIn: boolean;
   readonly posts: readonly CommandPost[];
+  readonly tils?: readonly CommandTil[];
 }): readonly CommandItem[] {
   const items: CommandItem[] = [];
   for (const route of siteMenuRoutes) {
     items.push({
       kind: "link",
       id: `page-${route.id}`,
-      group: "Pages",
+      group: pageGroup(route.path),
       label: route.label,
       href: route.path,
       keywords: pageKeywords(route.label, route.path),
@@ -71,41 +84,71 @@ export function commandCatalog(input: {
       items.push({
         kind: "link",
         id: `page-${item.id}`,
-        group: "Pages",
+        group: "Work & Apps",
         label: item.label,
         href: item.href,
         keywords: `${item.label} ${item.href} ${item.description} page`,
       });
     }
   }
+  for (const project of commandPortfolioProjects) {
+    items.push({
+      kind: "link",
+      id: `project-${project.slug}`,
+      group: "Work & Apps",
+      label: project.title,
+      href: `/portfolio/${project.slug}`,
+      keywords: `${project.title} ${project.slug} portfolio project`,
+    });
+  }
+  for (const page of commandDesignPages) {
+    items.push({
+      kind: "link",
+      id: `design-page-${page.slug}`,
+      group: "Work & Apps",
+      label: page.title,
+      href: page.href,
+      keywords: `${page.title} ${page.slug} design catalog component`,
+    });
+  }
   for (const post of input.posts) {
     items.push({
       kind: "link",
       id: `post-${post.slug}`,
-      group: "Posts",
+      group: "Writing",
       label: post.title,
       href: `/blog/${post.slug}`,
       keywords: `${post.title} ${post.slug} blog post`,
+    });
+  }
+  for (const note of input.tils ?? []) {
+    items.push({
+      kind: "link",
+      id: `til-${note.slug}`,
+      group: "Writing",
+      label: note.title,
+      href: `/til#${note.slug}`,
+      keywords: `${note.title} ${note.slug} til today i learned`,
     });
   }
   for (const section of designSectionLinks) {
     items.push({
       kind: "link",
       id: section.id,
-      group: "Design",
+      group: "Work & Apps",
       label: section.label,
       href: section.href,
       keywords: `${section.label} design section`,
     });
   }
-  for (const action of themeActions) {
+  if (!input.signedIn) {
     items.push({
-      kind: "theme",
-      id: action.id,
-      group: "Theme",
-      label: action.label,
-      preference: action.preference,
-      keywords: `${action.label} theme appearance`,
+      kind: "link",
+      id: "page-login",
+      group: "Account",
+      label: "Sign in",
+      href: "/login",
+      keywords: "Sign in /login account",
     });
   }
   if (input.signedIn) {
@@ -119,6 +162,16 @@ export function commandCatalog(input: {
         keywords: `${link.label} ${link.href} signed in`,
       });
     }
+  }
+  for (const action of themeActions) {
+    items.push({
+      kind: "theme",
+      id: action.id,
+      group: "Theme",
+      label: action.label,
+      preference: action.preference,
+      keywords: `${action.label} theme appearance`,
+    });
   }
   return items;
 }

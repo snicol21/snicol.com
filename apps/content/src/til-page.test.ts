@@ -15,5 +15,6 @@ test("the TIL page keeps the shared header, empty state, and published query", a
   assert.match(page, /publishedTil\(\)/);
   assert.match(page, /No notes yet\./);
   assert.match(page, /className="til-card"/);
+  assert.match(page, /id=\{note.slug\}/);
   assert.doesNotMatch(page, /force-dynamic/);
 });

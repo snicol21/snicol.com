@@ -1,9 +1,11 @@
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
+import { PageTraversal } from "@snicol/ui/components/page-traversal";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { snicolTheme } from "@snicol/ui";
 import { siteMetadata } from "@/site-metadata";
 import { MotionBoop } from "@/components/motion-boop";
+import { designNeighbors } from "@/content/design-neighbors";
 
 export const metadata = siteMetadata.sitePageMetadata("Motion", {
   description:
@@ -12,6 +14,7 @@ export const metadata = siteMetadata.sitePageMetadata("Motion", {
 });
 
 export default function MotionPage() {
+  const neighbors = designNeighbors("/design/motion");
   return (
     <main className="frame">
       <div className="frame-inner">
@@ -79,6 +82,13 @@ export default function MotionPage() {
             do not transform.
           </p>
         </section>
+        <PageTraversal
+          ariaLabel="Design navigation"
+          indexHref="/design"
+          indexLabel="Back to Design"
+          next={neighbors?.next}
+          previous={neighbors?.previous}
+        />
       </div>
     </main>
   );

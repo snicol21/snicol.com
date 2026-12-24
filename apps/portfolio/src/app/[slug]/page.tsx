@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaFrame } from "@snicol/ui/components/media-frame";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
+import { PageTraversal } from "@snicol/ui/components/page-traversal";
 import { SitePageHeader } from "@snicol/ui/components/site-page-header";
 import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
@@ -43,7 +43,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const match = workProjectFromList(slug, await publishedPortfolioProjects());
   if (!match) notFound();
-  const { project, next } = match;
+  const { project, previous, next } = match;
 
   return (
     <main className="portfolio-shell">
@@ -93,11 +93,13 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
             </a>
           </p>
         ) : null}
-        <footer className="work-footer">
-          <Link className="snicol-link" href={`/${next.slug}`}>
-            Next: {next.title}
-          </Link>
-        </footer>
+        <PageTraversal
+          ariaLabel="Project navigation"
+          indexHref="/portfolio"
+          indexLabel="All projects"
+          next={next ? { href: `/portfolio/${next.slug}`, title: next.title } : undefined}
+          previous={previous ? { href: `/portfolio/${previous.slug}`, title: previous.title } : undefined}
+        />
       </article>
     </main>
   );

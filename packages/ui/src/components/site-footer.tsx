@@ -25,22 +25,30 @@ export function SiteFooter({
   return (
     <footer className="site-footer">
       <div className="site-frame">
-        <nav aria-label="Footer">
-          <ul className="site-footer-links">
-            {groups.flatMap((group, groupIndex) =>
-              group.items.filter(isFooterLink).map((item, itemIndex) => {
-                const current = menuLinkIsCurrent(item, { activeSection, pathname });
-                return (
-                  <li key={item.id}>
-                    {groupIndex > 0 && itemIndex === 0 ? <span aria-hidden="true" className="site-footer-sep" /> : null}
-                    <a className="snicol-link" href={menuItemHref(item)} aria-current={current ? "page" : undefined}>
-                      {item.label}
-                    </a>
-                  </li>
-                );
-              }),
-            )}
-          </ul>
+        <nav aria-label="Footer" className="site-footer-groups">
+          {groups.map((group) => {
+            const headingId = `site-footer-${group.id}`;
+            return (
+              <div className="site-footer-group" key={group.id}>
+                <p className="site-footer-heading" id={headingId}>
+                  {group.label}
+                </p>
+                <ul className="site-footer-links" aria-labelledby={headingId}>
+                  {group.items.filter(isFooterLink).map((item) => {
+                    const current = menuLinkIsCurrent(item, { activeSection, pathname });
+                    return (
+                      <li key={item.id}>
+                        <a className="snicol-link" href={menuItemHref(item)} aria-current={current ? "page" : undefined}>
+                          {item.label}
+                          {item.kind === "external" ? <span aria-hidden="true">↗</span> : null}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
         <ul className="site-footer-contact">
           {siteContacts.map((contact) => (

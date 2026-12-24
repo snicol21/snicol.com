@@ -497,6 +497,8 @@ async function checkDrawers() {
       assert.equal(signedInAdmin.status(), 200, `signed-in /admin returned ${signedInAdmin.status()}`);
       await signedOutPage.goto(new URL("/cms", origin).href, { waitUntil: "networkidle" });
       await signedOutPage.getByRole("button", { name: "Open menu" }).click();
+      await signedOutPage.locator("details.site-shell-menu-account > summary").click();
+      await signedOutPage.waitForFunction(() => document.querySelector("details.site-shell-menu-account")?.hasAttribute("open") === true);
       await signedOutPage.getByRole("button", { name: "Sign out" }).click();
       await signedOutPage.waitForURL((url) => url.pathname === "/login");
       await expectSignedOut("menu");

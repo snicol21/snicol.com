@@ -129,7 +129,7 @@ test("the home directory stays a public server list with no session cards", () =
   assert.doesNotMatch(source, /use client|useDiscoveredSignedIn|useLayoutEffect|signedIn|Sign in|\/login|\/notes|\/journal|\/admin|\/cms/);
   assert.match(source, /visibleSiteMenuGroups\(false\)/);
   assert.match(source, /MenuArt/);
-  assert.match(source, /Work & Apps/);
+  assert.match(source, /label: group.label/);
 });
 
 after(() => {
@@ -196,7 +196,7 @@ test("Home opens with Spencer's intro and a public three-tile directory, without
   assert.equal(directory.textContent?.includes("Journal"), false);
   assert.equal(directory.textContent?.includes("Admin"), false);
   assert.equal(directory.textContent?.includes("CMS"), false);
-  const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work");
+  const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work & Apps");
   assert.deepEqual(
     work?.items.map((item) => ("label" in item ? item.label : "")),
     ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"],

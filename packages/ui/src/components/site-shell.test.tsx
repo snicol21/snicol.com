@@ -104,10 +104,13 @@ function menuGroups(menu: ParentNode) {
     const labelledBy = group.getAttribute("aria-labelledby");
     const heading = labelledBy ? document.getElementById(labelledBy) : null;
     assert.ok(heading instanceof HTMLElement, "each group points at its heading");
-    assert.equal(group.contains(heading), true);
-    assert.equal(heading.className, "site-shell-menu-heading");
+    const inAccount = heading.tagName === "SUMMARY";
+    if (!inAccount) {
+      assert.equal(group.contains(heading), true);
+      assert.equal(heading.className, "site-shell-menu-heading");
+      assert.equal(heading.tabIndex < 0, true);
+    }
     assert.equal(heading.closest("a, button"), null);
-    assert.equal(heading.tabIndex < 0, true);
     return {
       label: heading.textContent,
       items: [...group.querySelectorAll("a, button")].map((node) => node.textContent),
@@ -149,8 +152,8 @@ function assertSignedInAccount() {
 function assertSignedOutMenu(menu: HTMLElement) {
   assert.deepEqual(menuGroups(menu), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
+    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+    { label: "About", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   const signIn = menu.querySelector('a[href="/login"]');
@@ -305,7 +308,8 @@ test("exactly one primary route carries aria-current for each valid activeSectio
       (link) => link.getAttribute("aria-current") === "page",
     );
     if (activeRoute.id === "home") {
-      assert.equal(footerCurrent.length, 0, activeRoute.id);
+      assert.equal(footerCurrent.length, 1, activeRoute.id);
+      assert.equal(footerCurrent[0]?.getAttribute("href"), "/");
       assert.equal(menuCurrent.length, 1, activeRoute.id);
       assert.equal(menuCurrent[0]?.textContent, "Home");
     } else {
@@ -461,8 +465,9 @@ test("the footer lists the site routes, published contacts, and copyright inside
     ["Portfolio", "/portfolio"],
     ["Design", "/design"],
     ["CLI", "/cli"],
-    ["Kindoo", "https://kindoo.snicol.com"],
-    ["Family Story", "https://family.snicol.com"],
+    ["Kindoo↗", "https://kindoo.snicol.com"],
+    ["Family Story↗", "https://family.snicol.com"],
+    ["Home", "/"],
     ["About", "/about"],
     ["Now", "/now"],
     ["Uses", "/uses"],
@@ -472,7 +477,8 @@ test("the footer lists the site routes, published contacts, and copyright inside
     visibleFooterGroups().flatMap((group) =>
       group.items.flatMap((item) => {
         if (item.kind === "sign-out") return [];
-        return [[item.label, item.kind === "external" ? item.href : item.path]];
+        const label = item.kind === "external" ? `${item.label}↗` : item.label;
+        return [[label, item.kind === "external" ? item.href : item.path]];
       }),
     );
   const footerLinks = (root: ParentNode) =>
@@ -496,44 +502,23 @@ test("the footer lists the site routes, published contacts, and copyright inside
   ]) {
     assert.equal(signedOutFooter.includes(token), false, token);
   }
-  for (const heading of ["Writing", "Work", "About me", "Account", "Editor"]) {
-    assert.equal(signedOutFooter.includes(heading), false, heading);
-  }
-  assert.equal(footer.querySelector(".site-footer-heading"), null);
-  assert.equal(footer.querySelector("[role='group']"), null);
-  const signedOutItems = [...nav.querySelectorAll(".site-footer-links > li")];
-  const signedOutSeps = visibleFooterGroups().flatMap((group, groupIndex) =>
-    group.items.filter((item) => item.kind !== "sign-out").map((_, itemIndex) => groupIndex > 0 && itemIndex === 0),
-  );
   assert.deepEqual(
-    signedOutItems.map((item) => item.querySelector(".site-footer-sep") !== null),
-    signedOutSeps,
+    [...nav.querySelectorAll(".site-footer-heading")].map((heading) => heading.textContent),
+    ["Writing", "Work & Apps", "About"],
   );
-  assert.equal(nav.querySelectorAll(".site-footer-sep").length, visibleFooterGroups().length - 1);
-  assert.equal(signedOutItems[0]?.querySelector(".site-footer-sep"), null);
-  assert.equal(signedOutItems.at(-1)?.lastElementChild?.tagName, "A");
-  assert.match(shellCss, /\.site-footer-links\s*\{[^}]*display:\s*flex;/);
-  assert.match(shellCss, /\.site-footer-links\s*\{[^}]*flex-wrap:\s*wrap;/);
-  assert.match(shellCss, /\.site-footer-links\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);
-  assert.match(shellCss, /\.site-footer nav\s*\{[^}]*overflow:\s*hidden;/);
-  assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*width:\s*1px;/);
-  assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*background:\s*var\(--border\);/);
-  assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*pointer-events:\s*none;/);
-  assert.match(shellCss, /\.site-footer-sep\s*\{[^}]*inset-inline-start:\s*calc\(var\(--snicol-space-4\)\s*\/\s*-2\);/);
+  assert.equal(nav.querySelectorAll(".site-footer-group").length, 3);
+  assert.equal(nav.querySelector(".site-footer-sep"), null);
+  assert.match(shellCss, /\.site-footer-groups\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(shellCss, /\.site-footer-groups\s*\{[^}]*gap:\s*1\.5rem;/);
+  assert.match(shellCss, /@media \(min-width: 640px\)\s*\{\s*\.site-footer-groups\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(shellCss, /\.site-footer-heading\s*\{[^}]*text-transform:\s*uppercase;/);
+  assert.match(shellCss, /\.site-footer-links a\s*\{[^}]*min-height:\s*44px;/);
   const narrowFooter = shellCss.slice(shellCss.indexOf("@media (max-width: 50rem)"));
-  assert.match(narrowFooter, /\.site-footer-links\s*\{[^}]*column-gap:\s*var\(--snicol-space-4\);/);
-  assert.match(narrowFooter, /\.site-footer-links\s*\{[^}]*row-gap:\s*0;/);
   assert.match(narrowFooter, /\.site-footer-links a\s*\{[^}]*display:\s*inline-flex;/);
   assert.match(narrowFooter, /\.site-footer-links a\s*\{[^}]*min-height:\s*44px;/);
-  assert.match(narrowFooter, /\.site-footer-sep\s*\{[^}]*top:\s*50%;/);
-  assert.match(narrowFooter, /\.site-footer-sep\s*\{[^}]*translate:\s*0 -50%;/);
-  assert.match(
-    narrowFooter,
-    /\.site-footer-sep\s*\{[^}]*inset-inline-start:\s*calc\(var\(--snicol-space-4\)\s*\/\s*-2 - 0\.5px\);/,
-  );
-  assert.doesNotMatch(shellCss, /site-footer-heading|site-footer-group/);
+  assert.doesNotMatch(shellCss, /site-footer-sep/);
   assert.equal(shellCss.includes("1280px"), false);
-  assert.equal(nav.querySelector('a[aria-current="page"]'), null);
+  assert.equal(nav.querySelector('a[aria-current="page"]')?.getAttribute("href"), "/");
   assert.deepEqual(
     [...footer.querySelectorAll(".site-footer-contact a")].map((link) => [link.textContent, link.getAttribute("href")]),
     [
@@ -569,13 +554,18 @@ test("the footer lists the site routes, published contacts, and copyright inside
   ]) {
     assert.equal(signedInFooter.includes(token), false, token);
   }
-  assert.equal(signedInNav.querySelector(".site-footer-heading"), null);
-  assert.equal(signedInNav.querySelectorAll(".site-footer-sep").length, visibleFooterGroups().length - 1);
+  assert.deepEqual(
+    [...signedInNav.querySelectorAll(".site-footer-heading")].map((heading) => heading.textContent),
+    ["Writing", "Work & Apps", "About"],
+  );
+  assert.equal(signedInNav.querySelector(".site-footer-sep"), null);
   const signedInMenu = document.querySelector(".site-shell-menu");
   assert.ok(signedInMenu instanceof HTMLElement);
+  assert.equal(signedInMenu.querySelector("details.site-shell-menu-account > summary")?.textContent, "Account");
+  assert.equal(signedInMenu.querySelector("details.site-shell-menu-account")?.hasAttribute("open"), false);
   assert.deepEqual(
     [...signedInMenu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Home", "Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Admin", "Security", "CMS", "Sign out"],
+    ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Notes", "Journal", "Admin", "Security", "CMS", "Sign out"],
   );
   cleanup();
 });
@@ -871,26 +861,28 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     assert.equal(closed.querySelector(".site-shell-menu-sign-in"), null);
     assert.equal(closed.querySelector('a[href="/login"]'), null);
     assert.deepEqual(menuGroups(closed), [
-      { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
-      { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-      { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
-      { label: "Account", items: ["Admin", "Security"] },
-      { label: "Editor", items: ["CMS"] },
+      { label: "Writing", items: ["Blog", "Today I Learned"] },
+      { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+      { label: "About", items: ["About", "Now", "Uses", "Resume"] },
+      { label: "Account", items: ["Notes", "Journal", "Admin", "Security", "CMS", "Sign out"] },
     ]);
     assert.equal(closed.querySelector('a[href="/cms"]')?.getAttribute("aria-current"), "page");
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     const menu = screen.getByRole("navigation", { name: "Site menu" });
     assert.equal(document.activeElement?.textContent, "Home");
+    const accountSummary = menu.querySelector("details.site-shell-menu-account > summary");
+    assert.ok(accountSummary instanceof HTMLElement);
+    await user.click(accountSummary);
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Home", "Blog", "Today I Learned", "Notes", "Journal", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Admin", "Security", "CMS", "Sign out"],
+      ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Notes", "Journal", "Admin", "Security", "CMS", "Sign out"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
     assert.equal(signOut?.getAttribute("method"), "post");
-    assert.equal(signOut?.closest('[role="group"]'), null);
+    assert.equal(signOut?.closest('[role="group"]')?.getAttribute("aria-labelledby")?.endsWith("-account"), true);
     const focusableText = [...menu.querySelectorAll("a, button")].map((node) => node.textContent);
     assert.equal(focusableText.at(-1), "Sign out");
     assert.equal(focusableText.at(-2), "CMS");
@@ -966,7 +958,10 @@ test("discovering a session leaves the public bar until the endpoint says signed
     assert.equal(document.querySelector('.site-footer a[href="/journal"]'), null);
     assert.equal(document.querySelector('.site-footer a[href="/cms"]'), null);
     assert.equal(document.querySelector('.site-footer a[href="/admin"]'), null);
-    assert.equal(document.querySelector(".site-footer-heading"), null);
+    assert.deepEqual(
+      [...document.querySelectorAll(".site-footer-heading")].map((heading) => heading.textContent),
+      ["Writing", "Work & Apps", "About"],
+    );
     assert.equal(document.querySelector('.site-footer a[href="/login"]'), null);
     assert.deepEqual(
       [...document.querySelectorAll(".site-footer-links a")].map((link) => [link.textContent, link.getAttribute("href")]),
@@ -976,8 +971,9 @@ test("discovering a session leaves the public bar until the endpoint says signed
         ["Portfolio", "/portfolio"],
         ["Design", "/design"],
         ["CLI", "/cli"],
-        ["Kindoo", "https://kindoo.snicol.com"],
-        ["Family Story", "https://family.snicol.com"],
+        ["Kindoo↗", "https://kindoo.snicol.com"],
+        ["Family Story↗", "https://family.snicol.com"],
+        ["Home", "/"],
         ["About", "/about"],
         ["Now", "/now"],
         ["Uses", "/uses"],
@@ -1002,13 +998,15 @@ test("discovering a session leaves the public bar until the endpoint says signed
     });
     assertSignedInAccount();
     const menu = screen.getByRole("navigation", { name: "Site menu" });
-    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work", "About me", "Account", "Editor"]);
-    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Admin", "Security"]);
-    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Editor")?.items, ["CMS"]);
+    assert.deepEqual(menuGroups(menu).map((group) => group.label), ["Writing", "Work & Apps", "About", "Account"]);
+    assert.deepEqual(menuGroups(menu).find((group) => group.label === "Account")?.items, ["Notes", "Journal", "Admin", "Security", "CMS", "Sign out"]);
     const discovered = [...menu.querySelectorAll("a, button")].map((node) => node.textContent);
     assert.equal(discovered.at(-1), "Sign out");
     assert.equal(discovered.at(-2), "CMS");
     assert.equal(menu.querySelector('a[href="/login"]'), null);
+    const accountSummary = menu.querySelector("details.site-shell-menu-account > summary");
+    assert.ok(accountSummary instanceof HTMLElement);
+    await user.click(accountSummary);
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
     assert.equal(signOut?.getAttribute("method"), "post");
@@ -1020,8 +1018,9 @@ test("discovering a session leaves the public bar until the endpoint says signed
         ["Portfolio", "/portfolio"],
         ["Design", "/design"],
         ["CLI", "/cli"],
-        ["Kindoo", "https://kindoo.snicol.com"],
-        ["Family Story", "https://family.snicol.com"],
+        ["Kindoo↗", "https://kindoo.snicol.com"],
+        ["Family Story↗", "https://family.snicol.com"],
+        ["Home", "/"],
         ["About", "/about"],
         ["Now", "/now"],
         ["Uses", "/uses"],

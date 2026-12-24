@@ -269,19 +269,23 @@ async function assertFooterBlogLink() {
   const links = await page.getByRole("navigation", { name: "Footer" }).getByRole("link").evaluateAll((nodes) =>
     nodes.map((node) => [node.textContent.trim(), node.getAttribute("href")]),
   );
-  assert.deepEqual(links, [
-    ["Blog", "/blog"],
-    ["Today I Learned", "/til"],
-    ["Portfolio", "/portfolio"],
-    ["Design", "/design"],
-    ["CLI", "/cli"],
-    ["Kindoo", "https://kindoo.snicol.com"],
-    ["Family Story", "https://family.snicol.com"],
-    ["About", "/about"],
-    ["Now", "/now"],
-    ["Uses", "/uses"],
-    ["Resume", "/resume"],
-  ]);
+  assert.deepEqual(
+    links.map(([label, href]) => [String(label).replace(/\s*↗\s*$/u, "").trim(), href]),
+    [
+      ["Blog", "/blog"],
+      ["Today I Learned", "/til"],
+      ["Portfolio", "/portfolio"],
+      ["Design", "/design"],
+      ["CLI", "/cli"],
+      ["Kindoo", "https://kindoo.snicol.com"],
+      ["Family Story", "https://family.snicol.com"],
+      ["Home", "/"],
+      ["About", "/about"],
+      ["Now", "/now"],
+      ["Uses", "/uses"],
+      ["Resume", "/resume"],
+    ],
+  );
 }
 
 async function assertPostHero() {
@@ -1090,8 +1094,8 @@ async function driveHomePortfolio() {
   );
   assert.deepEqual(groups, [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-    { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
+    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+    { label: "About", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.equal(await menu.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"], button').count(), 0);
@@ -1564,8 +1568,8 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     );
     assert.deepEqual(groups, [
       { label: "Writing", items: ["Blog", "Today I Learned"] },
-      { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
-      { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
+      { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+      { label: "About", items: ["About", "Now", "Uses", "Resume"] },
       { label: "Account", items: ["Sign in"] },
     ]);
     assert.equal(await page.getByRole("link", { name: "Account", exact: true }).count(), 0);

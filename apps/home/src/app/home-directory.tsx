@@ -19,15 +19,14 @@ function isDirectoryLink(item: SiteMenuItem): item is SiteMenuLink {
 
 function directoryGroups(): DirectoryGroup[] {
   return visibleSiteMenuGroups(false).flatMap((group) => {
-    if (group.id === "account" || group.id === "cms" || group.id === "sign-out") return [];
+    if (group.id === "account") return [];
     const items = group.items.filter((item): item is SiteMenuLink => {
       if (!isDirectoryLink(item)) return false;
       if (item.kind === "section" && item.id === "home") return false;
       return true;
     });
     if (items.length === 0) return [];
-    const label = group.id === "work" ? "Work & Apps" : group.id === "about" ? "About" : group.label;
-    return [{ id: group.id, label, items }];
+    return [{ id: group.id, label: group.label, items }];
   });
 }
 

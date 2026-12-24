@@ -1,13 +1,12 @@
 import { isAuthRole } from "./grants";
-import { identifierLooksLikeEmail, normalizeIdentifier } from "./postgres-admin";
+import { normalizeEmail } from "./postgres-admin";
 import { postgresAuthConfigured, withAuthClient } from "./postgres-sessions";
 
 export type AuthUserRecord = {
   readonly id: string;
-  readonly handle: string;
   readonly displayName: string;
   readonly active: boolean;
-  readonly email: string | null;
+  readonly email: string;
   readonly role: "owner" | "member";
 };
 
@@ -72,53 +71,39 @@ function parseTransports(value: unknown): string[] {
 
 function asAuthUser(row: {
   id: string;
-  handle: string;
   display_name: string;
   active: boolean;
-  email: string | null;
+  email: string;
   role: string;
 }): AuthUserRecord | undefined {
   if (!isAuthRole(row.role)) return undefined;
+  const email = normalizeEmail(row.email);
+  if (!email) return undefined;
   return {
     id: row.id,
-    handle: row.handle,
     displayName: row.display_name,
     active: row.active === true,
-    email: typeof row.email === "string" && row.email.length > 0 ? row.email : null,
+    email,
     role: row.role,
   };
 }
 
-export async function lookupAuthUserByHandle(
-  handle: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<AuthUserRecord | undefined> {
-  return lookupAuthUserByIdentifier(handle, env);
-}
-
-export async function lookupAuthUserByIdentifier(
-  identifier: string,
+export async function lookupAuthUserByEmail(
+  email: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<AuthUserRecord | undefined> {
   if (!postgresAuthConfigured(env)) return undefined;
-  const normalized = normalizeIdentifier(identifier);
+  const normalized = normalizeEmail(email);
   if (!normalized) return undefined;
   try {
     return await withAuthClient(env, async (client) => {
-      const byEmail = identifierLooksLikeEmail(normalized);
       const result = await client.query<{
         id: string;
-        handle: string;
         display_name: string;
         active: boolean;
-        email: string | null;
+        email: string;
         role: string;
-      }>(
-        byEmail
-          ? `SELECT id, handle, display_name, active, email, role FROM auth_users WHERE email IS NOT NULL AND LOWER(email) = LOWER($1) LIMIT 1`
-          : `SELECT id, handle, display_name, active, email, role FROM auth_users WHERE handle = $1 LIMIT 1`,
-        [byEmail ? normalized : normalized.toLowerCase()],
-      );
+      }>(`SELECT id, display_name, active, email, role FROM auth_users WHERE LOWER(email) = $1 LIMIT 1`, [normalized]);
       const row = result.rows[0];
       return row ? asAuthUser(row) : undefined;
     });
@@ -136,12 +121,11 @@ export async function lookupAuthUserById(
     return await withAuthClient(env, async (client) => {
       const result = await client.query<{
         id: string;
-        handle: string;
         display_name: string;
         active: boolean;
-        email: string | null;
+        email: string;
         role: string;
-      }>(`SELECT id, handle, display_name, active, email, role FROM auth_users WHERE id = $1 LIMIT 1`, [userId]);
+      }>(`SELECT id, display_name, active, email, role FROM auth_users WHERE id = $1 LIMIT 1`, [userId]);
       const row = result.rows[0];
       return row ? asAuthUser(row) : undefined;
     });
@@ -191,13 +175,13 @@ export async function listPasskeys(userId: string, env: NodeJS.ProcessEnv = proc
 export async function lookupPasskeyByCredentialId(
   credentialId: string,
   env: NodeJS.ProcessEnv = process.env,
-): Promise<(PasskeyRecord & { readonly userActive: boolean; readonly handle: string }) | undefined> {
+): Promise<(PasskeyRecord & { readonly userActive: boolean; readonly email: string; readonly role: "owner" | "member" }) | undefined> {
   if (!postgresAuthConfigured(env)) return undefined;
   try {
     return await withAuthClient(env, async (client) => {
       const result = await client.query(
         `SELECT c.id, c.user_id, c.credential_id, c.public_key, c.counter, c.transports, c.label, c.created_at, c.last_used_at,
-                u.active, u.handle
+                u.active, u.email, u.role
          FROM auth_credentials c
          JOIN auth_users u ON u.id = c.user_id
          WHERE c.type = 'passkey' AND c.credential_id = $1
@@ -212,8 +196,9 @@ export async function lookupPasskeyByCredentialId(
       const publicKey = asString(row.public_key);
       const counter = asNumber(row.counter);
       const createdAt = asIso(row.created_at);
-      const handle = asString(row.handle);
-      if (!id || !userId || !storedId || !publicKey || counter === undefined || !createdAt || !handle) return undefined;
+      const email = normalizeEmail(row.email);
+      if (!id || !userId || !storedId || !publicKey || counter === undefined || !createdAt || !email) return undefined;
+      if (!isAuthRole(row.role)) return undefined;
       return {
         id,
         userId,
@@ -225,7 +210,8 @@ export async function lookupPasskeyByCredentialId(
         createdAt,
         lastUsedAt: asIso(row.last_used_at) ?? null,
         userActive: row.active === true,
-        handle,
+        email,
+        role: row.role,
       };
     });
   } catch {

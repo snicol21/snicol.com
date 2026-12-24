@@ -13,9 +13,8 @@ const grantOptions = [
 
 type AdminUser = {
   readonly id: string;
-  readonly handle: string;
   readonly display_name: string;
-  readonly email: string | null;
+  readonly email: string;
   readonly role: "owner" | "member";
   readonly active: boolean;
   readonly created_at: string;
@@ -27,7 +26,14 @@ type AdminUser = {
 
 function isAdminUser(value: unknown): value is AdminUser {
   if (typeof value !== "object" || value === null) return false;
-  return "id" in value && typeof value.id === "string" && "handle" in value && typeof value.handle === "string";
+  return (
+    "id" in value &&
+    typeof value.id === "string" &&
+    "email" in value &&
+    typeof value.email === "string" &&
+    "display_name" in value &&
+    typeof value.display_name === "string"
+  );
 }
 
 async function readUsers(): Promise<AdminUser[]> {
@@ -65,6 +71,10 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
       });
       if (response.status === 409) {
         setError("That email is already in use.");
+        return;
+      }
+      if (response.status === 400) {
+        setError("That email is not valid.");
         return;
       }
       if (!response.ok) {
@@ -112,7 +122,6 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          handle: String(data.get("handle") ?? ""),
           display_name: String(data.get("display_name") ?? ""),
           email: String(data.get("email") ?? ""),
           password: String(data.get("password") ?? ""),
@@ -120,7 +129,11 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
         }),
       });
       if (response.status === 409) {
-        setError("That handle or email is already in use.");
+        setError("That email is already in use.");
+        return;
+      }
+      if (response.status === 400) {
+        setError("That email or name is not valid.");
         return;
       }
       if (!response.ok) {
@@ -156,12 +169,11 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
                     <Badge variant={user.active ? "outline" : "destructive"}>{user.active ? "Active" : "Disabled"}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {user.handle}
-                    {user.email ? ` · ${user.email}` : ""}
+                    {user.email}
                     {` · ${user.passkey_count} passkeys · ${user.totp_count} authenticator · ${user.session_count} sessions`}
                   </p>
                   <form
-                    key={`${user.id}-${user.email ?? ""}`}
+                    key={`${user.id}-${user.email}`}
                     className="admin-email-form grid gap-2"
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -175,7 +187,8 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
                         id={`admin-email-${user.id}`}
                         name="email"
                         type="email"
-                        defaultValue={user.email ?? ""}
+                        defaultValue={user.email}
+                        required
                         className="h-11 rounded-md border border-input bg-background px-3 text-base"
                       />
                     </label>
@@ -231,10 +244,6 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
         <CardContent>
           <form className="admin-add-form grid gap-4" onSubmit={(event) => void addPerson(event)}>
             <h2 className="text-lg font-medium">Add person</h2>
-            <label className="grid gap-2 text-sm font-medium" htmlFor="admin-handle">
-              Handle
-              <input id="admin-handle" name="handle" required className="h-11 rounded-md border border-input bg-background px-3 text-base" />
-            </label>
             <label className="grid gap-2 text-sm font-medium" htmlFor="admin-display-name">
               Display name
               <input
@@ -246,7 +255,14 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
             </label>
             <label className="grid gap-2 text-sm font-medium" htmlFor="admin-email">
               Email
-              <input id="admin-email" name="email" type="email" className="h-11 rounded-md border border-input bg-background px-3 text-base" />
+              <input
+                id="admin-email"
+                name="email"
+                type="email"
+                required
+                autoComplete="off"
+                className="h-11 rounded-md border border-input bg-background px-3 text-base"
+              />
             </label>
             <label className="grid gap-2 text-sm font-medium" htmlFor="admin-password">
               Temporary password

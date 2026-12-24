@@ -9,7 +9,8 @@ import {
   lookupPostgresSession,
   revokePostgresSession,
 } from "./postgres-sessions";
-import { dbSessionOpaque, hashDbSessionToken, isDbSessionToken } from "./db-session";
+import { dbSessionOpaque, hashDbSessionToken, isDbSessionToken, ownerEmail } from "./db-session";
+import { ensureEmailOnlyAuthSchema } from "./test-auth-schema";
 import { readSession, sessionCookieName, signSession } from "./session";
 import { verifiedSession } from "./verified-session";
 import { readAuthSession } from "./session-lookup";
@@ -119,40 +120,7 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS auth_users (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        handle text NOT NULL UNIQUE,
-        email text UNIQUE,
-        display_name text NOT NULL,
-        role text NOT NULL,
-        password_hash text,
-        active boolean DEFAULT true NOT NULL,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        updated_at timestamptz DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS auth_sessions (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
-        token_hash text NOT NULL UNIQUE,
-        expires_at timestamptz NOT NULL,
-        revoked_at timestamptz,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        last_seen_at timestamptz DEFAULT now() NOT NULL,
-        user_agent text
-      );
-      CREATE TABLE IF NOT EXISTS auth_grants (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
-        section text NOT NULL,
-        granted_by uuid REFERENCES auth_users(id),
-        created_at timestamptz DEFAULT now() NOT NULL,
-        UNIQUE (user_id, section)
-      );
-      INSERT INTO auth_users (handle, display_name, role, active)
-      VALUES ('spencer', 'Spencer Nicol', 'owner', true)
-      ON CONFLICT (handle) DO UPDATE SET active = true;
-    `);
+    await ensureEmailOnlyAuthSchema(pool);
 
     const now = Date.now();
     const issued = await createPostgresSession({ nowMs: now, userAgent: "test" });
@@ -170,7 +138,7 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
     assert.equal(stored.rows[0]?.token_hash.includes(opaque), false);
 
     const verified = await lookupPostgresSession(tokenHash, now);
-    assert.equal(verified?.subject, "spencer");
+    assert.equal(verified?.subject, ownerEmail);
     assert.equal(verified?.role, "owner");
     assert.ok(verified?.sessionId);
     assert.equal((await verifiedSession({ token: issued.token, nowMs: now }))?.sessionId, verified?.sessionId);
@@ -194,9 +162,9 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
     const againOpaque = dbSessionOpaque(again.token);
     assert.ok(againOpaque);
     if (!againOpaque) return;
-    await pool.query(`UPDATE auth_users SET active = false WHERE handle = 'spencer'`);
+    await pool.query(`UPDATE auth_users SET active = false WHERE role = 'owner'`);
     assert.equal(await lookupPostgresSession(hashDbSessionToken(againOpaque), Date.now()), undefined);
-    await pool.query(`UPDATE auth_users SET active = true WHERE handle = 'spencer'`);
+    await pool.query(`UPDATE auth_users SET active = true WHERE role = 'owner'`);
 
     const logoutToken = await createPostgresSession({ nowMs: Date.now() });
     assert.ok(logoutToken);
@@ -223,7 +191,7 @@ test("v2 database sessions issue, verify, expire, reject inactive users, and rev
     assert.equal(await lookupPostgresSession(logoutHash, Date.now()), undefined);
     assert.equal(await revokePostgresSession(logoutHash), false);
   } finally {
-    await pool.query(`UPDATE auth_users SET active = true WHERE handle = 'spencer'`).catch(() => undefined);
+    await pool.query(`UPDATE auth_users SET active = true WHERE role = 'owner'`).catch(() => undefined);
     await pool.end();
   }
 });

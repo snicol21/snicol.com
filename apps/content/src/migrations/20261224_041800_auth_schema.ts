@@ -91,9 +91,20 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     CREATE INDEX IF NOT EXISTS "auth_grants_user_id_idx" ON "auth_grants" USING btree ("user_id");
     CREATE INDEX IF NOT EXISTS "auth_credentials_user_id_idx" ON "auth_credentials" USING btree ("user_id");
 
-    INSERT INTO "auth_users" ("handle", "email", "display_name", "role", "password_hash", "active")
-    VALUES ('spencer', NULL, 'Spencer Nicol', 'owner', NULL, true)
-    ON CONFLICT ("handle") DO NOTHING;
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'auth_users' AND column_name = 'handle'
+      ) THEN
+        INSERT INTO "auth_users" ("handle", "email", "display_name", "role", "password_hash", "active")
+        VALUES ('spencer', NULL, 'Spencer Nicol', 'owner', NULL, true)
+        ON CONFLICT ("handle") DO NOTHING;
+      ELSIF NOT EXISTS (SELECT 1 FROM "auth_users" WHERE "role" = 'owner') THEN
+        INSERT INTO "auth_users" ("email", "display_name", "role", "password_hash", "active")
+        VALUES ('spencer.nicol@gmail.com', 'Spencer Nicol', 'owner', NULL, true);
+      END IF;
+    END $$;
   `);
 }
 

@@ -51,7 +51,7 @@ test("internal auth endpoints reject missing and bad secrets", async () => {
   const naked = new Request("https://snicol.com/cms/api/internal/auth/sessions", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ handle: "spencer" }),
+    body: JSON.stringify({ email: "spencer.nicol@gmail.com" }),
   });
   assert.equal((await createInternalSession(naked)).status, 401);
   assert.equal((await verifyInternalSession(authed("/cms/api/internal/auth/verify", { token: "v2.abc" }, "cd".repeat(32)))).status, 401);
@@ -61,7 +61,7 @@ test("internal auth endpoints reject missing and bad secrets", async () => {
 
 test("v2 sessions persist as hashes, verify, and revoke", async () => {
   ensureDatabase();
-  const created = await createInternalSession(authed("/cms/api/internal/auth/sessions", { handle: "spencer", userAgent: "test" }));
+  const created = await createInternalSession(authed("/cms/api/internal/auth/sessions", { email: "spencer.nicol@gmail.com", userAgent: "test" }));
   assert.equal(created.status, 200);
   const payload: unknown = await created.json();
   assert.equal(typeof payload === "object" && payload !== null && "token" in payload, true);
@@ -85,21 +85,32 @@ test("v2 sessions persist as hashes, verify, and revoke", async () => {
     const verified = await verifyInternalSession(authed("/cms/api/internal/auth/verify", { token: payload.token }));
     assert.equal(verified.status, 200);
     const session: unknown = await verified.json();
-    assert.equal(typeof session === "object" && session !== null && "subject" in session && session.subject === "spencer", true);
+    assert.equal(
+      typeof session === "object" && session !== null && "subject" in session && session.subject === "spencer.nicol@gmail.com",
+      true,
+    );
 
     const revoked = await revokeInternalSession(authed("/cms/api/internal/auth/revoke", { token: payload.token }));
     assert.equal(revoked.status, 204);
     const after = await verifyInternalSession(authed("/cms/api/internal/auth/verify", { token: payload.token }));
     assert.equal(after.status, 401);
 
-    const owner = await pool.query<{ handle: string; role: string; display_name: string; email: string | null }>(
-      `SELECT handle, role, display_name, email FROM auth_users WHERE handle = 'spencer'`,
+    const owner = await pool.query<{ role: string; display_name: string; email: string }>(
+      `SELECT role, display_name, email FROM auth_users WHERE role = 'owner'`,
     );
     assert.equal(owner.rows[0]?.role, "owner");
     assert.equal(owner.rows[0]?.display_name, "Spencer Nicol");
     assert.equal(owner.rows[0]?.email, "spencer.nicol@gmail.com");
     const index = await pool.query(`SELECT 1 FROM pg_indexes WHERE indexname = 'auth_users_email_lower_unique'`);
     assert.equal(index.rowCount, 1);
+    const handleColumn = await pool.query(
+      `SELECT 1 FROM information_schema.columns WHERE table_name = 'auth_users' AND column_name = 'handle'`,
+    );
+    assert.equal(handleColumn.rowCount, 0);
+    const emailNullable = await pool.query<{ is_nullable: string }>(
+      `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'auth_users' AND column_name = 'email'`,
+    );
+    assert.equal(emailNullable.rows[0]?.is_nullable, "NO");
   } finally {
     await pool.end();
   }

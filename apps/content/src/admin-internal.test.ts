@@ -55,12 +55,14 @@ test("internal admin endpoints reject missing secrets and never return hashes", 
   assert.equal(payload.includes("password_hash"), false);
   assert.equal(payload.includes("token_hash"), false);
   assert.equal(payload.includes("secret_encrypted"), false);
+  assert.equal(payload.includes("handle"), false);
 
+  const stamp = Date.now().toString(36);
   const created = await adminInternal(
     authed({
       op: "create-user",
-      handle: "casey",
       display_name: "Casey",
+      email: `casey-${stamp}@example.com`,
       password: "casey-password",
       grants: ["journal"],
     }),
@@ -68,12 +70,33 @@ test("internal admin endpoints reject missing secrets and never return hashes", 
   assert.equal(created.status, 201);
   const createdBody: unknown = await created.json();
   assert.equal(JSON.stringify(createdBody).includes("password_hash"), false);
+  assert.equal(JSON.stringify(createdBody).includes("handle"), false);
+
+  const invalidEmail = await adminInternal(
+    authed({
+      op: "create-user",
+      display_name: "Nope",
+      email: "spencer",
+      grants: ["notes"],
+    }),
+  );
+  assert.equal(invalidEmail.status, 400);
+
+  const duplicate = await adminInternal(
+    authed({
+      op: "create-user",
+      display_name: "Casey Two",
+      email: `casey-${stamp}@example.com`,
+      grants: ["notes"],
+    }),
+  );
+  assert.equal(duplicate.status, 409);
 
   const badGrant = await adminInternal(
     authed({
       op: "create-user",
-      handle: "drew",
       display_name: "Drew",
+      email: `drew-${stamp}@example.com`,
       grants: ["admin"],
     }),
   );
@@ -86,7 +109,7 @@ test("internal admin endpoints reject missing secrets and never return hashes", 
         "content-type": "application/json",
         [internalAuthHeader]: secretHex,
       },
-      body: JSON.stringify({ op: "verify-password", handle: "casey", password: "casey-password" }),
+      body: JSON.stringify({ op: "verify-password", email: `casey-${stamp}@example.com`, password: "casey-password" }),
     }),
   );
   assert.equal(verify.status, 200);

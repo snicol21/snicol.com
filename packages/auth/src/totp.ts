@@ -81,8 +81,8 @@ export function verifyTotpCode(secretBase32: string, code: string, nowMs: number
   return false;
 }
 
-export function totpAuthUri(input: { readonly handle: string; readonly secret: string }): string {
-  const label = encodeURIComponent(`snicol.com:${input.handle}`);
+export function totpAuthUri(input: { readonly email: string; readonly secret: string }): string {
+  const label = encodeURIComponent(`snicol.com:${input.email}`);
   const params = new URLSearchParams({
     secret: input.secret,
     issuer: "snicol.com",

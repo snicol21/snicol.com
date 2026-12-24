@@ -5,8 +5,8 @@ import {
   insertPasskey,
   listAccountSessions,
   listPasskeys,
+  lookupAuthUserByEmail,
   lookupAuthUserById,
-  lookupAuthUserByIdentifier,
   lookupPasskeyByCredentialId,
   lookupTotp,
   replaceTotp,
@@ -53,9 +53,10 @@ async function readBody(request: Request): Promise<Record<string, unknown> | und
 export async function createInternalSession(request: Request): Promise<Response> {
   if (!internalAuthAllowed(request)) return internalAuthDenied();
   const body = await readBody(request);
-  const handle = typeof body?.handle === "string" && body.handle.length > 0 ? body.handle : "spencer";
+  const email = typeof body?.email === "string" && body.email.length > 0 ? body.email : undefined;
+  const userId = typeof body?.userId === "string" && body.userId.length > 0 ? body.userId : undefined;
   const userAgent = typeof body?.userAgent === "string" ? body.userAgent : null;
-  const issued = await createPostgresSession({ handle, userAgent, nowMs: Date.now() });
+  const issued = await createPostgresSession({ email, userId, userAgent, nowMs: Date.now() });
   if (!issued) return json({ error: "unavailable" }, 503);
   return json({ token: issued.token, expiresAt: issued.expiresAt, session: issued.session });
 }
@@ -94,12 +95,8 @@ export async function credentialsInternal(request: Request): Promise<Response> {
 
   if (op === "lookup-user") {
     const userId = text(body?.userId);
-    const identifier = text(body?.identifier) ?? text(body?.handle);
-    const user = userId
-      ? await lookupAuthUserById(userId)
-      : identifier
-        ? await lookupAuthUserByIdentifier(identifier)
-        : undefined;
+    const email = text(body?.email);
+    const user = userId ? await lookupAuthUserById(userId) : email ? await lookupAuthUserByEmail(email) : undefined;
     if (!user) return json({ error: "missing" }, 404);
     return json(user);
   }
@@ -175,12 +172,12 @@ export async function credentialsInternal(request: Request): Promise<Response> {
     return json({ revoked: await revokeOtherAccountSessions({ userId, currentSessionId }) });
   }
   if (op === "verify-password") {
-    const identifier = text(body?.identifier) ?? text(body?.handle);
+    const email = text(body?.email);
     const password = typeof body?.password === "string" ? body.password : "";
-    if (!identifier || password.length === 0) return json({ error: "invalid" }, 400);
-    const verified = await verifyUserPassword({ identifier, password });
+    if (!email || password.length === 0) return json({ error: "invalid" }, 400);
+    const verified = await verifyUserPassword({ email, password });
     if (!verified) return json({ ok: false }, 401);
-    return json({ ok: true, handle: verified.handle, role: verified.role });
+    return json({ ok: true, email: verified.email, role: verified.role });
   }
   return json({ error: "invalid" }, 400);
 }
@@ -198,7 +195,6 @@ export async function adminInternal(request: Request): Promise<Response> {
   }
   if (op === "create-user") {
     const created = await createAdminMember({
-      handle: body?.handle,
       displayName: body?.display_name ?? body?.displayName,
       email: body?.email,
       password: body?.password,

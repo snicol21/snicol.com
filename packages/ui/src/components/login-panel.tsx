@@ -49,18 +49,19 @@ function LoginForm({
           That sign-in is not right.
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Enter your email or handle and your password.</p>
+        <p className="text-sm text-muted-foreground">Enter your email and your password.</p>
       )}
-      <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="identifier">
-        Email or handle
+      <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="email">
+        Email
         <input
-          id="identifier"
-          name="identifier"
-          type="text"
+          id="email"
+          name="email"
+          type="email"
           autoComplete="username"
+          inputMode="email"
           autoCapitalize="none"
           spellCheck={false}
-          className="h-10 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="h-11 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
       </label>
       <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="password">
@@ -72,7 +73,7 @@ function LoginForm({
           autoComplete="current-password"
           required
           aria-invalid={status === "invalid" ? true : undefined}
-          className="h-10 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="h-11 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
       </label>
       <Button type="submit">Sign in</Button>

@@ -5,9 +5,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     UPDATE "auth_users"
     SET "email" = 'spencer.nicol@gmail.com',
         "updated_at" = now()
-    WHERE "handle" = 'spencer'
-      AND "role" = 'owner'
-      AND "email" IS NULL;
+    WHERE "role" = 'owner'
+      AND ("email" IS NULL OR btrim("email") = '');
 
     CREATE UNIQUE INDEX IF NOT EXISTS "auth_users_email_lower_unique"
       ON "auth_users" (LOWER("email"))

@@ -42,10 +42,13 @@ const signIn = async () => {};
 test("the ready sign-in form names the password field and hides sign-out", () => {
   render(<LoginPanel status="ready" nextPath="/admin" signIn={signIn} />);
   assert.equal(screen.getByRole("heading", { name: "Sign in", level: 1 }).textContent, "Sign in");
-  assert.equal(screen.getByLabelText("Email or handle").getAttribute("name"), "identifier");
-  assert.equal(screen.getByLabelText("Email or handle").getAttribute("autocomplete"), "username");
+  assert.equal(screen.getByLabelText("Email").getAttribute("name"), "email");
+  assert.equal(screen.getByLabelText("Email").getAttribute("type"), "email");
+  assert.equal(screen.getByLabelText("Email").getAttribute("autocomplete"), "username");
+  assert.equal(screen.getByLabelText("Email").getAttribute("inputmode"), "email");
   assert.equal(screen.getByLabelText("Password").getAttribute("type"), "password");
   assert.equal(screen.getByLabelText("Password").getAttribute("autocomplete"), "current-password");
+  assert.equal(document.body.textContent?.toLowerCase().includes("handle"), false);
   assert.equal(screen.getByRole("button", { name: "Sign in" }).getAttribute("type"), "submit");
   assert.equal(screen.getByRole("button", { name: "Sign in with passkey" }).getAttribute("type"), "button");
   assert.equal(screen.getByRole("button", { name: "Use a backup code" }).getAttribute("type"), "button");

@@ -22,7 +22,7 @@ import {
   totpVerifyResponse,
   deleteCredentialResponse,
 } from "./account-http";
-import { counterAccepted, passkeyLoginVerify } from "./passkey";
+import { counterAccepted, passkeyLoginVerify, passkeyRegisterOptions } from "./passkey";
 import {
   decryptTotpSecret,
   encryptTotpSecret,
@@ -31,7 +31,9 @@ import {
   verifyTotpCode,
 } from "./totp";
 import { relyingPartyFromRequest } from "./webauthn-origin";
-import { insertPasskey, lookupAuthUserByHandle } from "./postgres-credentials";
+import { insertPasskey, lookupAuthUserByEmail } from "./postgres-credentials";
+import { ownerEmail } from "./db-session";
+import { ensureEmailOnlyAuthSchema } from "./test-auth-schema";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 
 const secretHex = "ab".repeat(32);
@@ -199,38 +201,16 @@ test("passkey login rejects unknown credentials and inactive users", async (t) =
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS auth_users (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        handle text NOT NULL UNIQUE,
-        email text UNIQUE,
-        display_name text NOT NULL,
-        role text NOT NULL,
-        password_hash text,
-        active boolean DEFAULT true NOT NULL,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        updated_at timestamptz DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS auth_credentials (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
-        type text NOT NULL,
-        credential_id text UNIQUE,
-        public_key text,
-        counter bigint DEFAULT 0 NOT NULL,
-        transports text,
-        secret_encrypted text,
-        label text,
-        created_at timestamptz DEFAULT now() NOT NULL,
-        last_used_at timestamptz
-      );
-      INSERT INTO auth_users (handle, display_name, role, active)
-      VALUES ('spencer', 'Spencer Nicol', 'owner', true)
-      ON CONFLICT (handle) DO UPDATE SET active = true;
-    `);
-    const user = await lookupAuthUserByHandle("spencer");
+    await ensureEmailOnlyAuthSchema(pool);
+    const user = await lookupAuthUserByEmail(ownerEmail);
     assert.ok(user);
     if (!user) return;
+    const register = await passkeyRegisterOptions({
+      request: new Request("http://localhost:3000/api/auth/passkey/register/options"),
+      session: { subject: "spencer", expiresAt: Math.floor(Date.now() / 1000) + 3600, role: "owner" },
+      nowMs: Date.now(),
+    });
+    assert.equal(register?.options.user.name, ownerEmail);
     await pool.query(`DELETE FROM auth_credentials WHERE credential_id = 'cred-inactive'`);
     await insertPasskey({
       userId: user.id,
@@ -257,7 +237,7 @@ test("passkey login rejects unknown credentials and inactive users", async (t) =
     const replay = await passkeyLoginOptionsResponse(new Request("http://localhost:3000/api/auth/passkey/login/options", { method: "POST" }));
     const replayCookie = replay.headers.get("set-cookie") ?? "";
     const replayToken = replayCookie.split(";")[0]?.split("=")[1];
-    await pool.query(`UPDATE auth_users SET active = false WHERE handle = 'spencer'`);
+    await pool.query(`UPDATE auth_users SET active = false WHERE role = 'owner'`);
     const inactive = await passkeyLoginVerify({
       request: new Request("http://localhost:3000/api/auth/passkey/login/verify"),
       response: { id: "cred-inactive" } as AuthenticationResponseJSON,
@@ -266,10 +246,10 @@ test("passkey login rejects unknown credentials and inactive users", async (t) =
     });
     assert.equal(inactive.ok, false);
     if (!inactive.ok) assert.equal(inactive.reason, "inactive");
-    await pool.query(`UPDATE auth_users SET active = true WHERE handle = 'spencer'`);
+    await pool.query(`UPDATE auth_users SET active = true WHERE role = 'owner'`);
     await pool.query(`DELETE FROM auth_credentials WHERE credential_id = 'cred-inactive'`);
   } finally {
-    await pool.query(`UPDATE auth_users SET active = true WHERE handle = 'spencer'`).catch(() => undefined);
+    await pool.query(`UPDATE auth_users SET active = true WHERE role = 'owner'`).catch(() => undefined);
     await pool.end();
   }
 });

@@ -1,4 +1,5 @@
-import { lookupAuthUserByHandle, lookupAuthUserById } from "@snicol/auth/postgres-credentials";
+import { lookupAuthUserByEmail, lookupAuthUserById } from "@snicol/auth/postgres-credentials";
+import { ownerEmail } from "@snicol/auth/db-session";
 import { hasSectionAccess } from "@snicol/auth/grants";
 import { verifiedSession } from "@snicol/auth/session";
 import type { Session } from "@snicol/auth/session";
@@ -15,7 +16,9 @@ async function authUserForSession(session: Session) {
     const byId = await lookupAuthUserById(session.userId);
     if (byId) return byId;
   }
-  return lookupAuthUserByHandle(session.subject);
+  if (session.subject.includes("@")) return lookupAuthUserByEmail(session.subject);
+  if (session.role === "owner" || session.subject === "spencer") return lookupAuthUserByEmail(ownerEmail);
+  return undefined;
 }
 
 function payloadEmail(identity: ContentIdentity, authEmail: string | null | undefined): string {

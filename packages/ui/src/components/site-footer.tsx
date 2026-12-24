@@ -29,7 +29,7 @@ export function SiteFooter({
           {groups.map((group) => {
             const headingId = `site-footer-${group.id}`;
             return (
-              <div className="site-footer-group" key={group.id}>
+              <div className="site-footer-group" data-footer-group={group.id} key={group.id}>
                 <p className="site-footer-heading" id={headingId}>
                   {group.label}
                 </p>

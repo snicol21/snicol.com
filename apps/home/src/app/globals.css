@@ -465,7 +465,7 @@ body {
   min-width: 0;
   gap: var(--snicol-space-6);
   padding-top: 0;
-  padding-bottom: var(--snicol-space-8);
+  padding-bottom: 0;
 }
 
 .resume-column {

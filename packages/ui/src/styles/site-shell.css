@@ -28,6 +28,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   padding-top: 6.5rem;
+  padding-bottom: var(--snicol-space-8);
 }
 
 .site-shell-main > .site-frame {
@@ -688,12 +689,30 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
 .site-footer-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
   gap: 1.5rem;
+  align-content: start;
   width: 100%;
 }
 
 .site-footer-group {
   min-width: 0;
+}
+
+.site-footer-group[data-footer-group="writing"] {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.site-footer-group[data-footer-group="work"] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-content: start;
+}
+
+.site-footer-group[data-footer-group="about"] {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .site-footer-heading {
@@ -730,9 +749,17 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   font-size: 0.85em;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .site-footer-groups {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+
+  .site-footer-group[data-footer-group="writing"],
+  .site-footer-group[data-footer-group="work"],
+  .site-footer-group[data-footer-group="about"] {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 
@@ -1034,9 +1061,9 @@ html[data-theme-switch]::view-transition-new(root) {
   animation-timing-function: var(--snicol-ease-out);
 }
 
-/* /login: the same bottom breathing room above the footer as the .resume pages. */
+/* /login uses the shared .site-shell-main bottom gap above the footer. */
 .login-panel {
-  padding-bottom: var(--snicol-space-8);
+  padding-bottom: 0;
 }
 
 .site-command-overlay {

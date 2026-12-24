@@ -21,7 +21,8 @@ The header back chevron appears only on detail pages, where the path has two or 
 These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 
 - `.site-footer .site-frame` uses `gap: var(--snicol-space-6)`, `padding-top: var(--snicol-space-6)`, and `padding-bottom: var(--snicol-space-6)`. `--snicol-space-6` is `1.5rem`, which is 24px at a 16px root. In Home Screen app mode, when the corner rail is in the page, that bottom padding becomes `calc(var(--to-corner-block-end) + 56px)`: the 44px button plus 12px of air, so the copyright clears both circles. The 24px padding stays in a browser tab and in print.
-- `.site-footer-groups` is a 2-column grid below `640px` and `repeat(3, minmax(0, 1fr))` at `640px` and wider, with `gap: 1.5rem`.
+- `.site-shell-main` uses `padding-bottom: var(--snicol-space-8)`, which is `2rem` and 32px at a 16px root, so the last content block stays at least 32px above `.site-footer`.
+- `.site-footer-groups` is a packed 2-column grid below `768px`: Writing sits in column 1 row 1, About sits under it in column 1 row 2, and Work & Apps spans both rows in column 2. At `768px` and wider it is `repeat(3, minmax(0, 1fr))` in source order Writing, Work & Apps, About. Both layouts use `gap: 1.5rem`.
 - `.site-footer-heading` is the uppercase group label above each list.
 - `.site-footer-links a` is at least `44px` tall.
 - `.site-footer-contact` uses `gap: var(--snicol-space-2) var(--snicol-space-4)`. `--snicol-space-2` is `0.5rem`.

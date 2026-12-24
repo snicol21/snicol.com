@@ -28,7 +28,8 @@ for (const [key, value] of Object.entries(globals)) {
 }
 
 const { cleanup, render, screen } = await import("@testing-library/react");
-const { default: ResumePage } = await import("./resume/page");
+const { ResumeView } = await import("./resume/page");
+const { fallbackResumePage } = await import("@/content/resume-page");
 
 after(() => {
   cleanup();
@@ -40,7 +41,7 @@ after(() => {
 });
 
 test("Resume renders the name and a Download PDF link without page-level shell controls", () => {
-  render(<ResumePage />);
+  render(<ResumeView page={fallbackResumePage} />);
 
   assert.equal(screen.queryByRole("navigation", { name: "Primary" }), null);
   assert.equal(screen.getByRole("navigation", { name: "Breadcrumb" }).querySelector("[aria-current='page']")?.textContent, "Resume");
@@ -128,6 +129,17 @@ test("Resume renders the name and a Download PDF link without page-level shell c
   }
   assert.match(screen.getByRole("link", { name: "spencer.nicol@gmail.com" }).className, /snicol-link/);
   assert.match(download.className, /snicol-lift/);
+  for (const id of [
+    "resume-contact",
+    "resume-skills",
+    "resume-summary",
+    "resume-experience",
+    "resume-education",
+    "resume-publications",
+    "resume-volunteering",
+  ]) {
+    assert.ok(document.getElementById(id), id);
+  }
 });
 
 test("the resume page is rendered by the shared site shell", () => {
@@ -140,6 +152,24 @@ test("the resume page is rendered by the shared site shell", () => {
   assert.match(shell, /<SiteShell/);
   assert.doesNotMatch(page, /SiteNav|site-shell-bar|Home \/ Work \/ Design/);
   assert.match(page, /resume-layout/);
+  assert.match(page, /loadResumePage/);
+  assert.match(page, /export const revalidate = 600/);
+  assert.match(page, /SitePageHeader/);
+  assert.match(page, /Download PDF/);
+  for (const id of [
+    "resume-contact",
+    "resume-skills",
+    "resume-summary",
+    "resume-experience",
+    "resume-education",
+    "resume-publications",
+    "resume-volunteering",
+  ]) {
+    assert.match(page, new RegExp(`id="${id}"`));
+  }
+  const revalidate = readFileSync(new URL("./api/revalidate/route.ts", import.meta.url), "utf8");
+  assert.match(revalidate, /resumePageTag/);
+  assert.match(revalidate, /revalidatePath\("\/resume"\)/);
   assert.match(css, /\.resume-layout\s*\{[^}]*display:\s*grid;/);
   assert.match(css, /\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-6\);/);
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.resume\s*\{[^}]*gap:\s*var\(--snicol-space-4\);/);

@@ -36,10 +36,16 @@ for (const [key, value] of Object.entries(globals)) {
 const { cleanup, render, screen } = await import("@testing-library/react");
 const { default: Portfolio } = await import("./page");
 
+const previousFetch = globalThis.fetch;
+globalThis.fetch = async () => {
+  throw new Error("cms-offline");
+};
+
 beforeEach(() => cleanup());
 
 after(() => {
   cleanup();
+  globalThis.fetch = previousFetch;
   for (const [key, value] of restore) {
     if (value === undefined) delete (globalThis as Record<string, unknown>)[key];
     else Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -62,22 +68,20 @@ test("work projects keep the six slugs, titles, and next wrap", () => {
   assert.equal(workProject("snicol-com")?.next.slug, "automated-insights");
   assert.equal(workProject("automated-insights")?.next.title, "Mayo Clinic Platform design system");
   const clabsi = workProject("clabsi")?.project;
-  assert.ok(clabsi && "readMore" in clabsi);
-  if (clabsi && "readMore" in clabsi) {
-    assert.deepEqual(
-      clabsi.readMore.map((paper) => paper.href),
-      [
-        "https://www.ncbi.nlm.nih.gov/pubmed/29661634",
-        "https://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
-      ],
-    );
-  }
+  assert.ok(clabsi?.readMore);
+  assert.deepEqual(
+    clabsi.readMore.map((paper) => paper.href),
+    [
+      "https://www.ncbi.nlm.nih.gov/pubmed/29661634",
+      "https://www.ajicjournal.org/article/S0196-6553(13)00406-9/abstract",
+    ],
+  );
 });
 
-test("the portfolio lists the six cards and drops the seed mark", () => {
+test("the portfolio lists the six cards and drops the seed mark", async () => {
   render(
     <SiteShell activeSection="work">
-      <Portfolio />
+      {await Portfolio()}
     </SiteShell>,
   );
   assert.deepEqual(
@@ -99,6 +103,18 @@ test("the portfolio lists the six cards and drops the seed mark", () => {
   assert.equal(suit.getAttribute("loading"), "lazy");
   const primary = screen.getByRole("navigation", { name: "Primary" });
   assert.equal(primary.querySelector('a[aria-current="page"]')?.textContent, "Portfolio");
+});
+
+test("the portfolio pages keep the shared header and CMS fallback loader", () => {
+  const index = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+  const detail = readFileSync(new URL("./[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(index, /<SitePageHeader[\s>]/);
+  assert.match(detail, /<SitePageHeader[\s>]/);
+  assert.match(index, /publishedPortfolioProjects/);
+  assert.match(detail, /publishedPortfolioProjects/);
+  assert.match(index, /export const revalidate = 600/);
+  assert.doesNotMatch(detail, /dynamicParams\s*=\s*false/);
+  assert.match(detail, /notFound\(\)/);
 });
 
 test("a work detail shows its copy, chips or papers, and the next link", async () => {

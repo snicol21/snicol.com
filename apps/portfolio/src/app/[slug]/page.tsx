@@ -7,12 +7,22 @@ import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { Badge } from "@snicol/ui/components/ui/badge";
 import { siteMetadata } from "@/site-metadata";
 import { projectDescriptions } from "../../content/project-descriptions";
-import { workProject, workProjects } from "../../content/projects";
+import { publishedPortfolioProjects, workProjectFromList } from "../../content/projects-page";
 
-export const dynamicParams = false;
+export const revalidate = 600;
 
-export function generateStaticParams() {
-  return workProjects.map((project) => ({ slug: project.slug }));
+export async function generateStaticParams() {
+  const projects = await publishedPortfolioProjects();
+  return projects.map((project) => ({ slug: project.slug }));
+}
+
+function isProjectDescriptionSlug(slug: string): slug is keyof typeof projectDescriptions {
+  return slug in projectDescriptions;
+}
+
+function projectDescription(slug: string, summary: string): string {
+  if (isProjectDescriptionSlug(slug)) return projectDescriptions[slug];
+  return summary;
 }
 
 export async function generateMetadata({
@@ -21,17 +31,17 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const match = workProject(slug);
+  const match = workProjectFromList(slug, await publishedPortfolioProjects());
   if (!match) return siteMetadata.sitePageMetadata("Not found");
   return siteMetadata.sitePageMetadata(match.project.title, {
-    description: projectDescriptions[match.project.slug],
+    description: projectDescription(match.project.slug, match.project.summary),
     path: `/portfolio/${match.project.slug}`,
   });
 }
 
 export default async function WorkDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const match = workProject(slug);
+  const match = workProjectFromList(slug, await publishedPortfolioProjects());
   if (!match) notFound();
   const { project, next } = match;
 
@@ -45,12 +55,12 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
           title={project.title}
         />
         <p className="project-meta">{project.label}</p>
-        <MediaFrame media={{ kind: "motif", motif: project.slug, label: project.title }} />
+        <MediaFrame media={{ kind: "motif", motif: project.motif, label: project.title }} />
         <section aria-labelledby="did-title">
           <h2 id="did-title">What I did</h2>
           <p>{project.did}</p>
         </section>
-        {"builtWith" in project ? (
+        {project.builtWith ? (
           <section aria-labelledby="built-title">
             <h2 id="built-title">Built with</h2>
             <ul className="work-chips">
@@ -62,7 +72,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
             </ul>
           </section>
         ) : null}
-        {"readMore" in project ? (
+        {project.readMore ? (
           <section aria-labelledby="read-title">
             <h2 id="read-title">Read more</h2>
             <ul className="work-links">
@@ -76,7 +86,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ slug: s
             </ul>
           </section>
         ) : null}
-        {"link" in project ? (
+        {project.link ? (
           <p>
             <a className="snicol-link work-catalog-link" href={project.link.href}>
               {project.link.title}

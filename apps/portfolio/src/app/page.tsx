@@ -6,7 +6,9 @@ import { crumbTrail, pageHeaderLabel, routeCrumb } from "@snicol/ui/site-routes"
 import { Image } from "@/components/site-image";
 import { Card } from "@snicol/ui/components/ui/card";
 import { Separator } from "@snicol/ui/components/ui/separator";
-import { workProjects } from "../content/projects";
+import { publishedPortfolioProjects } from "../content/projects-page";
+
+export const revalidate = 600;
 
 const suitPortrait = {
   // Portfolio public files are served under basePath. next/image fetches this path.
@@ -16,7 +18,8 @@ const suitPortrait = {
   alt: "Illustration of Spencer winking in a suit, jacket over his shoulder",
 } as const;
 
-export default function Portfolio() {
+export default async function Portfolio() {
+  const workProjects = await publishedPortfolioProjects();
   return (
     <main className="portfolio-shell">
       <header className="portfolio-header">
@@ -57,7 +60,7 @@ export default function Portfolio() {
               <MediaFrame
                 decorative
                 className="work-card-frame"
-                media={{ kind: "motif", motif: project.slug, label: project.title }}
+                media={{ kind: "motif", motif: project.motif, label: project.title }}
               />
               <p className="section-label">{project.label}</p>
               <h2>{project.title}</h2>

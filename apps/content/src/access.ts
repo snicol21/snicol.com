@@ -175,6 +175,11 @@ export function tilReadAccess(user: unknown): true | false | { _status: { equals
   return postsReadAccess(user);
 }
 
+/** Public project reads see published projects only. Writes follow Posts. */
+export function projectsReadAccess(user: unknown): true | false | { _status: { equals: "published" } } {
+  return postsReadAccess(user);
+}
+
 export function adminOnly(user: unknown): boolean {
   if (isApiKeyPrincipal(user)) return false;
   return hasContentRole(user, ["admin"]);

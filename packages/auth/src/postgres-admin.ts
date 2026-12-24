@@ -21,6 +21,7 @@ export type AdminWriteResult =
   | { readonly ok: false; readonly status: 400 | 404 | 409 | 503; readonly error: string };
 
 const handlePattern = /^[a-z0-9][a-z0-9_-]{1,31}$/;
+const emailLimit = 254;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function asString(value: unknown): string | undefined {
@@ -53,6 +54,17 @@ export function normalizeHandle(value: unknown): string | undefined {
   const handle = value.trim().toLowerCase();
   if (!handlePattern.test(handle)) return undefined;
   return handle;
+}
+
+export function normalizeIdentifier(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const identifier = value.trim();
+  if (identifier.length === 0 || identifier.length > emailLimit) return undefined;
+  return identifier;
+}
+
+export function identifierLooksLikeEmail(value: string): boolean {
+  return value.includes("@");
 }
 
 export function isUserId(value: unknown): value is string {
@@ -163,7 +175,7 @@ export async function createAdminMember(
   const grants = parseMemberGrants(input.grants);
   if (!handle || handle === "spencer") return { ok: false, status: 400, error: "invalid-handle" };
   if (displayName.length === 0 || displayName.length > 80) return { ok: false, status: 400, error: "invalid-name" };
-  if (email && (email.length > 254 || !email.includes("@"))) return { ok: false, status: 400, error: "invalid-email" };
+  if (email && (email.length > emailLimit || !email.includes("@"))) return { ok: false, status: 400, error: "invalid-email" };
   if (!grants) return { ok: false, status: 400, error: "invalid-grants" };
   let passwordHash: string | null = null;
   if (typeof input.password === "string" && input.password.length > 0) {
@@ -199,7 +211,11 @@ export async function createAdminMember(
     return { ok: true, user };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (message.includes("auth_users_handle_unique") || message.includes("auth_users_email_unique")) {
+    if (
+      message.includes("auth_users_handle_unique") ||
+      message.includes("auth_users_email_unique") ||
+      message.includes("auth_users_email_lower_unique")
+    ) {
       return { ok: false, status: 409, error: "conflict" };
     }
     return { ok: false, status: 503, error: "unavailable" };
@@ -244,7 +260,7 @@ export async function updateAdminUser(
       if (input.email === null || input.email === "") email = null;
       else if (typeof input.email === "string") {
         const trimmed = input.email.trim();
-        if (trimmed.length > 254 || !trimmed.includes("@")) return { kind: "invalid" as const };
+        if (trimmed.length > emailLimit || !trimmed.includes("@")) return { kind: "invalid" as const };
         email = trimmed;
       }
       let passwordHash: string | undefined;
@@ -294,7 +310,9 @@ export async function updateAdminUser(
     return { ok: true, user };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (message.includes("auth_users_email_unique")) return { ok: false, status: 409, error: "conflict" };
+    if (message.includes("auth_users_email_unique") || message.includes("auth_users_email_lower_unique")) {
+      return { ok: false, status: 409, error: "conflict" };
+    }
     return { ok: false, status: 503, error: "unavailable" };
   }
 }
@@ -323,15 +341,20 @@ export async function revokeAdminUserSessions(
 }
 
 export async function verifyUserPassword(
-  input: { readonly handle: string; readonly password: string },
+  input: { readonly handle?: string; readonly identifier?: string; readonly password: string },
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ readonly handle: string; readonly role: AuthRole } | undefined> {
   if (!postgresAuthConfigured(env)) return undefined;
+  const identifier = normalizeIdentifier(input.identifier ?? input.handle ?? "");
+  if (!identifier) return undefined;
   try {
     const row = await withAuthClient(env, async (client) => {
+      const byEmail = identifierLooksLikeEmail(identifier);
       const result = await client.query<{ handle: string; role: string; password_hash: string | null; active: boolean }>(
-        `SELECT handle, role, password_hash, active FROM auth_users WHERE handle = $1 LIMIT 1`,
-        [input.handle],
+        byEmail
+          ? `SELECT handle, role, password_hash, active FROM auth_users WHERE email IS NOT NULL AND LOWER(email) = LOWER($1) LIMIT 1`
+          : `SELECT handle, role, password_hash, active FROM auth_users WHERE handle = $1 LIMIT 1`,
+        [byEmail ? identifier : identifier.toLowerCase()],
       );
       return result.rows[0];
     });

@@ -275,7 +275,11 @@ test("logout clears the cookie and returns to /login", async () => {
   assert.match(payload, /Secure/);
   assert.match(payload, /SameSite=Lax/);
   assert.match(payload, /Path=\//);
-  assert.doesNotMatch(payload, /Domain=/);
+  assert.match(payload, /Domain=\.snicol\.com/);
+  assert.equal(
+    cookies.some((cookie) => cookie.startsWith("payload-token=") && !cookie.includes("Domain=")),
+    true,
+  );
 });
 
 test("GET /api/session reports only signedIn and does not store the response", async () => {

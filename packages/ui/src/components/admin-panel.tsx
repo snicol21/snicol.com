@@ -63,6 +63,10 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
+      if (response.status === 409) {
+        setError("That email is already in use.");
+        return;
+      }
       if (!response.ok) {
         setError("That change could not be saved.");
         return;
@@ -115,6 +119,10 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
           grants,
         }),
       });
+      if (response.status === 409) {
+        setError("That handle or email is already in use.");
+        return;
+      }
       if (!response.ok) {
         setError("That person could not be added.");
         return;
@@ -152,6 +160,29 @@ export function AdminPanel({ currentUserId }: { readonly currentUserId?: string 
                     {user.email ? ` · ${user.email}` : ""}
                     {` · ${user.passkey_count} passkeys · ${user.totp_count} authenticator · ${user.session_count} sessions`}
                   </p>
+                  <form
+                    key={`${user.id}-${user.email ?? ""}`}
+                    className="admin-email-form grid gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const email = String(new FormData(event.currentTarget).get("email") ?? "");
+                      void patchUser(user.id, { email });
+                    }}
+                  >
+                    <label className="grid gap-2 text-sm font-medium" htmlFor={`admin-email-${user.id}`}>
+                      Email
+                      <input
+                        id={`admin-email-${user.id}`}
+                        name="email"
+                        type="email"
+                        defaultValue={user.email ?? ""}
+                        className="h-11 rounded-md border border-input bg-background px-3 text-base"
+                      />
+                    </label>
+                    <Button type="submit" variant="outline" disabled={busy}>
+                      Save email
+                    </Button>
+                  </form>
                   {user.role === "member" ? (
                     <fieldset className="admin-grants flex flex-wrap gap-3">
                       <legend className="sr-only">Section access for {user.display_name}</legend>

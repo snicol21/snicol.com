@@ -5,6 +5,7 @@ import {
   listPasskeys,
   lookupAuthUserByHandle,
   lookupAuthUserById,
+  lookupAuthUserByIdentifier,
   lookupPasskeyByCredentialId,
   lookupTotp,
   replaceTotp,
@@ -35,7 +36,7 @@ import {
 } from "./internal-auth";
 
 export async function storeVerifyPassword(
-  input: { readonly handle: string; readonly password: string },
+  input: { readonly handle?: string; readonly identifier?: string; readonly password: string },
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ readonly handle: string; readonly role: AuthRole } | undefined> {
   if (postgresAuthConfigured(env)) return verifyUserPassword(input, env);
@@ -43,11 +44,12 @@ export async function storeVerifyPassword(
 }
 
 export async function storeLookupUser(
-  input: { readonly handle?: string; readonly userId?: string },
+  input: { readonly handle?: string; readonly identifier?: string; readonly userId?: string },
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<AuthUserRecord | undefined> {
   if (postgresAuthConfigured(env)) {
     if (input.userId) return lookupAuthUserById(input.userId, env);
+    if (input.identifier) return lookupAuthUserByIdentifier(input.identifier, env);
     if (input.handle) return lookupAuthUserByHandle(input.handle, env);
     return undefined;
   }

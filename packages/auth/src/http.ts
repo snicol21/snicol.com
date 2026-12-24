@@ -1,9 +1,9 @@
 import { readAuthConfig, readEnvValue, parseCookieDomain } from "./config";
 import { loginRedirect, safeNextPath } from "./next-path";
 import { parsePasswordHash, verifyPassword } from "./password";
-import { ownerHandle } from "./db-session";
-import { storeVerifyPassword } from "./credentials-store";
-import { normalizeHandle } from "./postgres-admin";
+import { ownerEmail, ownerHandle } from "./db-session";
+import { storeLookupUser, storeVerifyPassword } from "./credentials-store";
+import { identifierLooksLikeEmail, normalizeHandle, normalizeIdentifier } from "./postgres-admin";
 import { readOwnerPasswordHash, postgresAuthConfigured } from "./postgres-sessions";
 import {
   serializeSessionCookie,
@@ -36,12 +36,25 @@ export type AuthAttempt =
 export type AttemptInput = {
   readonly password: string;
   readonly handle?: string | null;
+  readonly identifier?: string | null;
   readonly next: string | null;
   readonly forwardedFor: string | null;
   readonly realIp: string | null;
   readonly userAgent?: string | null;
   readonly nowMs?: number;
 };
+
+function readIdentifier(input: AttemptInput): string {
+  const identifier = normalizeIdentifier(input.identifier ?? "");
+  if (identifier) return identifier;
+  return normalizeIdentifier(input.handle ?? "") ?? "";
+}
+
+function isOwnerIdentifier(identifier: string): boolean {
+  if (identifier.length === 0) return true;
+  const lowered = identifier.toLowerCase();
+  return lowered === ownerHandle || lowered === ownerEmail;
+}
 
 export function clientAddress(forwardedFor: string | null, realIp: string | null): string {
   const forwarded = forwardedFor?.split(",")[0]?.trim();
@@ -111,14 +124,17 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  const handle = normalizeHandle(input.handle ?? "") ?? (input.handle?.trim() ? undefined : ownerHandle);
-  if (input.handle?.trim() && !handle) {
+  const identifier = readIdentifier(input);
+  const lookedUp = identifier.length > 0 ? await storeLookupUser({ identifier }) : undefined;
+  const ownerAttempt = isOwnerIdentifier(identifier) || lookedUp?.role === "owner";
+
+  if (!ownerAttempt && identifier.length > 0 && !identifierLooksLikeEmail(identifier) && !normalizeHandle(identifier)) {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
     return { kind: "rejected", location: loginRedirect(nextPath, "invalid") };
   }
 
-  if (!handle || handle === ownerHandle) {
+  if (ownerAttempt) {
     const envMatches = await verifyPassword(input.password, config.config.passwordHash);
     const dbHashText = postgresAuthConfigured() ? await readOwnerPasswordHash(ownerHandle) : undefined;
     const dbHash = dbHashText ? parsePasswordHash(dbHashText) : undefined;
@@ -138,7 +154,7 @@ export async function authenticate(input: AttemptInput): Promise<AuthAttempt> {
     });
   }
 
-  const member = await storeVerifyPassword({ handle, password: input.password });
+  const member = await storeVerifyPassword({ identifier, password: input.password });
   if (!member || member.role !== "member") {
     recordSignInFailure(ip, now);
     await signInDelay(failureDelayMs);
@@ -196,9 +212,11 @@ export function clearSignInFailures(ip: string) {
 /** Payload's default token cookie. Clearing it here keeps one sign-out for both sessions. */
 const payloadTokenCookie = "payload-token";
 
-function clearPayloadSessionCookie(): string {
+function clearPayloadSessionCookie(env: NodeJS.ProcessEnv = process.env): string {
   const parts = [`${payloadTokenCookie}=`, "Max-Age=0", "Path=/", "HttpOnly", "SameSite=Lax"];
-  if (process.env.NODE_ENV === "production") parts.push("Secure");
+  if (env.NODE_ENV === "production") parts.push("Secure");
+  const domain = sessionCookieDomain(env, cookieDomainFromEnv(env));
+  if (domain) parts.push(`Domain=${domain}`);
   return parts.join("; ");
 }
 
@@ -209,6 +227,15 @@ export async function logoutResponse(request: Request): Promise<Response> {
   headers.set("Location", `${location.pathname}${location.search}`);
   headers.append("Set-Cookie", serializeSessionCookie(clearSessionCookie()));
   headers.append("Set-Cookie", clearPayloadSessionCookie());
+  const domain = sessionCookieDomain(process.env, cookieDomainFromEnv());
+  if (domain) {
+    headers.append(
+      "Set-Cookie",
+      [`${payloadTokenCookie}=`, "Max-Age=0", "Path=/", "HttpOnly", "SameSite=Lax", process.env.NODE_ENV === "production" ? "Secure" : ""]
+        .filter((part) => part.length > 0)
+        .join("; "),
+    );
+  }
   return new Response(null, {
     status: 303,
     headers,

@@ -4,6 +4,7 @@ import { sessionMaxAgeSeconds, type Session } from "./session";
 
 export const dbSessionPrefix = "v2.";
 export const ownerHandle = "spencer";
+export const ownerEmail = "spencer.nicol@gmail.com";
 
 export type IssuedDbSession = {
   readonly token: string;

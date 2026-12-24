@@ -1304,7 +1304,8 @@ test("the sign-in panel keeps 32px above the footer", async () => {
   const viewport = await readFile(new URL("../packages/ui/src/site-viewport.ts", import.meta.url), "utf8");
   assert.match(viewport, /viewportFit:\s*"cover"/);
   const shellCss = await readFile(new URL("../packages/ui/src/styles/site-shell.css", import.meta.url), "utf8");
-  assert.match(shellCss, /\.login-panel\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)\s*;/);
+  assert.match(shellCss, /\.site-shell-main\s*\{[^}]*padding-bottom:\s*var\(--snicol-space-8\)\s*;/);
+  assert.match(shellCss, /\.login-panel\s*\{[^}]*padding-bottom:\s*0\s*;/);
   assert.doesNotMatch(shellCss, /\.login-form[\s\S]*safe-area-inset-bottom/);
   assert.match(
     shellCss,
@@ -1324,19 +1325,20 @@ test("the sign-in panel keeps 32px above the footer", async () => {
           document.documentElement.dataset.theme = value;
         }, theme);
         await page.waitForFunction(() => {
-          const panel = document.querySelector(".login-panel");
-          return panel instanceof HTMLElement && getComputedStyle(panel).paddingBottom === "32px";
+          const main = document.querySelector(".site-shell-main");
+          return main instanceof HTMLElement && getComputedStyle(main).paddingBottom === "32px";
         });
         for (const width of widths) {
           for (const height of heights) {
             await page.setViewportSize({ width, height });
             const measured = await page.evaluate(() => {
               const panel = document.querySelector(".login-panel");
+              const main = document.querySelector(".site-shell-main");
               const form = document.querySelector(".login-form");
               const card = document.querySelector("#card");
               const footer = document.querySelector("#footer");
               const lead = document.querySelector("#lead");
-              if (!(panel instanceof HTMLElement) || !(form instanceof HTMLElement) || !(card instanceof HTMLElement) || !(footer instanceof HTMLElement) || !(lead instanceof HTMLElement)) {
+              if (!(panel instanceof HTMLElement) || !(main instanceof HTMLElement) || !(form instanceof HTMLElement) || !(card instanceof HTMLElement) || !(footer instanceof HTMLElement) || !(lead instanceof HTMLElement)) {
                 return null;
               }
               const texts = [];
@@ -1366,11 +1368,12 @@ test("the sign-in panel keeps 32px above the footer", async () => {
               const cardBox = card.getBoundingClientRect();
               if (!(input instanceof HTMLElement) || !(button instanceof HTMLElement) || !(firstLine instanceof HTMLElement)) return null;
               return {
-                panelRule: texts.find((text) => text.includes(".login-panel") && text.includes("padding-bottom")) ?? "",
+                panelRule: texts.find((text) => text.includes(".site-shell-main") && text.includes("padding-bottom") && text.includes("--snicol-space-8")) ?? "",
                 safeAreaRule: texts.find((text) => text.includes(".login-form") && text.includes("padding-bottom") && text.includes("safe-area-inset-bottom")) ?? "",
                 loginRule: texts.find((text) => text.includes(".login-form") && text.includes("min-block-size") && text.includes(':is(input:not([type="hidden"]), button)')) ?? "",
                 formPad: Number.parseFloat(getComputedStyle(form).paddingBottom),
                 panelPad: Number.parseFloat(getComputedStyle(panel).paddingBottom),
+                mainPad: Number.parseFloat(getComputedStyle(main).paddingBottom),
                 cardPadBottom: Number.parseFloat(getComputedStyle(card).paddingBottom),
                 restingGap,
                 packedGap,
@@ -1388,7 +1391,7 @@ test("the sign-in panel keeps 32px above the footer", async () => {
             const label = `${theme} ${width}x${height}`;
             assert.ok(measured, `${label} login fixture`);
             assert.match(measured.viewport, /viewport-fit=cover/, `${label} viewport ${measured.viewport}`);
-            assert.match(measured.panelRule, /padding-bottom:\s*var\(--snicol-space-8\)/, `${label} panel rule ${measured.panelRule}`);
+            assert.match(measured.panelRule, /padding-bottom:\s*var\(--snicol-space-8\)/, `${label} shell rule ${measured.panelRule}`);
             assert.equal(measured.safeAreaRule, "", `${label} safe-area rule ${measured.safeAreaRule}`);
             assert.match(measured.loginRule, /min-block-size:\s*2\.75rem/, `${label} login rule ${measured.loginRule}`);
             assert.ok(measured.inputHeight >= 44, `${label} input height ${measured.inputHeight}`);
@@ -1396,7 +1399,8 @@ test("the sign-in panel keeps 32px above the footer", async () => {
             assert.ok(Math.abs(measured.padBelowButton - 24) <= 0.5, `${label} pad below button ${measured.padBelowButton}`);
             assert.ok(Math.abs(measured.padBelowButton - measured.cardPadBottom) <= 0.5, `${label} pad below button vs card padding ${measured.padBelowButton} ${measured.cardPadBottom}`);
             assert.ok(Math.abs(measured.padAboveLine - measured.padBelowButton) <= 0.5, `${label} pad above line ${measured.padAboveLine}`);
-            assert.equal(measured.panelPad, 32, `${label} panel padding ${measured.panelPad}`);
+            assert.equal(measured.panelPad, 0, `${label} panel padding ${measured.panelPad}`);
+            assert.equal(measured.mainPad, 32, `${label} main padding ${measured.mainPad}`);
             assert.equal(measured.formPad, 0, `${label} form padding ${measured.formPad}`);
             assert.equal(measured.pageScroll, true, `${label} horizontal scroll`);
             assert.ok(measured.restingGap + 0.5 >= 32, `${label} resting gap ${measured.restingGap}`);

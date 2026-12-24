@@ -112,7 +112,7 @@ test("the design palette and accessibility list stay inside the shared page gutt
   assert.doesNotMatch(designStyles, /100vw/);
   assert.doesNotMatch(designStyles, /\.swatch-grid\s*\{[^}]*(?:margin-inline:\s*-|padding-inline:\s*0)/);
   assert.doesNotMatch(designStyles, /\.a11y-list\s*\{[^}]*margin-inline:\s*-/);
-  assert.match(designStyles, /\.frame-inner\s*\{[^}]*padding:\s*0 0 72px;/);
+  assert.match(designStyles, /\.frame-inner\s*\{[^}]*padding:\s*0;/);
 });
 
 test("home keeps shared styles and contains no raw theme colors", async () => {

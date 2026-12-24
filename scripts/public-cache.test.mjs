@@ -27,7 +27,7 @@ test("public home pages do not read the session or opt into dynamic rendering", 
     assert.doesNotMatch(source, /readCurrentSession|readVerifiedSession|cookies\(/, path);
   }
   assert.doesNotMatch(read("apps/home/src/app/page.tsx"), /signedIn=\{false\}/);
-  assert.match(read("apps/home/src/app/home-directory.tsx"), /useDiscoveredSignedIn/);
+  assert.doesNotMatch(read("apps/home/src/app/home-directory.tsx"), /useDiscoveredSignedIn|signedIn/);
   assert.match(read("apps/home/src/app/page.tsx"), /<HomeContent posts=\{posts\} \/>/);
 });
 

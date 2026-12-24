@@ -24,6 +24,7 @@ import {
   stateWithDepth,
   type SiteSection,
 } from "../site-routes";
+import { SiteAccountMenu } from "./site-account-menu";
 import { SiteBackdrop } from "./site-backdrop";
 import { SiteCommandPalette } from "./site-command-palette";
 import { SiteDisplayControl } from "./site-display-control";
@@ -487,6 +488,7 @@ export function SiteShell({
           <div className="site-shell-tools">
             {footer ? <SiteCommandPalette signedIn={signedIn} /> : null}
             <SiteDisplayControl />
+            <SiteAccountMenu signedIn={signedIn} />
             <SiteMenu activeSection={activeSection} pathname={pathname} signedIn={signedIn} />
           </div>
         </div>

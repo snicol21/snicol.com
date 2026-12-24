@@ -215,7 +215,7 @@ async function clickTo(page, href, via) {
   } else if (via === "motion") {
     await page.getByRole("link", { name: "Open the motion page" }).click();
   } else {
-    const card = page.locator(`a.directory-card[href="${href}"]`);
+    const card = page.locator(`a.directory-link[href="${href}"]`);
     const nav = page.locator(`nav.site-shell-nav a[href="${href}"]`);
     if ((await card.count()) > 0 && (await card.first().isVisible())) await card.first().click();
     else if ((await nav.count()) > 0 && (await nav.first().isVisible())) await nav.first().click();
@@ -547,7 +547,7 @@ async function runSuite(browser, engineName, width, theme, full) {
           return false;
         }
       }, { timeout: 4000 }).catch(() => null);
-      await page.locator('a.directory-card[href="/about"]').hover();
+      await page.locator('a.directory-link[href="/about"]').hover();
       const request = await speculation;
       await clickTo(page, "/about", "card");
       const nav = await waitArrival(page, "from-home");

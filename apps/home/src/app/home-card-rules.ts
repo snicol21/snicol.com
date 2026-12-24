@@ -1,7 +1,7 @@
 const privateCardPaths = ["/login", "/cms", "/admin", "/notes", "/journal", "/account"] as const;
 
 type RuleClause =
-  | { readonly selector_matches: "a.directory-card" }
+  | { readonly selector_matches: "a.directory-link" }
   | { readonly href_matches: "/*" }
   | { readonly not: { readonly href_matches: string } };
 
@@ -15,7 +15,7 @@ export const homeCardSpeculationRule = {
     {
       where: {
         and: [
-          { selector_matches: "a.directory-card" },
+          { selector_matches: "a.directory-link" },
           { href_matches: "/*" },
           ...privateCardPaths.flatMap((path) => excluded(path)),
         ] satisfies readonly RuleClause[],

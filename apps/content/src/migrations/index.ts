@@ -10,6 +10,8 @@ import * as migration_20261224_002351_resume from './20261224_002351_resume';
 import * as migration_20261224_012658_projects from './20261224_012658_projects';
 import * as migration_20261224_032358_pages from './20261224_032358_pages';
 import * as migration_20261224_041800_auth_schema from './20261224_041800_auth_schema';
+import * as migration_20261224_073000_projects_family_motif from './20261224_073000_projects_family_motif';
+import * as migration_20261224_073100_nicol_family_story from './20261224_073100_nicol_family_story';
 
 export const migrations = [
   {
@@ -71,5 +73,15 @@ export const migrations = [
     up: migration_20261224_041800_auth_schema.up,
     down: migration_20261224_041800_auth_schema.down,
     name: '20261224_041800_auth_schema',
+  },
+  {
+    up: migration_20261224_073000_projects_family_motif.up,
+    down: migration_20261224_073000_projects_family_motif.down,
+    name: '20261224_073000_projects_family_motif',
+  },
+  {
+    up: migration_20261224_073100_nicol_family_story.up,
+    down: migration_20261224_073100_nicol_family_story.down,
+    name: '20261224_073100_nicol_family_story',
   },
 ];

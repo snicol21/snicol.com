@@ -15,6 +15,7 @@ export const projectMotifIds = [
   "clabsi",
   "hcposh",
   "snicol-com",
+  "nicol-family-story",
 ] as const;
 
 export type ProjectMotifId = (typeof projectMotifIds)[number];

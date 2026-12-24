@@ -15,7 +15,7 @@ export const pageArtIds = [
   "cms",
 ] as const;
 
-export const menuArtIds = [...pageArtIds, "kindoo"] as const;
+export const menuArtIds = [...pageArtIds, "kindoo", "family-story"] as const;
 
 export type PageArtId = (typeof pageArtIds)[number];
 export type MenuArtId = (typeof menuArtIds)[number];

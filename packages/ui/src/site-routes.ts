@@ -151,6 +151,14 @@ const publicMenuGroups = [
         href: "https://kindoo.snicol.com",
         description: "Family routines and chores app.",
       },
+      {
+        kind: "external",
+        audience: "public",
+        id: "family-story",
+        label: "Family Story",
+        href: "https://family.snicol.com",
+        description: "Interactive family history presentation.",
+      },
     ],
   },
   {
@@ -394,7 +402,7 @@ const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>
   "/til": "Short notes, links, and things I just learned.",
   "/notes": "My private notes, with pins and tags.",
   "/journal": "My private journal, grouped by date.",
-  "/portfolio": "Six projects, from Mayo Clinic to this site.",
+  "/portfolio": "Seven projects, from Mayo Clinic to the family story.",
   "/design": "The tokens and components behind this site.",
   "/cli": "My terminal command for posts, notes, and journal.",
   "/about": "Who I am, where I live, how to reach me.",

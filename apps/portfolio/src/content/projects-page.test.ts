@@ -76,7 +76,7 @@ test("payload lists sort by sortOrder and ignore an empty collection", () => {
   assert.equal(workProjectFromList("second", mapped ?? [])?.next.slug, "first");
 });
 
-test("the loader falls back to the static six when CMS is unreachable or empty", async () => {
+test("the loader falls back to the static seven when CMS is unreachable or empty", async () => {
   const unreachable = await loadPortfolioProjects({
     fetchImpl: async () => {
       throw new Error("offline");

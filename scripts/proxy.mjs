@@ -1,5 +1,6 @@
 import http from "node:http";
 import proxy from "http-proxy";
+import { familyStoryRedirectLocation } from "./family-redirect.mjs";
 import { isPrivateCachePath, privateCacheControl } from "./private-cache.mjs";
 import { owner, routes } from "./routes.mjs";
 
@@ -46,6 +47,13 @@ gateway.on("proxyRes", (proxyRes, request) => {
 });
 
 const server = http.createServer((request, response) => {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const familyLocation = familyStoryRedirectLocation(url.pathname, url.search);
+  if (familyLocation) {
+    response.writeHead(308, { Location: familyLocation });
+    response.end();
+    return;
+  }
   gateway.web(request, response, { target: target(request) });
 });
 server.on("upgrade", (request, socket, head) => {

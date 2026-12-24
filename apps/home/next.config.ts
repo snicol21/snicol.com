@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
   },
   reactCompiler: true,
   transpilePackages: ["@snicol/auth", "@snicol/content", "@snicol/ui"],
+  async redirects() {
+    return [
+      { source: "/family", destination: "https://family.snicol.com", permanent: true },
+      { source: "/family/:path*", destination: "https://family.snicol.com/:path*", permanent: true },
+    ];
+  },
 };
 
 const allowedOrigins = previewServerActionOrigins(process.env);

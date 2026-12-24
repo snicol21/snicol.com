@@ -1,5 +1,18 @@
 import { createHash } from "node:crypto";
 
+const familyStoryOrigin = "https://family.snicol.com";
+
+/** Permanent redirect target for `/family` and `/family/*`. Other paths stay on this site. */
+export function familyStoryRedirectLocation(pathname: string, search = ""): string | undefined {
+  if (pathname === "/family" || pathname === "/family/") {
+    return `${familyStoryOrigin}/${search}`;
+  }
+  if (pathname.startsWith("/family/")) {
+    return `${familyStoryOrigin}${pathname.slice("/family".length)}${search}`;
+  }
+  return undefined;
+}
+
 export type RelatedProject = {
   readonly project?: {
     readonly name?: string;
@@ -188,6 +201,8 @@ export function previewRoutingDecision(input: {
 
 export function previewRoutingResponse(request: Request, env: NodeJS.ProcessEnv): Response {
   const url = new URL(request.url);
+  const familyLocation = familyStoryRedirectLocation(url.pathname, url.search);
+  if (familyLocation) return Response.redirect(familyLocation, 308);
   const decision = previewRoutingDecision({
     vercelEnv: env.VERCEL_ENV,
     relatedProjects: env.VERCEL_RELATED_PROJECTS,

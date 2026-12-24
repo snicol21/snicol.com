@@ -154,15 +154,16 @@ export async function seedResumeGlobal(payload: Payload): Promise<void> {
 
 export async function seedProjectsCollection(payload: Payload): Promise<void> {
   try {
-    const existing = await payload.find({
-      collection: "projects",
-      depth: 0,
-      draft: true,
-      limit: 1,
-      overrideAccess: true,
-    });
-    if (existing.docs.length > 0) return;
     for (const project of projectsSeed) {
+      const existing = await payload.find({
+        collection: "projects",
+        depth: 0,
+        draft: true,
+        limit: 1,
+        overrideAccess: true,
+        where: { slug: { equals: project.slug } },
+      });
+      if (existing.docs.length > 0) continue;
       await payload.create({
         collection: "projects",
         overrideAccess: true,

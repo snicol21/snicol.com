@@ -86,13 +86,13 @@ test("the grouped menu keeps public rows in order and omits private rows until s
     }));
   assert.deepEqual(labels(false), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
     { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.deepEqual(labels(true), [
     { label: "Writing", items: ["Blog", "Today I Learned", "Notes", "Journal"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
     { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Admin", "Security"] },
     { label: "Editor", items: ["CMS"] },
@@ -118,9 +118,15 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       for (const item of group.items) {
         if (item.kind === "sign-out") continue;
         if (item.kind === "external") {
-          assert.equal(item.label, "Kindoo");
-          assert.equal(item.href, "https://kindoo.snicol.com");
           assert.equal(group.label, "Work");
+          if (item.id === "kindoo") {
+            assert.equal(item.label, "Kindoo");
+            assert.equal(item.href, "https://kindoo.snicol.com");
+          } else {
+            assert.equal(item.id, "family-story");
+            assert.equal(item.label, "Family Story");
+            assert.equal(item.href, "https://family.snicol.com");
+          }
           continue;
         }
         const listing = pageListing(item.path);
@@ -157,7 +163,7 @@ test("each menu page uses the destination eyebrow as its group and the h1 as its
       "/til": "Short notes, links, and things I just learned.",
       "/notes": "My private notes, with pins and tags.",
       "/journal": "My private journal, grouped by date.",
-      "/portfolio": "Six projects, from Mayo Clinic to this site.",
+      "/portfolio": "Seven projects, from Mayo Clinic to the family story.",
       "/design": "The tokens and components behind this site.",
       "/cli": "My terminal command for posts, notes, and journal.",
       "/about": "Who I am, where I live, how to reach me.",
@@ -227,7 +233,7 @@ test("the home directory groups come from the menu", () => {
 test("the footer keeps public links only, whether signed in or signed out", () => {
   assert.deepEqual(menuLabels(visibleFooterGroups()), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo"] },
+    { label: "Work", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
     { label: "About me", items: ["About", "Now", "Uses", "Resume"] },
   ]);
   const footer = JSON.stringify(visibleFooterGroups());

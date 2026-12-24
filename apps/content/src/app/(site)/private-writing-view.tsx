@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { SitePageHeader, TitleWithMark } from "@snicol/ui/components/site-page-header";
@@ -72,9 +73,11 @@ export function PrivateWritingList({
 export function PrivateWritingArticle({
   collection,
   entry,
+  after,
 }: {
   readonly collection: PrivateCollection;
   readonly entry: PrivateEntry;
+  readonly after?: ReactNode;
 }) {
   const copy = privateCollectionCopy(collection);
   const updated = formatPublishedDate(entry.updatedAt);
@@ -115,6 +118,7 @@ export function PrivateWritingArticle({
           <BlogBody content={entry.content} />
         </div>
       </article>
+      {after}
     </main>
   );
 }

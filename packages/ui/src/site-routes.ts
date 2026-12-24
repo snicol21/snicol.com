@@ -628,8 +628,30 @@ export function appPathname(basePath: "/portfolio" | "/design", pathname: string
   return `${basePath}${suffix}`;
 }
 
+function pathnameDepth(pathname: string): number {
+  const raw = pathname.split("?")[0]?.split("#")[0] ?? "";
+  const trimmed = raw.length > 1 && raw.endsWith("/") ? raw.slice(0, -1) : raw;
+  if (trimmed === "" || trimmed === "/") return 0;
+  return trimmed.split("/").filter((segment) => segment.length > 0).length;
+}
+
+/** Header back is only for detail pages (depth >= 2). Indexes and Home stay without it. */
 export function showsBackControl(pathname: string | undefined): pathname is string {
-  return typeof pathname === "string" && pathname.length > 0 && pathname !== "/";
+  return typeof pathname === "string" && pathnameDepth(pathname) >= 2;
+}
+
+/** Accessible name for the header back link, using the true parent route. */
+export function backControlAriaLabel(pathname: string): string {
+  const parent = parentPath(pathname);
+  if (isPageHeaderPath(parent)) return `Back to ${routeCrumbLabels[parent]}`;
+  const segment = parent.split("/").filter((part) => part.length > 0).at(-1);
+  if (!segment) return "Back to Home";
+  const label = segment
+    .split("-")
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  return `Back to ${label}`;
 }
 
 /** The standalone corner button follows the top bar Back control, except in the CMS, which has its own chrome. */

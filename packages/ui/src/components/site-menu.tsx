@@ -92,6 +92,8 @@ function MenuGroupView({
   );
 }
 
+const homeMenuItem = { kind: "section", id: "home", label: "Home", path: "/" } as const;
+
 export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenuProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -99,6 +101,7 @@ export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenu
   const menuRef = useRef<HTMLElement>(null);
   const groups = visibleSiteMenuGroups(signedIn);
   const close = () => setOpen(false);
+  const homeCurrent = menuLinkIsCurrent(homeMenuItem, { activeSection, pathname });
 
   useEffect(() => {
     if (!open) return;
@@ -191,6 +194,11 @@ export function SiteMenu({ activeSection, pathname, signedIn = false }: SiteMenu
         <p className="site-shell-menu-mark" aria-hidden="true">
           <WordmarkText />
         </p>
+        <div className="site-shell-menu-home">
+          <ul>
+            <MenuRow item={homeMenuItem} current={homeCurrent} onNavigate={close} />
+          </ul>
+        </div>
         {groups.map((group) => {
           const rows = group.items.map((item) => (
             <MenuRow

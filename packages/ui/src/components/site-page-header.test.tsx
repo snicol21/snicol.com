@@ -59,6 +59,7 @@ test("a depth-2 header puts Home on the trail and keeps one h1", () => {
   assert.match(markup, /<a href="\/">Home<\/a>/);
   assert.match(markup, /<a href="\/portfolio">Portfolio<\/a>/);
   assert.match(markup, /<span aria-current="page">This site<\/span>/);
+  assert.match(markup, /<a class="snicol-page-header__mobile-back" href="\/portfolio">‹ Portfolio<\/a>/);
   assert.match(markup, /snicol-page-header__ellipsis/);
   assert.equal(markup.match(/aria-current="page"/g)?.length, 1);
   assert.equal(markup.match(/<h1/g)?.length, 1);
@@ -76,6 +77,7 @@ test("a post header is the breadcrumb only, because the hero already has the h1"
   assert.match(markup, /data-scene="parent"/);
   assert.doesNotMatch(markup, /<h1/);
   assert.match(markup, /<a href="\/">Home<\/a>/);
+  assert.match(markup, /<a class="snicol-page-header__mobile-back" href="\/blog">‹ Blog<\/a>/);
   assert.match(markup, /<span aria-current="page">Big O Notation<\/span>/);
 });
 
@@ -88,11 +90,12 @@ test("an index trail is Home and the current route, with no collapsed ellipsis",
   );
   assert.doesNotMatch(markup, /snicol-page-header__ellipsis/);
   assert.match(markup, /<a href="\/">Home<\/a>/);
+  assert.match(markup, /<a class="snicol-page-header__mobile-back" href="\/">‹ Home<\/a>/);
   assert.match(markup, /<span aria-current="page">CLI<\/span>/);
   assert.doesNotMatch(markup, /<a[^>]*>CLI<\/a>/);
 });
 
-test("the trail keeps its line, gives links a 44px hit area, and collapses the middle at 40rem", () => {
+test("the trail keeps its line, gives links a 44px hit area, and uses a parent link below 640px", () => {
   assert.match(headerCss, /\.snicol-page-header__title-row\s*\{[^}]*margin-top:\s*var\(--snicol-space-8\)/);
   assert.match(
     headerCss,
@@ -106,7 +109,8 @@ test("the trail keeps its line, gives links a 44px hit area, and collapses the m
   assert.match(headerCss, /\.snicol-page-header__crumbs a::after\s*\{[^}]*height:\s*2\.75rem/);
   assert.match(headerCss, /\.snicol-page-header__crumbs a::after\s*\{[^}]*width:\s*max\(100%,\s*2\.75rem\)/);
   assert.match(headerCss, /content:\s*"\/";\s*content:\s*"\/"\s*\/\s*"";/);
-  assert.match(headerCss, /@media \(max-width: 40rem\)[\s\S]*\.snicol-page-header__ellipsis\s*\{[^}]*display:\s*flex/);
+  assert.match(headerCss, /@media \(max-width: 639px\)[\s\S]*\.snicol-page-header__crumbs\s*\{[^}]*display:\s*none/);
+  assert.match(headerCss, /@media \(max-width: 639px\)[\s\S]*\.snicol-page-header__mobile-back\s*\{[^}]*min-block-size:\s*2\.75rem/);
   assert.match(headerCss, /\.snicol-page-header__crumbs\s*\{[^}]*flex-wrap:\s*nowrap/);
   assert.match(headerCss, /\.snicol-page-header__line\s*\{[^}]*flex-wrap:\s*nowrap/);
   assert.doesNotMatch(headerCss, /snicol-page-header__chevron/);

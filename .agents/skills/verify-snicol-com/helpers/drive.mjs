@@ -1067,6 +1067,7 @@ async function driveHomePortfolio() {
   assert.equal(await menuButton.getAttribute("aria-expanded"), "true");
   assert.equal(await menu.getAttribute("id"), menuId);
   for (const [label, path] of [
+    ["Home", "/"],
     ["Portfolio", "/portfolio"],
     ["Blog", "/blog"],
     ["Today I Learned", "/til"],
@@ -1094,7 +1095,7 @@ async function driveHomePortfolio() {
     { label: "Account", items: ["Sign in"] },
   ]);
   assert.equal(await menu.locator('a[href="/notes"], a[href="/journal"], a[href="/cms"], a[href="/admin"], button').count(), 0);
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Blog");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Home");
   await page.keyboard.press("Escape");
   assert.equal(await menuButton.getAttribute("aria-expanded"), "false");
   assert.equal(
@@ -1554,7 +1555,7 @@ async function assertSharedShell(activeLabel, expectedGeometry = null) {
     const labels = await menu.getByRole("link").evaluateAll((links) =>
       links.map((link) => link.textContent.trim()),
     );
-    assert.deepEqual(labels, ["Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Sign in"]);
+    assert.deepEqual(labels, ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Sign in"]);
     const groups = await menu.getByRole("group").evaluateAll((nodes) =>
       nodes.map((node) => ({
         label: document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() ?? "",

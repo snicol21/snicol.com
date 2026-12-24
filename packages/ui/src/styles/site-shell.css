@@ -1,5 +1,6 @@
 @import "./backdrop.css";
 @import "./site-page-header.css";
+@import "./page-traversal.css";
 
 .site-shell {
   position: relative;
@@ -327,13 +328,14 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   border-radius: var(--snicol-radius-sm);
   background: transparent;
   color: var(--foreground);
+  text-decoration: none;
   cursor: pointer;
 }
 
 .site-shell-back svg {
   display: block;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1rem;
+  height: 1rem;
 }
 
 .site-shell-icon-button {
@@ -424,11 +426,18 @@ html[data-theme="dark"] .site-shell-bar[data-scrolled="true"] .site-shell-wordma
   display: none;
 }
 
+.site-shell-menu-home,
 .site-shell-menu-group {
   display: grid;
   gap: var(--snicol-space-1);
   margin: 0;
   padding: 0;
+}
+
+.site-shell-menu-home + .site-shell-menu-group {
+  margin-top: var(--snicol-space-3);
+  padding-top: var(--snicol-space-2);
+  border-top: 1px solid var(--border);
 }
 
 .site-shell-menu-heading {

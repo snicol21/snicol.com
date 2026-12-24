@@ -10,9 +10,11 @@ Home (`/`) keeps the label `Spencer Nicol` from `pageHeaderLabel("/")` and has n
 
 The title is `header.snicol-page-header h1`. `font-size` is `var(--snicol-text-5xl)`, which is `3.5rem` and 56px at a 16px root. Inside `@media (max-width: 640px)`, `font-size` is `var(--snicol-text-4xl)`, which is `2.5rem` and 40px. `font-weight` is `var(--snicol-font-weight-medium)`, which is `500`. `line-height` is `var(--snicol-line-height-tight)`, which is `0.98`.
 
-Home still has its title at y 289. A page with a pink label sits 45px lower than Home, the same at 375 and 1280. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`. A header with no pink label adds one more line height to that margin and does not add the label gap. A post hero has no header title; its trail keeps a bottom margin of one line.
+Home still has its title at y 289. A page with a pink label sits 45px lower than Home at 1280. Below 640px the parent link is 44px tall, so that page sits 68px lower than Home. The stylesheet does not set `top`. The bar height is `var(--snicol-bar-height)`, which is `4rem`. Header padding-top is `calc(var(--snicol-scene-height) - var(--snicol-bar-height) + var(--snicol-space-4))`. The title row adds `margin-top: var(--snicol-space-8)`. A header with no pink label adds one more line height to that margin and does not add the label gap. A post hero has no header title; its trail keeps a bottom margin of one line.
 
-At `40rem` and below, a trail with middle crumbs keeps Home, replaces those crumbs with `...`, and ellipsizes the current crumb. Wider viewports show the full trail and ellipsize only the current crumb when it does not fit.
+At widths below `640px`, the header hides the crumb list and shows one parent link, `‹` plus the parent crumb label, with a `2.75rem` tap height. At `640px` and wider, the full trail stays visible and ellipsizes only the current crumb when it does not fit.
+
+The header back chevron appears only on detail pages, where the path has two or more segments. It is a link to `parentPath`, named `Back to` plus the parent crumb. Home and the top-level indexes do not show it.
 
 ## Footer
 
@@ -37,7 +39,7 @@ First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-rout
 
 ## Menu and directory
 
-`siteMenuGroups` in `packages/ui/src/site-routes.ts` is the menu. `visibleSiteMenuGroups` keeps an item only when `itemVisible` allows it for the session. Private items are absent from the signed-out HTML. They are not hidden with CSS.
+`siteMenuGroups` in `packages/ui/src/site-routes.ts` is the menu. `SiteMenu` puts Home (`/`) first, above Writing. `visibleSiteMenuGroups` keeps an item only when `itemVisible` allows it for the session. Private items are absent from the signed-out HTML. They are not hidden with CSS.
 
 Signed out, Writing lists Blog and Today I Learned. Work lists Portfolio, Design, CLI, Kindoo, and Family Story. About me lists About, Now, Uses, and Resume. Account lists Sign in.
 

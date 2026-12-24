@@ -31,6 +31,7 @@ const {
   backTarget,
   appPathname,
   showsBackControl,
+  backControlAriaLabel,
   showsStandaloneBack,
   initialInAppDepth,
   navigationBack,
@@ -378,7 +379,13 @@ test("back uses history only for a same-origin in-app entry", () => {
   assert.equal(showsBackControl("/"), false);
   assert.equal(showsBackControl(undefined), false);
   assert.equal(showsBackControl(""), false);
-  assert.equal(showsBackControl("/blog"), true);
+  assert.equal(showsBackControl("/blog"), false);
+  assert.equal(showsBackControl("/blog/post"), true);
+  assert.equal(showsBackControl("/account/security"), true);
+  assert.equal(showsBackControl("/design/motion"), true);
+  assert.equal(backControlAriaLabel("/blog/post"), "Back to Blog");
+  assert.equal(backControlAriaLabel("/account/security"), "Back to Home");
+  assert.equal(backControlAriaLabel("/design/catalog/button"), "Back to Design");
 });
 
 test("first entry, push, back, then Back again opens the parent path", () => {
@@ -500,8 +507,10 @@ test("portfolio and design indexes are public paths, not Home", () => {
   assert.equal(appPathname("/design", "/catalog/button"), "/design/catalog/button");
   assert.equal(parentPath(appPathname("/portfolio", "/")), "/");
   assert.equal(parentPath(appPathname("/design", "/catalog/button")), "/design");
-  assert.equal(showsBackControl(appPathname("/portfolio", "/")), true);
-  assert.equal(showsBackControl(appPathname("/design", "/")), true);
+  assert.equal(showsBackControl(appPathname("/portfolio", "/")), false);
+  assert.equal(showsBackControl(appPathname("/design", "/")), false);
+  assert.equal(showsBackControl(appPathname("/portfolio", "/clabsi")), true);
+  assert.equal(showsBackControl(appPathname("/design", "/motion")), true);
 });
 
 test("the footer keeps the published contacts and copyright", () => {
@@ -516,8 +525,11 @@ test("the footer keeps the published contacts and copyright", () => {
 });
 
 test("the standalone corner Back follows the top bar Back, except in the CMS", () => {
-  for (const pathname of ["/blog", "/blog/a", "/portfolio", "/design/motion", "/notes", "/journal", "/admin", "/login", "/cli", "/uses"]) {
+  for (const pathname of ["/blog/a", "/portfolio/clabsi", "/design/motion", "/notes/id", "/journal/id", "/account/security"]) {
     assert.equal(showsStandaloneBack(pathname), true, pathname);
+  }
+  for (const pathname of ["/blog", "/portfolio", "/design", "/notes", "/journal", "/admin", "/login", "/cli", "/uses"]) {
+    assert.equal(showsStandaloneBack(pathname), false, pathname);
   }
   for (const pathname of ["/", "", undefined, "/cms", "/cms/", "/cms/collections/posts", "/cms/login"]) {
     assert.equal(showsStandaloneBack(pathname), false, String(pathname));

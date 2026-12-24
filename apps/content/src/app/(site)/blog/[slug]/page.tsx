@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteBackdrop } from "@snicol/ui/components/site-backdrop";
 import { PageHeaderMark } from "@snicol/ui/components/page-marks";
+import { PageTraversal } from "@snicol/ui/components/page-traversal";
 import { SitePageHeader, TitleWithMark } from "@snicol/ui/components/site-page-header";
 import { crumbTrail, routeCrumb } from "@snicol/ui/site-routes";
 import { pageIcons } from "@snicol/ui/site-icons";
@@ -10,6 +11,7 @@ import { postTitleTransitionName } from "@snicol/ui/post-title";
 import { postArticleTags } from "@/post-article-tags";
 import { postSocialImages } from "@/post-social-image";
 import { publishedPostBySlug, publishedPosts } from "@/posts";
+import { writingNeighbors } from "@/writing-neighbors";
 import { siteMetadata } from "@/site-metadata";
 import { BlogBody } from "../blog-body";
 import { BlogCover } from "../blog-cover";
@@ -68,6 +70,7 @@ export default async function BlogPostPage({ params }: Args) {
   const post = await publishedPostBySlug(slug);
   if (!post) notFound();
   const published = formatPublishedDate(post.publishedAt);
+  const neighbors = writingNeighbors(await publishedPosts(), post.slug);
   return (
     <main className="blog">
       <article className="blog-article">
@@ -117,6 +120,15 @@ export default async function BlogPostPage({ params }: Args) {
           <BlogBody content={post.content} />
         </div>
       </article>
+      <PageTraversal
+        ariaLabel="Post navigation"
+        indexHref="/blog"
+        indexLabel="All posts"
+        next={neighbors.next ? { href: `/blog/${neighbors.next.slug}`, title: neighbors.next.title } : undefined}
+        previous={
+          neighbors.previous ? { href: `/blog/${neighbors.previous.slug}`, title: neighbors.previous.title } : undefined
+        }
+      />
     </main>
   );
 }

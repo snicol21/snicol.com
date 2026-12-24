@@ -85,6 +85,10 @@ h1 .snicol-page-header__leading {
   object-position: center;
 }
 
+.snicol-page-header__mobile-back {
+  display: none;
+}
+
 .snicol-page-header__crumbs {
   display: flex;
   flex-wrap: nowrap;
@@ -248,12 +252,38 @@ header.snicol-page-header h1 {
 
 }
 
-@media (max-width: 40rem) {
-  .snicol-page-header__crumbs > li:not(:first-child):not(:last-child):not(.snicol-page-header__ellipsis) {
+@media (max-width: 639px) {
+  .snicol-page-header__line.snicol-page-header__trail {
+    height: auto;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  .snicol-page-header__crumbs {
     display: none;
   }
 
-  .snicol-page-header__crumbs > li.snicol-page-header__ellipsis {
-    display: flex;
+  .snicol-page-header__mobile-back {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--muted-foreground);
+    font-family: var(--snicol-font-text);
+    font-size: var(--snicol-text-sm);
+    font-weight: var(--snicol-font-weight-regular);
+    line-height: var(--snicol-line-height-normal);
+    text-decoration: none;
+  }
+
+  .snicol-page-header__mobile-back:hover,
+  .snicol-page-header__mobile-back:focus-visible {
+    color: var(--foreground);
+  }
+
+  .snicol-page-header__mobile-back[data-pending] {
+    color: var(--snicol-brand-copper);
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--snicol-brand-copper);
   }
 }

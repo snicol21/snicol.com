@@ -194,7 +194,10 @@ async function measure(page, path, width) {
   await page.evaluate(() => document.fonts.ready);
   const box = await page.evaluate(() => {
     const header = document.querySelector("[data-snicol-page-header]");
-    const label = header?.querySelector(".section-label, .snicol-page-header__crumbs");
+    const mobile = window.innerWidth < 640;
+    const label = header?.querySelector(
+      mobile ? ".section-label, .snicol-page-header__mobile-back" : ".section-label, .snicol-page-header__crumbs",
+    );
     const title = header?.querySelector("h1");
     const pinkEl = header?.querySelector(".section-label") ?? null;
     const trailEl = header?.querySelector(".snicol-page-header__trail") ?? null;
@@ -224,8 +227,12 @@ async function measure(page, path, width) {
     const current = header?.querySelector("[aria-current='page']");
     const ellipsis = header?.querySelector(".snicol-page-header__ellipsis");
     const crumbItems = [...(header?.querySelectorAll(".snicol-page-header__crumbs > li") ?? [])];
-    const crumbLink = header?.querySelector(".snicol-page-header__crumbs a");
-    const crumbList = header?.querySelector(".snicol-page-header__crumbs");
+    const crumbLink = mobile
+      ? header?.querySelector(".snicol-page-header__mobile-back")
+      : header?.querySelector(".snicol-page-header__crumbs a");
+    const crumbList = mobile
+      ? header?.querySelector(".snicol-page-header__mobile-back")
+      : header?.querySelector(".snicol-page-header__crumbs");
     const lineCount = (element) => {
       const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0);
       if (!text) return element.getClientRects().length;
@@ -277,18 +284,33 @@ async function measure(page, path, width) {
       middleDisplays: crumbItems
         .filter((item, index) => index > 0 && index < crumbItems.length - 1 && !item.classList.contains("snicol-page-header__ellipsis"))
         .map((item) => getComputedStyle(item).display),
-      crumbBoxes: crumbItems
-        .filter((item) => item instanceof HTMLElement && getComputedStyle(item).display !== "none")
-        .flatMap((item) => {
-          const text = item.querySelector("a, span");
-          if (!(text instanceof HTMLElement)) return [];
-          const rect = text.getBoundingClientRect();
-          return [{ x: rect.x, right: rect.right }];
-        }),
+      crumbBoxes: mobile
+        ? (() => {
+            const link = header?.querySelector(".snicol-page-header__mobile-back");
+            if (!(link instanceof HTMLElement)) return [];
+            const rect = link.getBoundingClientRect();
+            return [{ x: rect.x, right: rect.right }];
+          })()
+        : crumbItems
+            .filter((item) => item instanceof HTMLElement && getComputedStyle(item).display !== "none")
+            .flatMap((item) => {
+              const text = item.querySelector("a, span");
+              if (!(text instanceof HTMLElement)) return [];
+              const rect = text.getBoundingClientRect();
+              return [{ x: rect.x, right: rect.right }];
+            }),
       hitHeight: (() => {
-        const link = header?.querySelector(".snicol-page-header__crumbs a");
+        const link = mobile
+          ? header?.querySelector(".snicol-page-header__mobile-back")
+          : header?.querySelector(".snicol-page-header__crumbs a");
         if (!(link instanceof HTMLElement)) return null;
+        if (mobile) return link.getBoundingClientRect().height;
         return Number.parseFloat(getComputedStyle(link, "::after").height);
+      })(),
+      mobileBackHref: header?.querySelector(".snicol-page-header__mobile-back")?.getAttribute("href") ?? null,
+      crumbsDisplay: (() => {
+        const list = header?.querySelector(".snicol-page-header__crumbs");
+        return list instanceof HTMLElement ? getComputedStyle(list).display : "absent";
       })(),
     };
   });
@@ -309,14 +331,24 @@ async function measure(page, path, width) {
     assert.equal(box.label.source, pageHeaderLabel("/"), `${path} label at ${width}`);
     assert.equal(box.back, null, `${path} reserves a back control at ${width}`);
   } else {
-    assert.equal(showsBackControl(path), true, path);
-    assert.ok(box.back, `${path} hides Back at ${width}`);
-    near(box.back.width, 44, 1, `${path} back width ${width}`);
-    near(box.back.height, 44, 1, `${path} back height ${width}`);
-    near(box.back.gap, 8, 1, `${path} back gap ${width}`);
-    assert.match(box.label.source, /Home/, `${path} trail misses Home at ${width}`);
-    if (path.split("/").length <= 2) {
-      assert.equal(box.currentCrumb, routeCrumb(path, "current").label, `${path} crumb at ${width}`);
+    if (showsBackControl(path)) {
+      assert.ok(box.back, `${path} hides Back at ${width}`);
+      near(box.back.width, 44, 1, `${path} back width ${width}`);
+      near(box.back.height, 44, 1, `${path} back height ${width}`);
+      near(box.back.gap, 8, 1, `${path} back gap ${width}`);
+    } else {
+      assert.equal(box.back, null, `${path} shows Back at ${width}`);
+    }
+    if (width < 640) {
+      assert.equal(box.crumbsDisplay, "none", `${path} still shows the crumb list at ${width}`);
+      assert.ok(box.mobileBackHref, `${path} is missing the mobile parent link at ${width}`);
+      assert.match(box.label.source, /‹/, `${path} mobile trail misses the parent link at ${width}`);
+      near(box.crumbListHeight, 44, 1, `${path} mobile parent height ${width}`);
+    } else {
+      assert.match(box.label.source, /Home/, `${path} trail misses Home at ${width}`);
+      if (path.split("/").length <= 2) {
+        assert.equal(box.currentCrumb, routeCrumb(path, "current").label, `${path} crumb at ${width}`);
+      }
     }
   }
   assert.notEqual(box.label.source, box.title.source, `${path} label repeats the title at ${width}`);
@@ -369,7 +401,7 @@ async function measure(page, path, width) {
   }
   if (!home && box.crumbFont) {
     near(Number.parseFloat(box.crumbFont), 14, 0.2, `${path} crumb size ${width}`);
-    near(box.crumbListHeight, 21, 0.6, `${path} crumb list height ${width}`);
+    if (width >= 640) near(box.crumbListHeight, 21, 0.6, `${path} crumb list height ${width}`);
   }
   if (path === "/cms") {
     const tab = await page.title();
@@ -398,10 +430,8 @@ async function measure(page, path, width) {
   if (path === "/portfolio/clabsi") {
     assert.equal(box.currentCrumb, "Catching bloodstream infections sooner", `${width} long crumb`);
     if (width === 375) {
-      assert.equal(box.ellipsis, "flex", "375 trail did not collapse");
-      assert.deepEqual(box.middleDisplays, ["none"], `375 middle crumbs ${box.middleDisplays.join(",")}`);
-      const lastCrumb = box.crumbBoxes.at(-1);
-      assert.ok(lastCrumb && lastCrumb.right <= box.clientWidth + 1, `375 long crumb runs off the page (${lastCrumb?.right})`);
+      assert.equal(box.mobileBackHref, "/portfolio", "375 post uses the parent link");
+      assert.match(box.label.source, /Portfolio/, "375 post parent label");
     } else {
       assert.equal(box.ellipsis, "none", "1280 trail collapsed");
       assert.deepEqual(box.middleDisplays, ["flex"], `1280 middle crumbs ${box.middleDisplays.join(",")}`);
@@ -575,7 +605,7 @@ function assertSharedTitleDelta() {
       high - low <= 1,
       `${width} label title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
     );
-    near(low - home.get(width), 45, 1.5, `${width} label title delta from home`);
+    near(low - home.get(width), width < 640 ? 68 : 45, 1.5, `${width} label title delta from home`);
     console.log(`${width} label title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
   }
   for (const [width, rows] of plain) {
@@ -586,7 +616,7 @@ function assertSharedTitleDelta() {
       high - low <= 1,
       `${width} plain title y spread ${(high - low).toFixed(2)}: ${rows.map((row) => `${row.path}=${row.titleY.toFixed(1)}`).join(" ")}`,
     );
-    near(low - home.get(width), 21, 1.5, `${width} plain title delta from home`);
+    near(low - home.get(width), width < 640 ? 44 : 21, 1.5, `${width} plain title delta from home`);
     console.log(`${width} plain title y ${low.toFixed(1)} delta ${(low - home.get(width)).toFixed(1)} across ${rows.length} pages`);
   }
 }
@@ -855,8 +885,13 @@ async function readContrast(page) {
     );
     const paper = getComputedStyle(document.body).backgroundColor;
     const back = document.querySelector(".site-shell-back");
-    const crumb = document.querySelector(".snicol-page-header__crumbs a");
-    const current = document.querySelector(".snicol-page-header__crumbs [aria-current='page']");
+    const mobile = window.innerWidth < 640;
+    const crumb = mobile
+      ? document.querySelector(".snicol-page-header__mobile-back")
+      : document.querySelector(".snicol-page-header__crumbs a");
+    const current = mobile
+      ? document.querySelector(".snicol-page-header__mobile-back")
+      : document.querySelector(".snicol-page-header__crumbs [aria-current='page']");
     const slash = document.querySelector(".snicol-page-header__crumbs > li + li");
     const backColor = back instanceof HTMLElement ? getComputedStyle(back).color : null;
     const crumbColor = crumb instanceof HTMLElement ? getComputedStyle(crumb).color : null;
@@ -888,18 +923,29 @@ async function assertContrast(page, path, width, theme) {
   await page.evaluate(() => document.fonts.ready);
   const contrast = await readContrast(page);
   if (path !== "/") {
-    assert.ok(contrast.backRatio !== null && contrast.backRatio >= 3, `${theme} ${width} back contrast ${contrast.backRatio} ink ${contrast.backColor} on ${contrast.sky}`);
+    if (showsBackControl(path)) {
+      assert.ok(contrast.backRatio !== null && contrast.backRatio >= 3, `${theme} ${width} back contrast ${contrast.backRatio} ink ${contrast.backColor} on ${contrast.sky}`);
+    } else {
+      assert.equal(contrast.backRatio, null, `${theme} ${width} ${path} shows a back control`);
+    }
     assert.ok(contrast.crumbRatio !== null && contrast.crumbRatio >= 4.5, `${theme} ${width} crumb contrast ${contrast.crumbRatio}`);
-    assert.ok(contrast.currentRatio !== null && contrast.currentRatio >= 4.5, `${theme} ${width} current crumb contrast ${contrast.currentRatio}`);
-    assert.ok(contrast.slashRatio !== null && contrast.slashRatio >= 4.5, `${theme} ${width} slash contrast ${contrast.slashRatio}`);
+    if (width >= 640) {
+      assert.ok(contrast.currentRatio !== null && contrast.currentRatio >= 4.5, `${theme} ${width} current crumb contrast ${contrast.currentRatio}`);
+      assert.ok(contrast.slashRatio !== null && contrast.slashRatio >= 4.5, `${theme} ${width} slash contrast ${contrast.slashRatio}`);
+    }
   }
   const chrome = await page.evaluate(() => {
     const title = document.querySelector("[data-snicol-page-header] h1");
     const back = document.querySelector(".site-shell-back");
     const word = document.querySelector("a.site-shell-wordmark");
     const bar = document.querySelector(".site-shell-bar");
-    const crumb = document.querySelector(".snicol-page-header__crumbs a");
-    const crumbList = document.querySelector(".snicol-page-header__crumbs");
+    const mobile = window.innerWidth < 640;
+    const crumb = mobile
+      ? document.querySelector(".snicol-page-header__mobile-back")
+      : document.querySelector(".snicol-page-header__crumbs a");
+    const crumbList = mobile
+      ? document.querySelector(".snicol-page-header__mobile-back")
+      : document.querySelector(".snicol-page-header__crumbs");
     const backRect = back instanceof HTMLElement ? back.getBoundingClientRect() : null;
     const wordRect = word instanceof HTMLElement ? word.getBoundingClientRect() : null;
     return {
@@ -920,14 +966,14 @@ async function assertContrast(page, path, width, theme) {
     near(chrome.titleY, prior ? prior.titleY : path === "/" ? 289 : 310, 1.25, `${theme} ${path} title y ${width}`);
   }
   assert.ok(chrome.scrollWidth <= chrome.clientWidth + 1, `${theme} ${path} overflows at ${width}`);
-  if (path === "/") assert.equal(chrome.back, null, `${theme} ${path} shows Back`);
+  if (!showsBackControl(path)) assert.equal(chrome.back, null, `${theme} ${path} shows Back`);
   else {
     assert.ok(chrome.back, `${theme} ${path} hides Back`);
     near(chrome.back.width, 44, 1, `${theme} ${path} back width`);
     near(chrome.back.height, 44, 1, `${theme} ${path} back height`);
     near(chrome.back.gap, 8, 1, `${theme} ${path} back gap`);
     if (chrome.crumbFont !== null) near(chrome.crumbFont, 14, 0.2, `${theme} ${path} crumb size`);
-    if (chrome.crumbListHeight !== null) near(chrome.crumbListHeight, 21, 0.6, `${theme} ${path} crumb list`);
+    if (chrome.crumbListHeight !== null && width >= 640) near(chrome.crumbListHeight, 21, 0.6, `${theme} ${path} crumb list`);
   }
   measured.push({
     path,

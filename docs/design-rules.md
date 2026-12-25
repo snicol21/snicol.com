@@ -27,9 +27,9 @@ These selectors in `packages/ui/src/styles/site-shell.css` set the gaps:
 - `.site-footer-links a` is at least `44px` tall.
 - `.site-footer-contact` uses `gap: var(--snicol-space-2) var(--snicol-space-4)`. `--snicol-space-2` is `0.5rem`.
 
-`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link is the page name alone, the same string as the h1. Kindoo and Family Story add a subtle `<span aria-hidden="true">↗</span>`.
+`SiteFooter` in `packages/ui/src/components/site-footer.tsx` renders `visibleFooterGroups`. Each link is the page name alone, the same string as the h1. Kindoo, Family Story, and Leisel Rose add a subtle `<span aria-hidden="true">↗</span>`.
 
-The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, Family Story, Home, About, Now, Uses, and Resume. Private and account links stay in the menu.
+The groups follow the public rows in `siteMenuGroups` in `packages/ui/src/site-routes.ts`. `visibleFooterGroups` keeps Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, Family Story, Leisel Rose, Home, About, Now, Uses, and Resume. Private and account links stay in the menu.
 
 ## Routes
 
@@ -43,7 +43,7 @@ First-level routes are the `PageHeaderPath` values in `packages/ui/src/site-rout
 
 `siteMenuGroups` in `packages/ui/src/site-routes.ts` is the menu. `SiteMenu` puts Home (`/`) first, above Writing. `visibleSiteMenuGroups` keeps an item only when `itemVisible` allows it for the session. Private items are absent from the signed-out HTML. They are not hidden with CSS.
 
-Signed out, Writing lists Blog and Today I Learned. Work & Apps lists Portfolio, Design, CLI, Kindoo, and Family Story. About lists About, Now, Uses, and Resume. Account lists Sign in.
+Signed out, Writing lists Blog and Today I Learned. Work & Apps lists Portfolio, Design, CLI, Kindoo, Family Story, and Leisel Rose. About lists About, Now, Uses, and Resume. Account lists Sign in.
 
 Signed in, Writing stays Blog and Today I Learned. Private destinations (`Notes`, `Journal`, `Admin`, `Security`, `CMS`, `Sign out`) sit under one collapsed `<details class="site-shell-menu-account">` with `<summary>Account</summary>`.
 

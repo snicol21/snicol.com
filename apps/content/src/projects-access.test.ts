@@ -38,7 +38,7 @@ test("anonymous REST returns published projects and hides drafts", async () => {
     });
     assert.deepEqual(
       seeded.docs.map((doc) => doc.slug),
-      ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story"],
+      ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story", "leisel-rose"],
     );
     await payload.create({
       collection: "projects",

@@ -191,9 +191,9 @@ test("RSC and data fetches for private routes are not stored", async () => {
   }
 });
 
-test("cross-origin requests, including kindoo and family story, are ignored", async () => {
+test("cross-origin requests, including kindoo, family story, and leisel rose, are ignored", async () => {
   const worker = await boot();
-  for (const url of ["https://kindoo.snicol.com/", "https://kindoo.snicol.com/notes", "https://family.snicol.com/", "https://cdn.example/app.js"]) {
+  for (const url of ["https://kindoo.snicol.com/", "https://kindoo.snicol.com/notes", "https://family.snicol.com/", "https://leiselrose.com/", "https://cdn.example/app.js"]) {
     const marker = `CROSS ${url}`;
     worker.setFetch(async () => htmlResponse(marker));
     const pending = await worker.dispatch("fetch", { request: makeRequest(url, { mode: "navigate" }) });

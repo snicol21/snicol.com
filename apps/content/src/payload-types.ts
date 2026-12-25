@@ -227,6 +227,7 @@ export interface Project {
         | 'hcposh'
         | 'snicol-com'
         | 'nicol-family-story'
+        | 'leisel-rose'
       )
     | null;
   builtWith?: string[] | null;

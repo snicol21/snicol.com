@@ -79,4 +79,15 @@ export const projectsSeed = [
     motif: "nicol-family-story",
     link: { title: "family.snicol.com", href: "https://family.snicol.com" },
   },
+  {
+    slug: "leisel-rose",
+    title: "Leisel Rose",
+    sortOrder: 7,
+    label: "leiselrose.com",
+    summary: "A Gloss Noir nail art studio app and interactive Lookbook built for Leisel.",
+    did: "I built it with Next.js, Payload CMS, Neon Postgres, and Vercel Blob. Clients sign in with passwordless SMS or email through Twilio and Resend, keep a nail history, and a private studio tracker lives at /studio.",
+    motif: "leisel-rose",
+    builtWith: ["Next.js", "Payload CMS", "Neon Postgres", "Vercel Blob", "Twilio", "Resend"],
+    link: { title: "leiselrose.com", href: "https://leiselrose.com" },
+  },
 ] as const;

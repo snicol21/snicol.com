@@ -117,10 +117,10 @@ test("the catalog uses public routes, live design IDs, and signed-in destination
   const signedOut = commandCatalog({ signedIn: false, posts: [] });
   const signedIn = commandCatalog({ signedIn: true, posts: [{ slug: "how-rhythm-holds", title: "How rhythm holds" }] });
   assert.deepEqual(
-    signedOut.filter((item) => item.kind === "link" && item.group !== "Account").map((item) => (item.kind === "link" ? item.href : "")).slice(0, 12),
-    ["/", "/portfolio", "/blog", "/design", "/til", "/cli", "/about", "/now", "/uses", "/resume", "https://kindoo.snicol.com", "https://family.snicol.com"],
+    signedOut.filter((item) => item.kind === "link" && item.group !== "Account").map((item) => (item.kind === "link" ? item.href : "")).slice(0, 13),
+    ["/", "/portfolio", "/blog", "/design", "/til", "/cli", "/about", "/now", "/uses", "/resume", "https://kindoo.snicol.com", "https://family.snicol.com", "https://leiselrose.com"],
   );
-  assert.equal(signedOut.filter((item) => item.kind === "link" && item.href.startsWith("/portfolio/")).length, 7);
+  assert.equal(signedOut.filter((item) => item.kind === "link" && item.href.startsWith("/portfolio/")).length, 8);
   assert.equal(signedOut.some((item) => item.kind === "link" && item.href === "/design/motion" && item.group === "Work & Apps"), true);
   assert.equal(signedOut.some((item) => item.kind === "link" && item.href === "/design/catalog/button" && item.label === "Button"), true);
   const til = signedOut.find((item) => item.kind === "link" && item.href === "/til");

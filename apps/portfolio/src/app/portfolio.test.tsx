@@ -59,18 +59,21 @@ test("portfolio asks Home for the session and does not verify the cookie itself"
   assert.doesNotMatch(shell, /@snicol\/auth|SNICOL_AUTH_/);
 });
 
-test("work projects keep the seven slugs, titles, and non-wrapping neighbors", () => {
+test("work projects keep the eight slugs, titles, and non-wrapping neighbors", () => {
   assert.deepEqual(
     workProjects.map((project) => project.slug),
-    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story"],
+    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story", "leisel-rose"],
   );
   assert.equal(workProject("missing"), null);
   assert.equal(workProject("automated-insights")?.previous, undefined);
   assert.equal(workProject("snicol-com")?.previous?.slug, "hcposh");
   assert.equal(workProject("snicol-com")?.next?.slug, "nicol-family-story");
-  assert.equal(workProject("nicol-family-story")?.next, undefined);
+  assert.equal(workProject("nicol-family-story")?.next?.slug, "leisel-rose");
   assert.equal(workProject("nicol-family-story")?.previous?.slug, "snicol-com");
   assert.equal(workProject("nicol-family-story")?.project.link?.href, "https://family.snicol.com");
+  assert.equal(workProject("leisel-rose")?.next, undefined);
+  assert.equal(workProject("leisel-rose")?.previous?.slug, "nicol-family-story");
+  assert.equal(workProject("leisel-rose")?.project.link?.href, "https://leiselrose.com");
   assert.equal(workProject("automated-insights")?.next?.title, "Mayo Clinic Platform design system");
   const clabsi = workProject("clabsi")?.project;
   assert.ok(clabsi?.readMore);
@@ -83,7 +86,7 @@ test("work projects keep the seven slugs, titles, and non-wrapping neighbors", (
   );
 });
 
-test("the portfolio lists the seven cards and drops the seed mark", async () => {
+test("the portfolio lists the eight cards and drops the seed mark", async () => {
   render(
     <SiteShell activeSection="work">
       {await Portfolio()}
@@ -97,11 +100,12 @@ test("the portfolio lists the seven cards and drops the seed mark", async () => 
     screen.getByRole("link", { name: /Automated Insights/ }).getAttribute("href"),
     "/automated-insights",
   );
-  assert.equal(screen.getByText("Seven pieces").textContent, "Seven pieces");
+  assert.equal(screen.getByText("Eight pieces").textContent, "Eight pieces");
   assert.equal(
     screen.getByRole("link", { name: /The Nicol Family Story/ }).getAttribute("href"),
     "/nicol-family-story",
   );
+  assert.equal(document.querySelector('a.work-card[href="/leisel-rose"]')?.getAttribute("href"), "/leisel-rose");
   assert.equal(document.querySelector("img[src*='seed-mark']"), null);
   const suit = screen.getByRole("img", {
     name: "Illustration of Spencer winking in a suit, jacket over his shoulder",
@@ -165,8 +169,19 @@ test("a work detail shows its copy, chips or papers, and project traversal", asy
     screen.getByRole("link", { name: "family.snicol.com" }).getAttribute("href"),
     "https://family.snicol.com",
   );
+  const family = screen.getByRole("navigation", { name: "Project navigation" });
+  assert.equal(family.querySelector(".page-traversal__previous")?.getAttribute("href"), "/portfolio/snicol-com");
+  assert.equal(family.querySelector(".page-traversal__next")?.getAttribute("href"), "/portfolio/leisel-rose");
+
+  cleanup();
+  render(await WorkDetail({ params: Promise.resolve({ slug: "leisel-rose" }) }));
+  assert.equal(screen.getByRole("heading", { level: 1 }).textContent, "Leisel Rose");
+  assert.equal(
+    screen.getByRole("link", { name: "leiselrose.com" }).getAttribute("href"),
+    "https://leiselrose.com",
+  );
   const last = screen.getByRole("navigation", { name: "Project navigation" });
-  assert.equal(last.querySelector(".page-traversal__previous")?.getAttribute("href"), "/portfolio/snicol-com");
+  assert.equal(last.querySelector(".page-traversal__previous")?.getAttribute("href"), "/portfolio/nicol-family-story");
   assert.equal(last.querySelector(".page-traversal__next"), null);
 
   cleanup();

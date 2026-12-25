@@ -145,6 +145,14 @@ const publicMenuGroups = [
         href: "https://family.snicol.com",
         description: "Interactive family history presentation.",
       },
+      {
+        kind: "external",
+        audience: "public",
+        id: "leisel-rose",
+        label: "Leisel Rose",
+        href: "https://leiselrose.com",
+        description: "Nail art studio app and Lookbook.",
+      },
     ],
   },
   {
@@ -387,7 +395,7 @@ const pageCardDescriptions: Partial<Record<Exclude<PageHeaderPath, "/">, string>
   "/til": "Short notes, links, and things I just learned.",
   "/notes": "My private notes, with pins and tags.",
   "/journal": "My private journal, grouped by date.",
-  "/portfolio": "Seven projects, from Mayo Clinic to the family story.",
+  "/portfolio": "Eight projects, from Mayo Clinic to Leisel Rose.",
   "/design": "The tokens and components behind this site.",
   "/cli": "My terminal command for posts, notes, and journal.",
   "/about": "Who I am, where I live, how to reach me.",

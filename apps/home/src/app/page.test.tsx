@@ -69,6 +69,7 @@ const directoryGroups = [
       { label: "CLI", href: "/cli" },
       { label: "Kindoo", href: "https://kindoo.snicol.com" },
       { label: "Family Story", href: "https://family.snicol.com" },
+      { label: "Leisel Rose", href: "https://leiselrose.com" },
     ],
   },
   {
@@ -87,6 +88,7 @@ const directoryHrefs = directoryGroups.flatMap((group) => group.items.map((item)
 function directoryArtId(href: string): string {
   if (href === "https://kindoo.snicol.com") return "kindoo";
   if (href === "https://family.snicol.com") return "family-story";
+  if (href === "https://leiselrose.com") return "leisel-rose";
   return href.slice(1);
 }
 
@@ -199,7 +201,7 @@ test("Home opens with Spencer's intro and a public three-tile directory, without
   const work = visibleSiteMenuGroups(false).find((group) => group.label === "Work & Apps");
   assert.deepEqual(
     work?.items.map((item) => ("label" in item ? item.label : "")),
-    ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"],
+    ["Portfolio", "Design", "CLI", "Kindoo", "Family Story", "Leisel Rose"],
   );
   assert.equal(document.querySelector(".portal"), null);
   assert.equal(directory.querySelector(".directory-card, .directory-hint, .directory-heading, [data-fallback]"), null);

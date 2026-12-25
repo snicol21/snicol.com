@@ -4,12 +4,12 @@ The home page introduces Spencer and links into Portfolio, Design, Now, and Abou
 
 ## Sub-features
 
-- Shared navigation with the `snicol.com` wordmark, inline Home, Portfolio, Blog, and Design routes at wide widths, and a grouped site menu: Writing (Blog, Today I Learned), Work (Portfolio, Design, CLI, Kindoo, Family Story), About me (About, Now, Uses, Resume), and Account (Sign in).
+- Shared navigation with the `snicol.com` wordmark, inline Home, Portfolio, Blog, and Design routes at wide widths, and a grouped site menu: Writing (Blog, Today I Learned), Work (Portfolio, Design, CLI, Kindoo, Family Story, Leisel Rose), About me (About, Now, Uses, Resume), and Account (Sign in).
 - The introduction `I build design systems and front-end platforms at Mayo Clinic Platform.`
 - The personal line about softball, ballet, the soccer sideline, and indoor soccer.
 - The handwritten aside `From Salt Lake City.` in the package hand face.
-- Latest writing sits directly under the introduction. A three-tile directory of the public pages follows: Writing (Blog, Today I Learned), Work & Apps (Portfolio, Design, CLI, Kindoo, Family Story), and About (About, Now, Uses, Resume). Home stays on the wordmark. Sign in stays in the menu. Notes, Journal, Admin, Security, and CMS appear in the header Account menu only when signed in.
-- The shared footer lists the public pages only: Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, Family Story, About, Now, Uses, and Resume, plus the published contact links and `© 2026 Spencer Nicol`. Sign in, Notes, Journal, Admin, CMS, and Sign out stay in the menu.
+- Latest writing sits directly under the introduction. A three-tile directory of the public pages follows: Writing (Blog, Today I Learned), Work & Apps (Portfolio, Design, CLI, Kindoo, Family Story, Leisel Rose), and About (About, Now, Uses, Resume). Home stays on the wordmark. Sign in stays in the menu. Notes, Journal, Admin, Security, and CMS appear in the header Account menu only when signed in.
+- The shared footer lists the public pages only: Blog, Today I Learned, Portfolio, Design, CLI, Kindoo, Family Story, Leisel Rose, About, Now, Uses, and Resume, plus the published contact links and `© 2026 Spencer Nicol`. Sign in, Notes, Journal, Admin, CMS, and Sign out stay in the menu.
 - The shared theme button. System is the default until the visitor switches to light or dark.
 
 ## How to get to it (user POV)

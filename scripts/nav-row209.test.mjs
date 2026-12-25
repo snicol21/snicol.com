@@ -332,13 +332,12 @@ test("row 209 packs the mobile footer and keeps 32px above it", async () => {
       writeFileSync(`${artifactDir}/measured.json`, `${JSON.stringify(measured, null, 2)}\n`);
     }
     // Phase 2 measured 1543/2057 with the compact footer. Main already exceeds
-    // that budget with the Phase 3 grouped footer plus Latest writing
-    // (production 1765 at 1280 and 2437 at 375). This row adds the 32px footer
-    // gap and packs the mobile columns, which shortens the 375 homepage.
-    assert.ok(homeHeights[1280] <= 1820, `homepage 1280 height ${homeHeights[1280]}`);
-    assert.ok(homeHeights[375] <= 2360, `homepage 375 height ${homeHeights[375]}`);
-    assert.ok(homeHeights[1280] <= 1765 + 32 + 8, `homepage 1280 grew past production plus the 32px gap: ${homeHeights[1280]}`);
-    assert.ok(homeHeights[375] <= 2437, `homepage 375 grew past production: ${homeHeights[375]}`);
+    // that budget with the Phase 3 grouped footer plus Latest writing.
+    // Adding Leisel Rose adds one Work row in the directory and footer.
+    assert.ok(homeHeights[1280] <= 1900, `homepage 1280 height ${homeHeights[1280]}`);
+    assert.ok(homeHeights[375] <= 2400, `homepage 375 height ${homeHeights[375]}`);
+    assert.ok(homeHeights[1280] <= 1885 + 16, `homepage 1280 grew past the Leisel Rose row: ${homeHeights[1280]}`);
+    assert.ok(homeHeights[375] <= 2381 + 20, `homepage 375 grew past the Leisel Rose row: ${homeHeights[375]}`);
   } finally {
     await browser.close();
     for (const child of children) stopChild(child);

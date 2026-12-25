@@ -15,4 +15,6 @@ export const projectDescriptions = {
     "How snicol.com is built. Home, Portfolio and Design are three small apps that share @snicol/ui for their colors, type, motion and top bar.",
   "nicol-family-story":
     "Interactive 28-slide family history presentation featuring an animated Golden-Hour Twilight Oak family tree and video, plus a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations.",
+  "leisel-rose":
+    "A Gloss Noir nail art studio app and Lookbook for Leisel, with passwordless SMS and email login, client nail history, and a private studio tracker.",
 } as const satisfies Record<(typeof workProjects)[number]["slug"], string>;

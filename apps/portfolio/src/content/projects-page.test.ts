@@ -79,7 +79,7 @@ test("payload lists sort by sortOrder and ignore an empty collection", () => {
   assert.equal(workProjectFromList("second", mapped ?? [])?.next, undefined);
 });
 
-test("the loader falls back to the static seven when CMS is unreachable or empty", async () => {
+test("the loader falls back to the static eight when CMS is unreachable or empty", async () => {
   const unreachable = await loadPortfolioProjects({
     fetchImpl: async () => {
       throw new Error("offline");
@@ -120,7 +120,7 @@ test("the loader falls back to the static seven when CMS is unreachable or empty
   });
   assert.equal(live.length, workProjects.length);
   assert.equal(live[0]?.slug, "automated-insights");
-  assert.equal(live.at(-1)?.slug, "nicol-family-story");
+  assert.equal(live.at(-1)?.slug, "leisel-rose");
   assert.match(requested, /\/cms\/api\/projects/);
 });
 
@@ -145,6 +145,7 @@ test("seed fill keeps CMS copy and adds any missing public project", () => {
   ]);
   assert.equal(filled[0]?.title, "Automated Insights from CMS");
   assert.equal(filled.some((project) => project.slug === "nicol-family-story"), true);
+  assert.equal(filled.some((project) => project.slug === "leisel-rose"), true);
   assert.equal(filled.at(-1)?.slug, "later-work");
 });
 

@@ -51,10 +51,10 @@ test("project motifs fall back to the slug or a safe default", () => {
   assert.equal(motifForProject("nope", "custom-work"), "automated-insights");
 });
 
-test("the Projects seed keeps the seven public projects in order", () => {
+test("the Projects seed keeps the eight public projects in order", () => {
   assert.deepEqual(
     projectsSeed.map((project) => project.slug),
-    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story"],
+    ["automated-insights", "design-system", "admin-console", "clabsi", "hcposh", "snicol-com", "nicol-family-story", "leisel-rose"],
   );
   assert.equal(projectsSeed[0]?.title, "Automated Insights");
   assert.equal(projectsSeed[0]?.label, "Mayo Clinic Platform, 2024 to now");
@@ -70,5 +70,11 @@ test("the Projects seed keeps the seven public projects in order", () => {
   assert.equal(
     projectsSeed[6]?.summary,
     "Interactive 28-slide family history presentation featuring an animated Golden-Hour Twilight Oak family tree and video, plus a 6-view morphing genealogy explorer covering 140 verified ancestors across 14 generations.",
+  );
+  assert.equal(projectsSeed[7]?.title, "Leisel Rose");
+  assert.deepEqual(projectsSeed[7]?.link, { title: "leiselrose.com", href: "https://leiselrose.com" });
+  assert.equal(
+    projectsSeed[7]?.summary,
+    "A Gloss Noir nail art studio app and interactive Lookbook built for Leisel.",
   );
 });

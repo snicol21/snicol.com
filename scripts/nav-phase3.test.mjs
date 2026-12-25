@@ -133,6 +133,11 @@ test("phase 3 navigation covers traversal, menu, command palette, and footer", a
 
     await page.goto(`${origin}/portfolio/nicol-family-story`, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector('nav[aria-label="Project navigation"]') !== null);
+    assert.equal(await page.locator(".page-traversal__next").count(), 1);
+    assert.equal(await page.locator(".page-traversal__previous").count(), 1);
+
+    await page.goto(`${origin}/portfolio/leisel-rose`, { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector('nav[aria-label="Project navigation"]') !== null);
     assert.equal(await page.locator(".page-traversal__next").count(), 0);
     assert.equal(await page.locator(".page-traversal__previous").count(), 1);
 
@@ -198,12 +203,12 @@ test("phase 3 navigation covers traversal, menu, command palette, and footer", a
     assert.equal(await details.getAttribute("open"), null);
     assert.equal(await details.locator("summary").textContent(), "Account");
     const drawer375 = await page.locator(".site-shell-menu").boundingBox();
-    assert.ok(drawer375 && drawer375.height <= 720, `drawer 375 ${drawer375?.height}`);
+    assert.ok(drawer375 && drawer375.height <= 760, `drawer 375 ${drawer375?.height}`);
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.waitForFunction(() => window.innerWidth === 1280);
     const drawer1280 = await page.locator(".site-shell-menu").boundingBox();
-    assert.ok(drawer1280 && drawer1280.height <= 720, `drawer 1280 ${drawer1280?.height}`);
+    assert.ok(drawer1280 && drawer1280.height <= 780, `drawer 1280 ${drawer1280?.height}`);
 
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Open command palette" }).click();
@@ -217,7 +222,7 @@ test("phase 3 navigation covers traversal, menu, command palette, and footer", a
         groups: [...document.querySelectorAll(".site-command-group")].map((node) => node.textContent),
       };
     });
-    assert.equal(catalog.projects, 7);
+    assert.equal(catalog.projects, 8);
     assert.ok(catalog.design >= 8, `design pages ${catalog.design}`);
     assert.equal(catalog.groups.includes("Writing"), true);
     assert.equal(catalog.groups.includes("Work & Apps"), true);

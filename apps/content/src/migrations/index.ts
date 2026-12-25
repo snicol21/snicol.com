@@ -14,6 +14,8 @@ import * as migration_20261224_073000_projects_family_motif from './20261224_073
 import * as migration_20261224_073100_nicol_family_story from './20261224_073100_nicol_family_story';
 import * as migration_20261224_110000_auth_email_login from './20261224_110000_auth_email_login';
 import * as migration_20261224_120000_auth_email_only from './20261224_120000_auth_email_only';
+import * as migration_20261225_055500_projects_leisel_rose_motif from './20261225_055500_projects_leisel_rose_motif';
+import * as migration_20261225_055600_leisel_rose from './20261225_055600_leisel_rose';
 
 export const migrations = [
   {
@@ -95,5 +97,15 @@ export const migrations = [
     up: migration_20261224_120000_auth_email_only.up,
     down: migration_20261224_120000_auth_email_only.down,
     name: '20261224_120000_auth_email_only',
+  },
+  {
+    up: migration_20261225_055500_projects_leisel_rose_motif.up,
+    down: migration_20261225_055500_projects_leisel_rose_motif.down,
+    name: '20261225_055500_projects_leisel_rose_motif',
+  },
+  {
+    up: migration_20261225_055600_leisel_rose.up,
+    down: migration_20261225_055600_leisel_rose.down,
+    name: '20261225_055600_leisel_rose',
   },
 ];

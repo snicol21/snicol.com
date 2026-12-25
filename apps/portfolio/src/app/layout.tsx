@@ -10,7 +10,7 @@ import "./globals.css";
 
 const titles = siteTitleConfig("Portfolio");
 const description =
-  "Seven projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, snicol.com, and the Nicol family story. Each page covers what the project is and what he did on it.";
+  "Eight projects by Spencer Nicol at Mayo Clinic Platform, Health Catalyst, snicol.com, the Nicol family story, and Leisel Rose. Each page covers what the project is and what he did on it.";
 
 export const metadata: Metadata = {
   metadataBase: siteMetadata.metadataBase,

@@ -152,7 +152,7 @@ function assertSignedInAccount() {
 function assertSignedOutMenu(menu: HTMLElement) {
   assert.deepEqual(menuGroups(menu), [
     { label: "Writing", items: ["Blog", "Today I Learned"] },
-    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+    { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story", "Leisel Rose"] },
     { label: "About", items: ["About", "Now", "Uses", "Resume"] },
     { label: "Account", items: ["Sign in"] },
   ]);
@@ -172,7 +172,7 @@ function assertSignedOutMenu(menu: HTMLElement) {
   assert.equal(menu.textContent?.includes("Admin"), false);
   assert.deepEqual(
     [...menu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Sign in"],
+    ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "Leisel Rose", "About", "Now", "Uses", "Resume", "Sign in"],
   );
 }
 
@@ -467,6 +467,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
     ["CLI", "/cli"],
     ["Kindoo↗", "https://kindoo.snicol.com"],
     ["Family Story↗", "https://family.snicol.com"],
+    ["Leisel Rose↗", "https://leiselrose.com"],
     ["Home", "/"],
     ["About", "/about"],
     ["Now", "/now"],
@@ -575,7 +576,7 @@ test("the footer lists the site routes, published contacts, and copyright inside
   assert.equal(signedInMenu.querySelector("details.site-shell-menu-account")?.hasAttribute("open"), false);
   assert.deepEqual(
     [...signedInMenu.querySelectorAll("a, button")].map((node) => node.textContent),
-    ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Notes", "Journal", "Admin", "Security", "CMS", "Sign out"],
+    ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "Leisel Rose", "About", "Now", "Uses", "Resume", "Notes", "Journal", "Admin", "Security", "CMS", "Sign out"],
   );
   cleanup();
 });
@@ -872,7 +873,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     assert.equal(closed.querySelector('a[href="/login"]'), null);
     assert.deepEqual(menuGroups(closed), [
       { label: "Writing", items: ["Blog", "Today I Learned"] },
-      { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story"] },
+      { label: "Work & Apps", items: ["Portfolio", "Design", "CLI", "Kindoo", "Family Story", "Leisel Rose"] },
       { label: "About", items: ["About", "Now", "Uses", "Resume"] },
       { label: "Account", items: ["Notes", "Journal", "Admin", "Security", "CMS", "Sign out"] },
     ]);
@@ -887,7 +888,7 @@ test("a known signed-in session shows Account, CMS, and Sign out", async () => {
     const focusable = [...menu.querySelectorAll("a, button")];
     assert.deepEqual(
       focusable.map((node) => node.textContent),
-      ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "About", "Now", "Uses", "Resume", "Notes", "Journal", "Admin", "Security", "CMS", "Sign out"],
+      ["Home", "Blog", "Today I Learned", "Portfolio", "Design", "CLI", "Kindoo", "Family Story", "Leisel Rose", "About", "Now", "Uses", "Resume", "Notes", "Journal", "Admin", "Security", "CMS", "Sign out"],
     );
     const signOut = screen.getByRole("button", { name: "Sign out" }).closest("form");
     assert.equal(signOut?.getAttribute("action"), "/logout");
@@ -983,6 +984,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
         ["CLI", "/cli"],
         ["Kindoo↗", "https://kindoo.snicol.com"],
         ["Family Story↗", "https://family.snicol.com"],
+        ["Leisel Rose↗", "https://leiselrose.com"],
         ["Home", "/"],
         ["About", "/about"],
         ["Now", "/now"],
@@ -1030,6 +1032,7 @@ test("discovering a session leaves the public bar until the endpoint says signed
         ["CLI", "/cli"],
         ["Kindoo↗", "https://kindoo.snicol.com"],
         ["Family Story↗", "https://family.snicol.com"],
+        ["Leisel Rose↗", "https://leiselrose.com"],
         ["Home", "/"],
         ["About", "/about"],
         ["Now", "/now"],

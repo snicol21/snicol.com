@@ -8,6 +8,7 @@ export const projectMotifIds = [
   "hcposh",
   "snicol-com",
   "nicol-family-story",
+  "leisel-rose",
 ] as const;
 
 export type ProjectMotifId = (typeof projectMotifIds)[number];
@@ -99,6 +100,21 @@ function NicolFamilyStory() {
   );
 }
 
+function LeiselRose() {
+  return (
+    <MotifSvg>
+      <circle className="motif-sun" cx="512" cy="86" r="24" />
+      <rect className="motif-far" x="148" y="78" width="168" height="244" rx="20" />
+      <rect className="motif-near" x="176" y="118" width="112" height="18" rx="9" />
+      <rect className="motif-ground" x="176" y="156" width="84" height="18" rx="9" />
+      <circle className="motif-sun" cx="232" cy="248" r="28" />
+      <rect className="motif-near" x="348" y="118" width="144" height="204" rx="22" />
+      <circle className="motif-ground" cx="420" cy="196" r="36" />
+      <rect className="motif-sun" x="392" y="248" width="56" height="18" rx="9" />
+    </MotifSvg>
+  );
+}
+
 const motifs = {
   "automated-insights": AutomatedInsights,
   "design-system": DesignSystem,
@@ -107,6 +123,7 @@ const motifs = {
   hcposh: Hcposh,
   "snicol-com": SnicolCom,
   "nicol-family-story": NicolFamilyStory,
+  "leisel-rose": LeiselRose,
 } satisfies Record<ProjectMotifId, () => ReactNode>;
 
 export function ProjectMotif({ id }: { id: ProjectMotifId }) {

@@ -6,6 +6,7 @@ export const commandPortfolioProjects = [
   { slug: "hcposh", title: "HCPosh" },
   { slug: "snicol-com", title: "This site" },
   { slug: "nicol-family-story", title: "The Nicol Family Story" },
+  { slug: "leisel-rose", title: "Leisel Rose" },
 ] as const;
 
 export const commandDesignPages = [
